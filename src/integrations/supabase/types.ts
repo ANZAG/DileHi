@@ -4152,6 +4152,8 @@ export type Database = {
         Args: never
         Returns: {
           approx_rows: number
+          columns: string[]
+          key_columns: string[]
           table_name: string
         }[]
       }

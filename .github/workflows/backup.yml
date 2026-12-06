@@ -43,6 +43,8 @@ name: Datenbank-Sicherung
 #     dilehi-sicherung-JJJJ-MM-TT.tar.gz.gpg | tar -xz
 #   Danach: Schema aus den Migrationen aufbauen, anschliessend die Tabellen aus
 #   sicherung.json einspielen (Reihenfolge wegen der Fremdschluessel beachten).
+#   Suchindizes (etwa source_pages.doc) fehlen mit Absicht: Die Trigger
+#   berechnen sie beim Einspielen aus dem Text neu.
 
 on:
   schedule:
@@ -84,38 +86,74 @@ jobs:
           echo "Dateien mitsichern: $files"
 
           mkdir -p backup
-          code=$(curl -s -o backup/sicherung.json -w "%{http_code}" --max-time 600 \
-            -X POST "${FUNCTIONS_URL}/backup-export" \
-            -H "x-backup-token: ${BACKUP_TOKEN}" \
-            -H "Content-Type: application/json" \
-            -d "{\"files\": ${files}}")
+          # In Abschnitten (supabase/functions/backup-export): erst die
+          # Übersicht, dann jede Tabelle Stück für Stück. Ein Abzug in einem
+          # Stück sprengte seit dem 23. November den Speicher der Funktion.
+          FILES="$files" python3 - <<'PY'
+          import json, os, sys, time, urllib.error, urllib.request
 
-          # 207 heisst: Abzug da, aber mit Warnungen – die sollen auffallen,
-          # ohne die Sicherung wegzuwerfen.
-          if [ "$code" != "200" ] && [ "$code" != "207" ]; then
-            echo "::error::Abzug fehlgeschlagen (HTTP $code)"
-            head -c 2000 backup/sicherung.json || true
-            exit 1
-          fi
+          URL = os.environ["FUNCTIONS_URL"].rstrip("/") + "/backup-export"
+          TOKEN = os.environ["BACKUP_TOKEN"]
 
-          python3 - <<'PY'
-          import json, sys
-          with open("backup/sicherung.json", encoding="utf-8") as fh:
-              data = json.load(fh)
-          for name, count in sorted(data.get("zeilen", {}).items()):
-              print(f"  {name}: {count}")
-          warn = data.get("warnungen") or []
-          for w in warn:
+          def holen(rumpf):
+              """Ein Aufruf der Funktion; bei Netz- oder Serverfehlern bis zu dreimal."""
+              daten = json.dumps(rumpf).encode()
+              for versuch in range(3):
+                  anfrage = urllib.request.Request(URL, data=daten, method="POST", headers={
+                      "x-backup-token": TOKEN, "Content-Type": "application/json"})
+                  try:
+                      with urllib.request.urlopen(anfrage, timeout=300) as antwort:
+                          return json.load(antwort)
+                  except urllib.error.HTTPError as fehler:
+                      text = fehler.read()[:500].decode("utf-8", "replace")
+                      # 4xx liegt nicht am Netz – nicht wiederholen.
+                      if fehler.code < 500 or versuch == 2:
+                          print(f"::error::Abzug fehlgeschlagen (HTTP {fehler.code}) bei {rumpf}: {text}")
+                          sys.exit(1)
+                  except (urllib.error.URLError, TimeoutError, OSError) as fehler:
+                      if versuch == 2:
+                          print(f"::error::Abzug fehlgeschlagen bei {rumpf}: {fehler}")
+                          sys.exit(1)
+                  time.sleep(5 * (versuch + 1))
+
+          liste = holen({"teil": "liste", "files": os.environ.get("FILES") == "true"})
+          warnungen = list(liste.get("warnungen") or [])
+          tabellen, zeilen = {}, {}
+          for tabelle in liste.get("tabellen") or []:
+              name, ab, rows = tabelle["table_name"], 0, []
+              while ab is not None:
+                  teil = holen({"teil": "tabelle", "name": name, "ab": ab})
+                  rows.extend(teil.get("zeilen") or [])
+                  warnungen.extend(teil.get("warnungen") or [])
+                  ab = teil.get("weiter")
+              tabellen[name], zeilen[name] = rows, len(rows)
+              print(f"  {name}: {len(rows)}")
+
+          for w in warnungen:
               print(f"::warning::{w}")
-          if not data.get("tabellen"):
+          if not tabellen:
               print("::error::Der Abzug enthaelt keine Tabellen.")
               sys.exit(1)
-          if not data.get("schema_ddl"):
+          if not liste.get("schema_ddl"):
               print("::warning::Der Aufbau des Schemas fehlt im Abzug.")
-          # Den Aufbau zusaetzlich als lesbare SQL-Datei ablegen.
-          if data.get("schema_ddl"):
+          else:
+              # Den Aufbau zusaetzlich als lesbare SQL-Datei ablegen.
               with open("backup/schema.sql", "w", encoding="utf-8") as fh:
-                  fh.write(data["schema_ddl"])
+                  fh.write(liste["schema_ddl"])
+
+          # Dasselbe Format wie vor der Umstellung auf Abschnitte – das
+          # Wiederherstellen (siehe oben) bleibt, wie es war.
+          with open("backup/sicherung.json", "w", encoding="utf-8") as fh:
+              json.dump({
+                  "erzeugt_am": liste.get("erzeugt_am"),
+                  "hinweis": liste.get("hinweis"),
+                  "schema_ddl": liste.get("schema_ddl"),
+                  "zeilen": zeilen,
+                  "tabellen": tabellen,
+                  "dateien": liste.get("dateien") or [],
+                  "warnungen": warnungen,
+              }, fh, ensure_ascii=False)
+          print(f"{len(tabellen)} Tabellen, {sum(zeilen.values())} Zeilen.")
           PY
 
       # Die Adressen im Abzug laufen nach einer Stunde ab – deshalb sofort.

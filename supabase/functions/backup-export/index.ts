@@ -14,6 +14,16 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
  * EIGENES Geheimnis und nicht dasselbe wie für die Zusammenfassung: Diese
  * Funktion gibt den gesamten Datenbestand heraus, die andere verschickt nur
  * Mails. Ein durchgesickertes Geheimnis soll nicht beides öffnen.
+ *
+ * In Abschnitten, seit der erkannte Text der Quellen (source_pages) dazukam:
+ * Allein diese Tabelle ist grösser als der Speicher einer Edge Function
+ * (rund 150 MB), und der Abzug in einem Stück scheiterte vom 23. November an
+ * jeden Tag mit WORKER_RESOURCE_LIMIT. Jetzt fragt der Sicherungslauf
+ * (.github/workflows/backup.yml) erst die Übersicht ab
+ *   { "teil": "liste", "files": true|false }
+ * und dann jede Tabelle Stück für Stück
+ *   { "teil": "tabelle", "name": "…", "ab": 0 }
+ * bis `weiter` null ist. Zusammengesetzt wird auf dem Rechner von GitHub.
  */
 
 const corsHeaders = {
@@ -24,9 +34,19 @@ const corsHeaders = {
 /** PostgREST liefert höchstens 1000 Zeilen je Anfrage. */
 const PAGE = 1000;
 
-/** Schutz gegen ein Versehen, das die Funktion sonst ewig laufen liesse. */
-const MAX_ROWS_PER_TABLE = 200_000;
+/**
+ * So viel Text höchstens je Abschnitt. Mit dem Umweg über JSON und die
+ * Objekte dazwischen braucht ein Abschnitt ein Mehrfaches davon an Speicher.
+ */
+const ABSCHNITT_ZEICHEN = 12_000_000;
 const MAX_STORAGE_DEPTH = 6;
+
+interface Tabelle {
+  table_name: string;
+  approx_rows: number;
+  key_columns: string[];
+  columns: string[];
+}
 
 interface StorageEntry {
   bucket: string;
@@ -46,12 +66,11 @@ Deno.serve(async (req) => {
     return json({ error: "Nicht berechtigt" }, 401);
   }
 
-  let withFiles = false;
+  let body: { teil?: string; files?: boolean; name?: string; ab?: number } = {};
   try {
-    const body = await req.json();
-    withFiles = body?.files === true;
+    body = (await req.json()) ?? {};
   } catch {
-    // Kein Rumpf ist in Ordnung – dann eben nur die Daten.
+    // Kein Rumpf: dann die Übersicht ohne Dateien.
   }
 
   const admin = createClient(
@@ -59,50 +78,22 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  const warnungen: string[] = [];
-
-  // ── Aufbau ────────────────────────────────────────────────────────────────
-  const { data: ddl, error: ddlError } = await admin.rpc("backup_schema_ddl");
-  if (ddlError) warnungen.push(`Schema: ${ddlError.message}`);
-
-  // ── Tabellen ──────────────────────────────────────────────────────────────
   const { data: manifest, error: manifestError } = await admin.rpc("backup_manifest");
   if (manifestError) {
     return json({ error: `Tabellenliste nicht lesbar: ${manifestError.message}` }, 500);
   }
+  const tabellen = (manifest ?? []) as Tabelle[];
 
-  const tabellen: Record<string, unknown[]> = {};
-  const zeilen: Record<string, number> = {};
-
-  for (const entry of (manifest ?? []) as { table_name: string }[]) {
-    const name = entry.table_name;
-    const rows: unknown[] = [];
-    let from = 0;
-
-    for (;;) {
-      const { data, error } = await admin
-        .from(name)
-        .select("*")
-        .range(from, from + PAGE - 1);
-
-      if (error) {
-        // Eine unlesbare Tabelle darf die übrigen nicht mitreissen – aber sie
-        // muss auffallen, sonst hält man eine Teilsicherung für vollständig.
-        warnungen.push(`Tabelle ${name}: ${error.message}`);
-        break;
-      }
-      rows.push(...(data ?? []));
-      if (!data || data.length < PAGE) break;
-      from += PAGE;
-      if (rows.length >= MAX_ROWS_PER_TABLE) {
-        warnungen.push(`Tabelle ${name}: bei ${MAX_ROWS_PER_TABLE} Zeilen abgeschnitten.`);
-        break;
-      }
-    }
-
-    tabellen[name] = rows;
-    zeilen[name] = rows.length;
+  if (body.teil === "tabelle") {
+    const tabelle = tabellen.find((t) => t.table_name === body.name);
+    if (!tabelle) return json({ error: `Unbekannte Tabelle: ${body.name}` }, 400);
+    return json(await abschnitt(admin, tabelle, Math.max(0, Number(body.ab) || 0)), 200);
   }
+
+  // ── Übersicht ─────────────────────────────────────────────────────────────
+  const warnungen: string[] = [];
+  const { data: ddl, error: ddlError } = await admin.rpc("backup_schema_ddl");
+  if (ddlError) warnungen.push(`Schema: ${ddlError.message}`);
 
   // ── Dateien ───────────────────────────────────────────────────────────────
   //
@@ -110,7 +101,7 @@ Deno.serve(async (req) => {
   // diese Antwort zu schleusen würde den Speicher der Funktion sprengen; sie
   // werden vom Sicherungslauf einzeln nachgeladen.
   let dateien: StorageEntry[] = [];
-  if (withFiles) {
+  if (body.files === true) {
     const { data: buckets, error: bucketError } = await admin.storage.listBuckets();
     if (bucketError) {
       warnungen.push(`Speicher: ${bucketError.message}`);
@@ -141,14 +132,52 @@ Deno.serve(async (req) => {
     erzeugt_am: new Date().toISOString(),
     hinweis:
       "Datenabzug ueber die API. Der Aufbau steht zusaetzlich als Migrationen im " +
-      "Repository; schema_ddl ist der tatsaechliche Ist-Zustand der Datenbank.",
+      "Repository; schema_ddl ist der tatsaechliche Ist-Zustand der Datenbank. " +
+      "Suchindizes (tsvector) und berechnete Spalten fehlen mit Absicht: Sie " +
+      "entstehen beim Einspielen neu.",
     schema_ddl: ddl ?? null,
-    zeilen,
     tabellen,
     dateien,
     warnungen,
-  }, warnungen.length > 0 ? 207 : 200);
+  }, 200);
 });
+
+/**
+ * Ein Stück einer Tabelle, ab Zeile `ab`, sortiert nach dem Primärschlüssel.
+ * Ohne feste Reihenfolge könnten beim Weiterblättern Zeilen doppelt
+ * vorkommen oder fehlen. Tabellen ohne Primärschlüssel sind klein und kommen
+ * in einem Stück; reicht eins nicht, sagt eine Warnung es.
+ */
+async function abschnitt(admin: SupabaseClient, tabelle: Tabelle, ab: number) {
+  const spalten = tabelle.columns.map((s) => (/^[a-z_][a-z0-9_]*$/.test(s) ? s : `"${s}"`)).join(",");
+  const zeilen: unknown[] = [];
+  const warnungen: string[] = [];
+  let zeichen = 0;
+  let von = ab;
+
+  for (;;) {
+    let abfrage = admin.from(tabelle.table_name).select(spalten || "*");
+    for (const schluessel of tabelle.key_columns) abfrage = abfrage.order(schluessel, { ascending: true });
+    const { data, error } = await abfrage.range(von, von + PAGE - 1);
+    if (error) {
+      // Eine unlesbare Tabelle darf die übrigen nicht mitreissen – aber sie
+      // muss auffallen, sonst hält man eine Teilsicherung für vollständig.
+      warnungen.push(`Tabelle ${tabelle.table_name}: ${error.message}`);
+      return { name: tabelle.table_name, zeilen, weiter: null, warnungen };
+    }
+    const stueck = data ?? [];
+    zeilen.push(...stueck);
+    von += stueck.length;
+    zeichen += JSON.stringify(stueck).length;
+    if (stueck.length < PAGE) return { name: tabelle.table_name, zeilen, weiter: null, warnungen };
+    if (zeichen >= ABSCHNITT_ZEICHEN) {
+      if (tabelle.key_columns.length === 0) {
+        warnungen.push(`Tabelle ${tabelle.table_name}: ohne Primärschlüssel in Stücken gelesen – Reihenfolge nicht gesichert.`);
+      }
+      return { name: tabelle.table_name, zeilen, weiter: von, warnungen };
+    }
+  }
+}
 
 /** Speicher-Ordner sind nicht rekursiv abfragbar – also selbst hinabsteigen. */
 async function walkBucket(
