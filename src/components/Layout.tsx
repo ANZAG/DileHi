@@ -133,7 +133,8 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                 </Link>
               ),
             )}
-            <Sprachwahl className="ml-1" />
+            {/* Angemeldet steht die Sprache im Benutzermenü – eine Klappe weniger in der Leiste. */}
+            {!user && <Sprachwahl className="ml-1" />}
             {user && <NotificationBell />}
             <Benutzermenue />
             <Link
@@ -196,7 +197,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
             >
               {t.mitgliederbereich}
             </Link>
-            <Sprachwahl art="zeile" className="px-1 pt-1" nachWahl={() => setMenuOpen(false)} />
+            {!user && <Sprachwahl art="zeile" className="px-1 pt-1" nachWahl={() => setMenuOpen(false)} />}
           </nav>
         )}
       </header>
