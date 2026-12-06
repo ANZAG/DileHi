@@ -16,6 +16,7 @@ import { MAX_PERSONA_IMAGES, type MemberPersona } from "./constants";
 import { useKategorien } from "@/hooks/useKategorien";
 import { Hilfe } from "@/components/Hilfe";
 import { useSignedImages } from "./useSignedImages";
+import { Feld } from "@/components/ui/feld";
 
 interface DraftState {
   id: string | null;
@@ -224,15 +225,16 @@ const PersonaEditor = () => {
       {draft && (
         <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
           <div>
-            <Label className="text-sm">Zeitstellung</Label>
-            <Select value={draft.period} onValueChange={(v) => setDraft({ ...draft, period: v })}>
-              <SelectTrigger><SelectValue placeholder="Epoche wählen" /></SelectTrigger>
-              <SelectContent>
-                {zeitstellungen.map((p) => (
-                  <SelectItem key={p} value={p}>{p}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Feld label="Zeitstellung" labelClassName="text-sm">
+              <Select value={draft.period} onValueChange={(v) => setDraft({ ...draft, period: v })}>
+                <SelectTrigger><SelectValue placeholder="Epoche wählen" /></SelectTrigger>
+                <SelectContent>
+                  {zeitstellungen.map((p) => (
+                    <SelectItem key={p} value={p}>{p}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
           <div>
             <Label className="text-sm" htmlFor="persona-portrayal">Darstellung</Label>

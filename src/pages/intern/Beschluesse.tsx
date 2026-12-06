@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, FileText, Gavel, Loader2, Pencil, Plus, Save, Trash2, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -19,6 +18,7 @@ import { SEITE } from "@/lib/layout";
 import { datumDe, heuteIso } from "@/lib/datum";
 import { ergebnisVon, stimmen } from "@/lib/ergebnisBild";
 import type { Election, ElectionResult } from "@/components/elections/types";
+import { Feld } from "@/components/ui/feld";
 
 
 const GREMIUM: Record<Gremium, string> = {
@@ -293,79 +293,90 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
       <h2 className="text-sm font-semibold">{b.id ? `Beschluss Nr. ${b.number} bearbeiten` : "Beschluss erfassen"}</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <div>
-          <Label className="text-xs">Beschlossen am</Label>
-          <Input className="h-9" type="date" value={b.decided_on ?? ""} onChange={(e) => setze({ decided_on: e.target.value })} />
+          <Feld label="Beschlossen am" labelClassName="text-xs">
+            <Input className="h-9" type="date" value={b.decided_on ?? ""} onChange={(e) => setze({ decided_on: e.target.value })} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Gremium</Label>
-          <Select value={b.body ?? "assembly"} onValueChange={(v) => setze({ body: v as Gremium })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(Object.keys(GREMIUM) as Gremium[]).map((g) => <SelectItem key={g} value={g}>{GREMIUM[g]}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Gremium" labelClassName="text-xs">
+            <Select value={b.body ?? "assembly"} onValueChange={(v) => setze({ body: v as Gremium })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(GREMIUM) as Gremium[]).map((g) => <SelectItem key={g} value={g}>{GREMIUM[g]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Nummer</Label>
-          <Input className="h-9" value={b.number ?? ""} onChange={(e) => setze({ number: e.target.value })} placeholder="wird vergeben" />
+          <Feld label="Nummer" labelClassName="text-xs">
+            <Input className="h-9" value={b.number ?? ""} onChange={(e) => setze({ number: e.target.value })} placeholder="wird vergeben" />
+          </Feld>
         </div>
         <div className="sm:col-span-3">
-          <Label className="text-xs">Titel</Label>
-          <Input className="h-9" value={b.title ?? ""} onChange={(e) => setze({ title: e.target.value })} />
+          <Feld label="Titel" labelClassName="text-xs">
+            <Input className="h-9" value={b.title ?? ""} onChange={(e) => setze({ title: e.target.value })} />
+          </Feld>
         </div>
         <div className="sm:col-span-3">
-          <Label className="text-xs">Wortlaut</Label>
-          <Textarea rows={4} value={b.text ?? ""} onChange={(e) => setze({ text: e.target.value })} />
+          <Feld label="Wortlaut" labelClassName="text-xs">
+            <Textarea rows={4} value={b.text ?? ""} onChange={(e) => setze({ text: e.target.value })} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Ausgang</Label>
-          <Select value={b.outcome ?? "adopted"} onValueChange={(v) => setze({ outcome: v as Ausgang })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="adopted">angenommen</SelectItem>
-              <SelectItem value="rejected">abgelehnt</SelectItem>
-            </SelectContent>
-          </Select>
+          <Feld label="Ausgang" labelClassName="text-xs">
+            <Select value={b.outcome ?? "adopted"} onValueChange={(v) => setze({ outcome: v as Ausgang })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="adopted">angenommen</SelectItem>
+                <SelectItem value="rejected">abgelehnt</SelectItem>
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Ergebnis (optional)</Label>
-          <Input className="h-9" value={b.result ?? ""} onChange={(e) => setze({ result: e.target.value })} placeholder="z. B. einstimmig" />
+          <Feld label="Ergebnis (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={b.result ?? ""} onChange={(e) => setze({ result: e.target.value })} placeholder="z. B. einstimmig" />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Sichtbar für</Label>
-          <Select value={b.visibility ?? "members"} onValueChange={(v) => setze({ visibility: v as "members" | "board" })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="members">alle Mitglieder</SelectItem>
-              <SelectItem value="board">nur den Vorstand</SelectItem>
-            </SelectContent>
-          </Select>
+          <Feld label="Sichtbar für" labelClassName="text-xs">
+            <Select value={b.visibility ?? "members"} onValueChange={(v) => setze({ visibility: v as "members" | "board" })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="members">alle Mitglieder</SelectItem>
+                <SelectItem value="board">nur den Vorstand</SelectItem>
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Protokoll</Label>
-          <Select value={b.document_id ?? KEINE} onValueChange={(v) => setze({ document_id: v === KEINE ? null : v })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={KEINE}>keins</SelectItem>
-              {dokumente.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Protokoll" labelClassName="text-xs">
+            <Select value={b.document_id ?? KEINE} onValueChange={(v) => setze({ document_id: v === KEINE ? null : v })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={KEINE}>keins</SelectItem>
+                {dokumente.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Aufgehoben durch</Label>
-          <Select value={b.superseded_by ?? KEINE} onValueChange={(v) => setze({ superseded_by: v === KEINE ? null : v })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={KEINE}>gilt</SelectItem>
-              {beschluesse.filter((x) => x.id !== b.id).map((x) => (
-                <SelectItem key={x.id} value={x.id}>Nr. {x.number} – {x.title}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Feld label="Aufgehoben durch" labelClassName="text-xs">
+            <Select value={b.superseded_by ?? KEINE} onValueChange={(v) => setze({ superseded_by: v === KEINE ? null : v })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={KEINE}>gilt</SelectItem>
+                {beschluesse.filter((x) => x.id !== b.id).map((x) => (
+                  <SelectItem key={x.id} value={x.id}>Nr. {x.number} – {x.title}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div className="sm:col-span-3">
-          <Label className="text-xs">Notiz (optional)</Label>
-          <Input className="h-9" value={b.note ?? ""} onChange={(e) => setze({ note: e.target.value })} />
+          <Feld label="Notiz (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={b.note ?? ""} onChange={(e) => setze({ note: e.target.value })} />
+          </Feld>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

@@ -4,7 +4,7 @@ import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
 import { invokeFunction } from "@/lib/functionError";
 import { CheckCircle2, Loader2, ChevronRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel } from "@/components/ui/label";
 import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { useBranding } from "@/hooks/useBranding";
@@ -24,14 +24,17 @@ function RadioGroup({
   value,
   options,
   onChange,
+  beschriftetVon,
 }: {
   name: string;
   value: string;
   options: RadioOption[];
   onChange: (v: string) => void;
+  /** Kennung der Überschrift – damit der Screenreader die Frage zur Auswahl nennt. */
+  beschriftetVon?: string;
 }) {
   return (
-    <div className="flex flex-wrap gap-2 mt-1.5" role="radiogroup">
+    <div className="flex flex-wrap gap-2 mt-1.5" role="radiogroup" aria-labelledby={beschriftetVon}>
       {options.map((opt) => {
         const selected = value === opt.value;
         return (
@@ -332,8 +335,9 @@ const MembershipApplication = () => {
                   prüft der Verein ohnehin regelmäßig. */}
               {arten.length > 1 && (
                 <div className="space-y-1">
-                  <Label>Art der Mitgliedschaft *</Label>
+                  <Gruppentitel id="frage-mitgliedsart">Art der Mitgliedschaft *</Gruppentitel>
                   <RadioGroup
+                    beschriftetVon="frage-mitgliedsart"
                     name="membership_type"
                     value={form.membership_type}
                     options={arten.map((a) => ({
@@ -357,8 +361,9 @@ const MembershipApplication = () => {
                   </div>
 
                   <div className="space-y-1">
-                    <Label>Beitragseinzug *</Label>
+                    <Gruppentitel id="frage-beitragseinzug">Beitragseinzug *</Gruppentitel>
                     <RadioGroup
+                      beschriftetVon="frage-beitragseinzug"
                       name="contribution_interval"
                       value={form.contribution_interval}
                       options={[

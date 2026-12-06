@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
@@ -14,6 +14,7 @@ import {
   getVisibility,
   operatorsForType,
 } from "./conditions";
+import { Feld } from "@/components/ui/feld";
 
 interface Props {
   field: FormField;
@@ -46,7 +47,7 @@ export default function ConditionEditor({ field, allFields, onChange }: Props) {
   return (
     <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
       <div>
-        <Label className="text-sm font-semibold">Sichtbarkeit</Label>
+        <Gruppentitel className="text-sm font-semibold">Sichtbarkeit</Gruppentitel>
         <p className="text-xs text-muted-foreground mt-0.5">
           {rules.length === 0
             ? "Diese Frage ist immer sichtbar."
@@ -56,14 +57,15 @@ export default function ConditionEditor({ field, allFields, onChange }: Props) {
 
       {rules.length > 1 && (
         <div className="flex items-center gap-2">
-          <Label className="text-xs">Verknüpfung</Label>
-          <Select value={logic} onValueChange={(v) => update(rules, v as "and" | "or")}>
-            <SelectTrigger className="h-8 w-[180px]"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="and">Alle Bedingungen (UND)</SelectItem>
-              <SelectItem value="or">Mindestens eine (ODER)</SelectItem>
-            </SelectContent>
-          </Select>
+          <Feld label="Verknüpfung" labelClassName="text-xs">
+            <Select value={logic} onValueChange={(v) => update(rules, v as "and" | "or")}>
+              <SelectTrigger className="h-8 w-[180px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="and">Alle Bedingungen (UND)</SelectItem>
+                <SelectItem value="or">Mindestens eine (ODER)</SelectItem>
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
       )}
 

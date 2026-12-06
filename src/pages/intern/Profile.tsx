@@ -13,7 +13,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PersonaEditor from "@/components/personas/PersonaEditor";
 import MeineNachweise from "@/components/nachweise/MeineNachweise";
@@ -37,6 +36,7 @@ import {
   mitgliedSchluessel,
 } from "@/daten/mitglieder";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { Feld } from "@/components/ui/feld";
 
 const TENT_TYPE_OPTIONS = [
   { value: "speichenrad", label: "Speichenrad", shape: "circle" },
@@ -608,42 +608,48 @@ const Profile = () => {
                 <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <Label className="text-sm">Name</Label>
-                      <Input value={tentName} onChange={(e) => setTentName(e.target.value)} placeholder="z.B. Mein Speichenrad" />
+                      <Feld label="Name" labelClassName="text-sm">
+                        <Input value={tentName} onChange={(e) => setTentName(e.target.value)} placeholder="z.B. Mein Speichenrad" />
+                      </Feld>
                     </div>
                     <div>
-                      <Label className="text-sm">Zelttyp</Label>
-                      <Select value={tentType} onValueChange={setTentType}>
-                        <SelectTrigger><SelectValue /></SelectTrigger>
-                        <SelectContent>
-                          {TENT_TYPE_OPTIONS.map((t) => (
-                            <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                      <Feld label="Zelttyp" labelClassName="text-sm">
+                        <Select value={tentType} onValueChange={setTentType}>
+                          <SelectTrigger><SelectValue /></SelectTrigger>
+                          <SelectContent>
+                            {TENT_TYPE_OPTIONS.map((t) => (
+                              <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </Feld>
                     </div>
                   </div>
                   {selectedTentShape === "circle" && (
                     <div>
-                      <Label className="text-sm">Durchmesser (m)</Label>
-                      <Input type="number" step="0.1" value={tentDiameter} onChange={(e) => setTentDiameter(e.target.value)} placeholder="z.B. 5" />
+                      <Feld label="Durchmesser (m)" labelClassName="text-sm">
+                        <Input type="number" step="0.1" value={tentDiameter} onChange={(e) => setTentDiameter(e.target.value)} placeholder="z.B. 5" />
+                      </Feld>
                     </div>
                   )}
                   {selectedTentShape === "rect" && (
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <Label className="text-sm">Länge (m)</Label>
-                        <Input type="number" step="0.1" value={tentLength} onChange={(e) => setTentLength(e.target.value)} />
+                        <Feld label="Länge (m)" labelClassName="text-sm">
+                          <Input type="number" step="0.1" value={tentLength} onChange={(e) => setTentLength(e.target.value)} />
+                        </Feld>
                       </div>
                       <div>
-                        <Label className="text-sm">Breite (m)</Label>
-                        <Input type="number" step="0.1" value={tentWidth} onChange={(e) => setTentWidth(e.target.value)} />
+                        <Feld label="Breite (m)" labelClassName="text-sm">
+                          <Input type="number" step="0.1" value={tentWidth} onChange={(e) => setTentWidth(e.target.value)} />
+                        </Feld>
                       </div>
                     </div>
                   )}
                   <div>
-                    <Label className="text-sm">Abspannung (m)</Label>
-                    <Input type="number" step="0.1" value={tentGuyRope} onChange={(e) => setTentGuyRope(e.target.value)} placeholder="0" />
+                    <Feld label="Abspannung (m)" labelClassName="text-sm">
+                      <Input type="number" step="0.1" value={tentGuyRope} onChange={(e) => setTentGuyRope(e.target.value)} placeholder="0" />
+                    </Feld>
                     <p className="text-xs text-muted-foreground mt-1">Radius der Abspannung (0 wenn keine)</p>
                   </div>
                   <div className="flex gap-2">

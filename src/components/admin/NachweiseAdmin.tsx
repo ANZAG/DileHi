@@ -3,7 +3,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,6 +13,7 @@ import {
 } from "@/daten/nachweise";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type NachweisArt } from "@/hooks/useNachweise";
+import { Feld } from "@/components/ui/feld";
 
 interface Mitglied {
   id: string;
@@ -149,46 +149,50 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
       {neu && (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-lg border bg-muted/30 p-3">
           <div>
-            <Label className="text-xs">Mitglied</Label>
-            <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
-              <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
-              <SelectContent>
-                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Feld label="Mitglied" labelClassName="text-xs">
+              <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
+                <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
+                <SelectContent>
+                  {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
           <div>
-            <Label className="text-xs">Art</Label>
-            <Select
-              value={neu.type_id}
-              onValueChange={(v) => setNeu({
-                ...neu,
-                type_id: v,
-                valid_until: gueltigBisVorschlag(neu.issued_on || null, artVon(v)?.validity_months ?? null) ?? neu.valid_until,
-              })}
-            >
-              <SelectTrigger className="h-9"><SelectValue placeholder="Welcher Nachweis?" /></SelectTrigger>
-              <SelectContent>
-                {arten.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Feld label="Art" labelClassName="text-xs">
+              <Select
+                value={neu.type_id}
+                onValueChange={(v) => setNeu({
+                  ...neu,
+                  type_id: v,
+                  valid_until: gueltigBisVorschlag(neu.issued_on || null, artVon(v)?.validity_months ?? null) ?? neu.valid_until,
+                })}
+              >
+                <SelectTrigger className="h-9"><SelectValue placeholder="Welcher Nachweis?" /></SelectTrigger>
+                <SelectContent>
+                  {arten.filter((a) => a.is_active).map((a) => <SelectItem key={a.id} value={a.id}>{a.label}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
           <div>
-            <Label className="text-xs">Ausgestellt am</Label>
-            <Input
-              type="date"
-              className="h-9"
-              value={neu.issued_on}
-              onChange={(e) => setNeu({
-                ...neu,
-                issued_on: e.target.value,
-                valid_until: gueltigBisVorschlag(e.target.value || null, artVon(neu.type_id)?.validity_months ?? null) ?? neu.valid_until,
-              })}
-            />
+            <Feld label="Ausgestellt am" labelClassName="text-xs">
+              <Input
+                type="date"
+                className="h-9"
+                value={neu.issued_on}
+                onChange={(e) => setNeu({
+                  ...neu,
+                  issued_on: e.target.value,
+                  valid_until: gueltigBisVorschlag(e.target.value || null, artVon(neu.type_id)?.validity_months ?? null) ?? neu.valid_until,
+                })}
+              />
+            </Feld>
           </div>
           <div>
-            <Label className="text-xs">Gültig bis</Label>
-            <Input type="date" className="h-9" value={neu.valid_until} onChange={(e) => setNeu({ ...neu, valid_until: e.target.value })} />
+            <Feld label="Gültig bis" labelClassName="text-xs">
+              <Input type="date" className="h-9" value={neu.valid_until} onChange={(e) => setNeu({ ...neu, valid_until: e.target.value })} />
+            </Feld>
           </div>
           <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
             <Button size="sm" onClick={() => eintragen.mutate()} disabled={!neu.user_id || !neu.type_id || eintragen.isPending}>
@@ -330,31 +334,34 @@ function Arten() {
           {arten.map((a) => (
             <div key={a.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_8rem_8rem_auto] sm:items-end">
               <div>
-                <Label className="text-xs">Bezeichnung</Label>
-                <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+                <Feld label="Bezeichnung" labelClassName="text-xs">
+                  <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+                </Feld>
               </div>
               <div>
-                <Label className="text-xs">Gültig (Monate)</Label>
-                <Input
-                  className="h-9"
-                  type="number"
-                  min={1}
-                  max={240}
-                  placeholder="unbefristet"
-                  value={wert(a, "validity_months") ?? ""}
-                  onChange={(e) => setze(a.id, { validity_months: e.target.value ? Number(e.target.value) : null })}
-                />
+                <Feld label="Gültig (Monate)" labelClassName="text-xs">
+                  <Input
+                    className="h-9"
+                    type="number"
+                    min={1}
+                    max={240}
+                    placeholder="unbefristet"
+                    value={wert(a, "validity_months") ?? ""}
+                    onChange={(e) => setze(a.id, { validity_months: e.target.value ? Number(e.target.value) : null })}
+                  />
+                </Feld>
               </div>
               <div>
-                <Label className="text-xs">Erinnern (Tage vorher)</Label>
-                <Input
-                  className="h-9"
-                  type="number"
-                  min={0}
-                  max={365}
-                  value={wert(a, "remind_days")}
-                  onChange={(e) => setze(a.id, { remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
-                />
+                <Feld label="Erinnern (Tage vorher)" labelClassName="text-xs">
+                  <Input
+                    className="h-9"
+                    type="number"
+                    min={0}
+                    max={365}
+                    value={wert(a, "remind_days")}
+                    onChange={(e) => setze(a.id, { remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
+                  />
+                </Feld>
               </div>
               <div className="flex items-center gap-2">
                 <label className="flex items-center gap-1.5 text-xs text-muted-foreground">

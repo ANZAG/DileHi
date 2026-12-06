@@ -40,12 +40,13 @@ export default tseslint.config(
       "jsx-a11y/alt-text": ["error", { elements: ["img"] }],
       "jsx-a11y/iframe-has-title": "error",
       "jsx-a11y/html-has-lang": "error",
-      // Label association: warning so existing codebase stays buildable;
-      // new violations should be fixed before merging (check git diff --stat)
-      "jsx-a11y/label-has-associated-control": ["warn", {
+      // Seit Dezember 2026 ist jede Beschriftung mit ihrem Feld verknüpft
+      // (components/ui/feld.tsx); Überschriften über Gruppen sind
+      // Gruppentitel (components/ui/label.tsx). Neue Lücken sind Fehler.
+      "jsx-a11y/label-has-associated-control": ["error", {
         labelComponents: ["label", "Label"],
         labelAttributes: ["htmlFor"],
-        controlComponents: ["input", "textarea", "select", "Input", "Textarea", "SelectTrigger"],
+        controlComponents: ["input", "textarea", "select", "Input", "Textarea", "SelectTrigger", "Switch", "Checkbox"],
         assert: "either",
         depth: 5,
       }],

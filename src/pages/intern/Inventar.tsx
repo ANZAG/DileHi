@@ -7,7 +7,6 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -21,6 +20,7 @@ import {
   speichereGegenstand, useGegenstaende, useOffeneAusleihen, type InventarTermin,
 } from "@/daten/inventar";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
+import { Feld } from "@/components/ui/feld";
 
 interface Mitglied { id: string; display_name: string }
 type Termin = InventarTermin;
@@ -365,40 +365,44 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
   return (
     <div className="space-y-3 rounded-md border bg-muted/30 p-3">
       <div>
-        <Label className="text-xs">Für eine Veranstaltung</Label>
-        <Select value={termin} onValueChange={terminWaehlen}>
-          <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={KEINE}>Keine – Zeitraum selbst wählen</SelectItem>
-            {termine.map((t) => (
-              <SelectItem key={t.id} value={t.id}>
-                {t.title} ({t.start_date.slice(8, 10)}.{t.start_date.slice(5, 7)}.)
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Feld label="Für eine Veranstaltung" labelClassName="text-xs">
+          <Select value={termin} onValueChange={terminWaehlen}>
+            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value={KEINE}>Keine – Zeitraum selbst wählen</SelectItem>
+              {termine.map((t) => (
+                <SelectItem key={t.id} value={t.id}>
+                  {t.title} ({t.start_date.slice(8, 10)}.{t.start_date.slice(5, 7)}.)
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </Feld>
       </div>
       <div className="grid grid-cols-2 gap-2">
         <div>
-          <Label className="text-xs">Von</Label>
-          <Input type="date" className="h-9" value={von} onChange={(e) => setVon(e.target.value)} />
+          <Feld label="Von" labelClassName="text-xs">
+            <Input type="date" className="h-9" value={von} onChange={(e) => setVon(e.target.value)} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Bis</Label>
-          <Input type="date" className="h-9" value={bis} min={von} onChange={(e) => setBis(e.target.value)} />
+          <Feld label="Bis" labelClassName="text-xs">
+            <Input type="date" className="h-9" value={bis} min={von} onChange={(e) => setBis(e.target.value)} />
+          </Feld>
         </div>
       </div>
       <div className="grid grid-cols-2 gap-2 items-end">
         <div>
-          <Label className="text-xs">Anzahl</Label>
-          <Input
-            type="number"
-            className="h-9"
-            min={1}
-            max={Math.max(1, verfuegbar)}
-            value={anzahl}
-            onChange={(e) => setAnzahl(Math.max(1, Number(e.target.value) || 1))}
-          />
+          <Feld label="Anzahl" labelClassName="text-xs">
+            <Input
+              type="number"
+              className="h-9"
+              min={1}
+              max={Math.max(1, verfuegbar)}
+              value={anzahl}
+              onChange={(e) => setAnzahl(Math.max(1, Number(e.target.value) || 1))}
+            />
+          </Feld>
         </div>
         <p className={`text-xs pb-2 ${verfuegbar < anzahl ? "text-destructive" : "text-muted-foreground"}`}>
           Im Zeitraum frei: {verfuegbar} von {gegenstand.quantity}
@@ -406,13 +410,14 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
       </div>
       {mitglieder.length > 0 && (
         <div>
-          <Label className="text-xs">Für</Label>
-          <Select value={fuer} onValueChange={setFuer}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Für" labelClassName="text-xs">
+            <Select value={fuer} onValueChange={setFuer}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
       )}
       <div className="flex gap-2">
@@ -475,52 +480,59 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
       <h2 className="text-sm font-semibold">{werte.id ? "Gegenstand bearbeiten" : "Neuer Gegenstand"}</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <Label className="text-xs">Bezeichnung</Label>
-          <Input className="h-9" value={werte.name ?? ""} onChange={(e) => setze({ name: e.target.value })} placeholder="z. B. Speichenradzelt 5 m" />
+          <Feld label="Bezeichnung" labelClassName="text-xs">
+            <Input className="h-9" value={werte.name ?? ""} onChange={(e) => setze({ name: e.target.value })} placeholder="z. B. Speichenradzelt 5 m" />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Kategorie</Label>
-          <Input
-            className="h-9"
-            list="inventar-kategorien"
-            value={werte.category ?? ""}
-            onChange={(e) => setze({ category: e.target.value })}
-            placeholder="z. B. Zelte, Lagerausstattung, Leihgewandung"
-          />
+          <Feld label="Kategorie" labelClassName="text-xs">
+            <Input
+              className="h-9"
+              list="inventar-kategorien"
+              value={werte.category ?? ""}
+              onChange={(e) => setze({ category: e.target.value })}
+              placeholder="z. B. Zelte, Lagerausstattung, Leihgewandung"
+            />
+          </Feld>
           <datalist id="inventar-kategorien">
             {kategorien.map((k) => <option key={k} value={k} />)}
           </datalist>
         </div>
         <div>
-          <Label className="text-xs">Anzahl</Label>
-          <Input className="h-9" type="number" min={0} value={werte.quantity ?? 1} onChange={(e) => setze({ quantity: Number(e.target.value) })} />
+          <Feld label="Anzahl" labelClassName="text-xs">
+            <Input className="h-9" type="number" min={0} value={werte.quantity ?? 1} onChange={(e) => setze({ quantity: Number(e.target.value) })} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Lagerort</Label>
-          <Input className="h-9" value={werte.location ?? ""} onChange={(e) => setze({ location: e.target.value })} placeholder="z. B. Lagerraum, Regal 3" />
+          <Feld label="Lagerort" labelClassName="text-xs">
+            <Input className="h-9" value={werte.location ?? ""} onChange={(e) => setze({ location: e.target.value })} placeholder="z. B. Lagerraum, Regal 3" />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Zustand</Label>
-          <Select value={werte.condition ?? "good"} onValueChange={(v) => setze({ condition: v as Zustand })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(Object.keys(ZUSTAND) as Zustand[]).map((z) => <SelectItem key={z} value={z}>{ZUSTAND[z].label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Zustand" labelClassName="text-xs">
+            <Select value={werte.condition ?? "good"} onValueChange={(v) => setze({ condition: v as Zustand })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(ZUSTAND) as Zustand[]).map((z) => <SelectItem key={z} value={z}>{ZUSTAND[z].label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Leihgabe von</Label>
-          <Select value={werte.owner_id ?? KEINE} onValueChange={(v) => setze({ owner_id: v === KEINE ? null : v })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={KEINE}>Gehört uns gemeinsam</SelectItem>
-              {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Leihgabe von" labelClassName="text-xs">
+            <Select value={werte.owner_id ?? KEINE} onValueChange={(v) => setze({ owner_id: v === KEINE ? null : v })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={KEINE}>Gehört uns gemeinsam</SelectItem>
+                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Beschreibung (optional)</Label>
-          <Input className="h-9" value={werte.description ?? ""} onChange={(e) => setze({ description: e.target.value })} />
+          <Feld label="Beschreibung (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={werte.description ?? ""} onChange={(e) => setze({ description: e.target.value })} />
+          </Feld>
         </div>
       </div>
       <div className="flex flex-wrap gap-2">

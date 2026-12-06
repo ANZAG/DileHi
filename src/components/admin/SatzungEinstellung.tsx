@@ -8,10 +8,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useWoerter } from "@/hooks/useBranding";
 import { useDokumentkategorien } from "@/hooks/useDokumentkategorien";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Der Verweis auf die Satzung im Aufnahmeantrag.
@@ -107,26 +107,27 @@ export default function SatzungEinstellung() {
       {entwurf.statutes_link && (
         <div className="space-y-4">
         <div>
-          <Label className="text-sm">In welcher Ablage liegt {woerter.satzung}?</Label>
-          <Select
-            value={entwurf.statutes_category ?? "keine"}
-            onValueChange={(v) =>
-              setEntwurf({
-                ...entwurf,
-                statutes_category: v === "keine" ? null : v,
-                // Ein Dokument aus der alten Ablage passt nicht mehr.
-                statutes_document_id: null,
-              })
-            }
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="keine">— keine —</SelectItem>
-              {(kategorien.data ?? []).map((k) => (
-                <SelectItem key={k.key} value={k.key}>{k.label}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Feld label={<>In welcher Ablage liegt {woerter.satzung}?</>} labelClassName="text-sm">
+            <Select
+              value={entwurf.statutes_category ?? "keine"}
+              onValueChange={(v) =>
+                setEntwurf({
+                  ...entwurf,
+                  statutes_category: v === "keine" ? null : v,
+                  // Ein Dokument aus der alten Ablage passt nicht mehr.
+                  statutes_document_id: null,
+                })
+              }
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="keine">— keine —</SelectItem>
+                {(kategorien.data ?? []).map((k) => (
+                  <SelectItem key={k.key} value={k.key}>{k.label}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             Solange der Verweis auf diese Ablage zeigt, lässt sie sich nicht
             löschen. Umbenennen jederzeit — daran hängt nichts.
@@ -134,25 +135,26 @@ export default function SatzungEinstellung() {
         </div>
 
         <div>
-          <Label className="text-sm">Welches Dokument ist {woerter.satzung}?</Label>
-          <Select
-            value={entwurf.statutes_document_id ?? "neuestes"}
-            onValueChange={(v) =>
-              setEntwurf({ ...entwurf, statutes_document_id: v === "neuestes" ? null : v })
-            }
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="neuestes">
-                {ablage ? `Neuestes aus „${ablage.label}“` : "Neuestes aus der Ablage"}
-              </SelectItem>
-              {dokumente.map((d) => (
-                <SelectItem key={d.id} value={d.id}>
-                  {d.title} ({new Date(d.created_at).toLocaleDateString("de-DE")})
+          <Feld label={<>Welches Dokument ist {woerter.satzung}?</>} labelClassName="text-sm">
+            <Select
+              value={entwurf.statutes_document_id ?? "neuestes"}
+              onValueChange={(v) =>
+                setEntwurf({ ...entwurf, statutes_document_id: v === "neuestes" ? null : v })
+              }
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="neuestes">
+                  {ablage ? `Neuestes aus „${ablage.label}“` : "Neuestes aus der Ablage"}
                 </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+                {dokumente.map((d) => (
+                  <SelectItem key={d.id} value={d.id}>
+                    {d.title} ({new Date(d.created_at).toLocaleDateString("de-DE")})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             {!entwurf.statutes_category
               ? "Ohne Ablage bleibt nur die ausdrückliche Wahl eines Dokuments."

@@ -15,6 +15,7 @@ import { useWoerter } from "@/hooks/useBranding";
 import { einsetzen } from "@/lib/organisationsform";
 import { ladeSeiten, type SitePage } from "@/daten/seiten";
 import type { MenuBereich } from "@/hooks/useSiteMenu";
+import { Feld } from "@/components/ui/feld";
 
 interface Eintrag {
   id: string;
@@ -222,15 +223,16 @@ export default function MenueAdmin() {
               />
             </div>
             <div>
-              <Label className="text-sm">Ziel</Label>
-              <Select value={neuZiel} onValueChange={setNeuZiel}>
-                <SelectTrigger><SelectValue placeholder="Seite oder Adresse wählen" /></SelectTrigger>
-                <SelectContent>
-                  {seiten.map((s: SitePage) => (
-                    <SelectItem key={s.id} value={`seite:${s.id}`}>{s.title}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Feld label="Ziel" labelClassName="text-sm">
+                <Select value={neuZiel} onValueChange={setNeuZiel}>
+                  <SelectTrigger><SelectValue placeholder="Seite oder Adresse wählen" /></SelectTrigger>
+                  <SelectContent>
+                    {seiten.map((s: SitePage) => (
+                      <SelectItem key={s.id} value={`seite:${s.id}`}>{s.title}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Feld>
               <Input
                 className="mt-1"
                 value={neuZiel.startsWith("seite:") ? "" : neuZiel}
@@ -241,15 +243,16 @@ export default function MenueAdmin() {
           </div>
           {aktiv.untermenues && (
             <div>
-              <Label className="text-sm">Untermenü von (optional)</Label>
-              <Select value={neuUnter} onValueChange={setNeuUnter}>
-                <SelectTrigger><SelectValue placeholder="Nichts, eigener Punkt" /></SelectTrigger>
-                <SelectContent>
-                  {oben.map((e) => (
-                    <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Feld label="Untermenü von (optional)" labelClassName="text-sm">
+                <Select value={neuUnter} onValueChange={setNeuUnter}>
+                  <SelectTrigger><SelectValue placeholder="Nichts, eigener Punkt" /></SelectTrigger>
+                  <SelectContent>
+                    {oben.map((e) => (
+                      <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Feld>
             </div>
           )}
           <div className="flex justify-end gap-2">

@@ -12,13 +12,13 @@ import { useWoerter } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hilfe } from "@/components/Hilfe";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Rollen anlegen, umbenennen, entfernen.
@@ -242,19 +242,18 @@ export default function RollenAdmin() {
             </div>
 
             <div className="max-w-[16rem]">
-              <Label className="text-xs">
-                Höchstens so viele Personen <span className="text-muted-foreground font-normal">(leer = beliebig)</span>
-              </Label>
-              <Input
-                type="number"
-                min={1}
-                className="h-9"
-                defaultValue={r.max_holders ?? ""}
-                onBlur={(e) => {
-                  const wert = e.target.value ? Number(e.target.value) : null;
-                  if (wert !== r.max_holders) aendern.mutate({ key: r.key, werte: { max_holders: wert } });
-                }}
-              />
+              <Feld label={<>Höchstens so viele Personen <span className="text-muted-foreground font-normal">(leer = beliebig)</span></>} labelClassName="text-xs">
+                <Input
+                  type="number"
+                  min={1}
+                  className="h-9"
+                  defaultValue={r.max_holders ?? ""}
+                  onBlur={(e) => {
+                    const wert = e.target.value ? Number(e.target.value) : null;
+                    if (wert !== r.max_holders) aendern.mutate({ key: r.key, werte: { max_holders: wert } });
+                  }}
+                />
+              </Feld>
             </div>
           </div>
         ))}

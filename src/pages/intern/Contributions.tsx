@@ -607,10 +607,11 @@ function ZahlungDialog({
           </div>
 
           <div>
-            <label className="text-sm font-medium mb-1.5 block">Zahldatum</label>
+            <label htmlFor="zahldatum" className="text-sm font-medium mb-1.5 block">Zahldatum</label>
             <Popover>
               <PopoverTrigger asChild>
                 <Button
+                  id="zahldatum"
                   variant="outline"
                   className={cn("h-9 w-full justify-start font-normal", !datum && "text-muted-foreground")}
                 >

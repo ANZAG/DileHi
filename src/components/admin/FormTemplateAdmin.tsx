@@ -6,7 +6,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
 import { Save, RotateCcw } from "lucide-react";
 import FieldListEditor from "@/components/event-forms/FieldListEditor";
 import FormPreview from "@/components/event-forms/FormPreview";
@@ -14,6 +13,7 @@ import { fetchDefaultTemplate, saveDefaultTemplate } from "@/components/event-fo
 import { DEFAULT_TEMPLATE_FIELDS } from "@/components/event-forms/defaultTemplate";
 import type { FormField } from "@/components/event-forms/types";
 import { alsIso, heuteIso } from "@/lib/datum";
+import { Feld } from "@/components/ui/feld";
 
 /** Verwaltung → Umfrage-Vorlage: Standardvorlage für Veranstaltungsformulare pflegen */
 export default function FormTemplateAdmin() {
@@ -101,25 +101,27 @@ export default function FormTemplateAdmin() {
         <div className="space-y-4">
           <div className="rounded-lg border p-3 space-y-3">
             <div>
-              <Label className="text-sm">Titel der Vorlage</Label>
-              <Input
-                value={title}
-                onChange={(e) => {
-                  setTitle(e.target.value);
-                  setDirty(true);
-                }}
-              />
+              <Feld label="Titel der Vorlage" labelClassName="text-sm">
+                <Input
+                  value={title}
+                  onChange={(e) => {
+                    setTitle(e.target.value);
+                    setDirty(true);
+                  }}
+                />
+              </Feld>
             </div>
             <div>
-              <Label className="text-sm">Einleitungstext (optional)</Label>
-              <Textarea
-                rows={2}
-                value={description}
-                onChange={(e) => {
-                  setDescription(e.target.value);
-                  setDirty(true);
-                }}
-              />
+              <Feld label="Einleitungstext (optional)" labelClassName="text-sm">
+                <Textarea
+                  rows={2}
+                  value={description}
+                  onChange={(e) => {
+                    setDescription(e.target.value);
+                    setDirty(true);
+                  }}
+                />
+              </Feld>
             </div>
           </div>
 

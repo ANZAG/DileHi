@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel, Label } from "@/components/ui/label";
 import { embedUrl } from "@/lib/publicAddresses";
 
 type Resource = "events" | "personas" | "gallery";
@@ -69,7 +69,7 @@ export default function EmbedAdmin() {
       </div>
 
       <div>
-        <Label className="text-sm">Was soll angezeigt werden?</Label>
+        <Gruppentitel className="text-sm">Was soll angezeigt werden?</Gruppentitel>
         <div className="grid sm:grid-cols-3 gap-2 mt-1.5">
           {RESOURCES.map((r) => (
             <button

@@ -8,10 +8,10 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { zeichen } from "@/components/onboarding/icons";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Die Einführung anpassen.
@@ -193,30 +193,31 @@ export default function OnboardingAdmin() {
                       </div>
 
                       <div>
-                        <Label className="text-xs">Überschrift</Label>
-                        <Input
-                          className="h-9"
-                          value={wert(s, "title")}
-                          onChange={(e) => setze(s.key, "title", e.target.value)}
-                        />
+                        <Feld label="Überschrift" labelClassName="text-xs">
+                          <Input
+                            className="h-9"
+                            value={wert(s, "title")}
+                            onChange={(e) => setze(s.key, "title", e.target.value)}
+                          />
+                        </Feld>
                       </div>
                       <div>
-                        <Label className="text-xs">Text</Label>
-                        <Textarea
-                          rows={3}
-                          value={wert(s, "text")}
-                          onChange={(e) => setze(s.key, "text", e.target.value)}
-                        />
+                        <Feld label="Text" labelClassName="text-xs">
+                          <Textarea
+                            rows={3}
+                            value={wert(s, "text")}
+                            onChange={(e) => setze(s.key, "text", e.target.value)}
+                          />
+                        </Feld>
                       </div>
                       <div>
-                        <Label className="text-xs">
-                          Tipp <span className="text-muted-foreground font-normal">(optional)</span>
-                        </Label>
-                        <Input
-                          className="h-9"
-                          value={wert(s, "tip")}
-                          onChange={(e) => setze(s.key, "tip", e.target.value || null)}
-                        />
+                        <Feld label={<>Tipp <span className="text-muted-foreground font-normal">(optional)</span></>} labelClassName="text-xs">
+                          <Input
+                            className="h-9"
+                            value={wert(s, "tip")}
+                            onChange={(e) => setze(s.key, "tip", e.target.value || null)}
+                          />
+                        </Feld>
                       </div>
                     </div>
                   </details>
@@ -245,24 +246,26 @@ export default function OnboardingAdmin() {
                 <div key={h.key} className="p-4 rounded-lg border bg-card space-y-3">
                   <span className="text-xs text-muted-foreground font-mono">{h.key}</span>
                   <div>
-                    <Label className="text-xs">Überschrift</Label>
-                    <Input
-                      className="h-9"
-                      value={(hilfeEntwurf[h.key]?.title as string | undefined) ?? h.title ?? ""}
-                      onChange={(e) =>
-                        setHilfeEntwurf((x) => ({ ...x, [h.key]: { ...x[h.key], title: e.target.value } }))
-                      }
-                    />
+                    <Feld label="Überschrift" labelClassName="text-xs">
+                      <Input
+                        className="h-9"
+                        value={(hilfeEntwurf[h.key]?.title as string | undefined) ?? h.title ?? ""}
+                        onChange={(e) =>
+                          setHilfeEntwurf((x) => ({ ...x, [h.key]: { ...x[h.key], title: e.target.value } }))
+                        }
+                      />
+                    </Feld>
                   </div>
                   <div>
-                    <Label className="text-xs">Text</Label>
-                    <Textarea
-                      rows={2}
-                      value={(hilfeEntwurf[h.key]?.text as string | undefined) ?? h.text}
-                      onChange={(e) =>
-                        setHilfeEntwurf((x) => ({ ...x, [h.key]: { ...x[h.key], text: e.target.value } }))
-                      }
-                    />
+                    <Feld label="Text" labelClassName="text-xs">
+                      <Textarea
+                        rows={2}
+                        value={(hilfeEntwurf[h.key]?.text as string | undefined) ?? h.text}
+                        onChange={(e) =>
+                          setHilfeEntwurf((x) => ({ ...x, [h.key]: { ...x[h.key], text: e.target.value } }))
+                        }
+                      />
+                    </Feld>
                   </div>
                 </div>
               ))}

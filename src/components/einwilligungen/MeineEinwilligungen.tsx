@@ -12,6 +12,7 @@ import {
   loescheNotfallkontakt, speichereEinwilligung, useEinwilligungsArten,
 } from "@/daten/einwilligungen";
 import { istMinderjaehrig } from "@/hooks/useEinwilligungen";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * „Einwilligungen und Notfallkontakt" im Profil.
@@ -186,16 +187,19 @@ export default function MeineEinwilligungen() {
         {neuerKontakt && (
           <div className="grid gap-2 sm:grid-cols-3 items-end rounded-md border bg-muted/30 p-3">
             <div>
-              <Label className="text-xs">Name</Label>
-              <Input className="h-9" value={neuerKontakt.name} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, name: e.target.value })} />
+              <Feld label="Name" labelClassName="text-xs">
+                <Input className="h-9" value={neuerKontakt.name} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, name: e.target.value })} />
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs">Telefon</Label>
-              <Input className="h-9" type="tel" value={neuerKontakt.phone} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, phone: e.target.value })} />
+              <Feld label="Telefon" labelClassName="text-xs">
+                <Input className="h-9" type="tel" value={neuerKontakt.phone} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, phone: e.target.value })} />
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs">Beziehung (optional)</Label>
-              <Input className="h-9" value={neuerKontakt.relation} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, relation: e.target.value })} placeholder="z. B. Mutter" />
+              <Feld label="Beziehung (optional)" labelClassName="text-xs">
+                <Input className="h-9" value={neuerKontakt.relation} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, relation: e.target.value })} placeholder="z. B. Mutter" />
+              </Feld>
             </div>
             <div className="flex gap-2 sm:col-span-3">
               <Button

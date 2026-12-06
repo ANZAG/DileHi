@@ -339,8 +339,9 @@ const MemberApplicationsAdmin = () => {
               {/* Reject form */}
               {showReject && selected.status === "pending" && (
                 <div className="space-y-2 border rounded-lg p-3">
-                  <label className="text-xs font-medium">Notiz (optional)</label>
+                  <label htmlFor="ablehnung-notiz" className="text-xs font-medium">Notiz (optional)</label>
                   <textarea
+                    id="ablehnung-notiz"
                     value={rejectNotes}
                     onChange={(e) => setRejectNotes(e.target.value)}
                     rows={3}

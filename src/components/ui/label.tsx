@@ -14,4 +14,14 @@ const Label = React.forwardRef<
 ));
 Label.displayName = LabelPrimitive.Root.displayName;
 
-export { Label };
+/**
+ * Sieht aus wie eine Beschriftung, ist aber keine: die Überschrift über einer
+ * Gruppe von Knöpfen oder Feldern. Ein `<label>` gehört zu genau einem Feld –
+ * steht es über mehreren, liest ein Screenreader es keinem davon vor.
+ */
+const Gruppentitel = React.forwardRef<HTMLSpanElement, React.HTMLAttributes<HTMLSpanElement>>(
+  ({ className, ...props }, ref) => <span ref={ref} className={cn(labelVariants(), className)} {...props} />,
+);
+Gruppentitel.displayName = "Gruppentitel";
+
+export { Gruppentitel, Label };

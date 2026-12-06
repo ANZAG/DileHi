@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ArrowLeft, Download, FileCheck2, HandCoins, Loader2, Plus, Trash2, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
@@ -19,6 +18,7 @@ import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
 import { datumDe, heuteIso, tageBis } from "@/lib/datum";
 import { bescheidReichtBis, bestaetigungHtml, drucken, euro, type Bestaetigung } from "@/lib/zuwendung";
+import { Feld } from "@/components/ui/feld";
 
 
 interface Mitglied { id: string; display_name: string }
@@ -335,14 +335,15 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
     <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label className="text-xs">Von wem?</Label>
-          <Select value={wer} onValueChange={setWer}>
-            <SelectTrigger className="h-9"><SelectValue placeholder="Mitglied wählen" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={VON_AUSSEN}>Jemand, der nicht Mitglied ist</SelectItem>
-              {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Von wem?" labelClassName="text-xs">
+            <Select value={wer} onValueChange={setWer}>
+              <SelectTrigger className="h-9"><SelectValue placeholder="Mitglied wählen" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={VON_AUSSEN}>Jemand, der nicht Mitglied ist</SelectItem>
+                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
           {!aussen && wer && (
             <p className="text-xs text-muted-foreground mt-1">Name und Anschrift kommen beim Ausstellen aus dem Profil.</p>
           )}
@@ -350,38 +351,44 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
         {aussen && (
           <>
             <div>
-              <Label className="text-xs">Name</Label>
-              <Input className="h-9" value={name} onChange={(e) => setName(e.target.value)} />
+              <Feld label="Name" labelClassName="text-xs">
+                <Input className="h-9" value={name} onChange={(e) => setName(e.target.value)} />
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs">Anschrift</Label>
-              <Textarea rows={2} value={anschrift} onChange={(e) => setAnschrift(e.target.value)} placeholder={"Straße 1\n12345 Ort"} />
+              <Feld label="Anschrift" labelClassName="text-xs">
+                <Textarea rows={2} value={anschrift} onChange={(e) => setAnschrift(e.target.value)} placeholder={"Straße 1\n12345 Ort"} />
+              </Feld>
             </div>
           </>
         )}
         <div>
-          <Label className="text-xs">Betrag in €</Label>
-          <Input className="h-9" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+          <Feld label="Betrag in €" labelClassName="text-xs">
+            <Input className="h-9" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Eingegangen am</Label>
-          <Input className="h-9" type="date" max={heuteIso()} value={datum} onChange={(e) => setDatum(e.target.value)} />
+          <Feld label="Eingegangen am" labelClassName="text-xs">
+            <Input className="h-9" type="date" max={heuteIso()} value={datum} onChange={(e) => setDatum(e.target.value)} />
+          </Feld>
         </div>
         {beitraegeAbziehbar && (
           <div>
-            <Label className="text-xs">Art</Label>
-            <Select value={art} onValueChange={(v) => setArt(v as typeof art)}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="money">Geldzuwendung</SelectItem>
-                <SelectItem value="membership_fee">Mitgliedsbeitrag</SelectItem>
-              </SelectContent>
-            </Select>
+            <Feld label="Art" labelClassName="text-xs">
+              <Select value={art} onValueChange={(v) => setArt(v as typeof art)}>
+                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="money">Geldzuwendung</SelectItem>
+                  <SelectItem value="membership_fee">Mitgliedsbeitrag</SelectItem>
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
         )}
         <div>
-          <Label className="text-xs">Notiz (optional)</Label>
-          <Input className="h-9" value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Spende Sommerfest" />
+          <Feld label="Notiz (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. Spende Sommerfest" />
+          </Feld>
         </div>
         <label className="sm:col-span-2 flex items-start gap-2 text-sm cursor-pointer">
           <input type="checkbox" className="mt-0.5 h-4 w-4 accent-primary" checked={verzicht} onChange={(e) => setVerzicht(e.target.checked)} />

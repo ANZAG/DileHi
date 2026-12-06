@@ -11,7 +11,6 @@ import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { AlertTriangle, ArrowLeft, Check, FileImage, Loader2, Plus, Receipt, Trash2, Wallet, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -22,6 +21,7 @@ import {
   type Auslage, type Kategorie, type PauschalArt,
 } from "@/hooks/useAuslagen";
 import { supabase } from "@/integrations/supabase/client";
+import { Feld } from "@/components/ui/feld";
 
 type Termin = AuslagenTermin;
 
@@ -238,51 +238,58 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
     <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label className="text-xs">Wofür?</Label>
-          <Input className="h-9" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="z. B. Lampenöl fürs Lager" />
+          <Feld label="Wofür?" labelClassName="text-xs">
+            <Input className="h-9" value={titel} onChange={(e) => setTitel(e.target.value)} placeholder="z. B. Lampenöl fürs Lager" />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Betrag in €</Label>
-          <Input className="h-9" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} placeholder="12,50" />
+          <Feld label="Betrag in €" labelClassName="text-xs">
+            <Input className="h-9" inputMode="decimal" value={betrag} onChange={(e) => setBetrag(e.target.value)} placeholder="12,50" />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Bezahlt am</Label>
-          <Input className="h-9" type="date" value={datum} max={heuteIso()} onChange={(e) => setDatum(e.target.value)} />
+          <Feld label="Bezahlt am" labelClassName="text-xs">
+            <Input className="h-9" type="date" value={datum} max={heuteIso()} onChange={(e) => setDatum(e.target.value)} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Art</Label>
-          <Select value={kategorie} onValueChange={(v) => setKategorie(v as Kategorie)}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Art" labelClassName="text-xs">
+            <Select value={kategorie} onValueChange={(v) => setKategorie(v as Kategorie)}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Für eine Veranstaltung (optional)</Label>
-          <Select value={termin} onValueChange={setTermin}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={KEINE}>keine</SelectItem>
-              {termine.map((t) => <SelectItem key={t.id} value={t.id}>{t.title} ({datumDe(t.start_date.slice(0, 10))})</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Für eine Veranstaltung (optional)" labelClassName="text-xs">
+            <Select value={termin} onValueChange={setTermin}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={KEINE}>keine</SelectItem>
+                {termine.map((t) => <SelectItem key={t.id} value={t.id}>{t.title} ({datumDe(t.start_date.slice(0, 10))})</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Beleg (Foto oder PDF)</Label>
-          <Input
-            className="h-9 bg-background"
-            type="file"
-            accept="image/*,application/pdf"
-            onChange={(e) => setBeleg(e.target.files?.[0] ?? null)}
-          />
+          <Feld label="Beleg (Foto oder PDF)" labelClassName="text-xs">
+            <Input
+              className="h-9 bg-background"
+              type="file"
+              accept="image/*,application/pdf"
+              onChange={(e) => setBeleg(e.target.files?.[0] ?? null)}
+            />
+          </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             Ohne Beleg keine Erstattung. Sehen können ihn nur du und die Kasse.
           </p>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Notiz (optional)</Label>
-          <Input className="h-9" value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. abweichende Kontoverbindung" />
+          <Feld label="Notiz (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={notiz} onChange={(e) => setNotiz(e.target.value)} placeholder="z. B. abweichende Kontoverbindung" />
+          </Feld>
         </div>
       </div>
       <div className="flex gap-2">
@@ -482,34 +489,39 @@ function Pauschalen() {
         <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
-              <Label className="text-xs">Mitglied</Label>
-              <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
-                <SelectContent>
-                  {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Feld label="Mitglied" labelClassName="text-xs">
+                <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
+                  <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
+                  <SelectContent>
+                    {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Feld>
             </div>
             <div className="sm:col-span-2">
-              <Label className="text-xs">Art</Label>
-              <Select value={neu.kind} onValueChange={(v) => setNeu({ ...neu, kind: v as PauschalArt })}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(PAUSCHALE) as PauschalArt[]).map((k) => <SelectItem key={k} value={k}>{PAUSCHALE[k].label}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Feld label="Art" labelClassName="text-xs">
+                <Select value={neu.kind} onValueChange={(v) => setNeu({ ...neu, kind: v as PauschalArt })}>
+                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {(Object.keys(PAUSCHALE) as PauschalArt[]).map((k) => <SelectItem key={k} value={k}>{PAUSCHALE[k].label}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs">Betrag in €</Label>
-              <Input className="h-9" inputMode="decimal" value={neu.amount} onChange={(e) => setNeu({ ...neu, amount: e.target.value })} />
+              <Feld label="Betrag in €" labelClassName="text-xs">
+                <Input className="h-9" inputMode="decimal" value={neu.amount} onChange={(e) => setNeu({ ...neu, amount: e.target.value })} />
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs">Ausgezahlt am</Label>
-              <Input className="h-9" type="date" value={neu.paid_on} onChange={(e) => setNeu({ ...neu, paid_on: e.target.value })} />
+              <Feld label="Ausgezahlt am" labelClassName="text-xs">
+                <Input className="h-9" type="date" value={neu.paid_on} onChange={(e) => setNeu({ ...neu, paid_on: e.target.value })} />
+              </Feld>
             </div>
             <div className="sm:col-span-2">
-              <Label className="text-xs">Notiz (optional)</Label>
-              <Input className="h-9" value={neu.note} onChange={(e) => setNeu({ ...neu, note: e.target.value })} placeholder="z. B. Leitung Schaukampftraining" />
+              <Feld label="Notiz (optional)" labelClassName="text-xs">
+                <Input className="h-9" value={neu.note} onChange={(e) => setNeu({ ...neu, note: e.target.value })} placeholder="z. B. Leitung Schaukampftraining" />
+              </Feld>
             </div>
           </div>
           {vorschau && (

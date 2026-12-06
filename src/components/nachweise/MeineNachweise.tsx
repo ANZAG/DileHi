@@ -11,6 +11,7 @@ import {
   aendereNachweis, legeNachweisAn, loescheNachweis, nachweisSchluessel, useMeineNachweise, useNachweisArten,
 } from "@/daten/nachweise";
 import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachweis } from "@/hooks/useNachweise";
+import { Feld } from "@/components/ui/feld";
 
 interface Entwurf {
   id: string | null;
@@ -157,18 +158,19 @@ export default function MeineNachweise() {
       {entwurf && (
         <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
           <div>
-            <Label className="text-sm">Art</Label>
-            <Select
-              value={entwurf.type_id}
-              onValueChange={(v) => setEntwurf(neuBerechnen({ ...entwurf, type_id: v }))}
-            >
-              <SelectTrigger><SelectValue placeholder="Welcher Nachweis?" /></SelectTrigger>
-              <SelectContent>
-                {waehlbar.map((a) => (
-                  <SelectItem key={a.id} value={a.id}>{a.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Feld label="Art" labelClassName="text-sm">
+              <Select
+                value={entwurf.type_id}
+                onValueChange={(v) => setEntwurf(neuBerechnen({ ...entwurf, type_id: v }))}
+              >
+                <SelectTrigger><SelectValue placeholder="Welcher Nachweis?" /></SelectTrigger>
+                <SelectContent>
+                  {waehlbar.map((a) => (
+                    <SelectItem key={a.id} value={a.id}>{a.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Feld>
             {artVon(entwurf.type_id)?.description && (
               <p className="text-xs text-muted-foreground mt-1">{artVon(entwurf.type_id)!.description}</p>
             )}

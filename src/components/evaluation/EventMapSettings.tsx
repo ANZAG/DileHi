@@ -1,11 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Ruler, Trash2, Upload, X } from "lucide-react";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { Feld } from "@/components/ui/feld";
 
 interface Props {
   eventId: string;
@@ -168,14 +169,15 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
       {!mapImagePath ? (
         <div className="space-y-2">
-          <Label className="text-xs text-muted-foreground">Kartenbild hochladen (z. B. Screenshot, Luftbild, Skizze)</Label>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileSelect}
-          />
+          <Feld label="Kartenbild hochladen (z. B. Screenshot, Luftbild, Skizze)" labelClassName="text-xs text-muted-foreground">
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileSelect}
+            />
+          </Feld>
           <Button
             variant="outline"
             size="sm"
@@ -248,7 +250,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
             {/* Variante A: Referenzstrecke */}
             <div className="space-y-2 p-3 border rounded bg-muted/30">
-              <Label className="text-xs font-semibold">Variante 1: Referenzstrecke auf dem Bild</Label>
+              <Gruppentitel className="text-xs font-semibold">Variante 1: Referenzstrecke auf dem Bild</Gruppentitel>
               <p className="text-xs text-muted-foreground">
                 1. Zwei Punkte auf dem Bild klicken (z. B. eine bekannte Kante).<br />
                 2. Reale Länge dieser Strecke eingeben.
@@ -297,7 +299,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
             {/* Variante B: Direkteingabe */}
             <div className="space-y-2 p-3 border rounded bg-muted/30">
-              <Label className="text-xs font-semibold">Variante 2: Direkteingabe</Label>
+              <Gruppentitel className="text-xs font-semibold">Variante 2: Direkteingabe</Gruppentitel>
               <p className="text-xs text-muted-foreground">Pixel pro Meter (px/m). Beispiel: 100 Pixel = 1 m → 100</p>
               <div className="flex items-center gap-2">
                 <Input
@@ -305,6 +307,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
                   step="0.01"
                   min="0.01"
                   placeholder="px/m"
+                  aria-label="Pixel pro Meter"
                   value={directScale}
                   onChange={(e) => setDirectScale(e.target.value)}
                   className="h-8 text-sm"

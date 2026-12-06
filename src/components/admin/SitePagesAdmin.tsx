@@ -19,6 +19,7 @@ import {
 import { ladeSprachstaende, sprachSchluessel } from "@/daten/sprachen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
 import RahmentexteAdmin from "./RahmentexteAdmin";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Übersicht der selbst gebauten Seiten.
@@ -285,14 +286,15 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
     <div className="border-t bg-muted/20 p-4 space-y-3">
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
-          <Label className="text-sm">Titel</Label>
-          <Input value={titel} onChange={(e) => setTitel(e.target.value)} />
+          <Feld label="Titel" labelClassName="text-sm">
+            <Input value={titel} onChange={(e) => setTitel(e.target.value)} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-sm">Adresse</Label>
+          <Label htmlFor="seitenadresse" className="text-sm">Adresse</Label>
           <div className="flex items-center gap-1">
             <span className="text-sm text-muted-foreground">/</span>
-            <Input value={adresse} onChange={(e) => setAdresse(slugify(e.target.value))} />
+            <Input id="seitenadresse" value={adresse} onChange={(e) => setAdresse(slugify(e.target.value))} />
           </div>
           {adresseGeaendert && (
             <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
@@ -304,12 +306,13 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
       </div>
 
       <div>
-        <Label className="text-sm">Titel in der Trefferliste</Label>
-        <Input
-          value={suchtitel}
-          onChange={(e) => setSuchtitel(e.target.value)}
-          placeholder={`${titel} | Kurzname`}
-        />
+        <Feld label="Titel in der Trefferliste" labelClassName="text-sm">
+          <Input
+            value={suchtitel}
+            onChange={(e) => setSuchtitel(e.target.value)}
+            placeholder={`${titel} | Kurzname`}
+          />
+        </Feld>
         <p className="text-xs text-muted-foreground mt-1">
           Leer lassen genügt meistens. Ein eigener Satz ist besser als ein
           Muster. Er steht in der Trefferliste und entscheidet über den Klick.
@@ -317,17 +320,18 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
       </div>
 
       <div>
-        <Label className="text-sm">Angaben für Suchmaschinen</Label>
-        <Select value={datenart} onValueChange={setDatenart}>
-          <SelectTrigger><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value="keine">Keine besonderen</SelectItem>
-            <SelectItem value="organisation">{woerter.organisationBestimmt} selbst (nur eine Seite)</SelectItem>
-            <SelectItem value="ueber_uns">Eine Seite über uns</SelectItem>
-            <SelectItem value="angebot">Was wir anbieten</SelectItem>
-            <SelectItem value="artikel">Ein Thema oder Beitrag</SelectItem>
-          </SelectContent>
-        </Select>
+        <Feld label="Angaben für Suchmaschinen" labelClassName="text-sm">
+          <Select value={datenart} onValueChange={setDatenart}>
+            <SelectTrigger><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="keine">Keine besonderen</SelectItem>
+              <SelectItem value="organisation">{woerter.organisationBestimmt} selbst (nur eine Seite)</SelectItem>
+              <SelectItem value="ueber_uns">Eine Seite über uns</SelectItem>
+              <SelectItem value="angebot">Was wir anbieten</SelectItem>
+              <SelectItem value="artikel">Ein Thema oder Beitrag</SelectItem>
+            </SelectContent>
+          </Select>
+        </Feld>
         <p className="text-xs text-muted-foreground mt-1">
           Erzeugt einen maschinenlesbaren Block. Was darin steht, also Name,
           Anschrift und Web-Adresse, kommt aus euren Angaben.
@@ -336,12 +340,13 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
       </div>
 
       <div>
-        <Label className="text-sm">Beschreibung für Suchmaschinen</Label>
-        <Input
-          value={beschreibung}
-          onChange={(e) => setBeschreibung(e.target.value)}
-          placeholder="Ein bis zwei Sätze, die in der Trefferliste stehen."
-        />
+        <Feld label="Beschreibung für Suchmaschinen" labelClassName="text-sm">
+          <Input
+            value={beschreibung}
+            onChange={(e) => setBeschreibung(e.target.value)}
+            placeholder="Ein bis zwei Sätze, die in der Trefferliste stehen."
+          />
+        </Feld>
       </div>
 
       <label className="flex items-center gap-2 cursor-pointer text-sm">

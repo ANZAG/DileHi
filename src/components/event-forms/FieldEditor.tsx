@@ -1,6 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel, Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Plus, Trash2 } from "lucide-react";
 import { FIELD_TYPES, type FeldEinstellungen, type FormField, type HelperTask } from "./types";
 import { getRole, roleOf, rolesForFieldType } from "./fieldRoles";
 import ConditionEditor from "./ConditionEditor";
+import { Feld } from "@/components/ui/feld";
 
 interface Props {
   field: FormField;
@@ -45,40 +46,43 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
       )}
 
       <div>
-        <Label className="text-sm">{field.type === "section" ? "Überschrift" : "Frage"}</Label>
-        <Input
-          value={field.label}
-          onChange={(e) => onChange({ ...field, label: e.target.value })}
-          placeholder={field.type === "section" ? "z.B. Anreise" : "z.B. Hast du Allergien?"}
-        />
+        <Feld label={field.type === "section" ? "Überschrift" : "Frage"} labelClassName="text-sm">
+          <Input
+            value={field.label}
+            onChange={(e) => onChange({ ...field, label: e.target.value })}
+            placeholder={field.type === "section" ? "z.B. Anreise" : "z.B. Hast du Allergien?"}
+          />
+        </Feld>
       </div>
 
       <div>
-        <Label className="text-sm">Hinweistext (optional)</Label>
-        <Input
-          value={field.description || ""}
-          onChange={(e) => onChange({ ...field, description: e.target.value || null })}
-          placeholder="Kurze Erklärung für die Teilnehmer"
-        />
+        <Feld label="Hinweistext (optional)" labelClassName="text-sm">
+          <Input
+            value={field.description || ""}
+            onChange={(e) => onChange({ ...field, description: e.target.value || null })}
+            placeholder="Kurze Erklärung für die Teilnehmer"
+          />
+        </Feld>
       </div>
 
       {availableRoles.length > 0 && (
         <div>
-          <Label className="text-sm">Wofür steht die Antwort?</Label>
-          <Select
-            value={currentRole ?? "none"}
-            onValueChange={(v) => patchSettings({ role: v === "none" ? undefined : v })}
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="none">Nur sammeln, nicht auswerten</SelectItem>
-              {availableRoles.map((r) => (
-                <SelectItem key={r.key} value={r.key} disabled={usedRoles.has(r.key) && r.key !== currentRole}>
-                  {r.label}{usedRoles.has(r.key) && r.key !== currentRole ? " (schon vergeben)" : ""}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Feld label="Wofür steht die Antwort?" labelClassName="text-sm">
+            <Select
+              value={currentRole ?? "none"}
+              onValueChange={(v) => patchSettings({ role: v === "none" ? undefined : v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">Nur sammeln, nicht auswerten</SelectItem>
+                {availableRoles.map((r) => (
+                  <SelectItem key={r.key} value={r.key} disabled={usedRoles.has(r.key) && r.key !== currentRole}>
+                    {r.label}{usedRoles.has(r.key) && r.key !== currentRole ? " (schon vergeben)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             {activeRole
               ? `Speist: ${activeRole.feeds}`
@@ -89,7 +93,7 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
 
       {field.type === "helper_tasks" && (
         <div>
-          <Label className="text-sm">Aufgaben</Label>
+          <Gruppentitel className="text-sm">Aufgaben</Gruppentitel>
           <p className="text-xs text-muted-foreground mb-2">
             Der Termin steht später hinter der Aufgabe. Die Mindestanzahl ist die Zahl der
             Personen, die gleichzeitig gebraucht werden. Die Auswertung zeigt dann, ob genug
@@ -120,24 +124,26 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
                     die Uhrzeit wurde abgeschnitten. */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
-                    <Label className="text-xs text-muted-foreground">Wann?</Label>
-                    <Input
-                      type="datetime-local"
-                      value={task.when ?? ""}
-                      onChange={(e) => patchTask(i, { when: e.target.value || null })}
-                    />
+                    <Feld label="Wann?" labelClassName="text-xs text-muted-foreground">
+                      <Input
+                        type="datetime-local"
+                        value={task.when ?? ""}
+                        onChange={(e) => patchTask(i, { when: e.target.value || null })}
+                      />
+                    </Feld>
                   </div>
                   <div>
-                    <Label className="text-xs text-muted-foreground">Mindestens … Personen</Label>
-                    <Input
-                      type="number"
-                      min={0}
-                      placeholder="offen"
-                      value={task.min ?? ""}
-                      onChange={(e) =>
-                        patchTask(i, { min: e.target.value ? Number(e.target.value) : null })
-                      }
-                    />
+                    <Feld label="Mindestens … Personen" labelClassName="text-xs text-muted-foreground">
+                      <Input
+                        type="number"
+                        min={0}
+                        placeholder="offen"
+                        value={task.min ?? ""}
+                        onChange={(e) =>
+                          patchTask(i, { min: e.target.value ? Number(e.target.value) : null })
+                        }
+                      />
+                    </Feld>
                   </div>
                 </div>
               </div>
@@ -159,42 +165,45 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
 
       {["select", "multi_select"].includes(field.type) && (
         <div>
-          <Label className="text-sm">Antwortmöglichkeiten (eine pro Zeile)</Label>
-          <Textarea
-            rows={4}
-            value={(field.options || []).join("\n")}
-            onChange={(e) =>
-              onChange({ ...field, options: e.target.value.split("\n").map((s) => s.replace(/^\s+/, "")) })
-            }
-            placeholder={"Option 1\nOption 2"}
-          />
+          <Feld label="Antwortmöglichkeiten (eine pro Zeile)" labelClassName="text-sm">
+            <Textarea
+              rows={4}
+              value={(field.options || []).join("\n")}
+              onChange={(e) =>
+                onChange({ ...field, options: e.target.value.split("\n").map((s) => s.replace(/^\s+/, "")) })
+              }
+              placeholder={"Option 1\nOption 2"}
+            />
+          </Feld>
         </div>
       )}
 
       {["text", "textarea", "number"].includes(field.type) && (
         <div>
-          <Label className="text-sm">Platzhalter im Eingabefeld (optional)</Label>
-          <Input
-            value={field.settings?.placeholder || ""}
-            onChange={(e) => patchSettings({ placeholder: e.target.value })}
-            placeholder="z.B. 4"
-          />
+          <Feld label="Platzhalter im Eingabefeld (optional)" labelClassName="text-sm">
+            <Input
+              value={field.settings?.placeholder || ""}
+              onChange={(e) => patchSettings({ placeholder: e.target.value })}
+              placeholder="z.B. 4"
+            />
+          </Feld>
         </div>
       )}
 
       {field.type === "attendance_days" && (
         <div>
-          <Label className="text-sm">Art der Auswahl</Label>
-          <Select
-            value={field.settings?.mode === "range" ? "range" : "days"}
-            onValueChange={(v) => patchSettings({ mode: v })}
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="days">Einzelne Tage ankreuzen</SelectItem>
-              <SelectItem value="range">Zeitraum von–bis wählen</SelectItem>
-            </SelectContent>
-          </Select>
+          <Feld label="Art der Auswahl" labelClassName="text-sm">
+            <Select
+              value={field.settings?.mode === "range" ? "range" : "days"}
+              onValueChange={(v) => patchSettings({ mode: v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="days">Einzelne Tage ankreuzen</SelectItem>
+                <SelectItem value="range">Zeitraum von–bis wählen</SelectItem>
+              </SelectContent>
+            </Select>
+          </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             Die Tage werden automatisch aus dem Veranstaltungszeitraum erzeugt.
           </p>
@@ -204,10 +213,11 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
       {field.type !== "section" && (
         <div className="flex items-center gap-2">
           <Switch
+            id={`pflicht-${field.id}`}
             checked={field.required}
             onCheckedChange={(checked) => onChange({ ...field, required: checked })}
           />
-          <Label className="text-sm">Antwort ist verpflichtend</Label>
+          <Label htmlFor={`pflicht-${field.id}`} className="text-sm">Antwort ist verpflichtend</Label>
         </div>
       )}
 

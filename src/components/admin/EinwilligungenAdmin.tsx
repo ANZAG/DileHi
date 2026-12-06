@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Minus, Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -13,6 +12,7 @@ import {
   ladeAlleNotfallkontakte, legeEinwilligungsArtAn, useEinwilligungsArten,
 } from "@/daten/einwilligungen";
 import { istMinderjaehrig, type EinwilligungsArt } from "@/hooks/useEinwilligungen";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Einwilligungen in der Verwaltung.
@@ -210,8 +210,9 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
         <div key={a.id} className="rounded-lg border p-3 space-y-2">
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex-1 min-w-48">
-              <Label className="text-xs">Bezeichnung</Label>
-              <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+              <Feld label="Bezeichnung" labelClassName="text-xs">
+                <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+              </Feld>
             </div>
             <label className="flex items-center gap-1.5 text-xs text-muted-foreground pb-2">
               <Switch checked={wert(a, "is_active")} onCheckedChange={(v) => setze(a.id, { is_active: v })} />
@@ -222,8 +223,9 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
             </Button>
           </div>
           <div>
-            <Label className="text-xs">Wortlaut</Label>
-            <Textarea rows={3} value={wert(a, "text")} onChange={(e) => setze(a.id, { text: e.target.value })} />
+            <Feld label="Wortlaut" labelClassName="text-xs">
+              <Textarea rows={3} value={wert(a, "text")} onChange={(e) => setze(a.id, { text: e.target.value })} />
+            </Feld>
           </div>
           {a.key === "photos" && (
             <p className="text-xs text-muted-foreground">An dieser Einwilligung erkennt die Veranstaltung, wer nicht fotografiert werden will.</p>
@@ -234,12 +236,14 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
       {neu && (
         <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
           <div>
-            <Label className="text-xs">Bezeichnung</Label>
-            <Input className="h-9" value={neu.label} onChange={(e) => setNeu({ ...neu, label: e.target.value })} />
+            <Feld label="Bezeichnung" labelClassName="text-xs">
+              <Input className="h-9" value={neu.label} onChange={(e) => setNeu({ ...neu, label: e.target.value })} />
+            </Feld>
           </div>
           <div>
-            <Label className="text-xs">Wortlaut</Label>
-            <Textarea rows={3} value={neu.text} onChange={(e) => setNeu({ ...neu, text: e.target.value })} />
+            <Feld label="Wortlaut" labelClassName="text-xs">
+              <Textarea rows={3} value={neu.text} onChange={(e) => setNeu({ ...neu, text: e.target.value })} />
+            </Feld>
           </div>
           <div className="flex gap-2">
             <Button size="sm" onClick={() => anlegen.mutate()} disabled={!neu.label.trim() || !neu.text.trim() || anlegen.isPending}>Anlegen</Button>

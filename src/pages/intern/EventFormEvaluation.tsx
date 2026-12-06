@@ -12,7 +12,7 @@ import {
 import { ladeAlleZelte, mitgliedSchluessel, useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -48,6 +48,7 @@ import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
 import { SEITE } from "@/lib/layout";
 import { SeitenTitel } from "@/components/onboarding/NeuHier";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
+import { Feld } from "@/components/ui/feld";
 
 interface ProgramItem {
   point: string;
@@ -507,7 +508,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           <div className="border rounded-lg p-4 space-y-3">
             <h3 className="font-semibold text-sm">Verantwortliche</h3>
             <div>
-              <Label className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
+              <Label htmlFor="event-verantwortlich" className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
               {canModerate ? (
                 <Select
                   value={eventLeadId || event?.created_by || ""}
@@ -516,7 +517,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
                     doSaveSettings({ event_lead_id: v });
                   }}
                 >
-                  <SelectTrigger className="h-8 text-sm">
+                  <SelectTrigger id="event-verantwortlich" className="h-8 text-sm">
                     <SelectValue placeholder="Ersteller" />
                   </SelectTrigger>
                   <SelectContent>
@@ -530,17 +531,18 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
               )}
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Küche</Label>
-              <Input
-                value={kitchenLead}
-                onChange={(e) => setKitchenLead(e.target.value)}
-                onBlur={() => doSaveSettings({ kitchen_lead: kitchenLead })}
-                placeholder="Name eingeben..."
-                className="h-8 text-sm"
-              />
+              <Feld label="Küche" labelClassName="text-xs text-muted-foreground">
+                <Input
+                  value={kitchenLead}
+                  onChange={(e) => setKitchenLead(e.target.value)}
+                  onBlur={() => doSaveSettings({ kitchen_lead: kitchenLead })}
+                  placeholder="Name eingeben..."
+                  className="h-8 text-sm"
+                />
+              </Feld>
             </div>
             <div>
-              <Label className="text-xs text-muted-foreground">Programme</Label>
+              <Gruppentitel className="text-xs text-muted-foreground">Programme</Gruppentitel>
               {programItems.map((item, i) => (
                 <div key={i} className="flex items-center gap-2 mt-1">
                   <span className="text-xs flex-1">{item.point}: <strong>{item.person || "–"}</strong></span>

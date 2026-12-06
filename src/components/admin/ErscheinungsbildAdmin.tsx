@@ -23,6 +23,7 @@ import DateiablageWahl from "./DateiablageWahl";
 import OrganisationsformWahl from "./OrganisationsformWahl";
 import { FORMEN, form, type OrgForm } from "@/lib/organisationsform";
 import MailAnleitung from "./MailAnleitung";
+import { Feld as Beschriftung } from "@/components/ui/feld";
 
 interface Einstellungen {
   org_name: string;
@@ -356,25 +357,27 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
               <Feld label="Finanzamt" wert={entwurf.tax_office ?? ""} setze={(v) => setze({ tax_office: v })} />
               <Feld label="Steuernummer" wert={entwurf.tax_number ?? ""} setze={(v) => setze({ tax_number: v })} />
               <div>
-                <Label className="text-sm">Art des Bescheids</Label>
-                <Select
-                  value={entwurf.exemption_notice_kind ?? "exemption"}
-                  onValueChange={(v) => setze({ exemption_notice_kind: v as "exemption" | "assessment_60a" })}
-                >
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="exemption">Freistellungsbescheid</SelectItem>
-                    <SelectItem value="assessment_60a">Feststellung nach § 60a AO</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Beschriftung label="Art des Bescheids" labelClassName="text-sm">
+                  <Select
+                    value={entwurf.exemption_notice_kind ?? "exemption"}
+                    onValueChange={(v) => setze({ exemption_notice_kind: v as "exemption" | "assessment_60a" })}
+                  >
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="exemption">Freistellungsbescheid</SelectItem>
+                      <SelectItem value="assessment_60a">Feststellung nach § 60a AO</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </Beschriftung>
               </div>
               <div>
-                <Label className="text-sm">Datum des Bescheids</Label>
-                <Input
-                  type="date"
-                  value={entwurf.exemption_notice_date ?? ""}
-                  onChange={(e) => setze({ exemption_notice_date: e.target.value || null })}
-                />
+                <Beschriftung label="Datum des Bescheids" labelClassName="text-sm">
+                  <Input
+                    type="date"
+                    value={entwurf.exemption_notice_date ?? ""}
+                    onChange={(e) => setze({ exemption_notice_date: e.target.value || null })}
+                  />
+                </Beschriftung>
               </div>
               {(entwurf.exemption_notice_kind ?? "exemption") === "exemption" && (
                 <Feld
@@ -415,24 +418,26 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
             </label>
             <div className="grid sm:grid-cols-2 gap-3 pt-2">
               <div>
-                <Label className="text-sm">Ehrenamtspauschale je Jahr (€)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={entwurf.volunteer_allowance ?? 960}
-                  onChange={(e) => setze({ volunteer_allowance: Number(e.target.value) || 0 })}
-                />
+                <Beschriftung label="Ehrenamtspauschale je Jahr (€)" labelClassName="text-sm">
+                  <Input
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={entwurf.volunteer_allowance ?? 960}
+                    onChange={(e) => setze({ volunteer_allowance: Number(e.target.value) || 0 })}
+                  />
+                </Beschriftung>
               </div>
               <div>
-                <Label className="text-sm">Übungsleiterfreibetrag je Jahr (€)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  step="1"
-                  value={entwurf.trainer_allowance ?? 3300}
-                  onChange={(e) => setze({ trainer_allowance: Number(e.target.value) || 0 })}
-                />
+                <Beschriftung label="Übungsleiterfreibetrag je Jahr (€)" labelClassName="text-sm">
+                  <Input
+                    type="number"
+                    min={0}
+                    step="1"
+                    value={entwurf.trainer_allowance ?? 3300}
+                    onChange={(e) => setze({ trainer_allowance: Number(e.target.value) || 0 })}
+                  />
+                </Beschriftung>
               </div>
               <p className="text-xs text-muted-foreground sm:col-span-2">
                 § 3 Nr. 26a und Nr. 26 EStG, voreingestellt auf den Stand 2026. Gebraucht bei den Pauschalen unter
@@ -548,30 +553,32 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
           <p className="text-sm text-muted-foreground mb-3">Alle Schriften stehen unter einer freien Lizenz.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
-            <Label className="text-sm">Überschriften</Label>
-            <Select value={entwurf.font_headings} onValueChange={(v) => setze({ font_headings: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {UEBERSCHRIFT_SCHRIFTEN.map((s) => (
-                  <SelectItem key={s.name} value={s.name}>
-                    {s.name} – {s.beschreibung}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Beschriftung label="Überschriften" labelClassName="text-sm">
+              <Select value={entwurf.font_headings} onValueChange={(v) => setze({ font_headings: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {UEBERSCHRIFT_SCHRIFTEN.map((s) => (
+                    <SelectItem key={s.name} value={s.name}>
+                      {s.name} – {s.beschreibung}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Beschriftung>
           </div>
           <div>
-            <Label className="text-sm">Fließtext</Label>
-            <Select value={entwurf.font_body} onValueChange={(v) => setze({ font_body: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {TEXT_SCHRIFTEN.map((s) => (
-                  <SelectItem key={s.name} value={s.name}>
-                    {s.name} – {s.beschreibung}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Beschriftung label="Fließtext" labelClassName="text-sm">
+              <Select value={entwurf.font_body} onValueChange={(v) => setze({ font_body: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {TEXT_SCHRIFTEN.map((s) => (
+                    <SelectItem key={s.name} value={s.name}>
+                      {s.name} – {s.beschreibung}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Beschriftung>
           </div>
         </div>
         <p className="text-xs text-muted-foreground mt-2">
@@ -590,18 +597,19 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
         hinweis="Bestimmt, was im Aufnahmeantrag zum Beitrag steht und ob dort überhaupt etwas steht."
       >
         <div className="max-w-md">
-          <Label className="text-sm">Wie wird der Beitrag erhoben?</Label>
-          <Select
-            value={entwurf.contribution_model}
-            onValueChange={(v) => setze({ contribution_model: v })}
-          >
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="fest">Fester Beitragssatz</SelectItem>
-              <SelectItem value="umlage">Anteil an den Unkosten des Jahres</SelectItem>
-              <SelectItem value="keiner">Kein Beitrag</SelectItem>
-            </SelectContent>
-          </Select>
+          <Beschriftung label="Wie wird der Beitrag erhoben?" labelClassName="text-sm">
+            <Select
+              value={entwurf.contribution_model}
+              onValueChange={(v) => setze({ contribution_model: v })}
+            >
+              <SelectTrigger><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="fest">Fester Beitragssatz</SelectItem>
+                <SelectItem value="umlage">Anteil an den Unkosten des Jahres</SelectItem>
+                <SelectItem value="keiner">Kein Beitrag</SelectItem>
+              </SelectContent>
+            </Select>
+          </Beschriftung>
           <p className="text-xs text-muted-foreground mt-2">
             {entwurf.contribution_model === "fest" &&
               "Je Mitgliedsart ein Betrag pro Jahr, etwa regulär, Student oder Rentner. Die Stufen stehen daneben, die Beträge je Jahr im Bereich Beiträge."}
@@ -689,14 +697,15 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
       >
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
-            <Label className="text-sm">Versandweg</Label>
-            <Select value={entwurf.mail_transport} onValueChange={(v) => setze({ mail_transport: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="microsoft_graph">Microsoft 365 (Graph)</SelectItem>
-                <SelectItem value="smtp">SMTP (normaler Mailserver)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Beschriftung label="Versandweg" labelClassName="text-sm">
+              <Select value={entwurf.mail_transport} onValueChange={(v) => setze({ mail_transport: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="microsoft_graph">Microsoft 365 (Graph)</SelectItem>
+                  <SelectItem value="smtp">SMTP (normaler Mailserver)</SelectItem>
+                </SelectContent>
+              </Select>
+            </Beschriftung>
           </div>
           <div className="sm:col-span-2">
             <MailAnleitung weg={entwurf.mail_transport} />
@@ -791,8 +800,9 @@ function AufklappAbschnitt({ titel, stand, hinweis, children }: {
 function Feld({ label, wert, setze }: { label: string; wert: string; setze: (v: string) => void }) {
   return (
     <div>
-      <Label className="text-sm">{label}</Label>
-      <Input value={wert} onChange={(e) => setze(e.target.value)} />
+      <Beschriftung label={label} labelClassName="text-sm">
+        <Input value={wert} onChange={(e) => setze(e.target.value)} />
+      </Beschriftung>
     </div>
   );
 }

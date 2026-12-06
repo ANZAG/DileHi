@@ -17,6 +17,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useWoerter } from "@/hooks/useBranding";
 import { useDokumentkategorien, type Dokumentkategorie } from "@/hooks/useDokumentkategorien";
+import { Feld } from "@/components/ui/feld";
 
 
 /**
@@ -180,15 +181,16 @@ export default function DokumentkategorienAdmin() {
             />
           </div>
           <div>
-            <Label className="text-sm">Wer sieht sie?</Label>
-            <Select value={neuStufe} onValueChange={setNeuStufe}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {STUFEN.map((s) => (
-                  <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Feld label="Wer sieht sie?" labelClassName="text-sm">
+              <Select value={neuStufe} onValueChange={setNeuStufe}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {STUFEN.map((s) => (
+                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Feld>
             <p className="mt-1 text-xs text-muted-foreground">
               {STUFEN.find((s) => s.value === neuStufe)?.hinweis}
             </p>

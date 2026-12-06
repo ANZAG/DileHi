@@ -2,7 +2,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel, Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import {
   FormField, TENT_TYPES, alsAntwort, alsText,
@@ -13,6 +13,7 @@ import { evaluateVisibility } from "./conditions";
 import { format, eachDayOfInterval, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Plus, Trash2 } from "lucide-react";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Eine Zeile zum Ankreuzen.
@@ -297,26 +298,28 @@ function AttendanceDaysField({
       <div className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
-            <Label className="text-xs text-muted-foreground">Anreise am</Label>
-            <Select value={from} onValueChange={(v) => setRange(v, to || v)}>
-              <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
-              <SelectContent>
-                {dayKeys.map((k) => (
-                  <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Feld label="Anreise am" labelClassName="text-xs text-muted-foreground">
+              <Select value={from} onValueChange={(v) => setRange(v, to || v)}>
+                <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
+                <SelectContent>
+                  {dayKeys.map((k) => (
+                    <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
           <div>
-            <Label className="text-xs text-muted-foreground">Abreise am</Label>
-            <Select value={to} onValueChange={(v) => setRange(from || v, v)}>
-              <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
-              <SelectContent>
-                {dayKeys.filter((k) => !from || k >= from).map((k) => (
-                  <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Feld label="Abreise am" labelClassName="text-xs text-muted-foreground">
+              <Select value={to} onValueChange={(v) => setRange(from || v, v)}>
+                <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
+                <SelectContent>
+                  {dayKeys.filter((k) => !from || k >= from).map((k) => (
+                    <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </Feld>
           </div>
         </div>
         {selected.length > 0 && (
@@ -403,7 +406,7 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
       {/* Select from profile tents */}
       {hasMemberTents && availableTents.length > 0 && (
         <div>
-          <Label className="text-sm text-muted-foreground">Zelt aus deinem Profil hinzufügen:</Label>
+          <Gruppentitel className="text-sm text-muted-foreground">Zelt aus deinem Profil hinzufügen:</Gruppentitel>
           <div className="flex flex-wrap gap-1 mt-1">
             {availableTents.map((mt) => {
               const typeLabel = TENT_TYPES.find((t) => t.value === mt.tent_type)?.label || mt.tent_type;
@@ -446,13 +449,14 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
                 </Button>
               </div>
               <div>
-                <Label className="text-sm">Schlafplätze (inkl. dir selbst)</Label>
-                <Input
-                  type="number"
-                  min={1}
-                  value={tent.capacity || 1}
-                  onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
-                />
+                <Feld label="Schlafplätze (inkl. dir selbst)" labelClassName="text-sm">
+                  <Input
+                    type="number"
+                    min={1}
+                    value={tent.capacity || 1}
+                    onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
+                  />
+                </Feld>
               </div>
             </div>
           );
@@ -469,70 +473,75 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
             </div>
 
             <div>
-              <Label className="text-sm">Zelttyp</Label>
-              <Select value={tent.tent_type} onValueChange={(v) => {
-                const newType = TENT_TYPES.find((t) => t.value === v);
-                const patch: Partial<TentEntry> = { tent_type: v };
-                if (newType?.shape === "circle") { patch.length = ""; patch.width = ""; }
-                else { patch.diameter = ""; }
-                updateTent(index, patch);
-              }}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {TENT_TYPES.map((t) => (
-                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Feld label="Zelttyp" labelClassName="text-sm">
+                <Select value={tent.tent_type} onValueChange={(v) => {
+                  const newType = TENT_TYPES.find((t) => t.value === v);
+                  const patch: Partial<TentEntry> = { tent_type: v };
+                  if (newType?.shape === "circle") { patch.length = ""; patch.width = ""; }
+                  else { patch.diameter = ""; }
+                  updateTent(index, patch);
+                }}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {TENT_TYPES.map((t) => (
+                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Feld>
             </div>
 
             {selectedType?.shape === "circle" ? (
               <div>
-                <Label className="text-sm">Durchmesser (m)</Label>
-                <Input
-                  type="number"
-                  min={0}
-                  step={0.1}
-                  value={tent.diameter}
-                  onChange={(e) => updateTent(index, { diameter: e.target.value })}
-                  placeholder="z.B. 4"
-                />
+                <Feld label="Durchmesser (m)" labelClassName="text-sm">
+                  <Input
+                    type="number"
+                    min={0}
+                    step={0.1}
+                    value={tent.diameter}
+                    onChange={(e) => updateTent(index, { diameter: e.target.value })}
+                    placeholder="z.B. 4"
+                  />
+                </Feld>
               </div>
             ) : (
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <Label className="text-sm">Länge (m)</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={tent.length}
-                    onChange={(e) => updateTent(index, { length: e.target.value })}
-                    placeholder="z.B. 3"
-                  />
+                  <Feld label="Länge (m)" labelClassName="text-sm">
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      value={tent.length}
+                      onChange={(e) => updateTent(index, { length: e.target.value })}
+                      placeholder="z.B. 3"
+                    />
+                  </Feld>
                 </div>
                 <div>
-                  <Label className="text-sm">Breite (m)</Label>
-                  <Input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={tent.width}
-                    onChange={(e) => updateTent(index, { width: e.target.value })}
-                    placeholder="z.B. 2"
-                  />
+                  <Feld label="Breite (m)" labelClassName="text-sm">
+                    <Input
+                      type="number"
+                      min={0}
+                      step={0.1}
+                      value={tent.width}
+                      onChange={(e) => updateTent(index, { width: e.target.value })}
+                      placeholder="z.B. 2"
+                    />
+                  </Feld>
                 </div>
               </div>
             )}
 
             <div>
-              <Label className="text-sm">Schlafplätze (inkl. dir selbst)</Label>
-              <Input
-                type="number"
-                min={1}
-                value={tent.capacity || 1}
-                onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
-              />
+              <Feld label="Schlafplätze (inkl. dir selbst)" labelClassName="text-sm">
+                <Input
+                  type="number"
+                  min={1}
+                  value={tent.capacity || 1}
+                  onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
+                />
+              </Feld>
             </div>
           </div>
         );

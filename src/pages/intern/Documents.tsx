@@ -37,6 +37,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { SEITE } from "@/lib/layout";
 import { useDokumentkategorien, sichtbare } from "@/hooks/useDokumentkategorien";
+import { Feld } from "@/components/ui/feld";
 
 /**
  * Die Ablagen stehen nicht mehr hier, sondern in der Datenbank.
@@ -159,15 +160,16 @@ const Documents = () => {
                 <Input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
               </div>
               <div className="space-y-1">
-                <Label>Kategorie</Label>
-                <Select value={gewaehlt} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((c) => (
-                      <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Feld label="Kategorie">
+                  <Select value={gewaehlt} onValueChange={setCategory}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      {CATEGORIES.map((c) => (
+                        <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </Feld>
               </div>
             </div>
             <div className="space-y-1">

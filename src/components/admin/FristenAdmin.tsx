@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, Plus, Repeat, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   fristSchluessel, ladeBescheidangaben, ladeFristen, loescheFrist, setzeFristErledigt, speichereFrist,
@@ -12,6 +11,7 @@ import {
 import { useRollenkatalog } from "@/daten/mitglieder";
 import { useToast } from "@/hooks/use-toast";
 import { datumDe, heuteIso, plusMonate, tageBis } from "@/lib/datum";
+import { Feld } from "@/components/ui/feld";
 
 
 type Kategorie = Fristkategorie;
@@ -304,58 +304,65 @@ function FristFormular({ frist, rollen, pending, onSpeichern, onAbbrechen }: {
     <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <Label className="text-xs">Was ist zu tun?</Label>
-          <Input className="h-9" value={f.title ?? ""} onChange={(e) => setze({ title: e.target.value })} />
+          <Feld label="Was ist zu tun?" labelClassName="text-xs">
+            <Input className="h-9" value={f.title ?? ""} onChange={(e) => setze({ title: e.target.value })} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Fällig am</Label>
-          <Input className="h-9" type="date" value={f.due_date ?? ""} onChange={(e) => setze({ due_date: e.target.value })} />
+          <Feld label="Fällig am" labelClassName="text-xs">
+            <Input className="h-9" type="date" value={f.due_date ?? ""} onChange={(e) => setze({ due_date: e.target.value })} />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Bereich</Label>
-          <Select value={f.category ?? "other"} onValueChange={(v) => setze({ category: v as Kategorie })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Bereich" labelClassName="text-xs">
+            <Select value={f.category ?? "other"} onValueChange={(v) => setze({ category: v as Kategorie })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Wiederholen alle … Monate</Label>
-          <Input
-            className="h-9"
-            type="number"
-            min={1}
-            max={120}
-            placeholder="einmalig"
-            value={f.repeat_months ?? ""}
-            onChange={(e) => setze({ repeat_months: e.target.value ? Number(e.target.value) : null })}
-          />
+          <Feld label="Wiederholen alle … Monate" labelClassName="text-xs">
+            <Input
+              className="h-9"
+              type="number"
+              min={1}
+              max={120}
+              placeholder="einmalig"
+              value={f.repeat_months ?? ""}
+              onChange={(e) => setze({ repeat_months: e.target.value ? Number(e.target.value) : null })}
+            />
+          </Feld>
         </div>
         <div>
-          <Label className="text-xs">Erinnern … Tage vorher</Label>
-          <Input
-            className="h-9"
-            type="number"
-            min={0}
-            max={365}
-            value={f.remind_days ?? 30}
-            onChange={(e) => setze({ remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
-          />
+          <Feld label="Erinnern … Tage vorher" labelClassName="text-xs">
+            <Input
+              className="h-9"
+              type="number"
+              min={0}
+              max={365}
+              value={f.remind_days ?? 30}
+              onChange={(e) => setze({ remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
+            />
+          </Feld>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Zuständig</Label>
-          <Select value={f.responsible_role ?? ALLE} onValueChange={(v) => setze({ responsible_role: v === ALLE ? null : v })}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALLE}>Alle mit dem Recht „Fristen verwalten"</SelectItem>
-              {rollen.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <Feld label="Zuständig" labelClassName="text-xs">
+            <Select value={f.responsible_role ?? ALLE} onValueChange={(v) => setze({ responsible_role: v === ALLE ? null : v })}>
+              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value={ALLE}>Alle mit dem Recht „Fristen verwalten"</SelectItem>
+                {rollen.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
+              </SelectContent>
+            </Select>
+          </Feld>
         </div>
         <div className="sm:col-span-2">
-          <Label className="text-xs">Notiz (optional)</Label>
-          <Input className="h-9" value={f.note ?? ""} onChange={(e) => setze({ note: e.target.value })} />
+          <Feld label="Notiz (optional)" labelClassName="text-xs">
+            <Input className="h-9" value={f.note ?? ""} onChange={(e) => setze({ note: e.target.value })} />
+          </Feld>
         </div>
       </div>
       <div className="flex gap-2">

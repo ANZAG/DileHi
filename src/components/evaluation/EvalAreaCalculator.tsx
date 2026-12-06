@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { maskiereHtml } from "@/lib/betonung";
 import { Tent, RefreshCw, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
+import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { supabase } from "@/integrations/supabase/client";
 import { CLUB_TENTS, calcClubTentArea } from "@/components/event-forms/types";
@@ -144,7 +144,7 @@ export default function EvalAreaCalculator({
         {/* Linke Spalte: Einstellungen + Flächenwerte */}
         <div className="space-y-4">
           <div>
-            <Label className="text-sm">Abstand / Laufweg pro Zelt (m)</Label>
+            <Gruppentitel className="text-sm">Abstand / Laufweg pro Zelt (m)</Gruppentitel>
             <div className="flex items-center gap-2 mt-1">
               <Button
                 variant="outline" size="icon" className="h-8 w-8 shrink-0"
@@ -165,7 +165,7 @@ export default function EvalAreaCalculator({
           </div>
 
           <div>
-            <Label className="text-sm mb-2 block">Gemeinschaftszelte einplanen</Label>
+            <Gruppentitel className="text-sm mb-2 block">Gemeinschaftszelte einplanen</Gruppentitel>
             <div className="space-y-2">
               {CLUB_TENTS.map((ct) => (
                 <div key={ct.id} className="flex items-center gap-2">
@@ -213,7 +213,7 @@ export default function EvalAreaCalculator({
         <div className="min-w-0">
           {/* Header: Label oben, Buttons darunter – wrappen auf mobile */}
           <div className="mb-2 space-y-1">
-            <Label className="text-sm">Lagerplan (Zelte verschiebbar)</Label>
+            <Gruppentitel className="text-sm">Lagerplan (Zelte verschiebbar)</Gruppentitel>
             <div className="flex flex-wrap items-center gap-1">
               <Button
                 variant="outline" size="sm" className="h-7 text-xs px-2"
