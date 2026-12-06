@@ -1,10 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { buildIcal, icalResponseHeaders, type IcalEvent } from "../_shared/ical.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "../_shared/http.ts";
 
 // Persönlicher Kalender: enthält nur Termine, denen das Mitglied zugesagt hat.
 // Zugriff über den geheimen calendar_token, damit Kalenderprogramme ohne Login

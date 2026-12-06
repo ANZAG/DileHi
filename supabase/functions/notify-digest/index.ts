@@ -1,6 +1,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { mitMailversand, seitenAdresse } from "../_shared/mail.ts";
 import { baueMail, escapeHtml } from "../_shared/vorlagen.ts";
+import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Tägliche Zusammenfassung ungelesener Benachrichtigungen.
@@ -16,11 +17,6 @@ import { baueMail, escapeHtml } from "../_shared/vorlagen.ts";
  * Geheimnis abgesichert – die Funktion ist ohne Anmeldung erreichbar, weil ein
  * Zeitplandienst keine Sitzung hat.
  */
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 interface DigestItem {
   title: string;

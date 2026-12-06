@@ -1,6 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import webpush from "npm:web-push@3";
 import { seitenAdresse, vereinsAdresse } from "../_shared/mail.ts";
+import { corsHeaders } from "../_shared/http.ts";
+import { anmeldung } from "../_shared/authz.ts";
 
 /**
  * Push-Meldungen für Forumsbeiträge.
@@ -15,11 +16,6 @@ import { seitenAdresse, vereinsAdresse } from "../_shared/mail.ts";
  * Missbrauch ist deshalb begrenzt: Es wird nur zu einem Beitrag verschickt,
  * den der Aufrufer selbst geschrieben hat und der jünger als eine Minute ist.
  */
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -49,20 +45,12 @@ Deno.serve(async (req) => {
     return json({ error: "VAPID-Schlüssel nicht hinterlegt" }, 500);
   }
 
-  const authHeader = req.headers.get("Authorization");
-  if (!authHeader) return json({ error: "Nicht angemeldet" }, 401);
-
-  const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-  const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-    global: { headers: { Authorization: authHeader } },
-  });
-  const { data: { user } } = await userClient.auth.getUser();
-  if (!user) return json({ error: "Nicht angemeldet" }, 401);
+  const wer = await anmeldung(req);
+  if (!wer) return json({ error: "Nicht angemeldet" }, 401);
+  const { user, admin } = wer;
 
   const { postId } = await req.json().catch(() => ({ postId: null }));
   if (!postId) return json({ error: "postId fehlt" }, 400);
-
-  const admin = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
   const { data: post } = await admin
     .from("forum_posts")

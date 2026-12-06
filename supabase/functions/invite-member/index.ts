@@ -1,15 +1,11 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { PDFDocument, StandardFonts, rgb } from "https://esm.sh/pdf-lib@1.17.1";
 import { sendeMail, vereinsAdresse, seitenAdresse } from "../_shared/mail.ts";
 import { baueMail, pdfText } from "../_shared/vorlagen.ts";
 import { marke, type Marke } from "../_shared/einstellungen.ts";
-import { requirePermission, requireValidRole } from "../_shared/authz.ts";
+import { anmeldung, requirePermission, requireValidRole } from "../_shared/authz.ts";
 import { heuteInDeutschland, kontoZurAdresse } from "../_shared/konto.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "../_shared/http.ts";
 
 type Application = {
   id: string;
@@ -466,26 +462,15 @@ async function buildApplicationPdf(
   return await pdf.save();
 }
 
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht authentifiziert");
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-
-    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) throw new Error("Nicht authentifiziert");
-
-    const adminClient = createClient(supabaseUrl, serviceRoleKey);
+    const wer = await anmeldung(req);
+    if (!wer) throw new Error("Nicht authentifiziert");
+    const { user, admin: adminClient } = wer;
 
     await requirePermission(
       adminClient,

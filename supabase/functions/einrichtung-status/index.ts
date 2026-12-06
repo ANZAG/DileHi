@@ -1,10 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requirePermission } from "../_shared/authz.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { anmeldung, requirePermission } from "../_shared/authz.ts";
+import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Was in dieser Installation steht und was fehlt.
@@ -42,21 +37,9 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht angemeldet");
-
-    const alsNutzer = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-    const { data: { user }, error: authFehler } = await alsNutzer.auth.getUser();
-    if (authFehler || !user) throw new Error("Nicht angemeldet");
-
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
+    const wer = await anmeldung(req);
+    if (!wer) throw new Error("Nicht angemeldet");
+    const { user, alsNutzer, admin } = wer;
     await requirePermission(admin, user.id, "system.settings", "Keine Berechtigung für die Einstellungen");
 
     // Der Stand aus der Datenbank, als Aufruf im Namen des Anmeldenden: Die

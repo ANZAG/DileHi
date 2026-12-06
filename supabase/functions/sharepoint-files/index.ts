@@ -1,9 +1,10 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { requirePermission } from "../_shared/authz.ts";
+import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import {
   createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, listUnsorted,
   missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, uploadBytes, type DriveItem,
 } from "../_shared/sharepoint.ts";
+import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Die Dateien der Quellensammlung in SharePoint.
@@ -36,11 +37,6 @@ import {
  *   claim           Eine Datei aus dem Eingangskorb einer Quelle zuordnen.
  */
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
     status,
@@ -57,19 +53,11 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Refusal("Nicht angemeldet.", 401);
-
-    const url = Deno.env.get("SUPABASE_URL")!;
-    // Mit dem Schlüssel des Aufrufers: Dann gelten die Regeln der Datenbank,
+    // asUser: im Namen des Aufrufers – dann gelten die Regeln der Datenbank,
     // und niemand kann über diese Funktion mehr, als er ohnehin darf.
-    const asUser = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-
-    const { data: { user } } = await asUser.auth.getUser();
-    if (!user) throw new Refusal("Nicht angemeldet.", 401);
+    const wer = await anmeldung(req);
+    if (!wer) throw new Refusal("Nicht angemeldet.", 401);
+    const { user, alsNutzer: asUser, admin } = wer;
 
     const body = await req.json().catch(() => ({}));
     const action = String(body.action ?? "");

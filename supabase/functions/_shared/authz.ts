@@ -8,7 +8,49 @@
 // Maßgeblich ist jetzt dieselbe Funktion, die auch die RLS-Policies auswerten:
 // public.has_permission(user_id, permission).
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2";
+
+/** Wer eine Funktion aufruft – samt den beiden Zugängen, die sie dann braucht. */
+export interface Anmeldung {
+  user: User;
+  /** Im Namen des Aufrufers: Hier gelten die Regeln der Datenbank (RLS). */
+  alsNutzer: SupabaseClient;
+  /** Mit dem Dienstschlüssel: alles, was die Funktion selbst darf. */
+  admin: SupabaseClient;
+}
+
+/**
+ * Wer ruft auf? `null`, wenn niemand angemeldet ist.
+ *
+ * Stand vorher in zehn Funktionen mit je 10–15 Zeilen. Was bei `null`
+ * geschieht – Fehler werfen oder gleich mit 401 antworten –, entscheidet
+ * weiter jede Funktion selbst, damit ihre Antworten gleich bleiben.
+ */
+export async function anmeldung(req: Request): Promise<Anmeldung | null> {
+  const authHeader = req.headers.get("Authorization");
+  if (!authHeader) return null;
+  const url = Deno.env.get("SUPABASE_URL")!;
+  const alsNutzer = createClient(url, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: authHeader } },
+  });
+  const { data: { user }, error } = await alsNutzer.auth.getUser();
+  if (error || !user) return null;
+  return { user, alsNutzer, admin: createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!) };
+}
+
+/** Hat der Aufrufer wenigstens eines der Rechte? Dieselbe Prüfung wie die Policies. */
+export async function hatEinesDerRechte(
+  adminClient: SupabaseClient,
+  userId: string,
+  rechte: string[]
+): Promise<boolean> {
+  for (const recht of rechte) {
+    const { data, error } = await adminClient.rpc("has_permission", { _user_id: userId, _permission: recht });
+    if (error) throw new Error(`Berechtigung konnte nicht geprüft werden: ${error.message}`);
+    if (data === true) return true;
+  }
+  return false;
+}
 
 /** Wirft, wenn der Aufrufer die Berechtigung nicht hat. */
 export async function requirePermission(
@@ -17,12 +59,7 @@ export async function requirePermission(
   permission: string,
   message: string
 ): Promise<void> {
-  const { data, error } = await adminClient.rpc("has_permission", {
-    _user_id: userId,
-    _permission: permission,
-  });
-  if (error) throw new Error(`Berechtigung konnte nicht geprüft werden: ${error.message}`);
-  if (data !== true) throw new Error(message);
+  if (!(await hatEinesDerRechte(adminClient, userId, [permission]))) throw new Error(message);
 }
 
 /**

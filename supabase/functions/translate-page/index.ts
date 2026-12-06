@@ -1,9 +1,10 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { SCHLUESSEL_FEHLT, uebersetzen, type Uebersetzbar } from "../_shared/deepl.ts";
 // @deno-types="../_shared/seitentexte.d.mts"
 import { seiteZerlegen, seiteZusammensetzen } from "../_shared/seitentexte.mjs";
 // @deno-types="../_shared/rahmentexte.d.mts"
 import { RAHMENARTEN, RAHMENFELDER, rahmentexteSammeln } from "../_shared/rahmentexte.mjs";
+import { corsHeaders } from "../_shared/http.ts";
+import { anmeldung, hatEinesDerRechte } from "../_shared/authz.ts";
 
 /**
  * Übersetzt eine Seite – oder Menü und Rahmentexte – aus dem Deutschen ins
@@ -25,42 +26,21 @@ import { RAHMENARTEN, RAHMENFELDER, rahmentexteSammeln } from "../_shared/rahmen
  * er, sagt die Funktion das – übersetzen lässt sich dann weiter von Hand.
  */
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
 const SPRACHEN = ["en", "fr"];
 
 function antworten(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 }
 
-/** Hat der Aufrufer wenigstens eines der Rechte? Dieselbe Prüfung wie die Policies. */
-async function darf(adminClient: SupabaseClient, userId: string, rechte: string[]): Promise<boolean> {
-  for (const recht of rechte) {
-    const { data, error } = await adminClient.rpc("has_permission", { _user_id: userId, _permission: recht });
-    if (error) throw new Error(`Berechtigung konnte nicht geprüft werden: ${error.message}`);
-    if (data === true) return true;
-  }
-  return false;
-}
+const darf = hatEinesDerRechte;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht authentifiziert");
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) throw new Error("Nicht authentifiziert");
-
-    const adminClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const wer = await anmeldung(req);
+    if (!wer) throw new Error("Nicht authentifiziert");
+    const { user, admin: adminClient } = wer;
 
     const body = (await req.json().catch(() => null)) as { art?: unknown; pageId?: unknown; sprachen?: unknown; arten?: unknown } | null;
     const art = body?.art === "rahmen" ? "rahmen" : "seite";

@@ -1,5 +1,6 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { deleteFile, fileInFolder, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget, type DriveItem } from "../_shared/sharepoint.ts";
+import { corsHeadersMit } from "../_shared/http.ts";
 
 /**
  * Werkstatt für vorhandene Quellen – aufgerufen von der GitHub-Action
@@ -45,10 +46,7 @@ import { deleteFile, fileInFolder, graph, graphJson, graphReason, INBOX, isInFol
  *                     100 Seiten und die Hälfte seiner Seiten mit Text hat.
  */
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-quellen-token",
-};
+const corsHeaders = corsHeadersMit("x-quellen-token");
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });

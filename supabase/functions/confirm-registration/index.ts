@@ -2,11 +2,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
 import { baueMail, escapeHtml, knopfHtml } from "../_shared/vorlagen.ts";
 import { marke } from "../_shared/einstellungen.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "../_shared/http.ts";
 
 function formatDateDe(iso: string | null): string {
   if (!iso) return "";
@@ -96,7 +92,6 @@ Deno.serve(async (req) => {
     const editUrl = form.public_token
       ? `${siteUrl.replace(/\/$/, "")}/anmeldung/${form.public_token}?edit=${editToken}`
       : "";
-
 
     let groupSection = "";
     if (/^https:\/\//.test(groupLink)) {

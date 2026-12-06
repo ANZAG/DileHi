@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeadersMit } from "../_shared/http.ts";
 
 /**
  * Vollständiger Abzug der Datenbank – ohne Datenbank-Passwort.
@@ -26,10 +27,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
  * bis `weiter` null ist. Zusammengesetzt wird auf dem Rechner von GitHub.
  */
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-backup-token",
-};
+const corsHeaders = corsHeadersMit("x-backup-token");
 
 /** PostgREST liefert höchstens 1000 Zeilen je Anfrage. */
 const PAGE = 1000;

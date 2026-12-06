@@ -1,7 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-import { requirePermission, requireValidRole } from "../_shared/authz.ts";
+import { anmeldung, requirePermission, requireValidRole } from "../_shared/authz.ts";
+import { corsHeaders } from "../_shared/http.ts";
 
 // Mitglieder aus einer Liste anlegen.
 //
@@ -15,11 +15,6 @@ import { requirePermission, requireValidRole } from "../_shared/authz.ts";
 //     Passwort über „Passwort vergessen", sobald der Verein Bescheid gibt.
 // Höchstens 50 Zeilen je Aufruf, damit kein Aufruf in die Zeitgrenze läuft;
 // die Oberfläche schickt die Liste in Teilen.
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const HOECHSTENS = 50;
 const TEXTFELDER = ["salutation", "first_name", "last_name", "street", "zip", "city", "phone"] as const;
@@ -44,17 +39,9 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht authentifiziert");
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const userClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) throw new Error("Nicht authentifiziert");
-
-    const adminClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    const wer = await anmeldung(req);
+    if (!wer) throw new Error("Nicht authentifiziert");
+    const { user, admin: adminClient } = wer;
     await requirePermission(adminClient, user.id, "members.manage", "Keine Berechtigung, Mitglieder zu importieren");
 
     const { rows, role, invite } = (await req.json()) as { rows?: Zeile[]; role?: string; invite?: boolean };

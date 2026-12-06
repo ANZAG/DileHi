@@ -1,11 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendeMail, versandweg, smtpZugang } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "../_shared/http.ts";
+import { anmeldung, requirePermission } from "../_shared/authz.ts";
 
 /**
  * Probeversand.
@@ -26,23 +22,11 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht angemeldet");
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } }
-    );
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user?.email) throw new Error("Nicht angemeldet");
-
-    const { data: darf } = await supabase.rpc("has_permission", {
-      _user_id: user.id,
-      _permission: "system.settings",
-    });
-    if (!darf) throw new Error("Keine Berechtigung für die Einstellungen");
+    const wer = await anmeldung(req);
+    const email = wer?.user.email;
+    if (!wer || !email) throw new Error("Nicht angemeldet");
+    const { user, admin } = wer;
+    await requirePermission(admin, user.id, "system.settings", "Keine Berechtigung für die Einstellungen");
 
     const weg = await versandweg();
 
@@ -60,9 +44,9 @@ Deno.serve(async (req) => {
       { impressum: false }
     );
 
-    await sendeMail(user.email, betreff, html);
+    await sendeMail(email, betreff, html);
 
-    return json({ ok: true, weg: wegName, an: user.email });
+    return json({ ok: true, weg: wegName, an: email });
   } catch (err) {
     // Die Meldung des Mailservers wird durchgereicht – sie ist das Einzige,
     // womit sich ein Einrichtungsfehler tatsächlich einkreisen lässt.

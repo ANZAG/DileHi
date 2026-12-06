@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Einbindung nach außen: Veranstaltungen, Darstellungen und Galerie.
@@ -17,11 +18,6 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
  * öffentlich ist: freigegebene Termine, freigegebene Darstellungen (ohne
  * Namen), Galeriebilder.
  */
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 type Resource = "events" | "personas" | "gallery";
 

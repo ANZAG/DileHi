@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supa
 import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
 import { marke } from "../_shared/einstellungen.ts";
 import { kontoZurAdresse } from "../_shared/konto.ts";
+import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Das erste Konto einer frischen Installation.
@@ -25,11 +26,6 @@ import { kontoZurAdresse } from "../_shared/konto.ts";
  * Nach dem ersten erfolgreichen Aufruf kann SETUP_SECRET gelöscht werden. Muss
  * es aber nicht: Punkt 2 hält auch ohne.
  */
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
 
 const antwort = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {

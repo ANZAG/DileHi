@@ -1,11 +1,7 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { sendeMail } from "../_shared/mail.ts";
 import { baueMail, escapeHtml } from "../_shared/vorlagen.ts";
-
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
+import { corsHeaders } from "../_shared/http.ts";
+import { anmeldung, requirePermission } from "../_shared/authz.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -13,24 +9,12 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const authHeader = req.headers.get("Authorization");
-    if (!authHeader) throw new Error("Nicht authentifiziert");
-
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const supabaseKey = Deno.env.get("SUPABASE_ANON_KEY")!;
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError || !user) throw new Error("Nicht authentifiziert");
-
-    // Permission check
-    const { data: hasReplyPerm } = await supabase.rpc("has_permission", {
-      _user_id: user.id,
-      _permission: "contacts.reply",
-    });
-    if (!hasReplyPerm) throw new Error("Keine Berechtigung");
+    const wer = await anmeldung(req);
+    if (!wer) throw new Error("Nicht authentifiziert");
+    // Weiter im Namen des Aufrufers: Profil und Rolle liest er nach den
+    // Regeln der Datenbank.
+    const { user, alsNutzer: supabase, admin } = wer;
+    await requirePermission(admin, user.id, "contacts.reply", "Keine Berechtigung");
 
     const { to, name, message, contact_message_id } = await req.json();
     if (!to || !message) throw new Error("Empfänger und Nachricht erforderlich");
