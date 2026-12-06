@@ -2,6 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { installation } from "./hilfe/buehne";
+import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 
 /**
  * Was die Maske „Erscheinungsbild" speichert.
@@ -18,7 +19,7 @@ import { installation } from "./hilfe/buehne";
  * und die fremden Spalten dürfen nicht darin stehen.
  */
 
-const CODE = readFileSync("src/components/admin/ErscheinungsbildAdmin.tsx", "utf-8");
+const CODE = erscheinungsbildQuelltext();
 
 const FELDER = (() => {
   const block = CODE.match(/const FELDER: \(keyof Einstellungen\)\[\] = \[([\s\S]*?)\];/);

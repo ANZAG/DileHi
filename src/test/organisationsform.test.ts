@@ -4,6 +4,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import type { PGlite } from "@electric-sql/pglite";
 import { leereDatenbank, einspielen, seedRows } from "./hilfe/buehne";
 import { FORMEN, ORG_FORMEN, form, modulVorauswahl, pflichtfelder } from "@/lib/organisationsform";
+import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 
 /**
  * Verein, e. V., Interessengemeinschaft.
@@ -133,7 +134,7 @@ describe("Die Form steht in der Datenbank", () => {
     // Die Maske zeigt den Abschnitt auch dann, wenn die Form ihn nicht
     // vorsieht, der Haken aber gesetzt ist. Eine aktive Einstellung
     // wegzublenden, wäre schlimmer als eine überflüssige Frage.
-    const code = readFileSync("src/components/admin/ErscheinungsbildAdmin.tsx", "utf-8");
+    const code = erscheinungsbildQuelltext();
     expect(code).toContain("form(marke.org_form).gemeinnuetzig || entwurf.is_nonprofit");
   });
 });

@@ -79,7 +79,7 @@ describe("Aufrufe von Edge Functions", () => {
       )
     );
     expect(direct.sort()).toEqual([
-      "src/components/admin/ErscheinungsbildAdmin.tsx: mail-test",
+      "src/components/admin/erscheinungsbild/teile.tsx: mail-test",
       "src/components/kontakt/KontaktFelder.tsx: notify-contact",
       "src/components/kontakt/VeranstalterFelder.tsx: notify-contact",
       "src/pages/EventRegistration.tsx: confirm-registration",

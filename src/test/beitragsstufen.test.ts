@@ -4,6 +4,7 @@ import { functionSource } from "./hilfe/buehne";
 import { describe, expect, it } from "vitest";
 import { stufenFuerJahr, type BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 import { beschreibung, meldung, nachfrageText } from "@/components/beitraege/meldungen";
+import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 
 const stufe = (p: Partial<BeitragsstufeStatus>): BeitragsstufeStatus => ({
   key: p.key ?? "aktiv",
@@ -133,7 +134,7 @@ describe("Verkabelung der Beitragsstufen", () => {
 
   it("liest die Aufbewahrungsfrist aus den Einstellungen", async () => {
     expect(await entfernen).toContain("contribution_retention_years");
-    const admin = readFileSync("src/components/admin/ErscheinungsbildAdmin.tsx", "utf-8");
+    const admin = erscheinungsbildQuelltext();
     expect(admin).toContain("contribution_retention_years");
   });
 

@@ -1,6 +1,7 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { LESEBREITE, SEITE, ZWEISPALTIG } from "@/lib/layout";
+import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 
 const seiten = readdirSync("src/pages/intern")
   .filter((f) => f.endsWith(".tsx"))
@@ -81,7 +82,7 @@ describe("Zwei Spalten aus Kästen", () => {
     expect(ZWEISPALTIG).toContain("lg:[&>*]:mb-6");
     expect(ZWEISPALTIG.split(" ")).not.toContain("lg:space-y-0");
 
-    const erscheinungsbild = readFileSync("src/components/admin/ErscheinungsbildAdmin.tsx", "utf-8");
+    const erscheinungsbild = erscheinungsbildQuelltext();
     expect(erscheinungsbild).toContain("className={ZWEISPALTIG}");
     const selbstGebaut = [...seiten.map((x) => x.inhalt), erscheinungsbild]
       .filter((inhalt) => inhalt.includes("lg:space-y-0 lg:columns-2"));
