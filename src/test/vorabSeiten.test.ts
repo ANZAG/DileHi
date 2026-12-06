@@ -114,10 +114,17 @@ describe("Apache-Regeln", () => {
     expect([...regeln].every((z) => z.charCodeAt(0) < 128)).toBe(true);
   });
 
-  it("leitet nur die andere Schreibweise der Domain um", () => {
-    expect(apacheHauptadresse(gegenstueck("https://www.example.org/"))).toContain("RewriteCond %{HTTP_HOST} ^example\\.org(:[0-9]+)?$ [NC]");
-    expect(apacheHauptadresse(gegenstueck("https://example.org"))).toContain("^www\\.example\\.org(:[0-9]+)?$");
-    expect(apacheHauptadresse(gegenstueck("https://example.org"))).toContain("RewriteRule ^ https://example.org%{REQUEST_URI} [R=301,L]");
+  it("leitet jeden anderen Namen auf die Website-Adresse um", () => {
+    // Nicht nur www bzw. ohne: auch eine alte Subdomain, die der Server
+    // mangels eigener Einrichtung in diesen Ordner schickt.
+    expect(apacheHauptadresse(gegenstueck("https://www.example.org/"))).toContain("RewriteCond %{HTTP_HOST} !^www\\.example\\.org(:[0-9]+)?$ [NC]");
+    const regeln = apacheHauptadresse(gegenstueck("https://example.org"));
+    expect(regeln).toContain("RewriteCond %{HTTP_HOST} !^example\\.org(:[0-9]+)?$ [NC]");
+    expect(regeln).toContain("RewriteRule ^ https://example.org%{REQUEST_URI} [R=301,L]");
+    // Anfragen ohne Namen (HTTP/1.0) nicht im Kreis schicken, Zertifikate
+    // weiter ausstellen lassen.
+    expect(regeln).toContain("RewriteCond %{HTTP_HOST} !^$");
+    expect(regeln).toContain("RewriteCond %{REQUEST_URI} !^/\\.well-known/");
   });
 
   it("Netlify: die Startseite mit Ausrufezeichen, weil index.html sonst vorgeht", () => {

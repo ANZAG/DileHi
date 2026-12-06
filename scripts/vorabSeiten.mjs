@@ -527,10 +527,17 @@ export function apacheHauptadresse(paar) {
   if (!paar) return "";
   return [
     "  # Vom Bau eingesetzt (scripts/vorabzug.mjs): eine Adresse fuer die Seite.",
-    "  # Die andere Schreibweise der Domain leitet dauerhaft auf die Website-",
-    "  # Adresse aus den Vereinsangaben um. Sonst stehen zwei Fassungen jeder",
-    "  # Seite im Netz, und Suchmaschinen teilen die Treffer auf.",
-    `  RewriteCond %{HTTP_HOST} ^${regex(paar.anderer)}(:[0-9]+)?$ [NC]`,
+    "  # Jeder andere Name, unter dem dieser Ordner erreichbar ist, leitet",
+    "  # dauerhaft auf die Website-Adresse aus den Vereinsangaben um: die andere",
+    "  # Schreibweise (www bzw. ohne), aber auch Namen, die der Server nur",
+    "  # mangels eigener Einrichtung hierher schickt - etwa eine alte Subdomain",
+    "  # wie www.forum.<domain>. Sonst stehen Kopien jeder Seite im Netz, und",
+    "  # Suchmaschinen teilen die Treffer auf.",
+    "  # /.well-known/ bleibt, wo es ist: Dort prueft der Hoster beim",
+    "  # Ausstellen der Zertifikate, ob ihm die Domain gehoert.",
+    "  RewriteCond %{HTTP_HOST} !^$",
+    `  RewriteCond %{HTTP_HOST} !^${regex(paar.host)}(:[0-9]+)?$ [NC]`,
+    "  RewriteCond %{REQUEST_URI} !^/\\.well-known/",
     `  RewriteRule ^ ${paar.ursprung}%{REQUEST_URI} [R=301,L]`,
   ].join("\n");
 }
