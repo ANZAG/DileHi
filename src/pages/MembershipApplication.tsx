@@ -149,7 +149,7 @@ const MembershipApplication = () => {
   useEffect(() => {
     if (arten.length === 0) return;
     if (!arten.some((a) => a.key === form.membership_type)) {
-      set("membership_type", arten[0].key);
+      setForm((p) => ({ ...p, membership_type: arten[0].key }));
     }
   }, [arten, form.membership_type]);
 

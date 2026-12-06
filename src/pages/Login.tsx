@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, Navigate, Link } from "react-router-dom";
 import { EINBLENDEN } from "@/lib/einblenden";
 import { Lock, Loader2, ArrowLeft } from "lucide-react";
@@ -48,7 +48,11 @@ const Login = () => {
   });
   const anWen = org_email ? `wende dich an ${org_email}` : `wende dich an ${woerter.leitungsgruppe}`;
 
+  // Einmal beim Öffnen – nicht noch einmal, wenn die Vereinsangaben nachkommen.
+  const abmeldungGemeldet = useRef(false);
   useEffect(() => {
+    if (abmeldungGemeldet.current) return;
+    abmeldungGemeldet.current = true;
     if (new URLSearchParams(window.location.search).get("deactivated") === "1") {
       toast({
         title: "Zugang deaktiviert",
@@ -56,7 +60,7 @@ const Login = () => {
         variant: "destructive",
       });
     }
-  }, [toast]);
+  }, [toast, anWen]);
 
   if (user) {
     return <Navigate to="/intern" replace />;

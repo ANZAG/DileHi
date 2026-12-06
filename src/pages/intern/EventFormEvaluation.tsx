@@ -410,7 +410,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
       dietOptions: dietField?.options ?? [],
       hasDiet: !!dietField,
       hasTransportFields, hasKitchenFields, tents, totalCapacity, dayCount, carsCount, totalSeats, trailerCount, canTowCount, kitchenHelpers, shoppers, memberTentArea: memberTentArea + poolTentArea, clubTentArea, totalArea, tentItems, helperResults };
-  }, [responses, fields, selectedClubTents, spacing, poolTentIds, allMemberTents, layoutVersion]);
+  }, [responses, fields, selectedClubTents, spacing, poolTentIds, allMemberTents]);
 
   const exportCSV = () => {
     const dataFields = fields.filter((f) => f.type !== "section");

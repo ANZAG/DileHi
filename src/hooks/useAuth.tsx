@@ -59,7 +59,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
    * nachgefasst, bevor die Seite ohne Rechte weitermacht. Vorher sah ein
    * Mitglied nach einem Netzfehler aus wie ein Fremder.
    */
-  const fetchRolesAndPermissions = async (userId: string, versuch = 0): Promise<void> => {
+  // Ändert sich nie: liest nur Setter und den Ref. Deshalb darf die Anmeldung
+  // unten einmal beim Start darauf verweisen.
+  const fetchRolesAndPermissions = useCallback(async (userId: string, versuch = 0): Promise<void> => {
     // allSettled: Jede der vier Abfragen wirft bei einem Fehler; welche
     // gescheitert ist, entscheidet unten, was passiert.
     const [profil, rollen, katalog, rechte] = await Promise.allSettled([
@@ -96,7 +98,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setRealPermissions(perms);
     setPermissionsLoaded(true);
     geladen.current = { userId, zeit: Date.now() };
-  };
+  }, []);
 
   const startImpersonation = useCallback(async (role: string) => {
     // Bei einem Fehler bleibt alles, wie es ist – wie bisher.
@@ -157,7 +159,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     });
 
     return () => subscription.unsubscribe();
-  }, []);
+  }, [fetchRolesAndPermissions]);
 
   // Echtzeit: Wird das Konto deaktiviert, sofort abmelden.
   //

@@ -235,6 +235,9 @@ export function useEvents() {
   }, [currentMonth]);
 
   const calendarDays = useMemo(() => {
+    // Hier aus dem Monat selbst: Die Werte oben entstehen bei jedem Zeichnen neu.
+    const monthStart = startOfMonth(currentMonth);
+    const monthEnd = endOfMonth(currentMonth);
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
     const firstDayOfWeek = (monthStart.getDay() + 6) % 7;
     const padStart = Array.from({ length: firstDayOfWeek }, (_, i) => {
@@ -322,7 +325,7 @@ export function useEvents() {
         const closesAt = settings.closes_at ? new Date(settings.closes_at) : null;
         if (opensAt && now < opensAt) return false;
         if (closesAt && now > closesAt) return false;
-        if (hasSubmittedForm(f.id)) return false;
+        if (myFormResponses.some((r) => r.form_id === f.id)) return false;
         // Exclude events the member has declined
         const eventId = f.event_id;
         if (attendees.some(a => a.event_id === eventId && a.user_id === user?.id && a.status === 'declined')) return false;
