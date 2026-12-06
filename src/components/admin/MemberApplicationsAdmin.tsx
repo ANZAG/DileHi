@@ -1,11 +1,11 @@
-import React, { useState } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { aufnahmeSchluessel, entscheideAntrag, ladeAntraege } from "@/daten/aufnahme";
 import { mitgliedSchluessel } from "@/daten/mitglieder";
 import { invokeFunction } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { Check, X, Eye, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
+import { Check, X, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";

@@ -57,7 +57,7 @@ export default function FormTemplateAdmin() {
 
   const resetToBuiltIn = () => {
     setFields(
-      (DEFAULT_TEMPLATE_FIELDS as any[]).map((f, i) => ({
+      DEFAULT_TEMPLATE_FIELDS.map((f, i) => ({
         id: `new-${crypto.randomUUID()}`,
         type: f.type,
         label: f.label,

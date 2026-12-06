@@ -13,6 +13,7 @@ import { ArrowLeft, Plus, Trash2, Paperclip, ChevronDown, ChevronRight, Send, Up
 import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 const Announcements = () => {
   const { user, hasPermission } = useAuth();
@@ -127,13 +128,13 @@ const Announcements = () => {
 
       queryClient.invalidateQueries({ queryKey: ankuendigungSchluessel.liste() });
       toast({ title: "Datei hochgeladen" });
-    } catch (err: any) {
-      toast({ title: "Upload-Fehler", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Upload-Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
     setUploadingFile(null);
   };
 
-  const openFile = async (storagePath: string, fileName: string) => {
+  const openFile = async (storagePath: string) => {
     const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(storagePath, 300);
     if (error || !data?.signedUrl) {
       toast({ title: "Fehler beim Öffnen", variant: "destructive" });
@@ -241,7 +242,7 @@ const Announcements = () => {
                           {a.announcement_files.map((f: { id: string; name: string; storage_path: string }) => (
                             <button
                               key={f.id}
-                              onClick={() => openFile(f.storage_path, f.name)}
+                              onClick={() => openFile(f.storage_path)}
                               className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                             >
                               <Paperclip size={12} /> {f.name}

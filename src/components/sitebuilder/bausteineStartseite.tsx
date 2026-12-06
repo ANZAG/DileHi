@@ -131,7 +131,7 @@ export type EckdatenSymbol = keyof typeof SYMBOLE;
 
 /** Die schmale Leiste mit Eckdaten: seit wann, wie viele, wo. */
 export function Eckdaten({
-  eintraege, hintergrund, abstandOben, abstandUnten, abstand,
+  eintraege, abstandOben, abstandUnten, abstand,
 }: Grund & { eintraege: { symbol: EckdatenSymbol; text: string; hervorgehoben?: string }[] }) {
   const liste = eintraege ?? [];
   if (liste.length === 0) return null;

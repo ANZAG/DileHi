@@ -1,19 +1,18 @@
-import React, { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import {
-  UserPlus, Shield, User, KeyRound, Crown, Coins, Search,
+  UserPlus, KeyRound, Search,
   Upload, FileText, Trash2, RotateCcw, UserX, ChevronDown,
-  ArrowUpDown, ArrowUp, ArrowDown,
+  ArrowUpDown, ArrowUp, ArrowDown
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { Hilfe } from "@/components/Hilfe";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
 import { invokeFunction } from "@/lib/functionError";
@@ -29,22 +28,7 @@ import {
   useRollenkatalog,
   type Mitglied,
 } from "@/daten/mitglieder";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
-const ROLE_ICONS: Record<string, React.ElementType> = {
-  mitglied: User,
-  vorstand: Shield,
-  officiatus_1: Shield,
-  officiatus_2: Shield,
-  herold: Crown,
-  schatzmeister: Coins,
-};
 
 type MemberData = Mitglied;
 
@@ -339,7 +323,7 @@ const MemberRegistry = () => {
     toast({ title: "Mitgliedsantrag hochgeladen" });
   };
 
-  const downloadFile = async (storagePath: string, fileName: string) => {
+  const downloadFile = async (storagePath: string) => {
     const { data } = await supabase.storage.from("internal-files").createSignedUrl(storagePath, 300);
     if (data?.signedUrl) {
       window.open(data.signedUrl, "_blank");
@@ -431,7 +415,7 @@ const MemberRegistry = () => {
         </div>
         <select
           value={filter}
-          onChange={(e) => setFilter(e.target.value as any)}
+          onChange={(e) => setFilter(e.target.value as typeof filter)}
           className="h-10 rounded-md border border-input bg-background px-3 text-sm"
         >
           <option value="active">Aktive</option>
@@ -652,7 +636,7 @@ const MemberRegistry = () => {
                     {membershipFiles.map((f) => (
                       <button
                         key={f.id}
-                        onClick={() => downloadFile(f.storage_path, f.name)}
+                        onClick={() => downloadFile(f.storage_path)}
                         className="flex items-center gap-2 text-sm text-primary hover:underline"
                       >
                         <FileText size={14} /> {f.name}

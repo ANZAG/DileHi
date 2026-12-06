@@ -93,7 +93,6 @@ export default function ForumEditor({
   value,
   onChange,
   placeholder,
-  compact = false,
   umfang = "voll",
   members,
   insert,

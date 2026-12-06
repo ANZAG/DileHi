@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { useKategorien } from "@/hooks/useKategorien";
 import { SEITE } from "@/lib/layout";
 import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 const sanitizeFileName = (name: string) =>
   name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -321,11 +322,11 @@ const Sources = () => {
               : u
           )
         );
-      } catch (err: any) {
+      } catch (err) {
         setUploads((prev) =>
           prev.map((u) =>
             u.fileName === file.name && u.status === "uploading"
-              ? { ...u, status: "error", error: err.message }
+              ? { ...u, status: "error", error: fehlermeldung(err) }
               : u
           )
         );
@@ -687,7 +688,7 @@ const Sources = () => {
 
 interface SourceItemProps {
   source: SourceRow;
-  user: any;
+  user: { id: string } | null;
   onDelete: (id: string) => void;
   onDownload: (s: SourceRow) => void;
   onPreview: (s: SourceRow) => void;
@@ -699,7 +700,7 @@ interface SourceItemProps {
   onEditTitleChange: (val: string) => void;
   onEditSave: (id: string) => void;
   onEditCancel: () => void;
-  folders: any[];
+  folders: Awaited<ReturnType<typeof ladeOrdner>>;
   onMove: (id: string, folderId: string | null) => void;
 }
 

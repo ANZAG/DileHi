@@ -5,7 +5,7 @@ import { Switch } from "@/components/ui/switch";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Plus, Trash2 } from "lucide-react";
-import { FIELD_TYPES, type FormField, type HelperTask } from "./types";
+import { FIELD_TYPES, type FeldEinstellungen, type FormField, type HelperTask } from "./types";
 import { getRole, roleOf, rolesForFieldType } from "./fieldRoles";
 import ConditionEditor from "./ConditionEditor";
 
@@ -18,7 +18,7 @@ interface Props {
 /** Inline-Editor für ein einzelnes Feld – in Klartext, ohne technische Begriffe */
 export default function FieldEditor({ field, allFields, onChange }: Props) {
   const meta = FIELD_TYPES.find((t) => t.value === field.type);
-  const patchSettings = (patch: Record<string, any>) =>
+  const patchSettings = (patch: Partial<FeldEinstellungen>) =>
     onChange({ ...field, settings: { ...(field.settings || {}), ...patch } });
 
   // Die Rolle sagt, wofür die Antwort steht. Ohne sie landet die Antwort nur in

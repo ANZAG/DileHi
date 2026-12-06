@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useParams, Link, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ladeAnmeldungen,
@@ -12,16 +12,12 @@ import {
 import { ladeAlleZelte, mitgliedSchluessel, useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon, Settings } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
+import { ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { format, parseISO, eachDayOfInterval } from "date-fns";
-import { de } from "date-fns/locale";
 import { readFormSettings, useFormSettings } from "@/components/event-forms/formSettings";
 import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fieldRoles";
 import EvalHelperTasks, { type HelperTaskResult } from "@/components/evaluation/EvalHelperTasks";
@@ -39,6 +35,8 @@ import {
   type FormResponse,
   type FormAnswer,
   type HelperTask,
+  type ZeltAntwort, type AnwesenheitsAntwort,
+  alsAntwort
 } from "@/components/event-forms/types";
 import { autoLayout, type TentItem } from "@/components/evaluation/TentVisualizer";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
@@ -48,7 +46,8 @@ import EvalLogistics from "@/components/evaluation/EvalLogistics";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
 import { SEITE } from "@/lib/layout";
-import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
+import { SeitenTitel } from "@/components/onboarding/NeuHier";
+import { antwortAlsText } from "@/components/event-forms/antwortText";
 
 interface ProgramItem {
   point: string;
@@ -68,21 +67,14 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const { toast } = useToast();
 
-  const copyPublicLink = () => {
-    if (!form?.public_token) return;
-    const url = `${window.location.origin}/anmeldung/${form.public_token}`;
-    navigator.clipboard.writeText(url);
-    toast({ title: "Link kopiert", description: "Gäste können sich über diesen Link anmelden." });
-  };
 
 
   // Zurück-Navigation: woher kam der Nutzer?
   // Mögliche Quellen: /intern/auswertungen (Liste) oder /intern/veranstaltungen/:id/formular (Formular-Builder)
   // Fallback: Auswertungsliste
   const handleBack = () => {
-    const referrer = (location.state as any)?.from as string | undefined;
+    const referrer = (location.state as { from?: string } | null)?.from;
     if (referrer) {
       navigate(referrer);
     } else if (window.history.length > 1) {
@@ -144,14 +136,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   // Änderung gesendet, nicht der ganze settings-Blob aus dem Browser-Cache.
   const saveSettings = useFormSettings(form?.id, eventId);
 
-  const doSaveSettings = (patch: Record<string, any>) => saveSettings.mutate(patch);
+  const doSaveSettings = (patch: Record<string, unknown>) => saveSettings.mutate(patch);
 
-  const eventDays = useMemo(() => {
-    if (!event?.start_date) return [];
-    const start = parseISO(event.start_date);
-    const end = event.end_date ? parseISO(event.end_date) : start;
-    return eachDayOfInterval({ start, end });
-  }, [event]);
 
   const getAnswer = (response: FormResponse & { answers: FormAnswer[] }, fieldId: string) => {
     const answer = response.answers?.find((a) => a.field_id === fieldId);
@@ -190,7 +176,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
 
     for (const resp of responses) {
       if (tentField) {
-        const tv = getAnswer(resp, tentField.id);
+        const tv = alsAntwort<ZeltAntwort>(getAnswer(resp, tentField.id));
         if (tv?.tents && Array.isArray(tv.tents)) {
           for (const t of tv.tents) {
             if (t.tent_type) {
@@ -209,9 +195,9 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
         } else if (tv?.has_tent && tv.tent_type) {
           tents.push({
             type: tv.tent_type,
-            diameter: tv.diameter,
-            length: tv.length,
-            width: tv.width,
+            diameter: tv.diameter ? Number(tv.diameter) : undefined,
+            length: tv.length ? Number(tv.length) : undefined,
+            width: tv.width ? Number(tv.width) : undefined,
             capacity: tv.capacity || 1,
             respondent: resp.respondent_name,
           });
@@ -220,7 +206,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
       }
 
       if (attendanceField) {
-        const av = getAnswer(resp, attendanceField.id);
+        const av = alsAntwort<AnwesenheitsAntwort>(getAnswer(resp, attendanceField.id));
         if (av?.days) {
           for (const d of av.days) {
             dayCount[d] = (dayCount[d] || 0) + 1;
@@ -416,52 +402,6 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     const dataFields = fields.filter((f) => f.type !== "section");
     const headers = ["Name", "E-Mail", ...dataFields.map((f) => f.label)];
 
-    const formatAnswer = (field: FormField, value: any): string => {
-      if (value === null || value === undefined || value === "") return "–";
-      switch (field.type) {
-        case "checkbox":
-          return value === true ? "Ja" : "Nein";
-        case "multi_select":
-          return Array.isArray(value) ? value.join("; ") : String(value);
-        case "attendance_days": {
-          if (value?.all_days) return "Alle Tage";
-          if (Array.isArray(value?.days) && value.days.length) {
-            return value.days
-              .map((d: string) => {
-                try { return format(parseISO(d), "dd.MM.yyyy", { locale: de }); }
-                catch { return d; }
-              })
-              .join("; ");
-          }
-          return "–";
-        }
-        case "tent": {
-          const tents = value?.tents;
-          if (Array.isArray(tents) && tents.length > 0) {
-            return tents.map((t) => {
-              const type = TENT_TYPES.find((tt) => tt.value === t.tent_type);
-              const typeLabel = type?.label || t.tent_type || "Zelt";
-              const dim = type?.shape === "circle"
-                ? (t.diameter ? `Ø${t.diameter}m` : "")
-                : (t.length && t.width ? `${t.length}×${t.width}m` : "");
-              return `${typeLabel}${dim ? " " + dim : ""}, ${t.capacity || 1} Pl.`;
-            }).join(" | ");
-          }
-          if (value?.has_tent && value?.tent_type) {
-            const type = TENT_TYPES.find((t) => t.value === value.tent_type);
-            const typeLabel = type?.label || value.tent_type;
-            const dim = type?.shape === "circle"
-              ? (value.diameter ? `Ø${value.diameter}m` : "")
-              : (value.length && value.width ? `${value.length}×${value.width}m` : "");
-            return `${typeLabel}${dim ? " " + dim : ""}, ${value.capacity || 1} Pl.`;
-          }
-          return "Kein Zelt";
-        }
-        default:
-          return String(value);
-      }
-    };
-
     // Excel-friendly: semicolon delimiter, CRLF line endings, RFC4180 quoting
     const escape = (s: string) => {
       const needsQuotes = /[";\r\n]/.test(s);
@@ -472,7 +412,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     const rows = responses.map((r) => [
       r.respondent_name,
       r.respondent_email || "",
-      ...dataFields.map((f) => formatAnswer(f, getAnswer(r, f.id))),
+      ...dataFields.map((f) => antwortAlsText(f, getAnswer(r, f.id), "export")),
     ]);
 
     const csv = [headers, ...rows]
@@ -689,9 +629,9 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
               const selectedByRespondent = responses.some((r) => {
                 const tentField = findFieldByRole(fields, "lodging.tent");
                 if (!tentField) return false;
-                const tv = r.answers?.find((a) => a.field_id === tentField.id)?.value;
+                const tv = alsAntwort<ZeltAntwort>(r.answers?.find((a) => a.field_id === tentField.id)?.value);
                 if (!tv?.tents) return false;
-                return tv.tents.some((t: any) => t.member_tent_id === mt.id);
+                return tv.tents.some((t) => t.member_tent_id === mt.id);
               });
               return (
                 <div key={mt.id} className="flex items-center gap-2">

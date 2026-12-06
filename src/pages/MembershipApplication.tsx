@@ -4,7 +4,6 @@ import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
 import { invokeFunction } from "@/lib/functionError";
 import { CheckCircle2, Loader2, ChevronRight, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
@@ -13,6 +12,7 @@ import { useAntragstexte, fuelleText } from "@/hooks/useAntragstexte";
 import { useBeitragsmodell, beitragsTextSchluessel } from "@/hooks/useBeitragsmodell";
 import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
 import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 const SATZUNG_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-statutes-link`;
 const FALLBACK_RATE = 36;
@@ -21,7 +21,6 @@ const FALLBACK_RATE = 36;
 type RadioOption = { value: string; label: string };
 
 function RadioGroup({
-  name,
   value,
   options,
   onChange,
@@ -238,8 +237,8 @@ const MembershipApplication = () => {
         },
       });
       setSubmitted(true);
-    } catch (e: any) {
-      setError(e.message ?? "Unbekannter Fehler. Bitte versuche es erneut.");
+    } catch (e) {
+      setError(fehlermeldung(e, "Unbekannter Fehler. Bitte versuche es erneut."));
     }
     setSubmitting(false);
   };

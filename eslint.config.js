@@ -33,8 +33,9 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
-      // any is acceptable as a warning — clean up gradually
-      "@typescript-eslint/no-explicit-any": "warn",
+      // Kein any mehr seit Dezember 2026: JSON-Spalten über ausJson/alsJson,
+      // Formularantworten über alsAntwort (components/event-forms/types.ts).
+      "@typescript-eslint/no-explicit-any": "error",
       // Hard SEO/A11y errors
       "jsx-a11y/alt-text": ["error", { elements: ["img"] }],
       "jsx-a11y/iframe-has-title": "error",

@@ -1,5 +1,5 @@
 import { ladeFormularvorlage, speichereFormularvorlage } from "@/daten/veranstaltungen";
-import { ausJson } from "@/lib/json";
+import { alsJson, ausJson } from "@/lib/json";
 import { DEFAULT_TEMPLATE_FIELDS } from "./defaultTemplate";
 import type { FormField } from "./types";
 
@@ -12,10 +12,10 @@ export interface TemplateData {
   fields: FormField[];
 }
 
-function withIds(raw: any[]): FormField[] {
+function withIds(raw: Partial<FormField>[]): FormField[] {
   return (raw || []).map((f, i) => ({
     id: f.id && typeof f.id === "string" ? f.id : `new-${crypto.randomUUID()}`,
-    type: f.type,
+    type: f.type ?? "text",
     label: f.label ?? "",
     description: f.description ?? null,
     required: !!f.required,
@@ -34,7 +34,7 @@ export async function fetchDefaultTemplate(): Promise<TemplateData> {
       id: null,
       title: "Anmeldung",
       description: null,
-      fields: withIds(DEFAULT_TEMPLATE_FIELDS as any[]),
+      fields: withIds(DEFAULT_TEMPLATE_FIELDS),
     };
   }
 
@@ -43,7 +43,7 @@ export async function fetchDefaultTemplate(): Promise<TemplateData> {
     title: data.title,
     description: data.description,
     // `fields` ist eine JSON-Spalte; withIds prüft jedes Feld einzeln nach.
-    fields: withIds(ausJson<unknown[] | null>(data.fields) || []),
+    fields: withIds(ausJson<Partial<FormField>[] | null>(data.fields) || []),
   };
 }
 
@@ -61,7 +61,7 @@ export async function saveDefaultTemplate(template: TemplateData, userId: string
       required: f.required,
       sort_order: i,
       options: f.options || [],
-      settings: f.settings || {},
+      settings: alsJson(f.settings || {}),
     })),
     updated_by: userId,
   };

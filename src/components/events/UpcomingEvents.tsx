@@ -8,6 +8,7 @@ import type { Event, Attendee } from "./types";
 import Linkify from "./Linkify";
 import EventBody from "./EventBody";
 import { istNochAktuell } from "./nochAktuell";
+import type { useEvents } from "./useEvents";
 
 interface Props {
   filteredEvents: Event[];
@@ -21,7 +22,7 @@ interface Props {
   toggleRSVP: (id: string) => void;
   declineEvent: (id: string) => void;
   toggleRSVPPending: boolean;
-  getFormForEvent: (eventId: string) => any;
+  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
   getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
   hasSubmittedForm: (formId: string) => boolean;
   showAllUpcoming: boolean;

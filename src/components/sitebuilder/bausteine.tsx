@@ -11,7 +11,7 @@ import { format, parseISO } from "date-fns";
 import { de, enGB, fr } from "date-fns/locale";
 import { useRahmentexte, useSprache } from "@/hooks/useSprache";
 import { mitWerten } from "@/lib/texte";
-import { ladeOeffentlicheTermine, veranstaltungSchluessel, type OeffentlicherTermin } from "@/daten/veranstaltungen";
+import { ladeOeffentlicheTermine, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { ladeGalerieVon, websiteSchluessel } from "@/daten/website";
 import { supabase } from "@/integrations/supabase/client";
 import { useSiteImage, useSiteImages } from "@/hooks/useSiteImage";

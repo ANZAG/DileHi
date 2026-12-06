@@ -10,6 +10,7 @@ import Linkify from "./Linkify";
 import TeilnehmerNachweise from "@/components/nachweise/TeilnehmerNachweise";
 import InventarBeiVeranstaltung from "@/components/inventar/InventarBeiVeranstaltung";
 import TeilnehmerFuersorge from "@/components/einwilligungen/TeilnehmerFuersorge";
+import type { useEvents } from "./useEvents";
 
 export interface EventBodyProps {
   ev: Event;
@@ -23,7 +24,7 @@ export interface EventBodyProps {
   toggleRSVP: (id: string) => void;
   declineEvent: (id: string) => void;
   toggleRSVPPending: boolean;
-  getFormForEvent: (eventId: string) => any;
+  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
   getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
   hasSubmittedForm: (formId: string) => boolean;
   /** Im Dialog stehen Titel und Bearbeiten-Knopf schon im Rahmen. */

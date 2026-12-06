@@ -381,7 +381,7 @@ export function felderAbgleich(formId: string, gespeicherteIds: string[], entwur
         required: f.required,
         sort_order: i,
         options: f.options || [],
-        settings: f.settings || {},
+        settings: alsJson(f.settings || {}),
       })),
     aendern: nummeriert
       .filter(({ f }) => !istNeu(f))
@@ -392,7 +392,7 @@ export function felderAbgleich(formId: string, gespeicherteIds: string[], entwur
           description: f.description,
           required: f.required,
           options: f.options || [],
-          settings: f.settings || {},
+          settings: alsJson(f.settings || {}),
           sort_order: i,
         },
       })),

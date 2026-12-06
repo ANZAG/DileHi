@@ -12,6 +12,7 @@ import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
 import type { FormField } from "@/components/event-forms/types";
 import { useProfilfelder, PROFIL_FELDTYPEN, type Profilfeld } from "@/hooks/useProfilfelder";
 import { useAntragsfelder } from "@/hooks/useAntragsfelder";
+import { alsJson } from "@/lib/json";
 
 
 /**
@@ -65,7 +66,7 @@ export default function ProfilfelderAdmin() {
           // unter den fertigen Bloecken steht.
           sort_order: 1000 + (i + 1) * 10,
           options: feld.options ?? [],
-          settings: feld.settings ?? {},
+          settings: alsJson(feld.settings ?? {}),
         })),
       );
     },

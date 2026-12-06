@@ -5,8 +5,8 @@ import { ladeMeineAuswertungsTermine, veranstaltungSchluessel } from "@/daten/ve
 import { useAuth } from "@/hooks/useAuth";
 import {
   BookOpen, Megaphone, Vote, LogOut, Settings, User, CalendarDays, MessagesSquare,
-  FileText, Coins, MapPin, ClipboardList, ScrollText, Package, Gavel, Receipt, HandCoins,
-  Compass, Library,
+  FileText, Coins, MapPin, ClipboardList, Package, Gavel, Receipt, HandCoins,
+  Compass, Library
 } from "lucide-react";
 import BirthdayBanner from "@/components/birthday-banner/BirthdayBanner";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
@@ -144,7 +144,7 @@ const Dashboard = () => {
         <BirthdayBanner />
 
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 mt-6">
-          {cards.map((card: any, i) => (
+          {cards.map((card, i) => (
             <div
               key={card.path + card.title}
               className={EINBLENDEN}

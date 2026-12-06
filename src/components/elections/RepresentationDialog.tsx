@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -127,8 +127,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
 
   // Members who are not represented by anyone (available to be representatives).
   // Also exclude absent members (vote_count=0, no represented_by).
-  const availableRepresentatives = (forUserId: string) =>
-    members.filter((m) => m.user_id !== forUserId && !m.represented_by && m.vote_count > 0);
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">

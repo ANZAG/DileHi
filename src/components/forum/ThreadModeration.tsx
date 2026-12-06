@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { Pin, Lock, LockOpen, Archive, ArchiveRestore, Pencil, Trash2, FolderInput, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { forumSchluessel, loescheThema, ladeRubriken, aendereThema, type ForumThread } from "@/daten/forum";
 

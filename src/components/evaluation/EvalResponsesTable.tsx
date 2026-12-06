@@ -18,8 +18,8 @@ import { de } from "date-fns/locale";
 import { ordneAnmeldungZu, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { FormField, FormResponse, FormAnswer, HelperTask } from "@/components/event-forms/types";
-import { TENT_TYPES } from "@/components/event-forms/types";
+import type { FormField, FormResponse, FormAnswer } from "@/components/event-forms/types";
+import { antwortAlsText } from "@/components/event-forms/antwortText";
 
 interface Member { id: string; display_name: string; is_active: boolean | null }
 
@@ -35,51 +35,6 @@ interface Props {
 
 function getAnswer(response: FormResponse & { answers: FormAnswer[] }, fieldId: string) {
   return response.answers?.find((a) => a.field_id === fieldId)?.value;
-}
-
-function formatAnswer(field: FormField, value: any): string {
-  if (field.type === "section") return "";
-  if (value === null || value === undefined) return "–";
-  switch (field.type) {
-    case "checkbox": return value === true ? "Ja" : "Nein";
-    case "multi_select": return Array.isArray(value) ? value.join(", ") : String(value);
-    case "helper_tasks": {
-      // Gespeichert werden stabile Schluessel, angezeigt die Beschriftungen –
-      // sonst steht in der Tabelle "t-9f3a..." statt "Aufbau".
-      if (!Array.isArray(value) || value.length === 0) return "–";
-      const tasks: HelperTask[] = Array.isArray(field.settings?.tasks) ? field.settings.tasks : [];
-      return value
-        .map((k: string) => tasks.find((t) => t.key === k)?.label ?? k)
-        .join(", ");
-    }
-    case "attendance_days":
-      if (value?.all_days) return "Alle Tage";
-      if (value?.days?.length) {
-        return value.days.map((d: string) => {
-          try { return format(parseISO(d), "dd.MM.", { locale: de }); } catch { return d; }
-        }).join(", ");
-      }
-      return "–";
-    case "tent": {
-      const tents = value?.tents;
-      if (Array.isArray(tents) && tents.length > 0) {
-        return tents.map((t) => {
-          const type = TENT_TYPES.find((tt) => tt.value === t.tent_type);
-          if (!type) return "Zelt (unbekannt)";
-          const dim = type.shape === "circle" ? `Ø${t.diameter}m` : `${t.length}×${t.width}m`;
-          return `${type.label} ${dim}, ${t.capacity || 1} Pl.`;
-        }).join("; ");
-      }
-      if (value?.has_tent && value?.tent_type) {
-        const type = TENT_TYPES.find((t) => t.value === value.tent_type);
-        if (!type) return "Zelt (Typ unbekannt)";
-        const dim = type.shape === "circle" ? `Ø${value.diameter}m` : `${value.length}×${value.width}m`;
-        return `${type.label} ${dim}, ${value.capacity} Plätze`;
-      }
-      return "Kein Zelt";
-    }
-    default: return String(value);
-  }
 }
 
 export default function EvalResponsesTable({
@@ -211,7 +166,7 @@ export default function EvalResponsesTable({
                       )}
                       {dataFields.map((f) => (
                         <TableCell key={f.id} className="text-sm whitespace-nowrap">
-                          {formatAnswer(f, getAnswer(resp, f.id))}
+                          {antwortAlsText(f, getAnswer(resp, f.id))}
                         </TableCell>
                       ))}
                       <TableCell className="text-xs text-muted-foreground whitespace-nowrap">

@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, ListChecks, Check, Clock } from "lucide-react";
 import { format, isPast, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
-import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { forumSchluessel, ladeMeineStimmen, ladeUmfragestand, schalteStimme } from "@/daten/forum";
 import { useAuth } from "@/hooks/useAuth";

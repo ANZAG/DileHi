@@ -2,6 +2,7 @@ import { Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import type { Event, Attendee } from "./types";
 import EventBody from "./EventBody";
+import type { useEvents } from "./useEvents";
 
 interface Props {
   selectedEvent: Event | null;
@@ -16,7 +17,7 @@ interface Props {
   toggleRSVP: (id: string) => void;
   declineEvent: (id: string) => void;
   toggleRSVPPending: boolean;
-  getFormForEvent: (eventId: string) => any;
+  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
   getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
   hasSubmittedForm: (formId: string) => boolean;
 }

@@ -12,6 +12,7 @@ import { convertToWebP } from "@/lib/imageConversion";
 import { bildAblegen, bildEntfernen } from "@/lib/bildablage";
 
 import { useKategorien } from "@/hooks/useKategorien";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 const IMAGES_PER_PAGE = 6;
 
@@ -81,8 +82,8 @@ const GalleryAdmin = () => {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerieDerBausteine() });
       setAltText("");
       toast({ title: "Bild hochgeladen", description: "Automatisch zu WebP konvertiert" });
-    } catch (err: any) {
-      toast({ title: "Fehler", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
     setUploading(false);
   };

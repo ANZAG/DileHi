@@ -1,5 +1,60 @@
 import type { Tables } from "@/integrations/supabase/types";
 import { ausJson } from "@/lib/json";
+/** Eine Antwort, so wie sie als JSON in event_form_answers.value steht. */
+export type Antwortwert = unknown;
+/** Alle Antworten eines Formulars, nach Feld-Kennung. */
+export type Antworten = Record<string, Antwortwert>;
+
+/**
+ * Einstellungen eines Feldes (JSON-Spalte event_form_fields.settings). Die
+ * bekannten stehen hier; einzelne Feldarten legen weitere ab.
+ */
+export interface FeldEinstellungen {
+  placeholder?: string;
+  step?: number | string;
+  mode?: string;
+  tasks?: HelperTask[];
+  /** Sichtbarkeitsregeln, gelesen in conditions.ts. */
+  visibility?: unknown;
+  /** Ältere Form der Sichtbarkeit: ein Feld und ein Wert. */
+  conditional_on?: string;
+  conditional_value?: unknown;
+  [weitere: string]: unknown;
+}
+
+/** Ein Zelt in der Antwort auf das Zeltfeld (Feldart tent_list). */
+export interface ZeltEintrag {
+  tent_type: string;
+  diameter: number | string;
+  length: number | string;
+  width: number | string;
+  capacity: number;
+  member_tent_id?: string;
+}
+
+/** Antwort auf das Zeltfeld: die Liste, in alten Antworten ein einzelnes Zelt. */
+export interface ZeltAntwort extends Partial<ZeltEintrag> {
+  tents?: ZeltEintrag[];
+  has_tent?: boolean;
+}
+
+/** Antwort auf das Anwesenheitsfeld. */
+export interface AnwesenheitsAntwort {
+  all_days?: boolean;
+  days?: string[];
+}
+
+/**
+ * Eine Antwort als die Form lesen, die ihr Feld schreibt – wie ausJson für
+ * JSON-Spalten die einzige Stelle, an der diese Form behauptet wird.
+ */
+export const alsAntwort = <T extends object>(wert: Antwortwert): Partial<T> | undefined =>
+  wert && typeof wert === "object" ? (wert as Partial<T>) : undefined;
+
+/** Eine Antwort als Text für ein Eingabefeld. */
+export const alsText = (wert: Antwortwert): string =>
+  typeof wert === "string" ? wert : wert == null ? "" : String(wert);
+
 export interface FormField {
   id: string;
   form_id?: string;
@@ -9,7 +64,7 @@ export interface FormField {
   required: boolean;
   sort_order: number;
   options: string[];
-  settings: Record<string, any>;
+  settings: FeldEinstellungen;
 }
 
 /** Eine Zeile aus `event_form_fields`; Auswahl und Einstellungen sind JSON-Spalten. */
@@ -70,7 +125,8 @@ export interface FormAnswer {
   id: string;
   response_id: string;
   field_id: string;
-  value: any;
+  /** Je nach Feldart Text, Zahl, Liste oder Zeltangaben – jedes Feld prüft beim Lesen. */
+  value: Antwortwert;
 }
 
 export const TENT_TYPES = [

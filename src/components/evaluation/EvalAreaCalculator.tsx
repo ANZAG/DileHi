@@ -13,7 +13,7 @@ interface Props {
   setSpacing: (v: number) => void;
   selectedClubTents: string[];
   setSelectedClubTents: (v: string[]) => void;
-  saveSettings: (patch: Record<string, any>) => void;
+  saveSettings: (patch: Record<string, unknown>) => void;
   memberTentArea: number;
   clubTentArea: number;
   totalArea: number;

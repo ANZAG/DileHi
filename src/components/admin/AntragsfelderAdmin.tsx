@@ -10,6 +10,7 @@ import type { FormField } from "@/components/event-forms/types";
 import {
   useAntragsfelder, ANTRAG_FELDTYPEN, istKernfeld, type Antragsfeld,
 } from "@/hooks/useAntragsfelder";
+import { alsJson } from "@/lib/json";
 
 
 /**
@@ -57,7 +58,7 @@ export default function AntragsfelderAdmin() {
           required: feld.required,
           sort_order: (i + 1) * 10,
           options: feld.options ?? [],
-          settings: feld.settings ?? {},
+          settings: alsJson(feld.settings ?? {}),
         })),
       );
     },

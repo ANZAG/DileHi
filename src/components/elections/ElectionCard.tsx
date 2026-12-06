@@ -41,7 +41,7 @@ const formatTimestamp = (iso: string) => {
   );
 };
 
-const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalMembers, totalPossibleVotes, defaultOpen = true, groupTitle = null }: Props) => {
+const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleVotes, defaultOpen = true, groupTitle = null }: Props) => {
   const { user, hasPermission } = useAuth();
   const isVorstand = hasPermission("elections.manage");
   const { data: module } = useModule();

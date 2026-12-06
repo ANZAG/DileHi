@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { MapPin, Ruler, Trash2, Upload, X } from "lucide-react";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 interface Props {
   eventId: string;
@@ -97,8 +98,8 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
       onChange({ map_image_path: path, map_scale: mapScale ?? undefined });
       toast({ title: "Kartenbild hochgeladen" });
-    } catch (err: any) {
-      toast({ title: "Fehler beim Upload", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Fehler beim Upload", description: fehlermeldung(err), variant: "destructive" });
     } finally {
       setUploading(false);
       if (fileRef.current) fileRef.current.value = "";
@@ -111,8 +112,8 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
       await supabase.storage.from("internal-files").remove([mapImagePath]);
       onChange({ map_image_path: null, map_scale: null });
       toast({ title: "Kartenbild entfernt" });
-    } catch (err: any) {
-      toast({ title: "Fehler beim Löschen", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Fehler beim Löschen", description: fehlermeldung(err), variant: "destructive" });
     }
   };
 

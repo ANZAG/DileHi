@@ -4,21 +4,6 @@ import { describe, expect, it } from "vitest";
 import { installation, functionSource, leereDatenbank, einspielen } from "./hilfe/buehne";
 import { bremse } from "@/components/admin/DokumentkategorienAdmin";
 
-/**
- * Die Ablage, in der die Satzung liegt.
- *
- * Erics Frage: „Die Satzung wird über die Dokumentenverwaltung gelöst — dann
- * sollte der Ordner bei Vereinen obligatorisch sein, oder?"
- *
- * Fast. Obligatorisch nicht wegen der Rechtsform, sondern solange etwas auf
- * ihn zeigt: Ein Verein ohne Aufnahmeantrag braucht ihn so wenig wie eine
- * Interessengemeinschaft. Wer aber im Antrag auf seine Satzung verweist, darf
- * die Ablage nicht aus Versehen löschen können — vorher wäre der Verweis
- * lautlos ins Leere gelaufen, und gemerkt hätte man es, wenn ein Bewerber
- * fragt.
- */
-
-const ABLAGE = "20260917110000_satzung_ablage.sql";
 
 /** Alle Migrationen auf eine Datenbank, mit einem Zwischenschritt davor. */
 async function mitStand(zwischenschritt: string) {

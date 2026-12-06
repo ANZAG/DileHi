@@ -17,10 +17,6 @@ import InstallHint from "./components/InstallHint";
 import SprachWeiche from "./components/SprachWeiche";
 import { ZUSATZSPRACHEN, nurDeutsch, pfadOhneSprache } from "./lib/sprachen.mjs";
 
-// Startseite und Fehlerseite bleiben im Haupt-Bundle: Die eine ist der
-// häufigste Einstieg, die andere muss immer sofort verfügbar sein.
-import NotFound from "./pages/NotFound";
-
 // Alle übrigen Seiten werden erst beim Aufruf nachgeladen. Das hält vor allem
 // den Mitgliederbereich aus dem ersten Laden heraus – dort hängen Leaflet
 // (Mitgliederkarte), Drag-and-drop (Formular-Baukasten, Verwaltung) und der

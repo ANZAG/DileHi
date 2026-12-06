@@ -6,7 +6,7 @@ import {
   aendereAnmeldungAlsGast, aendereAnmeldungMitAntworten, ladeAnmeldungZumAendern, ladeAntwortenVon,
   ladeEigeneAnmeldung, ladeFormularMitSchluessel, reicheAnmeldungEin, sageZu,
 } from "@/daten/veranstaltungen";
-import { ausJson } from "@/lib/json";
+import { alsJson, ausJson } from "@/lib/json";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { useQuery } from "@tanstack/react-query";
@@ -20,8 +20,9 @@ import { de } from "date-fns/locale";
 import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { Calendar, MapPin, CheckCircle2, ArrowLeft } from "lucide-react";
 import SEO from "@/components/SEO";
-import type { FormField } from "@/components/event-forms/types";
+import { alsAntwort, type AnwesenheitsAntwort, type Antworten, type FormField } from "@/components/event-forms/types";
 import { findFieldByRole } from "@/components/event-forms/fieldRoles";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 interface FormData {
   form: { id: string; title: string; description: string | null; is_open: boolean; event_id: string; settings?: { group_link?: string; whatsapp_link?: string; opens_at?: string; closes_at?: string } };
@@ -50,7 +51,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   const [submitted, setSubmitted] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
-  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Antworten>({});
   const [isEditMode, setIsEditMode] = useState(false);
   const [existingResponseId, setExistingResponseId] = useState<string | null>(null);
   const [guestEditToken, setGuestEditToken] = useState<string | null>(editToken);
@@ -82,7 +83,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
       setIsEditMode(true);
 
       // Load answers
-      const answerMap: Record<string, any> = {};
+      const answerMap: Antworten = {};
       (d.answers || []).forEach((a) => {
         answerMap[a.field_id] = a.value;
       });
@@ -162,7 +163,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         );
 
         if (existingAnswers.length > 0) {
-          const answerMap: Record<string, any> = {};
+          const answerMap: Antworten = {};
           existingAnswers.forEach((a) => {
             answerMap[a.field_id] = a.value;
           });
@@ -203,7 +204,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           toast({ title: `"${field.label}" ist ein Pflichtfeld`, variant: "destructive" });
           return;
         }
-        if (field.type === "attendance_days" && (!val?.days || val.days.length === 0)) {
+        if (field.type === "attendance_days" && !alsAntwort<AnwesenheitsAntwort>(val)?.days?.length) {
           toast({ title: `"${field.label}" ist ein Pflichtfeld`, variant: "destructive" });
           return;
         }
@@ -216,7 +217,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
       if (guestEditToken && !user) {
         const answerArray = visibleFields
           .filter((f) => answers[f.id] !== undefined)
-          .map((f) => ({ field_id: f.id, value: answers[f.id] }));
+          .map((f) => ({ field_id: f.id, value: alsJson(answers[f.id]) }));
 
         await aendereAnmeldungAlsGast({
           aenderungsSchluessel: guestEditToken,
@@ -233,7 +234,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           { name: name.trim(), email: email.trim() || null },
           visibleFields
             .filter((f) => answers[f.id] !== undefined)
-            .map((f) => ({ field_id: f.id, value: answers[f.id] })),
+            .map((f) => ({ field_id: f.id, value: alsJson(answers[f.id]) })),
         );
 
         setSubmitted(true);
@@ -244,7 +245,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           .filter((f) => answers[f.id] !== undefined)
           .map((f) => ({
             field_id: f.id,
-            value: answers[f.id],
+            value: alsJson(answers[f.id]),
           }));
 
         const returnedEditToken = await reicheAnmeldungEin({
@@ -273,8 +274,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         setSubmitted(true);
         toast({ title: "Anmeldung erfolgreich!" });
       }
-    } catch (err: any) {
-      toast({ title: "Fehler beim Absenden", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Fehler beim Absenden", description: fehlermeldung(err), variant: "destructive" });
     } finally {
       setSubmitting(false);
     }

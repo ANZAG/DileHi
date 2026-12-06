@@ -1,6 +1,6 @@
 import { useState } from "react";
 import FormFieldRenderer, { isFieldVisible } from "./FormFieldRenderer";
-import type { FormField } from "./types";
+import type { Antworten, FormField } from "./types";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, Eye } from "lucide-react";
 
@@ -22,7 +22,7 @@ export default function FormPreview({
   eventEndDate,
   highlightFieldId,
 }: Props) {
-  const [answers, setAnswers] = useState<Record<string, any>>({});
+  const [answers, setAnswers] = useState<Antworten>({});
 
   const visible = fields.filter((f) => f.type === "section" || isFieldVisible(f, fields, answers));
 

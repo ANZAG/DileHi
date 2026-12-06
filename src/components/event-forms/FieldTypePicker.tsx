@@ -3,10 +3,10 @@ import { FIELD_TYPES } from "./types";
 import { useModule, moduleOn } from "@/hooks/useModule";
 import {
   Heading, Type, AlignLeft, Hash, List, CheckSquare, ToggleLeft, Calendar,
-  CalendarDays, Tent,
+  CalendarDays, Tent, type LucideIcon,
 } from "lucide-react";
 
-const ICONS: Record<string, any> = {
+const ICONS: Record<string, LucideIcon> = {
   Heading, Type, AlignLeft, Hash, List, CheckSquare, ToggleLeft, Calendar,
   CalendarDays, Tent,
 };

@@ -59,7 +59,7 @@ const Auswertungen = () => {
     }
   };
 
-  const EventCard = ({ event, i }: { event: any; i: number }) => (
+  const EventCard = ({ event, i }: { event: Awaited<ReturnType<typeof ladeAuswertungsTermine>>[number]; i: number }) => (
     <div className={EINBLENDEN} style={{ animationDelay: `${i * 50}ms` }}>
       <Link
         to={`/intern/veranstaltungen/${event.id}/${event.hasForm ? "auswertung" : "formular"}`}

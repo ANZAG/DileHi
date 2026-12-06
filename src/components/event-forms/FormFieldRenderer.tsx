@@ -4,7 +4,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { FormField, TENT_TYPES, type HelperTask } from "./types";
+import {
+  FormField, TENT_TYPES, alsAntwort, alsText,
+  type AnwesenheitsAntwort, type Antworten, type Antwortwert, type HelperTask, type ZeltAntwort, type ZeltEintrag,
+} from "./types";
 import { evaluateVisibility } from "./conditions";
 
 import { format, eachDayOfInterval, parseISO } from "date-fns";
@@ -59,8 +62,8 @@ interface MemberTent {
 
 interface Props {
   field: FormField;
-  value: any;
-  onChange: (value: any) => void;
+  value: Antwortwert;
+  onChange: (value: Antwortwert) => void;
   eventStartDate?: string;
   eventEndDate?: string | null;
   memberTents?: MemberTent[];
@@ -83,7 +86,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
       case "text":
         return (
           <Input
-            value={value || ""}
+            value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.settings?.placeholder || ""}
           />
@@ -96,7 +99,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
           <Input
             type="date"
             className="max-w-[200px] appearance-none [&::-webkit-date-and-time-value]:text-left"
-            value={value || ""}
+            value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
           />
         );
@@ -104,7 +107,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
       case "textarea":
         return (
           <Textarea
-            value={value || ""}
+            value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.settings?.placeholder || ""}
             rows={3}
@@ -115,7 +118,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
         return (
           <Input
             type="number"
-            value={value ?? ""}
+            value={typeof value === "number" || typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
             placeholder={field.settings?.placeholder || ""}
             step={field.settings?.step || "any"}
@@ -124,7 +127,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
 
       case "select":
         return (
-          <Select value={value || ""} onValueChange={onChange}>
+          <Select value={alsText(value)} onValueChange={onChange}>
             <SelectTrigger>
               <SelectValue placeholder="Bitte wählen..." />
             </SelectTrigger>
@@ -184,7 +187,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
         return <TentListField value={value} onChange={onChange} memberTents={memberTents} />;
 
       default:
-        return <Input value={value || ""} onChange={(e) => onChange(e.target.value)} />;
+        return <Input value={alsText(value)} onChange={(e) => onChange(e.target.value)} />;
     }
   };
 
@@ -208,7 +211,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
 export function isFieldVisible(
   field: FormField,
   allFields: FormField[],
-  allAnswers: Record<string, any>
+  allAnswers: Antworten
 ): boolean {
   return evaluateVisibility(field, allFields, allAnswers);
 }
@@ -221,8 +224,8 @@ function AttendanceDaysField({
   endDate,
   mode = "days",
 }: {
-  value: any;
-  onChange: (v: any) => void;
+  value: Antwortwert;
+  onChange: (v: Antwortwert) => void;
   startDate?: string;
   endDate?: string | null;
   mode?: "days" | "range";
@@ -233,7 +236,7 @@ function AttendanceDaysField({
       ? [parseISO(startDate)]
       : [];
 
-  const current = value || { all_days: false, days: [] as string[] };
+  const current: AnwesenheitsAntwort = alsAntwort<AnwesenheitsAntwort>(value) ?? { all_days: false, days: [] };
 
   const toggleDay = (day: string) => {
     const selected = current.days || [];
@@ -256,7 +259,7 @@ function AttendanceDaysField({
   if (days.length <= 1) {
     return (
       <AuswahlZeile
-        checked={current.all_days || (current.days?.length ?? 0) > 0}
+        checked={!!current.all_days || (current.days?.length ?? 0) > 0}
         onCheckedChange={(checked) => {
           if (checked && days[0]) {
             onChange({ all_days: true, days: [format(days[0], "yyyy-MM-dd")] });
@@ -328,7 +331,7 @@ function AttendanceDaysField({
   return (
     <div className="space-y-2">
       <div className="pb-1 border-b">
-        <AuswahlZeile checked={current.all_days} onCheckedChange={toggleAll}>
+        <AuswahlZeile checked={!!current.all_days} onCheckedChange={toggleAll}>
           <span className="font-medium">Alle Tage</span>
         </AuswahlZeile>
       </div>
@@ -338,7 +341,7 @@ function AttendanceDaysField({
         return (
           <AuswahlZeile
             key={key}
-            checked={current.days?.includes(key) || current.all_days}
+            checked={!!current.days?.includes(key) || !!current.all_days}
             onCheckedChange={() => toggleDay(key)}
           >
             {format(day, "EEEE, d. MMMM", { locale: de })}
@@ -350,17 +353,11 @@ function AttendanceDaysField({
 }
 
 /** Multi-tent field – allows adding multiple tents per person */
-interface TentEntry {
-  tent_type: string;
-  diameter: number | string;
-  length: number | string;
-  width: number | string;
-  capacity: number;
-  member_tent_id?: string;
-}
+type TentEntry = ZeltEintrag;
 
-function TentListField({ value, onChange, memberTents }: { value: any; onChange: (v: any) => void; memberTents?: MemberTent[] }) {
-  const current: { tents: TentEntry[] } = value && Array.isArray(value.tents) ? value : { tents: [] };
+function TentListField({ value, onChange, memberTents }: { value: Antwortwert; onChange: (v: Antwortwert) => void; memberTents?: MemberTent[] }) {
+  const zelte = alsAntwort<ZeltAntwort>(value)?.tents;
+  const current: { tents: TentEntry[] } = { tents: Array.isArray(zelte) ? zelte : [] };
 
   const updateTents = (tents: TentEntry[]) => onChange({ tents });
 
@@ -584,8 +581,8 @@ function HelperTasksField({
   onChange,
 }: {
   field: FormField;
-  value: any;
-  onChange: (v: any) => void;
+  value: Antwortwert;
+  onChange: (v: Antwortwert) => void;
 }) {
   const tasks: HelperTask[] = Array.isArray(field.settings?.tasks) ? field.settings.tasks : [];
   const selected: string[] = Array.isArray(value) ? value : [];

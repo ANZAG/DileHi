@@ -36,6 +36,7 @@ import {
   loescheZelt,
   mitgliedSchluessel,
 } from "@/daten/mitglieder";
+import { fehlermeldung } from "@/lib/fehlermeldung";
 
 const TENT_TYPE_OPTIONS = [
   { value: "speichenrad", label: "Speichenrad", shape: "circle" },
@@ -279,8 +280,8 @@ const Profile = () => {
       }
       setNewPassword("");
       setConfirmPassword("");
-    } catch (err: any) {
-      toast({ title: "Fehler", description: err.message, variant: "destructive" });
+    } catch (err) {
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
     setSaving(false);
   };

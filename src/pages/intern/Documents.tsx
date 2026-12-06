@@ -125,7 +125,7 @@ const Documents = () => {
     },
   });
 
-  const handleOpen = async (storagePath: string, fileName: string) => {
+  const handleOpen = async (storagePath: string) => {
     const { data, error } = await supabase.storage
       .from("documents")
       .createSignedUrl(storagePath, 300);
@@ -213,7 +213,7 @@ const Documents = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-1 shrink-0">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpen(doc.storage_path, doc.file_name)}>
+                          <Button variant="ghost" size="icon" onClick={() => handleOpen(doc.storage_path)}>
                             <Download size={16} />
                           </Button>
                           {canManageDocs && (

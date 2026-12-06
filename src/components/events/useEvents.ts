@@ -52,8 +52,6 @@ export function useEvents() {
   const [isPublic, setIsPublic] = useState(false);
   const [wantForumThread, setWantForumThread] = useState(true);
 
-  const monthStart = startOfMonth(currentMonth);
-  const monthEnd = endOfMonth(currentMonth);
 
   const { data: events = [] } = useQuery({
     queryKey: veranstaltungSchluessel.liste(),

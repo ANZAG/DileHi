@@ -34,7 +34,7 @@ const KEINE_TERMINE: KartenTermin[] = [];
 const NICHTS_NACHGESCHLAGEN: Record<string, Koordinaten> = {};
 
 // Fix default marker icon issue with bundlers
-delete (L.Icon.Default.prototype as any)._getIconUrl;
+delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
   iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
@@ -207,7 +207,7 @@ const MemberMap = () => {
     }).addTo(map);
 
     // Separate cluster groups for members (blue) and events (orange)
-    const createClusterIcon = (color: string) => (cluster: any) => {
+    const createClusterIcon = (color: string) => (cluster: L.MarkerCluster) => {
       const count = cluster.getChildCount();
       return L.divIcon({
         className: "",
@@ -217,7 +217,7 @@ const MemberMap = () => {
       });
     };
 
-    const memberCluster = (L as any).markerClusterGroup({
+    const memberCluster = L.markerClusterGroup({
       maxClusterRadius: 20,
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,
@@ -225,7 +225,7 @@ const MemberMap = () => {
       iconCreateFunction: createClusterIcon("#3b82f6"),
     });
 
-    const eventCluster = (L as any).markerClusterGroup({
+    const eventCluster = L.markerClusterGroup({
       maxClusterRadius: 20,
       spiderfyOnMaxZoom: true,
       showCoverageOnHover: false,

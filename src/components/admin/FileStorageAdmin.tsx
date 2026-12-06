@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
 import {
-  ladeQuellenInSupabase, ladeQuellenOhneSharePointDatei, quellenSchluessel, type QuelleOhneSharePointDatei,
+  ladeQuellenInSupabase, ladeQuellenOhneSharePointDatei, quellenSchluessel
 } from "@/daten/quellen";
 import { useToast } from "@/hooks/use-toast";
 import { useKategorien } from "@/hooks/useKategorien";
@@ -134,7 +134,6 @@ interface Eingang {
   mimeType: string | null;
 }
 
-type OhneDatei = QuelleOhneSharePointDatei;
 
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 

@@ -1,4 +1,4 @@
-import type { FormField } from "./types";
+import type { AnwesenheitsAntwort, Antworten, Antwortwert, FormField, ZeltAntwort } from "./types";
 
 /**
  * Bedingungs-Engine für Formularfelder.
@@ -92,17 +92,18 @@ export function getVisibility(field: Pick<FormField, "settings">): Visibility | 
   return null;
 }
 
-function isEmptyValue(value: any): boolean {
+function isEmptyValue(value: Antwortwert): boolean {
   if (value === null || value === undefined || value === "") return true;
   if (Array.isArray(value)) return value.length === 0;
   if (typeof value === "object") {
-    if (Array.isArray(value.days)) return value.days.length === 0 && !value.all_days;
-    if (Array.isArray(value.tents)) return value.tents.length === 0;
+    const v = value as AnwesenheitsAntwort & ZeltAntwort;
+    if (Array.isArray(v.days)) return v.days.length === 0 && !v.all_days;
+    if (Array.isArray(v.tents)) return v.tents.length === 0;
   }
   return false;
 }
 
-function evaluateRule(rule: ConditionRule, fields: FormField[], answers: Record<string, any>): boolean {
+function evaluateRule(rule: ConditionRule, fields: FormField[], answers: Antworten): boolean {
   const target = fields.find((f) => f.label === rule.field);
   if (!target) return true; // Referenz fehlt → nicht blockieren
   const value = answers[target.id];
@@ -139,7 +140,7 @@ function evaluateRule(rule: ConditionRule, fields: FormField[], answers: Record<
 export function evaluateVisibility(
   field: FormField,
   fields: FormField[],
-  answers: Record<string, any>
+  answers: Antworten
 ): boolean {
   const vis = getVisibility(field);
   if (!vis || vis.rules.length === 0) return true;

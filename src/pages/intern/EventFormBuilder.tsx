@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
-import { useParams, useNavigate, Link, useLocation } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { Json } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
@@ -9,9 +9,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-import { ArrowLeft, Plus, Trash2, Copy, Link as LinkIcon, FileText, Settings, Save, RotateCcw } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, Copy, FileText, Save, RotateCcw } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import type { FormField } from "@/components/event-forms/types";
 import FieldListEditor from "@/components/event-forms/FieldListEditor";
@@ -37,7 +36,6 @@ const EMPTY_FIELDS: FormField[] = [];
 export default function EventFormBuilder({ embedded = false }: { embedded?: boolean } = {}) {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
-  const location = useLocation();
   const { user, hasPermission } = useAuth();
   const isVorstand = hasPermission("events.moderate");
   const { toast } = useToast();
@@ -137,13 +135,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form?.id, form?.is_open, readFormSettings(form).closes_at]);
 
-  const copyPublicLink = () => {
-    if (form?.public_token) {
-      const url = `${window.location.origin}/anmeldung/${form.public_token}`;
-      navigator.clipboard.writeText(url);
-      toast({ title: "Link kopiert", description: "Gäste können sich über diesen Link anmelden." });
-    }
-  };
 
   const discard = () => {
     setDraft(fields.map((f) => ({ ...f, options: f.options || [], settings: f.settings || {} })));
