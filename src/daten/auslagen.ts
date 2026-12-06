@@ -30,8 +30,6 @@ export const auslagenSchluessel = {
   pauschalen: () => ["auslagen", "pauschalen"] as const,
 };
 
-// ── Auslagen ────────────────────────────────────────────────────────────────
-
 /** Wie viele Auslagen die Kasse noch prüfen oder überweisen muss. */
 export async function zaehleOffeneAuslagen(): Promise<number> {
   const { count, error } = await supabase
@@ -94,8 +92,6 @@ export async function entscheideAuslage(
   const { error } = await supabase.from("expense_claims").update(aenderung).eq("id", auslageId);
   if (error) throw error;
 }
-
-// ── Pauschalen ──────────────────────────────────────────────────────────────
 
 /** Die Freibeträge aus den Vereinsangaben; ohne Angaben gelten die gesetzlichen. */
 export async function ladeFreibetraege(): Promise<Record<PauschalArt, number>> {

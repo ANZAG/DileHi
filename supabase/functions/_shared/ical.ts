@@ -53,7 +53,8 @@ function sanitizeProdId(s: string): string {
 
 /**
  * Maskiert Sonderzeichen in Property-Werten.
- * Wichtig: CR wird mitbehandelt – ein rohes CR mitten in einer Zeile bricht
+ *
+ * CR wird mitbehandelt – ein rohes CR mitten in einer Zeile bricht
  * strenge Parser (u. a. Outlook), und eingefügte Texte enthalten oft CRLF.
  */
 export function escapeIcal(text: string): string {
@@ -104,10 +105,9 @@ interface DateParts {
 /**
  * Zerlegt einen Zeitstempel in die Kalenderteile der angegebenen Zeitzone.
  *
- * Das ist der Kern der Korrektur: Ganztägige Termine werden als lokale
- * Mitternacht angelegt und daher als UTC-Vortag gespeichert (Berlin liegt
- * ganzjährig vor UTC). Wer den ISO-String einfach abschneidet, exportiert
- * deshalb systematisch den falschen Tag.
+ * Ganztägige Termine werden als lokale Mitternacht angelegt und daher als
+ * UTC-Vortag gespeichert (Berlin liegt ganzjährig vor UTC). Den ISO-String
+ * einfach abzuschneiden ergäbe den falschen Tag.
  */
 function partsInTimeZone(iso: string, timeZone: string): DateParts {
   const parts = new Intl.DateTimeFormat("en-CA", {

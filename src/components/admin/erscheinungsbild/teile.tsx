@@ -27,14 +27,8 @@ export function Abschnitt({ titel, hinweis, children }: {
  * Ein Abschnitt, der zugeklappt anfängt und seinen Stand in der Kopfzeile
  * zeigt.
  *
- * Für Einstellungen, die genau einmal getroffen werden und danach nur noch
- * nachgesehen werden: Die Form der Organisation steht ganz oben, weil alles
- * daran hängt — aber drei Auswahlkästen als Erstes zu sehen, jedes Mal, wenn
- * jemand die Anschrift ändern will, ist zu viel. Zugeklappt steht dort die
- * Antwort („Interessengemeinschaft"), und wer sie ändern will, klappt auf.
- *
- * Als <details> und nicht als eigener Zustand: Das kann der Browser von
- * selbst, es funktioniert ohne JavaScript, und die Tastaturbedienung ist
+ * Für Einstellungen, die einmal getroffen und danach nur nachgesehen werden.
+ * Als <details> statt eigenem Zustand: ohne JavaScript bedienbar, Tastatur
  * eingebaut.
  */
 export function AufklappAbschnitt({ titel, stand, hinweis, children }: {
@@ -71,10 +65,8 @@ export function Feld({ label, wert, setze }: { label: string; wert: string; setz
 /**
  * Farbwahl mit Vorschau.
  *
- * Die Vorschau zeigt einen echten Knopf in der gewählten Farbe, mit der
- * Schrift, die später darauf steht. Ohne das wählt man eine Farbe, findet sie
- * schön, und merkt erst auf der fertigen Seite, dass die Beschriftung darauf
- * nicht zu lesen ist.
+ * Die Vorschau zeigt einen echten Knopf mit der Schrift, die später darauf
+ * steht – damit eine unlesbare Beschriftung schon hier auffällt.
  */
 export function Farbwahl({ label, wert, setze, hinweis, vorschau = "knopf" }: {
   label: string; wert: string; setze: (v: string) => void; hinweis?: string;
@@ -176,13 +168,10 @@ export function FarbeGedaempft({ kasten, wert, setze }: {
 /**
  * Die Schriftfarbe für Hervorhebungen – wahlweise.
  *
- * Eure Farbe steht auch als Schrift auf der Seite: der Name in der
- * Kopfzeile, der aktive Menüpunkt, Jahreszahlen, Untertitel, Links. Ein
- * kräftiges Orange oder Gelb ist als Knopf richtig, als Schrift auf hellem
- * Grund aber kaum zu lesen. Automatisch abdunkeln hat ein Braun ergeben, das
- * niemand gewählt hätte; deshalb wählt der Verein den Ton selbst, und die
- * Maske sagt dazu, ob er lesbar ist. Knöpfe und Flächen bleiben in eurer
- * Farbe.
+ * Ein kräftiges Orange oder Gelb ist als Knopf richtig, als Schrift auf
+ * hellem Grund (Name, aktiver Menüpunkt, Links) aber kaum zu lesen.
+ * Automatisches Abdunkeln ergibt unschöne Töne; deshalb wählt der Verein den
+ * Ton selbst, und die Maske zeigt, ob er lesbar ist.
  */
 export function SchriftfarbeHervorhebung({ vereinsfarbe, kasten, dunkel, wert, setze }: {
   vereinsfarbe: string; kasten: string; dunkel: string;

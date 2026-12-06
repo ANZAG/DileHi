@@ -8,13 +8,9 @@ import { SpeicherBild } from "@/components/SpeicherBild";
 import { useBranding } from "@/hooks/useBranding";
 import { FARBGRUND, abstandKlasse, flaechenKlasse, type Abstand, type Hintergrund } from "./gestaltung";
 
-/**
- * Bausteine für die Startseite.
- *
- * Eigene Datei, weil bausteine.tsx sonst unübersichtlich wird – und weil diese
- * hier zusammengehören: Sie bilden zusammen den Aufbau, den eine Startseite
- * üblicherweise hat. Willkommensbereich, Eckdaten, was wir zeigen, wer wir
- * sind, was ihr tun könnt.
+/*
+ * Bausteine für den üblichen Aufbau einer Startseite: Willkommensbereich,
+ * Eckdaten, Zeitstrahl, Aktionskästen.
  */
 
 interface Grund {
@@ -35,14 +31,11 @@ function Aktionsknopf({ beschriftung, ziel, klasse }: {
     : <Link to={ziel} className={k}>{beschriftung}</Link>;
 }
 
-// ── Willkommensbereich ──────────────────────────────────────────────────────
-
 /**
- * Bild im Hintergrund, Text mittig, zwei Knöpfe.
+ * Der Willkommensbereich: Bild im Hintergrund, Text mittig, zwei Knöpfe.
  *
- * Unterscheidet sich vom Titelbild dadurch, dass der Text in der Mitte steht
- * und Handlungsaufforderungen dazugehören: Auf einer Unterseite will man einen
- * Titel, auf der Startseite eine Einladung.
+ * Anders als das Titelbild eine Einladung mit Handlungsaufforderung statt
+ * eines blossen Titels.
  */
 export function Willkommen({
   bildSchluessel, ueberschrift, text, knopf1, ziel1, knopf2, ziel2, hoehe,
@@ -58,29 +51,22 @@ export function Willkommen({
   const marke = useBranding();
   const polster = { klein: "py-10", mittel: "py-16 md:py-20", gross: "py-24 md:py-32" };
 
-  // Ohne hinterlegtes Bild der Farbverlauf. Eine frische Installation hat noch
-  // kein Bild, und ein <img> ohne Adresse ist ein zerbrochenes Symbol quer über
-  // den ersten Eindruck.
+  // Ohne hinterlegtes Bild der Farbverlauf: Ein <img> ohne Adresse zeigte ein
+  // zerbrochenes Symbol.
   const hatBild = Boolean(bildSchluessel && bild.src);
 
-  // Steht keine Überschrift da, steht der Name da. Der Willkommensbereich ist
-  // das Erste, was ein Besucher sieht; eine leere Zeile an dieser Stelle sieht
-  // nach Fehler aus. Und den Namen kennt die Installation ohnehin – ihn beim
-  // Einrichten ein zweites Mal abzutippen, wäre die Sorte Arbeit, die niemand
-  // versteht.
+  // Ohne Überschrift der Vereinsname: Eine leere Zeile an dieser Stelle sieht
+  // nach Fehler aus, und den Namen kennt die Installation ohnehin.
   const titel = ueberschrift?.trim() || marke.org_name;
 
-  // Dasselbe für die Zeile darunter: Wer einen Untertitel gepflegt hat, will
-  // ihn nicht ein zweites Mal eintippen.
   const einleitung = text?.trim() || marke.org_tagline || "";
 
   return (
     <section className={`relative flex items-center justify-center overflow-hidden ${polster[hoehe] ?? polster.mittel}`}>
       {hatBild ? (
         <>
-          {/* Das Bild im Kopf ist meist das grösste Element der Seite. Das
-              fertige HTML lädt es schon vor (scripts/vorabzug.mjs), mit
-              denselben Fassungen und `sizes` wie hier – sonst lüde der
+          {/* Das fertige HTML lädt dieses Bild vor (scripts/vorabzug.mjs) –
+              mit denselben Fassungen und `sizes` wie hier, sonst lüde der
               Browser es zweimal. */}
           <SpeicherBild bild={bild} className="absolute inset-0 w-full h-full object-cover" vorrang />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-background/30" />
@@ -124,8 +110,6 @@ export function Willkommen({
   );
 }
 
-// ── Eckdaten ────────────────────────────────────────────────────────────────
-
 const SYMBOLE = { kalender: Calendar, leute: Users, ort: MapPin, stern: Star };
 export type EckdatenSymbol = keyof typeof SYMBOLE;
 
@@ -137,9 +121,7 @@ export function Eckdaten({
   if (liste.length === 0) return null;
 
   return (
-    // bg-muted wäre deutlich dunkler als das Original – dort steht bg-muted/30.
-    // Der Unterschied fällt erst im direkten Vergleich auf, macht aber aus einem
-    // dezenten Band einen grauen Streifen.
+    // bg-muted/30 statt bg-muted: sonst wird aus dem dezenten Band ein grauer Streifen.
     <section
       className={`border-b bg-muted/30 ${abstandKlasse(abstandOben, abstandUnten, abstand ?? "klein")}`}
     >
@@ -163,8 +145,6 @@ export function Eckdaten({
   );
 }
 
-// ── Zeitstrahl ──────────────────────────────────────────────────────────────
-
 interface Punkt {
   titel: string;
   jahre: string;
@@ -177,7 +157,7 @@ interface Punkt {
  * Mehrere Darstellungszeiten nebeneinander, mit grossem Bild und Zeitleiste.
  *
  * Auf dem Handy als Liste: Eine Zeitleiste mit Punkten, die man treffen muss,
- * funktioniert dort nicht. Das war in der alten Fassung schon so.
+ * funktioniert dort nicht.
  */
 export function Zeitstrahl({
   ueberschrift, punkte, hintergrund, abstandOben, abstandUnten, abstand,
@@ -273,8 +253,6 @@ function Kachel({ punkt, gross }: { punkt: Punkt; gross?: boolean }) {
     ? <Link to={punkt.ziel} className={klasse}>{inhalt}</Link>
     : <div className={klasse}>{inhalt}</div>;
 }
-
-// ── Aktionskästen ───────────────────────────────────────────────────────────
 
 /** Kästen mit Titel, Text und Knopf – meist der Abschluss einer Seite. */
 export function Aktionskaesten({

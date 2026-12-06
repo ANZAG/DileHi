@@ -44,7 +44,6 @@ describe("Die Schlüssel", () => {
   });
 
   it("halten ein Thema und die Themen einer Rubrik auseinander", () => {
-    // Vorher „forum-thread" und „forum-threads" – ein Buchstabe Abstand.
     const qc = new QueryClient();
     qc.setQueryData(forumSchluessel.thema("t1"), {});
     qc.setQueryData(forumSchluessel.themenIn("r1"), []);
@@ -86,8 +85,7 @@ describe("Die Schlüssel", () => {
   });
 
   it("erreichen mit einem geänderten Steckbrief auch die Freigabe und die öffentliche Seite", () => {
-    // Vorher wurden „member-personas" und „persona-owners" ungültig gemacht –
-    // Schlüssel, unter denen nichts lag. Die Freigabeliste blieb alt.
+    // Sonst bliebe die Freigabeliste nach einer Änderung alt.
     const qc = new QueryClient();
     for (const s of [darstellungSchluessel.meine("anna"), darstellungSchluessel.freigabe(), darstellungSchluessel.oeffentlich()]) {
       qc.setQueryData(s, []);
@@ -107,7 +105,7 @@ describe("Ankündigungen", () => {
   });
 
   it("melden, wenn die Antworten nicht lesbar sind", async () => {
-    // Vorher: `if (error) return []` – die Antworten waren einfach weg.
+    // Eine leere Liste sähe aus, als gäbe es keine Antworten.
     datenbank({ "select announcement_replies": { data: null, error: { message: "weg" } } });
     await expect(ladeAntworten()).rejects.toMatchObject({ message: "weg" });
   });
@@ -138,8 +136,7 @@ describe("Eine Stimme in einer Umfrage", () => {
   });
 
   it("zählt nicht doppelt, wenn die alte Stimme sich nicht entfernen liess", async () => {
-    // Vorher wurde der Fehler beim Entfernen übergangen und die neue Stimme
-    // trotzdem eingetragen – bei Einfachauswahl standen dann zwei da.
+    // Sonst stünden bei Einfachauswahl zwei Stimmen da.
     const aufrufe = datenbank({ "delete forum_poll_votes": { error: { message: "weg" } } });
     await expect(schalteStimme({ ...basis, option: "b", eigene: ["a"], mehrfach: false })).rejects.toMatchObject({
       message: "weg",
@@ -275,7 +272,6 @@ describe("Die Auswertungen", () => {
 
 describe("Das Forum", () => {
   it("meldet, wenn die Themen für die Zählung nicht lesbar sind, statt null Themen zu zählen", async () => {
-    // Vorher: leere Zählung – jede Rubrik sah aus, als wäre nichts darin.
     datenbank({ "select forum_threads": { data: null, error: { message: "weg" } } });
     await expect(ladeRubrikStaende("anna")).rejects.toMatchObject({ message: "weg" });
   });

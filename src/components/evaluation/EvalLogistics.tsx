@@ -13,9 +13,10 @@ interface Props {
 }
 
 /**
- * Ein Block mit lauter Nullen sagt nicht, ob niemand mitfaehrt oder ob die
- * Frage gar nicht gestellt wurde. Deshalb wird nur angezeigt, was das Formular
- * auch erhebt.
+ * Fahrzeuge und Kuechenhilfe aus den Anmeldungen.
+ *
+ * Angezeigt wird nur, was das Formular erhebt: Ein Block mit lauter Nullen sagt
+ * nicht, ob niemand mitfaehrt oder ob die Frage gar nicht gestellt wurde.
  */
 export default function EvalLogistics({
   carsCount, canTowCount, trailerCount, shoppers, kitchenHelpers,

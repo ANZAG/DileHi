@@ -5,8 +5,8 @@ import { loescheAbstimmungen, loeschprotokollZeile } from "@/daten/wahlen";
 /**
  * Abstimmungen löschen – einzeln und mit dem ganzen Thema über denselben Weg.
  *
- * Der Fehler, aus dem das entstand: Wer ein Thema löschte, löschte seine
- * geschlossenen Abstimmungen ohne Eintrag im Löschprotokoll.
+ * Auch die geschlossenen Abstimmungen eines gelöschten Themas bekommen einen
+ * Eintrag im Löschprotokoll.
  *
  * Die Datenbank ist nachgebaut: Jeder Aufruf wird mitgeschrieben und bekommt
  * die Antwort, die der Test vorgibt.

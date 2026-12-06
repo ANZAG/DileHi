@@ -64,8 +64,6 @@ export function useDateiablageVerbindung(optionen: { enabled?: boolean } = {}) {
   });
 }
 
-// ── Vereinsangaben ──────────────────────────────────────────────────────────
-
 /** Die eine Zeile mit allem, was der Verein über sich eingestellt hat. */
 export async function ladeEinstellungen(): Promise<Einstellungen | null> {
   const { data, error } = await supabase.from("app_settings").select("*").maybeSingle();
@@ -104,8 +102,6 @@ export async function ladeEinrichtungNoetig(): Promise<boolean> {
   if (error) throw error;
   return data;
 }
-
-// ── Module ──────────────────────────────────────────────────────────────────
 
 export async function ladeModulstand(): Promise<ModuleState[]> {
   const { data, error } = await supabase.rpc("module_status");

@@ -105,8 +105,8 @@ describe("Smileys", () => {
   });
 
   it("lässt eine Adresse in Ruhe", () => {
-    // Das war der Grund, ":/" nicht aufzunehmen: Beim Tippen von "https://"
-    // stünde sonst mitten in der Adresse ein Smiley.
+    // Darum fehlt ":/": Beim Tippen von "https://" stünde sonst mitten in der
+    // Adresse ein Smiley.
     const ed = neuerEditor();
     tippe(ed, "Siehe https://dilehi.de/seite ");
     expect(ed.state.doc.textContent).toBe("Siehe https://dilehi.de/seite ");

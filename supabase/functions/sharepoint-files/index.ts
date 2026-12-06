@@ -280,7 +280,7 @@ async function requireOwnerOr(asUser: SupabaseClient, admin: SupabaseClient, use
 }
 
 /**
- * Eine Datei aus dem Supabase-Speicher nach SharePoint.
+ * Trägt eine Datei aus dem Supabase-Speicher nach SharePoint.
  *
  * Erst hochladen, dann die Quelle umstellen, dann im Supabase-Speicher
  * löschen – in dieser Reihenfolge geht nichts verloren, wenn unterwegs etwas
@@ -299,11 +299,10 @@ async function moveOne(
   if (source.drive_item_id) return { ok: true, ergebnis: "schon_da" };
   if (!source.file_path) return { ok: true, ergebnis: "ohne_datei" };
 
-  // Beim Umzug aus Lovable (11.09.2026) wurden Namen mit Semikolon am `;`
-  // abgeschnitten: Die Speicher-Schnittstelle nimmt es in der Adresse als
-  // Trennzeichen. Aus „Werk; Band 01.pdf" wurde „Werk". Findet sich der
-  // volle Name nicht, deshalb der gekürzte – in SharePoint heisst die Datei
-  // dann wieder richtig.
+  // Manche Dateien liegen unter einem am `;` abgeschnittenen Namen – die
+  // Speicher-Schnittstelle nimmt `;` in der Adresse als Trennzeichen. Findet
+  // sich der volle Name nicht, deshalb der gekürzte; in SharePoint heisst die
+  // Datei dann wieder richtig.
   const kandidaten = [source.file_path];
   if (source.file_path.includes(";")) kandidaten.push(source.file_path.split(";")[0]);
   let blob: Blob | null = null;

@@ -22,7 +22,7 @@ const ResetPassword = () => {
       const type = searchParams.get("type");
 
       if (tokenHash && (type === "recovery" || type === "invite")) {
-        // Verify the OTP token from the email link
+        // Einmalcode aus dem Link in der Mail prüfen.
         const { error } = await supabase.auth.verifyOtp({
           token_hash: tokenHash,
           type: type === "invite" ? "invite" : "recovery",
@@ -36,13 +36,12 @@ const ResetPassword = () => {
         return;
       }
 
-      // Legacy: check for recovery type in URL hash
+      // Ältere Links tragen den Typ „recovery" im URL-Hash.
       const hash = window.location.hash;
       if (hash.includes("type=recovery")) {
         setIsRecovery(true);
       }
 
-      // Listen for PASSWORD_RECOVERY event
       const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
         if (event === "PASSWORD_RECOVERY") {
           setIsRecovery(true);

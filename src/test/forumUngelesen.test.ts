@@ -6,9 +6,8 @@ import { installation } from "./hilfe/buehne";
 /**
  * Was im Forum als neu gilt, und was sich noch ändern lässt.
  *
- * Zwei Beschwerden aus dem Rundgang vom 14. September: Archivierte Themen
- * standen als „neu" in der Rubrik, und eigene Beiträge liessen sich darin
- * weiter bearbeiten.
+ * Archivierte Themen stehen nicht als „neu" in der Rubrik, und eigene
+ * Beiträge darin lassen sich nicht mehr bearbeiten.
  */
 
 const vorEinerStunde = new Date(Date.now() - 3600_000).toISOString();

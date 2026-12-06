@@ -17,10 +17,7 @@ export interface TentItem {
   rotated?: boolean;
 }
 
-/**
- * Ordnet die Zelte an. Die Umsetzung liegt in campLayout.ts – der Name bleibt,
- * damit die Aufrufstellen unverändert bleiben.
- */
+/** Ordnet die Zelte an; die Umsetzung steht in campLayout.ts. */
 export { layoutCamp as autoLayout } from "./campLayout";
 
 interface TentVisualizerProps {
@@ -36,13 +33,14 @@ interface TentVisualizerProps {
 
 type PositionState = { x: number; y: number; rotated?: boolean; angle?: number };
 
-// Normiert den Drehwinkel: legacy `rotated: true` = 90°
+// Gespeicherte Positionen können statt `angle` nur `rotated: true` tragen – das sind 90°.
 function getAngle(pos?: PositionState): number {
   if (!pos) return 0;
   if (typeof pos.angle === "number") return pos.angle;
   return pos.rotated ? 90 : 0;
 }
 
+/** Der Lagerplan als SVG: Zelte verschieben und drehen, auf Wunsch über einem Kartenbild im echten Maßstab. */
 export default function TentVisualizer({
   items, spacing, maxHeight,
   onPositionsChange, savedPositions, layoutVersion,
@@ -88,7 +86,6 @@ export default function TentVisualizer({
     });
   }, [items]);
 
-  // Kartenhintergrund laden und natürliche Größe ermitteln
   useEffect(() => {
     if (!mapImageUrl || !mapScale) {
       setImageSize(null);
@@ -162,10 +159,9 @@ export default function TentVisualizer({
   /**
    * Der Punkt unter dem Zeiger, im Koordinatensystem der Zeichnung.
    *
-   * Zeigerereignisse statt Mausereignisse: Sie kommen von Maus, Finger und
-   * Stift gleichermaßen. Vorher hörte der Zeltplan nur auf die Maus, und auf
-   * einem Tablet liess sich kein Zelt verschieben. Genau dort wird er aber
-   * gebraucht, wenn jemand auf dem Platz steht und umplant.
+   * Zeigerereignisse statt Mausereignisse, damit sich Zelte auch mit Finger
+   * und Stift verschieben lassen – auf dem Tablet, wenn jemand auf dem Platz
+   * steht und umplant.
    */
   const getSVGPoint = (e: React.PointerEvent) => {
     const svg = svgRef.current;

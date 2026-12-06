@@ -42,7 +42,7 @@ const prefixLine = (prefix: string, placeholder: string) => (text: string, selSt
 const tools: ToolAction[] = [
   { icon: Bold,         label: "Fett",             shortcut: "Ctrl+B", action: wrap("**", "**") },
   { icon: Italic,       label: "Kursiv",            shortcut: "Ctrl+I", action: wrap("*", "*") },
-  // Underline via HTML <u> tag – not in standard CommonMark but rendered by most browsers
+  // <u> ist kein CommonMark, wird aber von den Browsern dargestellt.
   { icon: Underline,    label: "Unterstrichen",                         action: wrap("<u>", "</u>") },
   { icon: Heading,      label: "Überschrift",                           action: prefixLine("### ", "Überschrift") },
   { icon: Minus,        label: "Trennstrich",                           action: (text, selStart) => {
@@ -51,9 +51,8 @@ const tools: ToolAction[] = [
     const newText = text.slice(0, selStart) + rule + text.slice(selStart);
     return { text: newText, cursorStart: selStart + rule.length, cursorEnd: selStart + rule.length };
   }},
-  // Unordered list (- item). Nested lists: use Tab or add two spaces before -
+  // Verschachteln: Tab oder zwei Leerzeichen vor dem „-".
   { icon: List,         label: "Stichpunkte  (- …)",                   action: prefixLine("- ", "Eintrag") },
-  // Ordered list (1. item)
   { icon: ListOrdered,  label: "Nummerierte Liste (1. …)",             action: prefixLine("1. ", "Eintrag") },
   { icon: Link,         label: "Link",                                  action: (text, selStart, selEnd) => {
     const selected = text.slice(selStart, selEnd) || "Linktext";

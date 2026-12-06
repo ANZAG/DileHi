@@ -15,9 +15,8 @@ function imagePaths(html: string): string[] {
 /**
  * Zeigt einen Beitrag an.
  *
- * Der Text kommt als HTML aus dem Editor und wird vor der Anzeige gesäubert
- * (siehe sanitize.ts). Hier wird danach nur noch nachgebessert, was sich nicht
- * über die Positivliste regeln lässt.
+ * Das HTML wird zuerst gesäubert (sanitize.ts); danach wird nur nachgebessert,
+ * was sich nicht über die Positivliste regeln lässt.
  */
 export default function PostBody({ html, className = "" }: { html: string; className?: string }) {
   const clean = useMemo(() => sanitizePostHtml(html), [html]);
@@ -35,7 +34,7 @@ export default function PostBody({ html, className = "" }: { html: string; class
 
   const final = useMemo(() => {
     if (!clean) return "";
-    // Nur anfassen, was auch angefasst werden muss.
+    // Ohne nachzubessernde Elemente spart das das Parsen.
     if (
       paths.length === 0 &&
       !clean.includes("<table") &&
@@ -80,16 +79,14 @@ export default function PostBody({ html, className = "" }: { html: string; class
       img.setAttribute("loading", "lazy");
     });
 
-    // Häkchen anzeigen, aber nicht anklickbar: Der Beitrag ist ein Beitrag,
-    // keine gemeinsame Liste. Wer eine gemeinsame Liste will, nimmt die
-    // Mitbringliste – die speichert auch, wer was übernommen hat.
+    // Häkchen anzeigen, aber nicht anklickbar: Ein Beitrag ist keine
+    // gemeinsame Liste – dafür gibt es die Mitbringliste.
     root.querySelectorAll("input").forEach((el) => {
       el.setAttribute("type", "checkbox");
       el.setAttribute("disabled", "disabled");
     });
 
-    // Breite Tabellen sollen in sich scrollen statt die ganze Seite zu
-    // verschieben.
+    // Breite Tabellen scrollen in sich statt die ganze Seite zu verschieben.
     root.querySelectorAll("table").forEach((table) => {
       if ((table.parentElement as HTMLElement | null)?.classList.contains("forum-table-scroll")) return;
       const wrap = doc.createElement("div");

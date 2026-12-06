@@ -1,20 +1,4 @@
-/**
- * Bilder vor dem Hochladen nach WebP wandeln.
- *
- * Auf einer Vereinsseite mit vielen Fotos ist das der Unterschied zwischen
- * einer Seite, die auf dem Handy im Funkloch lädt, und einer, die es nicht
- * tut. Ein Foto aus einer Kamera bringt gern 4 MB mit; als WebP sind daraus
- * ein paar Hundert Kilobyte.
- *
- * Stand vorher wortgleich in mehreren Verwaltungsmasken. Beim dritten
- * Aufrufer war es Zeit, sie herauszuziehen.
- *
- * Grösser als {@link MAX_KANTE} Pixel an der längeren Seite wird nichts
- * gespeichert – so wie WordPress grosse Fotos beim Hochladen verkleinert. Ein
- * Kamerafoto mit 6000 px bringt auf keinem Bildschirm mehr als 2560 px, kostet
- * aber das Fünffache an Ladezeit. Wer ein Bild vorher nicht zuschneidet, muss
- * sich darum also nicht kümmern.
- */
+/** Längste Kante eines gespeicherten Bildes; mehr zeigt kein Bildschirm, es kostet nur Ladezeit. */
 export const MAX_KANTE = 2560;
 
 /** Die Masse nach dem Verkleinern: nie grösser als MAX_KANTE, nie vergrössert. */
@@ -23,6 +7,11 @@ export function zielmass(breite: number, hoehe: number, maxKante = MAX_KANTE): {
   return { breite: Math.max(1, Math.round(breite * faktor)), hoehe: Math.max(1, Math.round(hoehe * faktor)) };
 }
 
+/**
+ * Wandelt ein Bild vor dem Hochladen nach WebP und verkleinert es auf {@link MAX_KANTE}.
+ *
+ * Aus einem Kamerafoto mit einigen MB werden so ein paar hundert Kilobyte.
+ */
 export function convertToWebP(file: File, qualitaet = 0.85): Promise<File> {
   return new Promise((resolve, reject) => {
     const img = document.createElement("img");
@@ -63,11 +52,10 @@ export function convertToWebP(file: File, qualitaet = 0.85): Promise<File> {
 }
 
 /**
- * Die kleineren Fassungen eines Bildes, als WebP (src/lib/bildfassungen.mjs).
+ * Zeichnet die kleineren Fassungen eines Bildes als WebP (siehe bildfassungen.mjs).
  *
- * Von der grössten zur kleinsten, jede aus der vorigen gezeichnet: Ein Schritt
- * von 1920 auf 400 px in einem Zug lässt feine Linien flimmern, mehrere
- * kleinere Schritte nicht.
+ * Von der grössten zur kleinsten, jede aus der vorigen: Ein großer Schritt in
+ * einem Zug lässt feine Linien flimmern.
  */
 export function fassungenZeichnen(
   datei: Blob, breitenFuer: (breite: number) => number[], qualitaet = 0.8,

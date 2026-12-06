@@ -4,14 +4,13 @@ import { useEffect, useState } from "react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
 
-// Auf der Themenseite kam ForumEditor beim ersten Durchgang ein schon
-// abgebauter Tiptap-Editor unter: useEditor baut einen neuen Editor nach einer
-// Millisekunde wieder ab, wenn die Komponente bis dahin nicht eingehängt ist,
-// und der erste Aufbau mit allen Beiträgen dauert länger. Die Effekte riefen
-// darauf getHTML() auf, das Schema war weg, und die ganze Seite fiel in die
+// useEditor baut einen neuen Tiptap-Editor nach einer Millisekunde wieder ab,
+// wenn die Komponente bis dahin nicht eingehängt ist – auf der Themenseite mit
+// allen Beiträgen dauert der erste Aufbau länger. Ruft ein Effekt dann
+// getHTML() auf dem abgebauten Editor auf, fällt die ganze Seite in die
 // Fehlerseite. Im Test rendert React synchron, der Zeitablauf lässt sich so
-// nicht nachstellen – deshalb bekommt der Editor den abgebauten Editor hier
-// direkt, genau wie im Browser: erst den toten, gleich danach einen frischen.
+// nicht nachstellen – deshalb bekommt ForumEditor hier direkt, wie im Browser,
+// erst den abgebauten und gleich danach einen frischen Editor.
 
 vi.mock("@/hooks/useAuth", () => ({ useAuth: () => ({ user: { id: "u1" } }) }));
 vi.mock("@/components/forum/forumImages", () => ({

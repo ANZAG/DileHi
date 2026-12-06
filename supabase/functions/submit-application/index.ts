@@ -2,14 +2,14 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
 
-// Minimum time (ms) a real human needs to fill out the form.
-// Submissions faster than this are almost certainly bots.
+// So lange braucht ein Mensch mindestens fürs Ausfüllen; wer schneller ist,
+// ist fast sicher ein Bot.
 const MIN_FILL_MS = 3000;
 
 const BodySchema = z.object({
-  // Honeypot field – must stay empty. Bots tend to fill every input.
+  // Honigtopf: muss leer bleiben, Bots füllen gern jedes Feld.
   website: z.string().optional().default(""),
-  // Client timestamp (ms) of when the form was rendered.
+  // Zeitpunkt (ms), zu dem das Formular angezeigt wurde.
   rendered_at: z.number().optional(),
   salutation: z.string().max(20).optional().nullable(),
   first_name: z.string().trim().min(1).max(100),
@@ -24,21 +24,16 @@ const BodySchema = z.object({
   contribution_interval: z.enum(["jaehrlich", "halbjaehrlich"]),
   statutes_accepted: z.literal(true),
   data_processing_accepted: z.literal(true),
-  // Die Antworten auf die Zusatzfragen. Stand hier bis zum 11.09.2026 nicht,
-  // und zod wirft unbekannte Felder stillschweigend weg: Kein einziger Antrag
-  // hat je eine Antwort gespeichert, obwohl das Formular sie abgefragt hat.
-  // Aufgefallen erst mit der Typprüfung. Was genau drinsteht, prüft
-  // zusatzAngaben() unten.
+  // Muss hier stehen, sonst wirft zod das Feld stillschweigend weg. Den
+  // Inhalt prüft zusatzAngaben().
   extra: z.unknown().optional(),
 });
 
 /**
- * Die Antworten auf die frei zusammengestellten Zusatzfragen.
+ * Begrenzt die Antworten auf die frei zusammengestellten Zusatzfragen.
  *
- * Was hereinkommt, wird nicht geglaubt: Der Antrag ist oeffentlich, und in
- * `extra` koennte alles stehen. Deshalb Deckel drauf – begrenzte Zahl von
- * Eintraegen, begrenzte Laenge, nur einfache Werte. Ohne das liesse sich die
- * Tabelle ueber ein oeffentliches Formular vollschreiben.
+ * Der Antrag ist oeffentlich: Ohne begrenzte Zahl, Laenge und nur einfache
+ * Werte liesse sich die Tabelle ueber das Formular vollschreiben.
  */
 function zusatzAngaben(roh: unknown): Record<string, { label: string; wert: unknown }> {
   if (!roh || typeof roh !== "object" || Array.isArray(roh)) return {};
@@ -84,17 +79,14 @@ Deno.serve(async (req) => {
     }
     const data = parsed.data;
 
-    // ── Bot checks ──────────────────────────────────────────────
-    // 1) Honeypot: hidden field must be empty.
     if (data.website && data.website.trim().length > 0) {
-      // Pretend success so bots don't learn the trick.
+      // Erfolg vortäuschen, damit Bots den Trick nicht lernen.
       return new Response(JSON.stringify({ ok: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // 2) Timing: form submitted suspiciously fast.
     if (typeof data.rendered_at === "number") {
       const elapsed = Date.now() - data.rendered_at;
       if (elapsed >= 0 && elapsed < MIN_FILL_MS) {

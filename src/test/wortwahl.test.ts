@@ -56,18 +56,16 @@ const ALLGEMEIN = [
  * `Vereinsangaben` ist der Name eines Bausteins; er steht in jeder
  * gespeicherten Seite im JSON. Ihn umzubenennen hiesse, alle gebauten Seiten
  * unbrauchbar zu machen — für ein Wort, das kein Besucher je sieht. Seine
- * Beschriftung im Editor ist eine andere Sache und heisst inzwischen
- * „Pflichtangaben".
+ * Beschriftung im Editor ist eine andere Sache und heisst „Pflichtangaben".
  */
 const BEZEICHNER = /\bVereinsangaben\b|\bVereinsstand\b/g;
 
 /**
  * Der Code ohne Kommentare.
  *
- * Im Fliesstext darf „Verein" stehen — dort steht, warum es in der Maske
- * nicht mehr steht. Nicht über Zeichenketten gehen: Das schliessende deutsche
- * Anführungszeichen ist ein gerades Zeichen, wer daraus Paare bildet, zählt
- * ab dort falsch (Fehler 2 im Arbeitsstand).
+ * Im Fliesstext eines Kommentars darf „Verein" stehen. Nicht über
+ * Zeichenketten gehen: Das schliessende deutsche Anführungszeichen ist ein
+ * gerades Zeichen, wer daraus Paare bildet, zählt ab dort falsch.
  */
 function ohneKommentare(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -79,8 +77,7 @@ function ohneKommentare(text: string): string {
  *
  * Eine Untermenge der allgemeinen: Hier geht es nicht nur um das Wort
  * „Verein", sondern um Einrichtungen, die eine Interessengemeinschaft gar
- * nicht hat. Aus dem Probelauf, Eric: „Eine IG hat wahrscheinlich keine
- * Satzung, Ordnung, MV-Versammlungen."
+ * nicht hat.
  *
  * Bereiche, die es nur bei einem Verein gibt (Beschlussregister, Abstimmungen,
  * Fristen des Registers, Aufnahmeantrag, Zuwendungen), stehen bewusst nicht

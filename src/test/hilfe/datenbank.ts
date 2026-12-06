@@ -3,15 +3,10 @@ import { readFileSync, readdirSync } from "node:fs";
 /**
  * Woher die Tests wissen, was in der Datenbank steht.
  *
- * Bis eben lasen sie einzelne Migrationsdateien. Seit dem Ausgangsstand gibt es
- * die nicht mehr: Achtzig Schritte sind zu einer Datei zusammengefasst, die
- * bisherigen liegen im Archiv.
- *
- * Das ist mehr als ein geänderter Pfad. Eine Migration beschreibt eine
- * *Änderung* („setze diesen Text, falls er noch der ausgelieferte ist"), der
- * Ausgangsstand ein *Ergebnis* („dieser Text steht da"). Prüfungen, die am
- * Wortlaut einer Änderung hingen, prüfen jetzt am Ergebnis — und das ist
- * ohnehin das, was eine neue Installation bekommt.
+ * Eine Migration beschreibt eine *Änderung* („setze diesen Text, falls er
+ * noch der ausgelieferte ist"), der Ausgangsstand ein *Ergebnis* („dieser
+ * Text steht da"). Geprüft wird am Ergebnis — das ist, was eine neue
+ * Installation bekommt.
  */
 
 const ohneCrlf = (text: string) => text.replace(/\r\n/g, "\n");
@@ -32,17 +27,6 @@ export const MIGRATIONEN = readdirSync("supabase/migrations")
   .sort()
   .map((f) => ohneCrlf(readFileSync(`supabase/migrations/${f}`, "utf-8")));
 
-/*
- * Hier stand `ARCHIV`: die abgelösten Migrationen aus `docs/archiv-migrationen`,
- * für Prüfungen, die wirklich den Weg meinen und nicht das Ergebnis. Am Ende
- * meinte keine mehr den Weg — gelesen wurde das Verzeichnis trotzdem, bei jedem
- * Laden dieser Datei. Als es am 17. September wegfiel, standen drei Prüfungen
- * still, die mit dem Archiv nichts zu tun hatten.
- *
- * Ein Zugriff, der beim Import passiert, gehört keinem Test und fällt keinem
- * auf, bis er scheitert.
- */
-
 /**
  * Die Zeilen, die eine Tabelle beim Aufsetzen bekommt.
  *
@@ -51,9 +35,7 @@ export const MIGRATIONEN = readdirSync("supabase/migrations")
  *   Der Ausgangsstand hat je Zeile ein eigenes INSERT — so gibt der Abzug es aus.
  *   Von Hand geschriebene Migrationen fassen zusammen: ein INSERT, viele Zeilen.
  *
- * Der erste Anlauf konnte nur die erste Form. Ergebnis: Die einundzwanzig
- * Schritte der Bereichstouren galten als nicht vorhanden, obwohl sie dastanden.
- * Ein Auslesen, das die Hälfte übersieht, ist schlimmer als keins — es ist grün.
+ * Ein Auslesen, das eine davon übersieht, ist schlimmer als keins — es ist grün.
  */
 export function startdaten(tabelle: string): Record<string, string | null>[] {
   const zeilen: Record<string, string | null>[] = [];

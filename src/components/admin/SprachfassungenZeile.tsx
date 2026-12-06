@@ -16,9 +16,8 @@ const FARBE: Record<Sprachstand, string> = {
 /**
  * Der Stand der Sprachfassungen einer Seite, jede ein Verweis in ihren Editor.
  *
- * Steht in der Seitenliste unter jeder Seite: Wer die Liste öffnet, sieht auf
- * einen Blick, was fehlt und was nach einer Änderung am Deutschen nachgezogen
- * werden muss.
+ * Steht in der Seitenliste unter jeder Seite, damit man auf einen Blick sieht,
+ * was fehlt oder nach einer Änderung am Deutschen nachzuziehen ist.
  */
 export default function SprachfassungenZeile({ seitenId, staende }: { seitenId: string; staende: Kurzstand[] }) {
   return (

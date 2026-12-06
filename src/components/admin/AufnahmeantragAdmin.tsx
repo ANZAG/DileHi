@@ -6,14 +6,9 @@ import SatzungEinstellung from "./SatzungEinstellung";
 /**
  * Alles, was den Aufnahmeantrag ausmacht – Felder und Texte in einer Maske.
  *
- * Vorher lagen die Felder unter „Mitglieder und Anfragen" und die Sätze
- * darunter unter „System → Textvorlagen". Wer den Antrag ändert, ändert aber
- * beides: erst die Frage, dann den Satz, der darunter steht. Zwei Reiter in
- * zwei Gruppen hiessen zweimal suchen.
- *
- * Und die Einordnung unter „System" statt unter „Mitglieder": Den Antrag
- * zusammenzustellen ist eine Einrichtungsaufgabe, keine des Tagesgeschäfts.
- * Anträge prüfen und Mitglieder pflegen bleibt drüben.
+ * Wer den Antrag ändert, ändert meist Frage und Satz zugleich. Steht unter
+ * „System", weil das Zusammenstellen eine Einrichtungsaufgabe ist; Anträge
+ * prüfen gehört zu „Mitglieder".
  */
 export default function AufnahmeantragAdmin() {
   const [bereich, setBereich] = useState<"felder" | "texte" | "satzung">("felder");

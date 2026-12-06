@@ -25,8 +25,6 @@ export const inventarSchluessel = {
   veranstaltung: (eventId: string) => ["inventar", "veranstaltung", eventId] as const,
 };
 
-// ── Gegenstände ─────────────────────────────────────────────────────────────
-
 export async function ladeGegenstaende(): Promise<Gegenstand[]> {
   const { data, error } = await supabase.from("inventory_items").select("*").order("category").order("name");
   if (error) throw error;
@@ -49,8 +47,6 @@ export async function loescheGegenstand(gegenstandId: string): Promise<void> {
   const { error } = await supabase.from("inventory_items").delete().eq("id", gegenstandId);
   if (error) throw error;
 }
-
-// ── Ausleihen ───────────────────────────────────────────────────────────────
 
 /** Alles, was noch nicht zurück ist – mehr braucht die Seite nicht. */
 export async function ladeOffeneAusleihen(): Promise<Ausleihe[]> {
@@ -100,8 +96,6 @@ export async function ladeInventarTermine(): Promise<InventarTermin[]> {
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Geteilte Abfragen ───────────────────────────────────────────────────────
 
 export function useGegenstaende() {
   return useQuery({ queryKey: inventarSchluessel.gegenstaende(), queryFn: ladeGegenstaende });

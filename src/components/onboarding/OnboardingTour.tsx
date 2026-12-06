@@ -7,28 +7,6 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useOnboarding, type Schritt } from "./useOnboarding";
 import { zeichen } from "./icons";
 
-/**
- * Die Führung durch den Mitgliederbereich.
- *
- * Drei Dinge, die die Vorgängerfassung falsch machte:
- *
- * Sie startete von selbst. Wer gerade mitten in einer Anmeldung war, wurde
- * quer durch die Anwendung geschoben. Jetzt startet sie nur auf Aufforderung –
- * über die Aufgabenliste auf der Startseite oder den Knopf im Profil. Der
- * ungefragte Einstieg ist die Liste, nicht ein Fenster, das sich aufdrängt.
- *
- * Sie verbrannte beim Schliessen alles. Ein Klick auf das X markierte auch
- * alle noch nicht gezeigten Schritte als gesehen. Jetzt gilt nur der Schritt
- * als gesehen, den man tatsächlich vor sich hatte.
- *
- * Sie zeigte nie auf etwas. Ein Fenster in der Bildschirmmitte erzählte von
- * einem Knopf, den man nicht sah. Jetzt wird das Element hervorgehoben, das
- * gemeint ist: `anker` in der Datenbank, `data-tour` im Markup. Findet sich
- * der Anker nicht – anderes Modul, andere Seite, schmaler Bildschirm – steht
- * die Karte wie bisher in der Mitte. Ein fehlender Anker ist ein
- * Schönheitsfehler, kein Fehler.
- */
-
 /** Wo das hervorgehobene Element steht. null = nichts gefunden. */
 interface Loch {
   top: number;
@@ -40,6 +18,17 @@ interface Loch {
 const RAND = 8;
 const KARTE_BREIT = 384;
 
+/**
+ * Die Führung durch den Mitgliederbereich.
+ *
+ * Startet nur auf Aufforderung, damit niemand mitten in einer Eingabe quer
+ * durch die Anwendung geschoben wird. Als gesehen gilt nur der Schritt, den man
+ * tatsächlich vor sich hatte.
+ *
+ * Hervorgehoben wird das gemeinte Element: `anker` in der Datenbank,
+ * `data-tour` im Markup. Findet sich der Anker nicht – anderes Modul, andere
+ * Seite, schmaler Bildschirm –, steht die Karte in der Mitte.
+ */
 export default function OnboardingTour({ ersterAufruf }: {
   /**
    * Der Aufruf, der die Führung geladen hat (siehe TourBeiBedarf). Er kam,
@@ -99,33 +88,15 @@ export default function OnboardingTour({ ersterAufruf }: {
 
     let abgebrochen = false;
 
-    /*
-     * Manche Ziele liegen hinter einem Reiter – die Kacheln der Verwaltung
-     * etwa stecken in Gruppen, von denen immer nur eine offen ist. Ohne
-     * Hinweis suchte die Fuehrung ein Element, das gerade gar nicht im
-     * Dokument steht, und faende nichts.
-     *
-     * Deshalb sagt sie vorher an, worauf sie zielt. Wer das oeffnen kann,
-     * hoert zu und tut es; alle anderen ignorieren es. Kein Sonderfall in
-     * dieser Datei, und die Verwaltung muss nichts ueber die Fuehrung wissen
-     * ausser dem Namen des Ankers.
-     */
+    // Manche Ziele liegen hinter einem Reiter, der gerade zu ist. Deshalb sagt
+    // die Fuehrung vorher an, worauf sie zielt; wer das oeffnen kann, hoert zu
+    // und tut es.
     window.dispatchEvent(new CustomEvent("tour-anker", { detail: { anker } }));
 
-    /*
-     * Messen, ohne sich selbst im Kreis zu jagen.
-     *
-     * Die erste Fassung rief bei jedem Scroll-Ereignis `messen()` auf, und
-     * `messen()` rief `scrollIntoView` mit weichem Scrollen auf, sobald das
-     * Ziel nicht im Bild war. Weiches Scrollen erzeugt aber Dutzende
-     * Scroll-Ereignisse – jedes loeste die naechste Messung und die naechste
-     * Scroll-Anforderung aus. Das Ergebnis waren Seitenwechsel, die
-     * halbe Minuten dauerten.
-     *
-     * Jetzt gilt: Gescrollt wird hoechstens einmal je Schritt, und die
-     * Messung waehrend des Scrollens laeuft ueber requestAnimationFrame, also
-     * hoechstens einmal je Bild.
-     */
+    // Weiches Scrollen erzeugt Dutzende Scroll-Ereignisse; loeste jedes eine
+    // neue Scroll-Anforderung aus, jagte sich die Messung im Kreis. Deshalb
+    // wird hoechstens einmal je Schritt gescrollt und hoechstens einmal je
+    // Bild gemessen.
     let gescrollt = false;
     let bild = 0;
 
@@ -165,20 +136,10 @@ export default function OnboardingTour({ ersterAufruf }: {
       });
     };
 
-    /*
-     * Nachmessen, bis die Seite sich gesetzt hat.
-     *
-     * Einmal messen reichte nicht. Beim Termin klappt der Eintrag gerade erst
-     * auf, in der Verwaltung wechselt der Reiter, bei den Abstimmungen
-     * verschwindet der Streifen „Neu hier?" und schiebt alles hoch, und jede
-     * Seite gleitet beim Aufbau noch ein Stück nach oben. Der Rahmen blieb
-     * dort stehen, wo das Ziel eben noch war – um einen halben Termin, neben
-     * einem Mülleimer, quer über dem Text.
-     *
-     * Deshalb in den ersten Sekunden jedes Bild, danach bei jeder
-     * Grössenänderung der Seite. Gleiche Masse zeichnen nichts neu (siehe
-     * messen), es kostet also nur die Messung selbst.
-     */
+    // Nachmessen, bis die Seite sich gesetzt hat: Eintraege klappen auf,
+    // Reiter wechseln, Streifen verschwinden, und der Rahmen stuende sonst
+    // daneben. In den ersten Sekunden jedes Bild, danach bei jeder
+    // Grössenänderung; gleiche Masse zeichnen nichts neu.
     messen();
     const beginn = performance.now();
     let schleife = 0;
@@ -308,9 +269,8 @@ function Abdunklung({ loch, onClick }: { loch: Loch | null; onClick: () => void 
  * Die Erklärung.
  *
  * Neben dem Element, wenn eines gefunden wurde: darunter, wenn dort Platz
- * ist, sonst darüber. Auf schmalen Bildschirmen immer unten am Rand – daneben
- * ist bei 375 Pixeln kein Platz, und eine Karte, die halb aus dem Bild ragt,
- * ist schlechter als eine, die unten klebt.
+ * ist, sonst darüber. Auf schmalen Bildschirmen immer unten am Rand, weil
+ * daneben kein Platz ist.
  */
 function Karte({
   loch, schritt, index, gesamt, letzter, onWeiter, onZurueck, onSchliessen,

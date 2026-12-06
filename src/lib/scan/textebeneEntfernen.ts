@@ -1,9 +1,8 @@
 /**
  * Eine alte Textebene aus einer PDF-Seite entfernen, bevor unsere darauf
- * kommt – nie zwei Textebenen übereinander. Becker/Hefner Band 06 hatte
- * die unsichtbare Fraktur-Erkennung von archive.org („Jn()alt0=“rcr3eid)m§“)
- * und darüber unsere („Inhalts-Verzeichniß“); wer den Text las, bekam
- * beides vermischt.
+ * kommt – nie zwei Textebenen übereinander: Liegt eine fremde Erkennung
+ * (etwa von archive.org) unter unserer, bekommt, wer den Text liest, beides
+ * vermischt.
  *
  * Entfernt werden Textblöcke (BT … ET) mit Schrift, die nicht unsere ist.
  * Bilder, Pfade und alles andere im Inhalt der Seite bleiben unangetastet.

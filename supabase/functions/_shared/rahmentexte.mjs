@@ -3,11 +3,10 @@
 // Die kurzen öffentlichen Texte ausserhalb der Seiten – und was davon eine
 // Maschine übersetzen darf.
 //
-// Menüpunkte, Vereinsangaben, Quellen, Besucherhinweise, Bildbeschreibungen:
-// Alles, was in site_text_translations übersetzt wird. Drei Stellen müssen
-// sich darüber einig sein – die Tabelle in der Seitenverwaltung, die Funktion
-// translate-page und scripts/seiten-uebersetzen.mjs –, deshalb steht es hier
-// einmal. Schlichtes JavaScript ohne Abhängigkeiten, wie seitentexte.mjs.
+// Alles, was in site_text_translations übersetzt wird. Seitenverwaltung,
+// translate-page und scripts/seiten-uebersetzen.mjs müssen sich darüber einig
+// sein, deshalb steht es hier einmal – schlichtes JavaScript ohne
+// Abhängigkeiten, wie seitentexte.mjs.
 
 /** Die öffentlichen Texte aus den Vereinsangaben (Check in der Migration). */
 export const RAHMENFELDER = ["org_tagline", "seo_description", "footer_navigation_label", "footer_legal_label"];
@@ -27,17 +26,14 @@ export const RAHMENARTEN = [
 ];
 
 /**
- * Sieht der Eintrag nach einer Literatur- oder Fundstellenangabe aus?
+ * Erkennt an der Form, ob ein Quelleneintrag eine Literatur- oder
+ * Fundstellenangabe ist.
  *
- * „Kühnel, Harry: Alltag im Spätmittelalter, Graz 1984" übersetzt man nicht:
- * Wer das Buch sucht, braucht den Titel, unter dem es erschienen ist. Dasselbe
- * gilt für Signaturen („Cod. Pal. germ. 848"). Ein beschreibender Eintrag wie
- * „Funde aus dem Rhein-Main-Gebiet (u. a. Landesmuseum Wiesbaden)" dagegen
- * sagt einem französischen Leser auf Deutsch nichts.
- *
- * Beides steht im selben Feld, also entscheidet die Form. Im Zweifel gilt ein
- * Eintrag als Literaturangabe: Die Maschine lässt ihn dann stehen, und von
- * Hand übersetzen lässt er sich immer.
+ * Solche Angaben („Kühnel, Harry: Alltag im Spätmittelalter, Graz 1984",
+ * „Cod. Pal. germ. 848") übersetzt man nicht – wer das Buch sucht, braucht
+ * den Originaltitel. Beschreibende Einträge stehen im selben Feld und sollen
+ * übersetzt werden. Im Zweifel gilt ein Eintrag als Literaturangabe; von Hand
+ * übersetzen lässt er sich immer.
  */
 export function istLiteraturangabe(text) {
   const t = String(text ?? "").trim();
@@ -56,7 +52,7 @@ export function istLiteraturangabe(text) {
 const hatBuchstaben = (t) => typeof t === "string" && /\p{L}/u.test(t);
 
 /**
- * Alle übersetzbaren Rahmentexte aus dem deutschen Stand, als flache Liste.
+ * Sammelt alle übersetzbaren Rahmentexte aus dem deutschen Stand als flache Liste.
  *
  * `schluessel` ist „<art>:<ref>", wie in site_text_translations. `maschinell`
  * sagt, ob DeepL den Text übersetzen soll – bei Literaturangaben nicht.

@@ -176,13 +176,9 @@ export default function ProfilfelderAdmin() {
 /**
  * Ein Feld aus dem Aufnahmeantrag übernehmen.
  *
- * Wer im Antrag nach der gewünschten Epoche fragt, will die Antwort später oft
- * im Profil pflegen können – sie ändert sich. Die Frage ein zweites Mal von
- * Hand anzulegen hiesse, zwei Formulierungen auseinanderlaufen zu lassen.
- *
- * Kopiert wird trotzdem, nicht verknüpft: Antrag und Profil sind zwei
- * Zeitpunkte. Was jemand beim Eintritt angegeben hat, soll nicht rückwirkend
- * anders lauten, weil das Profil geändert wurde.
+ * Kopiert, nicht verknüpft: Antrag und Profil sind zwei Zeitpunkte. Was
+ * jemand beim Eintritt angegeben hat, soll nicht rückwirkend anders lauten,
+ * weil das Profil geändert wurde.
  */
 function AusDemAntrag({ vorhanden, uebernehmen }: {
   vorhanden: Profilfeld[];

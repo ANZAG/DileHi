@@ -4,17 +4,11 @@ import { corsHeaders } from "../_shared/http.ts";
 import { anmeldung, requirePermission } from "../_shared/authz.ts";
 
 /**
- * Probeversand.
+ * Probeversand: meldet die Fehlermeldung des Mailservers unverändert zurück,
+ * damit sich ein Einrichtungsfehler vor der ersten Einladung einkreisen lässt.
  *
- * Ohne diese Funktion merkt man einen Einrichtungsfehler erst dann, wenn die
- * erste Einladung nicht ankommt – und weiß dann nicht, ob es am Mailserver,
- * am Passwort oder am Spamfilter lag. Hier kommt die Fehlermeldung des
- * Mailservers unverändert zurück, in derselben Maske, in der die Einstellung
- * steht.
- *
- * Der Probeversand geht ausschließlich an die eigene Adresse des Aufrufers.
- * Sonst wäre es eine Maske, in der ein Verwalter beliebige Adressen anschreiben
- * kann, ohne dass es irgendwo steht.
+ * Geht ausschließlich an die eigene Adresse des Aufrufers – sonst könnte ein
+ * Verwalter hierüber beliebige Adressen anschreiben, ohne dass es irgendwo steht.
  */
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") {
@@ -48,8 +42,6 @@ Deno.serve(async (req) => {
 
     return json({ ok: true, weg: wegName, an: email });
   } catch (err) {
-    // Die Meldung des Mailservers wird durchgereicht – sie ist das Einzige,
-    // womit sich ein Einrichtungsfehler tatsächlich einkreisen lässt.
     const grund = err instanceof Error ? err.message : String(err);
     return json({ ok: false, fehler: grund }, 400);
   }

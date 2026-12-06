@@ -6,13 +6,9 @@ export { datumDe, tageBis };
  * Nachweise mit Ablaufdatum: Erste Hilfe, Pulverschein, Befähigungsnachweis,
  * Anhänger-Führerschein, Schaukampf-Einweisung.
  *
- * Ein Verein, der mit Schwarzpulver oder vor Publikum mit Waffen arbeitet,
- * muss wissen, wer was darf – und zwar am Tag der Veranstaltung, nicht am Tag,
- * an dem jemand den Schein einmal gezeigt hat. Deshalb steht zu jedem Nachweis
- * das Ablaufdatum, und DING erinnert rechtzeitig.
- *
- * Die Arten legt die Verwaltung an. Welche ein Verein braucht, ist von Verein
- * zu Verein verschieden; im Code steht keine einzige.
+ * Wer mit Schwarzpulver oder vor Publikum mit Waffen arbeitet, muss am Tag der
+ * Veranstaltung wissen, wer was darf. Deshalb steht zu jedem Nachweis das
+ * Ablaufdatum, und DING erinnert rechtzeitig. Die Arten legt die Verwaltung an.
  *
  * Hier stehen Typen und der Stand eines Nachweises; was mit der Datenbank
  * spricht, steht in `daten/nachweise.ts`.
@@ -43,8 +39,6 @@ export interface Nachweis {
   updated_at: string;
 }
 
-
-// ── Stand ───────────────────────────────────────────────────────────────────
 
 export type Stand = "unbefristet" | "gueltig" | "laeuft_ab" | "abgelaufen";
 

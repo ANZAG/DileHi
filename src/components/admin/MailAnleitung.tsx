@@ -5,14 +5,11 @@ import {
 /**
  * Was jemand tun muss, damit der Mailversand läuft.
  *
- * Die Zugangsdaten gehören nicht in die Einstellungen – die Tabelle ist für
- * jedes Mitglied lesbar, und die tägliche Sicherung schreibt sie nach GitHub.
- * Sie stehen als Secrets bei Supabase. Nur weiss das niemand, der zum ersten
- * Mal hier sitzt, und ohne die Namen der Secrets sucht man sich dumm.
+ * Die Zugangsdaten stehen als Secrets bei Supabase, nicht in den
+ * Einstellungen: Die Tabelle ist für jedes Mitglied lesbar, und die tägliche
+ * Sicherung schreibt sie nach GitHub.
  *
- * Aufgebaut wie die Anleitung zur Dateiablage (SharePointAnleitung.tsx), mit
- * denselben Bausteinen: Wer das eine eingerichtet hat, erkennt beim anderen
- * jeden Schritt wieder, und die Verzeichnis-ID heisst in beiden gleich.
+ * Aufgebaut wie SharePointAnleitung.tsx, mit denselben Bausteinen.
  */
 export default function MailAnleitung({ weg }: { weg: string }) {
   return weg === "microsoft_graph" ? <Microsoft365 /> : <Smtp />;

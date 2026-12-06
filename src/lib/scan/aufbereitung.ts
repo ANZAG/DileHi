@@ -88,8 +88,8 @@ function verkleinern(bild: Pixel, zielBreite: number, dunkelstes = false): { g: 
  * Ergebnis: Faktoren für Rot und Blau, die das Papier an jeder Stelle
  * farblos machen.
  *
- * Ohne das galt eine Textseite im Schatten als farbige Bildseite (Handyfoto:
- * `farbAnteil` 34 % statt unter 0,3 %) und wurde nicht geweisst.
+ * Ohne diesen Ausgleich gälte eine Textseite im Schatten als farbige
+ * Bildseite und würde nicht geweisst.
  */
 export function farbstich(bild: Pixel): (x: number, y: number) => [number, number] {
   const { breite: w, hoehe: h, daten: d } = bild;
@@ -170,8 +170,7 @@ export function farbstich(bild: Pixel): (x: number, y: number) => [number, numbe
   };
   const cr = anpassen(rg), cb = anpassen(bg);
   // Ausgeschrieben statt über `merkmale`: Die Funktion läuft je Rasterfeld
-  // und je Stichprobe, und ein Feld je Aufruf anzulegen kostete auf einer
-  // Seite einige hundert Millisekunden.
+  // und je Stichprobe; ein neues Feld je Aufruf wäre spürbar langsam.
   const [r0, r1, r2, r3, r4, r5, r6, r7, r8, r9] = cr;
   const [b0, b1, b2, b3, b4, b5, b6, b7, b8, b9] = cb;
   return (x, y) => {
@@ -308,13 +307,11 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     hell, gw, gh, feld, papier, papierAnteil: zahl / (gw * gh), median: median * 4 + 2, papierHell, buntAnteil: buntZahl / (gw * gh), roh: p90, istPapier,
     bild: new Float32Array(gw * gh), bildAnteil: 0, stichR: stichRFeld, stichB: stichBFeld,
   };
-  // Bildfelder: bunt, dunkel, voller Mitteltöne – oder deutlich dunkler als
-  // das Papier an dieser Stelle sein müsste. Das Letzte ist das Wichtigste:
-  // Der helle Himmel eines Schwarzweissfotos und der graue Grund eines
-  // Rückumschlags mit weisser Schrift sind glatt und hell und sähen sonst
-  // aus wie Papier – sie würden weiss gewaschen. Was das Papier „sein
-  // müsste", sagt die glatte Beleuchtungsfläche durch die hellen Felder; ein
-  // weicher Schatten auf der Seite folgt ihr und bleibt Papier.
+  // Bildfelder: bunt, dunkel, voller Mitteltöne – oder deutlich dunkler, als
+  // das Papier laut Beleuchtungsfläche hier sein müsste. Sonst sähen glatte,
+  // helle Flächen (Himmel eines Fotos, grauer Grund mit weisser Schrift) wie
+  // Papier aus und würden weiss gewaschen; ein weicher Schatten folgt der
+  // Fläche und bleibt Papier.
   const sollHell = beleuchtungsFlaeche(hg);
   const roh01 = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
@@ -507,12 +504,9 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
     }
     return { dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil };
   }
-  // Farbig: Das PAPIER wird geweisst wie auf einer grauen Seite – Schrift
-  // kräftig, Schatten, Dunst und Durchscheinendes weg –, nur bleibt die
-  // Farbe erhalten (rote Überschriften bleiben rot). Die ABBILDUNGEN bleiben,
-  // wie sie sind: dort nur der sanfte Ausgleich der Beleuchtung. Vorher
-  // wurde eine Seite mit einer einzigen roten Überschrift ganz wie ein Bild
-  // behandelt und blieb grau und dunstig.
+  // Farbig: Das Papier wird geweisst wie auf einer grauen Seite, nur bleibt
+  // die Farbe erhalten (rote Überschriften bleiben rot). Abbildungen bekommen
+  // nur den sanften Ausgleich der Beleuchtung.
   {
     const { gw, gh, feld, hell, bild: bildFeld, stichR, stichB } = hg;
     const xi = new Int32Array(w), xj = new Int32Array(w), xa = new Float32Array(w);
@@ -563,11 +557,11 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
  * unabhängig vom Kontrast. `text` ist das obere Viertel dieser Felder
  * (Textseiten: fast jedes Feld trägt Schrift), `bild` das obere Zehntel
  * (Bildtafeln: nur Bildunterschrift und Konturen sind scharf zu messen).
+ * Ein Mittel über die ganze Seite liesse glatte Farbflächen einer scharfen
+ * Tafel unscharf erscheinen.
  *
- * Über die ganze Seite gemittelt, wie vorher, galt jede scharfe Farbtafel
- * als unscharf (glatte Aquarellflächen) und eine verwackelte nie. Gemessen
- * an Stein (Handyfotos): Text unscharf 2967/3156 (S. 26, 38), scharf
- * 4311–5738; Tafel unscharf 519 (S. 72), scharf 3138–4468.
+ * Messwerte an Handyfotos: Text unscharf um 3000, scharf 4300–5700; Tafel
+ * unscharf um 500, scharf 3100–4500.
  */
 export function schaerfeMessen(bild: Pixel): { text: number; bild: number; felder: number } {
   const { g, w, h } = verkleinern(bild, 600);
@@ -600,14 +594,11 @@ export const SCHAERFE_GRENZE_BILD = 1800;
  * Anteil deutlich farbiger Punkte im Inneren der Seite (ohne 10 % Rand, wo
  * Tisch, Nachbarseite oder Finger liegen). Vorher wird der Farbstich des
  * Lichts abgezogen (`farbstich`), damit vergilbtes Papier und eine Seite im
- * Schatten nicht als Farbe zählen. Gezählt wird ein
- * Punkt, wenn sein stärkster und schwächster Kanal mehr als 45 auseinander
- * liegen.
+ * Schatten nicht als Farbe zählen. Gezählt wird ein Punkt, wenn sein
+ * stärkster und schwächster Kanal mehr als 45 auseinander liegen.
  *
- * Gemessen (Stein, Pivka): Text- und Tabellenseiten 0,0–0,1 %, auch blasse
- * und mit getönten Tabellenzeilen; Karte mit roten und blauen Truppen 0,2 %;
- * Rückumschlag mit kleiner Uniformtafel 5 %, Einband 6,7 %. Eine farbige
- * Abbildung auf der Seite liegt also deutlich über `FARB_GRENZE`.
+ * Text- und Tabellenseiten liegen bei 0–0,1 %, eine Karte mit farbigen
+ * Truppen bei 0,2 %, eine Seite mit farbiger Abbildung bei mehreren Prozent.
  */
 export function farbAnteil(bild: Pixel, stich: (x: number, y: number) => [number, number] = farbstich(bild)): number {
   const { breite: w, hoehe: h, daten: d } = bild;
@@ -671,7 +662,7 @@ export function textLage(bild: Pixel): { tinte: number; schraeg: number; quer: b
   let querWert = -1;
   for (let a = -5; a <= 5.001; a += 0.5) querWert = Math.max(querWert, schaerfe(a, true));
   // Nur bei deutlichen Zeilen drehen: Textseiten liegen bei 4 bis 16, eine
-  // Farbtafel (Pivka S. 29) bei 1,4 – sie wurde vorher fälschlich gedreht.
+  // Farbtafel bei etwa 1,4.
   const quer = anteil > 0.01 && querWert > besteWert * 3;
   // Schärfe des Profils je Tintenpunkt, gegen die Richtung quer dazu.
   const zeilen = Math.max(besteWert, querWert) / Math.max(1, Math.min(besteWert, querWert)) - 1;
@@ -705,8 +696,7 @@ export function geradeDrehen(bild: Pixel, grad: number): Pixel {
 /**
  * Dunkle Streifen am Rand entfernen: Scannerdeckel, Buchschnitt, ein
  * Streifen der Nachbarseite, schwarze Kanten nach dem Geradedrehen, die
- * Unterlage rings um das Blatt. Entfernt
- * wird, was dunkel ist, den Bildrand berührt und ganz in einem schmalen
+ * Unterlage rings um das Blatt. Entfernt wird, was dunkel ist, den Bildrand berührt und ganz in einem schmalen
  * Band am Rand liegt (`band`, Anteil der kürzeren Seite) – eine Abbildung,
  * die bis an den Rand reicht, ragt weiter hinein und bleibt. Übermalt wird
  * mit der Papierfarbe. Gibt den Anteil der übermalten Fläche zurück.
@@ -872,16 +862,14 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
     if (bildseite) bild = schwarzenRandAbschneiden(bild);
     aufbereiten(bild, { farbig: true });
   } else {
-    // Eine graue Textseite – der Normalfall: Die Probe, an der die Lage
-    // gemessen wurde, IST schon die aufbereitete Seite. Vorher wurde das
-    // Bild ein zweites Mal aufbereitet (die halbe Rechenzeit je Seite). Ist
-    // die Seite schräg, wird die fertige Probe gedreht; die Ecken werden
-    // dabei weiss wie das Papier.
+    // Graue Textseite: Die Probe, an der die Lage gemessen wurde, ist schon
+    // die aufbereitete Seite; ein zweites Aufbereiten kostete die halbe
+    // Rechenzeit. Beim Drehen werden die Ecken weiss wie das Papier.
     bild = Math.abs(lage.schraeg) >= 0.3 ? geradeDrehen(fertig, -lage.schraeg) : fertig;
   }
   // Nicht auf einer Seite, die fast ganz Bild ist (Einband): Dort gibt es
-  // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse – es
-  // entstanden helle Flecken in den Ecken.
+  // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse; es gäbe
+  // helle Flecken in den Ecken.
   if (!dunkel && bildAnteil <= 0.6) randSaeubern(bild);
   const sm = schaerfeMessen(bild);
   return {

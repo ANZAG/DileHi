@@ -19,13 +19,8 @@ export interface EinladungsAntwort {
 /**
  * Der Einladungslink zum Weitergeben, wenn die Mail nicht rausging.
  *
- * Eine frische Installation hat oft noch keinen Mailversand: SMTP ist die
- * Vorgabe, die Zugangsdaten stehen aber erst da, wenn jemand sie einträgt.
- * Vorher hiess es an dieser Stelle „Einladung versendet", während niemand
- * etwas bekam – und der Link, der nur einmal erzeugt wird, war weg.
- *
- * Die Einrichtungsseite macht es seit jeher so; hier ist dieselbe Hilfe für
- * jede weitere Einladung.
+ * Eine frische Installation hat oft noch keine SMTP-Zugangsdaten. Der Link
+ * wird nur einmal erzeugt und muss deshalb hier stehen bleiben.
  */
 export default function EinladungWeitergeben({
   email,

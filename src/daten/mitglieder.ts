@@ -5,7 +5,7 @@ import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase
 /**
  * Datenzugriff für Mitglieder: Verzeichnis, Profile, Zelte, Beiträge, Karte.
  *
- * Seiten und Komponenten kennen die Tabellen nicht mehr; sie rufen diese
+ * Seiten und Komponenten kennen die Tabellen nicht; sie rufen diese
  * Funktionen und nehmen ihre Schlüssel aus `mitgliedSchluessel`. Jede Funktion
  * prüft den Fehler der Datenbank und wirft ihn weiter – wer aufruft, zeigt ihn.
  */
@@ -111,9 +111,8 @@ export const aktiveNachName = (verzeichnis: Verzeichniseintrag[]): Verzeichnisei
   verzeichnis.filter((m) => m.is_active).sort((a, b) => a.display_name.localeCompare(b.display_name));
 
 /**
- * Das Verzeichnis liegt ungefiltert im Zwischenspeicher. Vorher legte eine
- * Stelle unter demselben Schlüssel nur die Aktiven ab, eine andere alle – wer
- * zuerst kam, bestimmte, was die andere sah.
+ * Das Verzeichnis liegt ungefiltert im Zwischenspeicher, damit jede Stelle
+ * unter demselben Schlüssel dasselbe sieht; wer nur Aktive braucht, filtert.
  */
 export function useMitgliederverzeichnis(optionen: { enabled?: boolean } = {}) {
   return useQuery({
@@ -480,7 +479,7 @@ export async function ladeMeineBeitraege(userId: string): Promise<Tables<"contri
   return data;
 }
 
-/** Heute als YYYY-MM-DD in Ortszeit. */
+/** Ein Tag als YYYY-MM-DD in Ortszeit. */
 const tagIso = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 

@@ -14,13 +14,7 @@ import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
 import { useModule, onlyActive, moduleOn } from "@/hooks/useModule";
 import { SEITE } from "@/lib/layout";
 
-/**
- * Die Kacheln des Mitgliederbereichs.
- *
- * `module` sagt, wozu eine Kachel gehört – gefiltert wird unten an einer
- * Stelle. Eine neue Kachel braucht deshalb keine eigene Abfrage, nur diesen
- * Eintrag.
- */
+// `module` ordnet eine Kachel ihrem Modul zu; gefiltert wird unten an einer Stelle.
 const baseCards = [
   { title: "Veranstaltungen", desc: "Termine planen, zusagen und Kalender synchronisieren.", icon: CalendarDays, path: "/intern/veranstaltungen", module: "events" },
   { title: "Forum", desc: "Absprachen, Fragen und alles dazwischen.", icon: MessagesSquare, path: "/intern/forum", module: "forum" },
@@ -43,7 +37,7 @@ const Dashboard = () => {
   const woerter = useWoerter();
   const einrichtungOffen = !branding.setup_done_at;
 
-  // Veranstaltungs-Auswertungen: zeigen, wenn Vorstand ODER Organisator eines aktuellen/zukünftigen Events
+  // Auswertungen zeigen, wenn Vorstand oder Organisator eines aktuellen oder kommenden Termins.
   const { data: organizedEvents = [] } = useQuery({
     queryKey: veranstaltungSchluessel.meineAuswertungen(user?.id, hasPermission("events.moderate")),
     queryFn: () => ladeMeineAuswertungsTermine(user!.id, hasPermission("events.moderate")),
@@ -73,12 +67,7 @@ const Dashboard = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        {/*
-          Wer als Erster hereinkommt, steht sonst vor einem Bereich, in dem
-          nichts steht, und weiss nicht, wo er anfangen soll. Der Streifen
-          verschwindet, sobald der Durchlauf beendet ist — und er erscheint nur
-          für die, die ihn auch abarbeiten können.
-        */}
+        {/* Hinweis auf die Einrichtung, bis der Durchlauf beendet ist – nur für die, die sie abarbeiten können. */}
         {einrichtungOffen && canAdmin ? (
           <Link
             to="/intern/verwaltung?reiter=einrichtung"
@@ -148,7 +137,6 @@ const Dashboard = () => {
             <div
               key={card.path + card.title}
               className={EINBLENDEN}
-              // Die Kacheln kommen nacheinander, wie vorher mit framer-motion.
               style={{ animationDelay: `${i * 100}ms` }}
             >
               <Link

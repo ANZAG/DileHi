@@ -16,7 +16,6 @@ type Notification = Benachrichtigung;
  * Glocke in der Kopfzeile.
  *
  * Ohne sie wird das Forum nicht benutzt – niemand schaut von sich aus nach.
- * Genau daran ist das alte wpForo eingeschlafen.
  */
 export default function NotificationBell() {
   const { user } = useAuth();
@@ -35,15 +34,12 @@ export default function NotificationBell() {
 
   // Neue Benachrichtigungen sofort zeigen, statt eine Minute zu warten.
   //
-  // Drei Vorsichtsmassnahmen, die zusammen einen harten Absturz verhindert
-  // haben: Der Kanalname bekommt einen Zufallsanteil, weil supabase.channel()
-  // bei gleichem Namen den BESTEHENDEN Kanal zurueckgibt - und .on() auf einem
-  // bereits abonnierten Kanal wirft ("cannot add postgres_changes callbacks
-  // after subscribe()"). Die Abhaengigkeit ist die Nutzerkennung statt des
-  // Objekts, damit eine Token-Erneuerung den Effekt nicht erneut ausloest. Und
-  // der ganze Block liegt in try/catch, damit eine Stoerung der
-  // Echtzeitverbindung nie die Seite zerlegt - die Glocke fragt ohnehin jede
-  // Minute nach.
+  // Der Kanalname bekommt einen Zufallsanteil, weil supabase.channel() bei
+  // gleichem Namen den BESTEHENDEN Kanal zurueckgibt und .on() darauf wirft
+  // ("cannot add postgres_changes callbacks after subscribe()"). Abhaengig von
+  // der Nutzerkennung statt vom Objekt, damit eine Token-Erneuerung den Effekt
+  // nicht neu ausloest; try/catch, damit eine gestoerte Echtzeitverbindung nie
+  // die Seite zerlegt – die Glocke fragt ohnehin jede Minute nach.
   const userId = user?.id;
   useEffect(() => {
     if (!userId) return;

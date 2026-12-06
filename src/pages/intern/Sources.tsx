@@ -74,7 +74,7 @@ interface UploadProgress {
 
 const Sources = () => {
   const { user, hasPermission } = useAuth();
-  const isVorstand = hasPermission("admin.access"); // used for folder deletion by non-owners
+  const isVorstand = hasPermission("admin.access"); // darf auch fremde Ordner löschen
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const kategorien = useKategorien();
@@ -163,9 +163,8 @@ const Sources = () => {
   const deleteSource = useMutation({
     mutationFn: async (id: string) => {
       const s = sources.find((x) => x.id === id);
-      // Mit Datei über die Edge Function: Sie löscht die Datei mit – bisher
-      // blieb sie im Speicher liegen, wenn die Quelle weg war. Eine Datei in
-      // SharePoint geht in den Papierkorb der Website.
+      // Mit Datei über die Edge Function, damit die Datei mitgelöscht wird;
+      // eine Datei in SharePoint geht in den Papierkorb der Website.
       if (s?.drive_item_id || s?.file_path) {
         await deleteSourceWithFile(id);
         return;
@@ -179,25 +178,11 @@ const Sources = () => {
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
 
-  /**
-   * Ein Ordner mit allem, was darin liegt — Dateien eingeschlossen.
-   *
-   * `source_folders` räumt per ON DELETE CASCADE die Quellen weg, die im
-   * Ordner und in seinen Unterordnern stehen. Die *Dateien* kennt die
-   * Datenbank aber nicht: Sie liegen in `internal-files` oder in SharePoint,
-   * und die blieben liegen. Der Meldung „Ordner und Inhalt gelöscht" hat man
-   * das nicht angesehen — sie stimmte nur zur Hälfte, und zwar seit jeher.
-   *
-   * Deshalb erst die Quellen einzeln, auf demselben Weg wie beim Löschen
-   * einer einzelnen Quelle (`deleteSource`), und zwar über die Edge Function,
-   * sobald eine Datei daran hängt. Danach der Ordner selbst; die Kaskade
-   * findet dann nur noch leere Zeilen vor.
-   *
-   * Scheitert eine einzelne Quelle (fremde Quelle im eigenen Ordner — löschen
-   * darf nur, wer sie angelegt hat), bricht das Ganze ab, bevor der Ordner
-   * weg ist. Sonst verschwände der Ordner und liesse Dateien zurück, für die
-   * es danach keine Oberfläche mehr gibt.
-   */
+  // Einen Ordner mit allem darin löschen, Dateien eingeschlossen. Die Kaskade
+  // der Datenbank kennt die Dateien in `internal-files` oder SharePoint nicht;
+  // deshalb erst die Quellen einzeln wie in `deleteSource`, dann den Ordner.
+  // Scheitert eine Quelle (löschen darf nur, wer sie angelegt hat), bricht das
+  // Ganze ab – sonst blieben Dateien ohne Oberfläche zurück.
   const deleteFolder = useMutation({
     mutationFn: async (id: string) => {
       // Der Ordner und alles, was unter ihm hängt.
@@ -254,7 +239,7 @@ const Sources = () => {
     if (fileArray.length === 0) return;
     const titles: Record<string, string> = {};
     fileArray.forEach((f) => {
-      // Use filename without extension as default title
+      // Dateiname ohne Endung als vorgeschlagener Titel.
       const nameWithoutExt = f.name.replace(/\.[^/.]+$/, "");
       titles[f.name] = nameWithoutExt;
     });
@@ -293,8 +278,7 @@ const Sources = () => {
         const customTitle = uploadTitles[file.name] || file.name;
 
         if (fileStorage === "sharepoint") {
-          // Direkt zu Microsoft, in Stücken – mit echtem Fortschritt statt
-          // eines festen „50 %".
+          // Direkt zu Microsoft, in Stücken – mit echtem Fortschritt.
           const item = await uploadToSharePoint(file, activeEpoch, progress);
           await registerSource({ driveItemId: item.id, title: customTitle, epoch: activeEpoch, folderId: currentFolderId });
         } else {
@@ -336,8 +320,6 @@ const Sources = () => {
     queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
     setPendingFiles([]);
     setUploadTitles({});
-    // Bisher stand hier die Zahl der ausgewählten Dateien, auch wenn welche
-    // gescheitert waren.
     toast({
       title: `${gelungen} von ${fileArray.length} Datei${fileArray.length !== 1 ? "en" : ""} hochgeladen`,
       variant: gelungen < fileArray.length ? "destructive" : undefined,
@@ -360,10 +342,8 @@ const Sources = () => {
           setPreviewUrl(d.url);
           return;
         }
-        // Alles andere über die Vorschau von SharePoint. Die alte Fassung lud
-        // die ganze Datei in den Browser und gab ab 60 MB auf – ausgerechnet
-        // bei den Scans, für die eine Vorschau gedacht ist. Diese blättert
-        // seitenweise, und die Grösse spielt keine Rolle.
+        // Alles andere über die Vorschau von SharePoint: Sie blättert seitenweise,
+        // auch bei grossen Scans, die der Browser nicht ganz laden könnte.
         const { url } = await sharePointPreview(s.id);
         setPreviewTitle(s.title);
         setPreviewIsImage(false);
@@ -416,14 +396,8 @@ const Sources = () => {
     URL.revokeObjectURL(url);
   };
 
-  /**
-   * Eine Datei an eine Quelle hängen, deren Datei fehlt.
-   *
-   * Beim Umzug nach SharePoint fanden sich Quellen, deren Datei nie im
-   * Speicher angekommen war, und Scans, die für Supabase zu gross waren. Die
-   * Einträge bleiben stehen, mit Titel, Ordner und wer sie angelegt hat; die
-   * Datei wird hier nachgereicht.
-   */
+  // Eine Datei an eine Quelle hängen, deren Datei fehlt; Titel, Ordner und
+  // Urheber des Eintrags bleiben.
   const attachToSource = async (s: SourceRow, file: File) => {
     setUploads((prev) => [...prev, { fileName: file.name, progress: 0, status: "uploading" }]);
     const setze = (patch: Partial<UploadProgress>) =>
@@ -526,7 +500,6 @@ const Sources = () => {
           </div>
         </div>
 
-        {/* Upload progress */}
         {uploads.length > 0 && (
           <div className="mb-4 space-y-2 p-3 rounded-lg border bg-card">
             <p className="text-xs font-medium text-muted-foreground mb-1">Upload-Fortschritt</p>
@@ -598,7 +571,7 @@ const Sources = () => {
                         {(f.created_by === user?.id || isVorstand) && (
                           <button
                             onClick={() => {
-                              // Members can only delete own folders if no foreign files inside
+                              // Mitglieder dürfen eigene Ordner nur ohne fremde Dateien darin löschen.
                               if (!isVorstand && f.created_by === user?.id) {
                                 const folderSources = sources.filter(s => s.folder_id === f.id);
                                 const hasForeignFiles = folderSources.some(s => s.created_by !== user?.id);
@@ -631,7 +604,6 @@ const Sources = () => {
           </>
         )}
 
-        {/* Upload title dialog */}
         <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
           <DialogContent className="max-w-md">
             <DialogHeader>
@@ -659,7 +631,6 @@ const Sources = () => {
           </DialogContent>
         </Dialog>
 
-        {/* File preview dialog */}
         <Dialog
           open={!!previewUrl}
           onOpenChange={() => {

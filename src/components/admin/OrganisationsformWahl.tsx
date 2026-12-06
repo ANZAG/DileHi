@@ -16,12 +16,8 @@ import { FORM_REIHENFOLGE } from "@/lib/einrichtungsprozess";
  * (Aufnahmeantrag? Beiträge? Vorstand?) und mit welchen Wörtern die Oberfläche
  * spricht.
  *
- * Diese Maske stand bis zum Probelauf nur im geführten Durchlauf — und der
- * ging bei Eric nie auf. Damit gab es in der ganzen Verwaltung keine Stelle,
- * an der man die Form einstellen oder auch nur nachsehen konnte. Deshalb steht
- * sie jetzt dort, wo man sie sucht (Erscheinungsbild, ganz oben), und der
- * Durchlauf zeigt dieselbe Maske. Eine zweite Fassung derselben Frage läuft
- * auseinander, sobald jemand eine von beiden ändert.
+ * Dieselbe Maske steht im Erscheinungsbild und im geführten Durchlauf; eine
+ * zweite Fassung derselben Frage liefe auseinander.
  *
  * Die Module werden nicht heimlich umgestellt: Was passieren würde, steht
  * daneben, bevor jemand auf „Übernehmen" drückt — und wer nur die Wörter

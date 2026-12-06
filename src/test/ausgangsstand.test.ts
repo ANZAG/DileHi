@@ -11,13 +11,13 @@ import { einspielen, leereDatenbank } from "./hilfe/buehne";
  * der Ausrollen-Knopf es bei einem neuen Verein tut, und danach alles, was
  * unter migrations/ noch folgt.
  *
- * Drei Fehler, die das gefunden hätte, bevor sie jemandem begegnet sind:
+ * Fehler, die nur so auffallen:
  *
- *   Fremdschlüssel vor dem Schlüssel, auf den er zeigt — der Abzug sortierte
- *   die Bedingungen alphabetisch, announcement_files kam vor announcements.
+ *   Fremdschlüssel vor dem Schlüssel, auf den er zeigt — sortiert der Abzug
+ *   die Bedingungen alphabetisch, kommt announcement_files vor announcements.
  *
- *   Startdaten vor denen, auf die sie verweisen — ein Modul, das ein anderes
- *   voraussetzt, stand über ihm.
+ *   Startdaten vor denen, auf die sie verweisen — ein Modul über dem, das es
+ *   voraussetzt.
  *
  *   Listen in JSON-Schreibweise — `["verein"]` statt `{verein}` in text[].
  */
@@ -76,8 +76,7 @@ describe("Eine leere Datenbank wird zur Installation", () => {
  * Abfrage aus EXPORT.md, muss wieder eine lauffähige Installation ergeben.
  *
  * Sonst wäre der Ausgangsstand ein Einzelstück, das man von Hand pflegt, und
- * der nächste Abzug brächte die alten Fehler zurück. Genau das wäre passiert:
- * Die Datei war repariert, die Abfrage, aus der sie stammt, noch nicht.
+ * der nächste Abzug brächte die alten Fehler zurück.
  */
 describe("Ein Abzug ergibt wieder eine Installation", () => {
   it("läuft auf einer zweiten leeren Datenbank durch", async () => {
@@ -116,8 +115,8 @@ describe("Die ersten Minuten", () => {
       insert into auth.users (email, raw_user_meta_data)
       values ('erste@example.org', '{"display_name":"Erste Person"}') returning id`);
 
-    // Das Profil entsteht durch den Trigger an auth.users. Im ersten
-    // Ausgangsstand fehlte er, weil der Abzug nur public ansah.
+    // Das Profil entsteht durch den Trigger an auth.users – außerhalb von
+    // public, also nur dabei, wenn der Abzug auch auth ansieht.
     const profil = await eins<{ display_name: string }>(
       `select display_name from public.profiles where id = '${konto!.id}'`
     );

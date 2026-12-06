@@ -55,7 +55,7 @@ describe("Startdaten der Profilfelder", () => {
     // abschalten – ohne dass irgendwo etwas rot wird.
     const profil = readFileSync("src/pages/intern/Profile.tsx", "utf-8");
     for (const key of ["ernaehrung", "darstellung", "zelte", "karte", "antrag"]) {
-      // Ohne die schliessende Klammer: Der Aufruf hat inzwischen ein drittes
+      // Ohne die schliessende Klammer: Der Aufruf hat ein drittes
       // Argument (die Module), und der Test soll die Verkabelung pruefen,
       // nicht die Anzahl der Parameter.
       expect(profil).toContain(`bereichAn(profilfelder, "${key}"`);
@@ -64,8 +64,6 @@ describe("Startdaten der Profilfelder", () => {
   });
 
   it("legt jeden Bereich nur einmal an", () => {
-    // Frueher haing das an einem WHERE NOT EXISTS in der Migration; im
-    // Ausgangsstand zaehlt, dass kein Bereich doppelt vorkommt.
     const bereiche = felder.map((f) => f.block_key).filter(Boolean);
     expect(bereiche.length).toBe(new Set(bereiche).size);
   });

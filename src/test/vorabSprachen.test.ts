@@ -10,8 +10,8 @@ import {
 
 /**
  * Das fertige HTML und die Serverregeln je Sprache (scripts/vorabSeiten.mjs).
- * Was für Deutsch gilt, prüft vorabSeiten.test.ts – hier nur, was mit den
- * Übersetzungen dazukam.
+ * Was für Deutsch gilt, prüft vorabSeiten.test.ts – hier nur, was die
+ * Übersetzungen hinzufügen.
  */
 const vorlage = fs.readFileSync(path.resolve(__dirname, "../../index.html"), "utf8")
   .replace('<script type="module" src="/src/main.tsx"></script>', "")

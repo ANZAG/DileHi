@@ -18,8 +18,8 @@ import { datenbank, filterVon } from "./hilfe/nachbau";
  * Die Datenschicht für Kasse und Nachweise: Auslagen, Zuwendungen,
  * Beschlüsse, Inventar, Nachweise, Einwilligungen.
  *
- * Geprüft wird, was beim Umzug aus den Seiten leicht verloren geht: dass ein
- * Fehler der Datenbank ankommt (mehrere Abfragen verschluckten ihn), dass die
+ * Geprüft wird, was in der Datenschicht leicht verloren geht: dass ein
+ * Fehler der Datenbank ankommt, statt verschluckt zu werden, dass die
  * verständlichen Sätze für erwartbare Fehler bleiben, und dass die Schlüssel
  * trennen, was getrennt gehört.
  */
@@ -41,9 +41,8 @@ describe("Die Schlüssel", () => {
   });
 
   it("machen mit den Nachweisen auch die Arten und die Anzeige bei der Veranstaltung ungültig", () => {
-    // Vorher lagen die Arten unter ["nachweis-arten"] und die Anzeige bei der
-    // Veranstaltung unter ["event-attendee-certificates", id] – ein neuer
-    // Nachweis erschien dort erst nach einer Minute.
+    // Sonst erschiene ein neuer Nachweis bei der Veranstaltung erst nach
+    // einer Minute.
     const qc = new QueryClient();
     for (const s of [nachweisSchluessel.arten(), nachweisSchluessel.veranstaltung("lager"), nachweisSchluessel.meine("anna")]) {
       qc.setQueryData(s, []);
@@ -74,7 +73,7 @@ describe("Auslagen", () => {
     const aufrufe = datenbank({ "select expense_claims": [{ count: 3 }, { error: { message: "kein Zugriff" } }] });
     expect(await zaehleOffeneAuslagen()).toBe(3);
     expect(filterVon(aufrufe[0])).toEqual(['status in ["submitted","approved"]']);
-    // Vorher: 0, als gäbe es nichts zu prüfen.
+    // Nicht 0, als gäbe es nichts zu prüfen.
     await expect(zaehleOffeneAuslagen()).rejects.toMatchObject({ message: "kein Zugriff" });
   });
 
@@ -124,7 +123,7 @@ describe("Zuwendungen", () => {
   });
 
   it("meldet, wenn die Steuerangaben nicht lesbar sind", async () => {
-    // Vorher: keine Angaben, also auch keine Hindernisse – als wäre alles da.
+    // Keine Angaben hiessen keine Hindernisse – als wäre alles da.
     datenbank({ "select app_settings": { data: null, error: { message: "weg" } } });
     await expect(ladeSteuerangaben()).rejects.toMatchObject({ message: "weg" });
   });

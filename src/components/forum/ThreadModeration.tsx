@@ -9,12 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { forumSchluessel, loescheThema, ladeRubriken, aendereThema, type ForumThread } from "@/daten/forum";
 
 /**
- * Die Moderationsleiste über einem Thema.
- *
- * Die Rechte dafür standen von Anfang an in der Datenbank – anheften,
- * schliessen, archivieren, verschieben, löschen. Nur gab es keinen einzigen
- * Knopf dafür; der einzige Hinweis im Forum verwies auf eine Verwaltungsseite,
- * die es gar nicht gibt. Wer moderieren durfte, konnte es faktisch nicht.
+ * Die Moderationsleiste über einem Thema: anheften, schliessen, archivieren,
+ * verschieben, löschen.
  */
 export default function ThreadModeration({ thread }: { thread: ForumThread }) {
   const { toast } = useToast();

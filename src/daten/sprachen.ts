@@ -86,8 +86,6 @@ export const SPRACHSTAND_WORTE: Record<Sprachstand, string> = {
   ungeprueft: "ungeprüft",
 };
 
-// ── Öffentlich ──────────────────────────────────────────────────────────────
-
 /** Eine Seite so, wie sie unter einer Adresse erscheint. */
 export interface SeiteInSprache {
   page: SitePage;
@@ -129,8 +127,6 @@ export async function ladeSeiteInSprache(slug: string, sprache: Sprache): Promis
   }
   return { page, textSprache: "de", sprachen };
 }
-
-// ── Verwaltung ──────────────────────────────────────────────────────────────
 
 /** Der Stand aller Sprachfassungen, ohne die Bausteine – für die Übersicht. */
 export async function ladeSprachstaende(): Promise<Pick<SeitenUebersetzung, "page_id" | "lang" | "is_machine" | "is_stale" | "reviewed_at">[]> {
@@ -182,8 +178,6 @@ export async function loescheUebersetzung(pageId: string, lang: Zusatzsprache) {
   const { error } = await supabase.from("site_page_translations").delete().eq("page_id", pageId).eq("lang", lang);
   if (error) throw error;
 }
-
-// ── Sprachen, Menü und Rahmen ───────────────────────────────────────────────
 
 /** Die Sprachen neben Deutsch, in denen wenigstens eine veröffentlichte Seite vorliegt. */
 export async function ladeAngeboteneSprachen(): Promise<Zusatzsprache[]> {

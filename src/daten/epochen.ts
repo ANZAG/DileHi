@@ -7,7 +7,7 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
  *
  * Beide Listen sind gleich gebaut – ein Text je Zeile, von Hand sortiert.
  * Öffentliche Seite und Verwaltung lesen dieselbe Abfrage unter demselben
- * Schlüssel; vorher hatte die Verwaltung für dieselben Zeilen einen zweiten.
+ * Schlüssel.
  */
 
 export type Epochenquelle = Tables<"epoch_sources">;
@@ -56,8 +56,6 @@ async function sortiere(tabelle: Liste, plaetze: { id: string; sort_order: numbe
   }
 }
 
-// ── Unsere Quellen ──────────────────────────────────────────────────────────
-
 export const ladeEpochenquellen = (epoch: string) => ladeListe("epoch_sources", epoch);
 export const legeEpochenquelleAn = (zeile: TablesInsert<"epoch_sources">) => legeAn("epoch_sources", zeile);
 export const aendereEpochenquelle = (id: string, text: string) => aendereText("epoch_sources", id, text);
@@ -70,8 +68,6 @@ export async function ladeAlleEpochenquellen(): Promise<Pick<Epochenquelle, "id"
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Was Besucher erleben ────────────────────────────────────────────────────
 
 export const ladeBesucherpunkte = (epoch: string) => ladeListe("epoch_visitor_items", epoch);
 export const legeBesucherpunktAn = (zeile: TablesInsert<"epoch_visitor_items">) => legeAn("epoch_visitor_items", zeile);

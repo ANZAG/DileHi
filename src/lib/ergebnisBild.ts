@@ -3,15 +3,9 @@ import type { Election, ElectionResult } from "@/components/elections/types";
 /**
  * Ergebnisse von Abstimmungen als Bild – fürs Protokoll.
  *
- * Gezeichnet wird auf ein Canvas, nicht ein Stück der Seite abfotografiert.
- * Ein Bildschirmfoto hinge an Fensterbreite, dunklem Modus, aufgeklappten
- * Karten und daran, ob die Schrift schon geladen ist; im Protokoll soll das
- * Ergebnis aber immer gleich aussehen. Hier bestimmt nur, was abgestimmt
- * wurde, wie das Bild aussieht – dazu Vereinsname, Vereinsfarbe und
- * Schriften aus dem Erscheinungsbild.
- *
- * Aufgeteilt in die Daten (ergebnisVon, dateiname – ohne Browser prüfbar) und
- * das Zeichnen.
+ * Gezeichnet auf ein Canvas statt abfotografiert, damit das Bild nicht von
+ * Fensterbreite, dunklem Modus oder geladenen Schriften abhängt, sondern immer
+ * gleich aussieht.
  */
 
 export interface Zeile {
@@ -46,9 +40,8 @@ export interface Stil {
 /**
  * Das Ergebnis einer Abstimmung, so wie es ins Protokoll gehört.
  *
- * Nur für geschlossene Abstimmungen: Solange abgestimmt wird, darf kein
- * Zwischenstand den Raum verlassen. Optionen ohne Stimme stehen mit null
- * Stimmen darin – „Nein: 0" ist ein Ergebnis, eine fehlende Zeile nicht.
+ * @returns `null`, solange die Abstimmung läuft – kein Zwischenstand darf den
+ *          Raum verlassen. Optionen ohne Stimme stehen mit 0 darin.
  */
 export function ergebnisVon(
   wahl: Election,
@@ -62,8 +55,7 @@ export function ergebnisVon(
 
   const zeilen = [
     ...(wahl.candidates ?? []).map((k) => ({ name: k.name, stimmen: stimmenVon.get(k.id) ?? 0 })),
-    // Stimmen für eine Option, die es in der Liste nicht mehr gibt, fallen
-    // nicht unter den Tisch.
+    // Stimmen für eine inzwischen entfernte Option zählen mit.
     ...eigene
       .filter((r) => !(wahl.candidates ?? []).some((k) => k.id === r.candidate_id))
       .map((r) => ({ name: r.candidate_name, stimmen: r.vote_count })),
@@ -76,8 +68,7 @@ export function ergebnisVon(
     beschreibung: wahl.description,
     geschlossenAm: wahl.closed_at ? datumUndZeit(wahl.closed_at) : null,
     abgegeben,
-    // Ältere Abstimmungen ohne Thema kennen keine Zahl möglicher Stimmen –
-    // „11 von 1 möglichen Stimmen" wäre schlicht falsch.
+    // Abstimmungen ohne Thema kennen keine verlässliche Zahl möglicher Stimmen.
     moeglich: moeglicheStimmen != null && moeglicheStimmen >= abgegeben ? moeglicheStimmen : null,
     zeilen: zeilen
       .map((z) => ({ ...z, prozent: abgegeben > 0 ? Math.round((z.stimmen / abgegeben) * 100) : 0 }))
@@ -97,7 +88,7 @@ export function dateiname(bild: Ergebnisbild): string {
   return `Ergebnis ${sauber || "Abstimmung"}.png`;
 }
 
-/** „1 Stimme", „0 Stimmen", „11 Stimmen" – im Protokoll fällt ein falsches Plural auf. */
+/** „1 Stimme", „0 Stimmen", „11 Stimmen". */
 export function stimmen(anzahl: number): string {
   return anzahl === 1 ? "1 Stimme" : `${anzahl} Stimmen`;
 }
@@ -108,8 +99,6 @@ function datumUndZeit(iso: string): string {
   const zeit = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
   return `${datum}, ${zeit} Uhr`;
 }
-
-// ── Zeichnen ────────────────────────────────────────────────────────────────
 
 const BREITE = 1200;
 const RAND = 64;
@@ -125,7 +114,7 @@ function schrift(gewicht: number, groesse: number, familie: string, serif: boole
   return `${gewicht} ${groesse}px "${familie}", ${serif ? "Georgia, serif" : "system-ui, sans-serif"}`;
 }
 
-/** Zeilen umbrechen, damit lange Fragen nicht aus dem Bild laufen. */
+/** Bricht Text in Zeilen um, damit lange Fragen nicht aus dem Bild laufen. */
 function umbrechen(ctx: CanvasRenderingContext2D, text: string, breite: number): string[] {
   const zeilen: string[] = [];
   let zeile = "";
@@ -163,8 +152,9 @@ function abgerundet(ctx: CanvasRenderingContext2D, x: number, y: number, b: numb
 }
 
 /**
- * Einmal zum Messen, einmal zum Zeichnen – dieselbe Rechnung, damit die Höhe
- * des Bildes genau zum Inhalt passt. Gibt die Höhe zurück.
+ * Legt das Bild aus und gibt seine Höhe zurück; mit `zeichnen` wird auch gezeichnet.
+ *
+ * Messen und Zeichnen laufen durch dieselbe Rechnung, damit die Höhe genau zum Inhalt passt.
  */
 function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, zeichnen: boolean): number {
   const innen = BREITE - 2 * RAND;
@@ -193,7 +183,6 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
 
   ctx.textBaseline = "top";
 
-  // Kopf: Verein, Farbstrich, Thema
   absatz(bild.verein, schrift(600, 20, stil.schriftText, false), FARBEN.leise, 28);
   y += 8;
   if (zeichnen) {
@@ -257,7 +246,7 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
     }
   });
 
-  // Fuss: wann das Bild entstand – ein Ausdruck ohne Datum taugt im Protokoll nichts.
+  // Ein Ausdruck ohne Datum taugt im Protokoll nichts.
   y += 10;
   linie();
   y += 22;
@@ -267,10 +256,9 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
   return y + RAND - 22;
 }
 
-/** Das Bild als PNG. */
 export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
-  // Ohne das zeichnet das Canvas mit der Ersatzschrift, falls die Vereinsschrift
-  // noch nicht geladen ist – und das Bild sähe beim zweiten Mal anders aus.
+  // Sonst zeichnet das Canvas mit der Ersatzschrift, solange die Vereinsschrift
+  // nicht geladen ist, und das Bild sähe beim zweiten Mal anders aus.
   try {
     await Promise.all([
       document.fonts.load(schrift(700, 44, stil.schriftTitel, true)),
@@ -278,7 +266,7 @@ export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
       document.fonts.load(schrift(600, 22, stil.schriftText, false)),
     ]);
   } catch {
-    // Dann eben mit der Ersatzschrift.
+    // Dann mit der Ersatzschrift.
   }
 
   const messen = document.createElement("canvas").getContext("2d");
@@ -303,7 +291,6 @@ export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
   );
 }
 
-/** Bild erzeugen und herunterladen. */
 export async function herunterladen(bild: Ergebnisbild, stil: Stil): Promise<void> {
   const blob = await alsPng(bild, stil);
   const adresse = URL.createObjectURL(blob);

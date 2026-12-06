@@ -31,9 +31,8 @@ export type QuelleFuerVorschau = Pick<
 
 /**
  * Jede Form der Daten hat ihren eigenen Schlüssel – der Name sagt, was
- * darunter liegt. Auslöser war `["source_folders", epoch]`: Die
- * Quellensammlung legte darunter die rohen Ordner ab, das Scannen die Liste
- * mit Weg; wer zuerst kam, bestimmte, was die andere Seite sah.
+ * darunter liegt. Teilen sich zwei Formen einen Schlüssel, bestimmt, wer
+ * zuerst lädt, was die andere Seite sieht.
  */
 export const quellenSchluessel = {
   alle: ["quellen"] as const,
@@ -63,8 +62,6 @@ export const quellenSchluessel = {
 
   textsuche: (begriff: string) => ["quellen", "textsuche", begriff] as const,
 };
-
-// ── Ordner ──────────────────────────────────────────────────────────────────
 
 export async function ladeOrdner(epoch: string): Promise<Quellenordner[]> {
   const { data, error } = await supabase
@@ -107,8 +104,6 @@ export async function loescheOrdner(ordnerId: string): Promise<void> {
   const { error } = await supabase.from("source_folders").delete().eq("id", ordnerId);
   if (error) throw error;
 }
-
-// ── Quellen ─────────────────────────────────────────────────────────────────
 
 /** Die Quellen einer Epoche, neueste zuerst. */
 export async function ladeQuellen(epoch: string): Promise<Quelle[]> {
@@ -192,8 +187,6 @@ export async function ladeQuellenInSupabase(): Promise<Pick<Quelle, "id" | "titl
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Der Text der Quellen ────────────────────────────────────────────────────
 
 /** Eine Fundstelle im Text einer Quelle (Migration 20261119100000_quelltext). */
 export interface TextTreffer {

@@ -17,7 +17,6 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 const SATZUNG_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-statutes-link`;
 const FALLBACK_RATE = 36;
 
-// ─── Typ-Hilfen ───────────────────────────────────────────────────────────────
 type RadioOption = { value: string; label: string };
 
 function RadioGroup({
@@ -66,10 +65,8 @@ function RadioGroup({
 }
 
 /**
- * Setzt {{satzung}} als Verweis auf die Satzung ein.
- *
- * Im gedruckten Antrag steht an derselben Stelle schlicht das Wort – Papier
- * kennt keine Verweise. Der Satz drumherum ist in beiden Fällen derselbe.
+ * Setzt {{satzung}} als Verweis auf die Satzung ein; im gedruckten Antrag
+ * steht an derselben Stelle schlicht das Wort.
  */
 function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean }) {
   const marke = "{{satzung}}";
@@ -95,7 +92,6 @@ function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean
   );
 }
 
-// ─── Hauptkomponente ──────────────────────────────────────────────────────────
 const MembershipApplication = () => {
   const [form, setForm] = useState({
     salutation: "",
@@ -113,9 +109,9 @@ const MembershipApplication = () => {
     data_processing_accepted: false,
   });
 
-  // Honeypot field (hidden from real users) – bots tend to fill it in.
+  // Honeypot: für Menschen unsichtbar, Bots füllen es gern aus.
   const [website, setWebsite] = useState("");
-  // Timestamp when the form was rendered, used for a bot timing check server-side.
+  // Zeitpunkt der Anzeige; der Server erkennt daran zu schnell abgeschickte Bot-Anträge.
   const renderedAtRef = useRef<number>(Date.now());
 
   const set = <K extends keyof typeof form>(k: K, v: typeof form[K]) =>
@@ -186,14 +182,8 @@ const MembershipApplication = () => {
   const halfFmt = (n: number) =>
     (Math.round((n / 2) * 100) / 100).toFixed(2).replace(".", ",") + " \u20AC";
 
-  /**
-   * Pflichtfelder – aus der Verwaltung, nicht aus dieser Liste.
-   *
-   * Vorher standen hier sieben Feldnamen. Wer in der Verwaltung ein Feld auf
-   * „verpflichtend" stellte, hätte einen Antrag ohne dieses Feld trotzdem
-   * absenden können – und wer ein Pflichtfeld abschaltet, hätte das Formular
-   * unabsendbar gemacht.
-   */
+  // Pflichtfelder legt die Verwaltung fest, nicht eine feste Liste hier – sonst
+  // liefen Einstellung und Prüfung auseinander.
   const fehlt = (feld: Antragsfeld) => {
     if (!feld.required || feld.type === "section") return false;
     const wert = feldWert(feld);
@@ -247,7 +237,6 @@ const MembershipApplication = () => {
   };
 
 
-  // ─── Erfolgsstatus ──────────────────────────────────────────────────────────
   if (submitted) {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-background">
@@ -270,12 +259,10 @@ const MembershipApplication = () => {
     );
   }
 
-  // ─── Formular ───────────────────────────────────────────────────────────────
   return (
     <>
       <SEO
         title={`Mitglied werden bei ${org_short_name}`}
-        // Vorher „Jetzt Mitglied bei X werden." – richtig, aber austauschbar.
         // In der Trefferliste steht dieser Satz unter dem Titel und entscheidet
         // ueber den Klick; er soll sagen, was einen erwartet.
         description={`Aufnahmeantrag für ${org_name}: Angaben ausfüllen, absenden, fertig. Der Vorstand meldet sich anschliessend bei dir.`}
@@ -284,10 +271,9 @@ const MembershipApplication = () => {
       <div className="container py-10 max-w-xl px-4">
         <div className={EINBLENDEN_SEITE}>
 
-          {/* ── CI-Header (angelehnt ans Briefpapier) ── */}
+          {/* Kopf angelehnt ans Briefpapier */}
           <div className="mb-8 pb-6 border-b border-border">
 
-            {/* Seitenüberschrift */}
             <h1 className="font-serif text-3xl font-bold text-primary mt-5">
               Mitglied werden
             </h1>
@@ -299,7 +285,6 @@ const MembershipApplication = () => {
 
           <div className="space-y-6">
 
-            {/* ── Persönliche Daten ───────────────────────────────────────────── */}
             {/* Die Felder kommen aus der Verwaltung, nicht aus dieser Datei.
                 Tragende Felder (Vorname, E-Mail, Anschrift …) landen in ihrer
                 eigenen Spalte, alles Weitere gesammelt in `extra`. */}
@@ -309,8 +294,7 @@ const MembershipApplication = () => {
               ) : (
                 // Alles über denselben Renderer, auch die Zwischenüberschriften:
                 // So zeigt die Vorschau in der Verwaltung wirklich das, was hier
-                // steht. Beschriftung, Sternchen und Hilfetext setzt er selbst –
-                // die standen hier ein zweites Mal und damit doppelt auf der Seite.
+                // steht. Beschriftung, Sternchen und Hilfetext setzt er selbst.
                 felder.map((feld) => (
                   <FormFieldRenderer
                     key={feld.id}
@@ -322,7 +306,6 @@ const MembershipApplication = () => {
               )}
             </section>
 
-            {/* ── Mitgliedschaft ──────────────────────────────────────────────── */}
             <section className="p-6 rounded-lg border bg-card space-y-4">
               <h2 className="font-serif text-lg font-semibold border-b border-border pb-2">
                 Mitgliedschaft
@@ -397,16 +380,13 @@ const MembershipApplication = () => {
               )}
             </section>
 
-            {/* ── Einverständnis ──────────────────────────────────────────────── */}
             <section className="p-6 rounded-lg border bg-card space-y-4">
               <h2 className="font-serif text-lg font-semibold border-b border-border pb-2">
                 Einverständnis
               </h2>
 
               {/* Erklärung und Zustimmungen stehen wortgleich auf dem Antrag,
-                  der daraus entsteht. Vorher hatte jede Seite ihren eigenen
-                  Wortlaut: Wer zustimmte, las den einen Text, protokolliert
-                  wurde der andere. */}
+                  der daraus entsteht – protokolliert wird, was hier zu lesen war. */}
               {erklaerung.length > 0 && (
                 <div className="space-y-2 text-sm text-muted-foreground">
                   {erklaerung.map((zeile, i) => (
@@ -449,7 +429,7 @@ const MembershipApplication = () => {
               </p>
             </section>
 
-            {/* Honeypot – visually hidden, ignored by humans, filled by bots */}
+            {/* Honeypot – unsichtbar für Menschen, Bots füllen es aus */}
             <div aria-hidden="true" className="absolute left-[-9999px] h-0 w-0 overflow-hidden" tabIndex={-1}>
               <label htmlFor="website">Website (bitte freilassen)</label>
               <input

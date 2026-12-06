@@ -21,10 +21,8 @@ export interface PollPayload {
 /**
  * Umfrage oder Mitbringliste in einem Thread.
  *
- * Bewusst getrennt von den satzungsrelevanten Abstimmungen: Dort gibt es
- * Wahlleitung, Stimmgewichte und ein Prüfprotokoll. „Wer bringt den Grill mit?"
- * braucht davon nichts – und die Verwechslung der beiden wäre genau die Art von
- * Unübersichtlichkeit, die wir loswerden wollen.
+ * Bewusst getrennt von den satzungsrelevanten Abstimmungen mit Wahlleitung,
+ * Stimmgewichten und Prüfprotokoll, damit beides nicht verwechselt wird.
  */
 export default function ForumPoll({
   postId,

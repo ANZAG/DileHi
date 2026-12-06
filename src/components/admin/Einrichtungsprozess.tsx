@@ -18,15 +18,10 @@ import OrganisationsformWahl from "./OrganisationsformWahl";
 /**
  * Der geführte Durchlauf durch die Einrichtung.
  *
- * Nach dem ersten Zugang steht jemand vor einem leeren Mitgliederbereich. Die
- * Kachel „Einrichtung" sagt ihm, was fehlt — dieser Durchlauf führt ihn
- * hindurch: eine Frage nach der anderen, jede mit einem Satz, warum sie kommt.
- *
- * Er baut die Masken nicht nach, sondern zeigt die echten aus der Verwaltung —
- * auch die Formwahl, die es seit dem Probelauf unter Erscheinungsbild gibt.
- * Zwei Gründe: Was hier eingestellt wird, muss später an derselben Stelle
- * wiederzufinden sein. Und eine zweite Maske für dieselbe Sache läuft
- * auseinander, sobald jemand eine von beiden ändert.
+ * Eine Frage nach der anderen, jede mit einem Satz, warum sie kommt. Gezeigt
+ * werden die echten Masken der Verwaltung: Was hier eingestellt wird, muss
+ * später an derselben Stelle wiederzufinden sein, und eine zweite Maske liefe
+ * auseinander.
  *
  * Der Stand steht in der Datenbank (`app_settings.setup_step`), nicht im
  * Browser: Es ist die Einrichtung der Organisation, nicht die eines Geräts.
@@ -118,9 +113,6 @@ export default function Einrichtungsprozess({
       </div>
 
       {schritt.id === "form" ? (
-        // Dieselbe Maske wie unter Erscheinungsbild – der Durchlauf baut sie
-        // nicht nach. Was hier eingestellt wird, muss später an derselben
-        // Stelle wiederzufinden sein.
         <OrganisationsformWahl
           wert={befund.datenbank?.verein?.org_form}
           nachSpeichern={() => merken(index + 1)}

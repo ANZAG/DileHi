@@ -10,12 +10,9 @@ const ROW_ACTIVE = " bg-primary/10 text-foreground";
 const ROW_IDLE = " text-muted-foreground";
 
 /**
- * Die Namensliste, die nach dem „@" aufklappt.
- *
- * Bewusst ohne Positionierungsbibliothek: Die Liste hängt an
- * `position: fixed` unter dem Cursor, das sind ein paar Zeilen statt eines
- * weiteren Pakets im Bundle. Bedient wird sie mit Pfeiltasten, Enter und
- * Escape – und mit der Maus, denn nicht jeder tippt sich durch Menüs.
+ * Die Namensliste, die nach dem „@" aufklappt; bedienbar mit Pfeiltasten,
+ * Enter, Escape und Maus. Ohne Positionierungsbibliothek – `position: fixed`
+ * unter dem Cursor genügt.
  */
 export function createMentionSuggestion(
   getMembers: () => MentionMember[]
@@ -75,10 +72,9 @@ export function createMentionSuggestion(
             choose(item);
           });
 
-          // Hier NUR die Hervorhebung ändern. Die Liste dabei neu zu zeichnen
-          // würde den Knopf unter dem Zeiger zerstören und neu anlegen – was
-          // sofort wieder ein mouseenter auslöst. Diese Schleife hat die Liste
-          // unbedienbar gemacht und den Browser blockiert.
+          // Hier NUR die Hervorhebung ändern: Neu zeichnen ersetzte den Knopf
+          // unter dem Zeiger, löste sofort wieder mouseenter aus und blockierte
+          // in dieser Schleife den Browser.
           row.addEventListener("mouseenter", () => {
             if (active === i) return;
             active = i;

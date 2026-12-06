@@ -128,11 +128,8 @@ export default function ForumCategoriesAdmin() {
               Rechte<Hilfe k="forum_rechte" />
             </Button>
 
-            {/* Der Platz für die Tonne bleibt auch dann stehen, wenn es keine
-                gibt. Sonst rutscht die Zeile der Veranstaltungs-Rubrik – die
-                als einzige nicht gelöscht werden darf – gegenüber allen
-                anderen nach rechts, und die Spalten stehen nicht mehr
-                untereinander. */}
+            {/* Der Platz für die Tonne bleibt auch ohne Tonne (Veranstaltungs-
+                Rubrik) stehen, damit die Spalten untereinander fluchten. */}
             <div className="w-10 shrink-0 flex justify-center">
               {!c.is_event_room && (
                 <Button

@@ -78,13 +78,8 @@ const IntervalBadge = ({ interval }: { interval: string | null }) => {
 };
 
 /**
- * Die Bankverbindung des Vereins.
- *
- * Stand bis vor Kurzem fest im Code – mit einem Vereinsnamen ohne Zirkumflex
- * und einer IBAN, die der Beispiel-IBAN aus Anleitungen zum Verwechseln
- * ähnlich sieht. Jetzt aus den Vereinsangaben, und ohne hinterlegte
- * Kontonummer erscheint die Karte gar nicht: Eine falsche Nummer, auf die
- * jemand überweist, ist schlimmer als keine.
+ * Die Bankverbindung des Vereins aus den Vereinsangaben. Ohne hinterlegte IBAN
+ * erscheint die Karte nicht: Eine falsche Nummer ist schlimmer als keine.
  */
 const BankInfoCard = () => {
   const { bank_recipient, bank_iban, bank_bic, org_name } = useVereinskonto();
@@ -109,7 +104,7 @@ const RateEditor = ({
   canEdit,
 }: {
   year: number;
-  /** Seit es mehrere Mitgliedsarten gibt, haengt ein Satz an Jahr UND Art. */
+  /** Ein Satz haengt an Jahr und Mitgliedsart. */
   category: string;
   rate: number | null;
   canEdit: boolean;
@@ -121,8 +116,6 @@ const RateEditor = ({
 
   const mutation = useMutation({
     mutationFn: async (amount: number) => {
-      // Note: RateEditor is a standalone sub-component - it re-fetches the user
-      // here instead of receiving it as a prop. Fine for now, but could be a prop.
       const { data: { user } } = await supabase.auth.getUser();
       await speichereBeitragssatz({ jahr: year, mitgliedsart: category, betrag: amount, userId: user!.id });
     },
@@ -131,7 +124,6 @@ const RateEditor = ({
       setEditing(false);
       toast({ title: "Beitragssatz gespeichert" });
     },
-    // Ohne das blieb ein nicht gespeicherter Satz stumm.
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
@@ -190,14 +182,14 @@ const Contributions = () => {
     queryFn: () => ladeBeitraege(parseInt(selectedYear)),
   });
 
-  // Member's own contributions across all years (for member view)
+  // Eigene Beiträge aller Jahre für die Mitgliederansicht.
   const { data: myAllContribs = [] } = useQuery({
     queryKey: mitgliedSchluessel.meineBeitraege(user?.id),
     queryFn: () => (user?.id ? ladeMeineBeitraege(user.id) : []),
     enabled: !canEdit && !!user?.id,
   });
 
-  // Eigenes Profil – für Eintrittsdatum-basierten Historien-Filter
+  // Eintrittsdatum, ab dem die eigene Historie gezeigt wird.
   const { data: myProfile } = useQuery({
     queryKey: mitgliedSchluessel.eintritt(user?.id),
     queryFn: () => (user?.id ? ladeEintritt(user.id) : null),
@@ -209,13 +201,8 @@ const Contributions = () => {
     queryFn: ladeBeitragssaetze,
   });
 
-  /**
-   * Der Satz eines Jahres für eine Mitgliedsart.
-   *
-   * Ohne eigenen Satz gilt der erste des Jahres – so wie es war, als es nur
-   * einen für alle gab. Sonst stünde bei einer frisch angelegten Art „kein
-   * Beitrag", obwohl nur noch niemand einen eingetragen hat.
-   */
+  // Ohne eigenen Satz der Mitgliedsart gilt der erste des Jahres; sonst stünde
+  // bei einer frisch angelegten Art „kein Beitrag".
   const satzFuer = (jahr: number, art: string | null | undefined) => {
     const desJahres = rates.filter((r) => r.year === jahr);
     const eigener = desJahres.find((r) => (r.category ?? "aktiv") === (art ?? "aktiv"));
@@ -258,7 +245,6 @@ const Contributions = () => {
 
   const paidCount = memberRows.filter((m) => m.status === "bezahlt" || m.status === "teilzahlung").length;
 
-  // Non-admin members only see their own status
   if (!canEdit) {
     const myContribs = myAllContribs;
     return (
@@ -398,13 +384,7 @@ interface Eintrag {
   interval: string | null;
 }
 
-/**
- * Liste oder Kacheln.
- *
- * Bei fünfzehn Mitgliedern ist die Liste angenehm, bei achtzig scrollt man
- * sich einen Wolf. Die Wahl bleibt im Browser stehen, damit sie nicht bei
- * jedem Aufruf neu getroffen werden muss.
- */
+/** Liste oder Kacheln; die Wahl bleibt im Browser gespeichert. */
 type Ansicht = "liste" | "kacheln";
 
 function useAnsicht(): [Ansicht, (a: Ansicht) => void] {
@@ -461,12 +441,7 @@ function AnsichtSchalter({
   );
 }
 
-/**
- * Ein Mitglied in der Beitragsübersicht.
- *
- * Liste und Kacheln zeigen dasselbe, nur anders angeordnet – deshalb eine
- * Komponente mit einem Schalter und nicht zwei, die auseinanderlaufen.
- */
+/** Ein Mitglied in der Beitragsübersicht, als Listenzeile oder Kachel. */
 function BeitragEintrag({
   m,
   kachel,
@@ -534,12 +509,8 @@ function BeitragEintrag({
 }
 
 /**
- * Eine Zahlung erfassen.
- *
- * Vorher stand dieses Formular aufgeklappt in der Zeile. In einer Kachel wäre
- * dafür kein Platz, und zwei Formulare für dasselbe würden auseinanderlaufen.
- * Der Betrag ist mit dem Satz der Beitragsstufe vorbelegt – der Normalfall ist
- * „hat den vollen Beitrag überwiesen".
+ * Eine Zahlung erfassen. Der Betrag ist mit dem Satz der Beitragsstufe
+ * vorbelegt, weil meist der volle Beitrag überwiesen wird.
  */
 function ZahlungDialog({
   eintrag,
@@ -561,8 +532,8 @@ function ZahlungDialog({
   const [notiz, setNotiz] = useState("");
   const [vorbelegt, setVorbelegt] = useState<string | null>(null);
 
-  // Beim Öffnen einmal füllen. Ein useEffect wäre hier ein Umweg: Der Dialog
-  // bleibt gemountet, und der Wechsel des Eintrags ist genau das Signal.
+  // Beim Öffnen einmal füllen; der Dialog bleibt gemountet, der Wechsel des
+  // Eintrags ist das Signal.
   if (eintrag && vorbelegt !== eintrag.userId) {
     setVorbelegt(eintrag.userId);
     setBetrag(eintrag.amount ? String(eintrag.amount) : satz != null ? String(satz) : "");
@@ -671,12 +642,8 @@ function ZahlungDialog({
 }
 
 /**
- * Die Beitragssätze eines Jahres – einer je Beitragsstufe.
- *
- * Gezeigt werden die Stufen, die in diesem Jahr gelten, und zusätzlich jede,
- * für die es in diesem Jahr einen Satz gibt. Ohne das Zweite verschwände beim
- * Blick auf 2024 der Satz einer inzwischen ausgelaufenen Stufe, obwohl die
- * Zahlungen von damals genau daran hängen.
+ * Die Beitragssätze eines Jahres, einer je Beitragsstufe. Auch ausgelaufene
+ * Stufen erscheinen, wenn es im Jahr einen Satz gibt – daran hängen die Zahlungen.
  */
 function Beitragssaetze({ jahr, saetze, canEdit }: {
   jahr: number;

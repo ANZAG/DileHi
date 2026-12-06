@@ -27,7 +27,7 @@ export interface Beitragseinstellungen {
   arten: Mitgliedsart[];
 }
 
-/** Solange nichts geladen ist: der bisherige Zustand, damit nichts flackert. */
+/** Gilt, solange nichts geladen ist, damit nichts flackert. */
 const VORGABE: Beitragseinstellungen = { modell: "fest", arten: [] };
 
 export function useBeitragsmodell(): Beitragseinstellungen {

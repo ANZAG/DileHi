@@ -311,22 +311,16 @@ const Scannen = () => {
   }, [markiert, vollbild]);
 
   /**
-   * Bilder von aussen: Fotos aus der Kamera-App, Seiten aus der Software
-   * eines Buchscanners. Fotos werden auf das Buch zugeschnitten, Seiten
-   * eines Scanners nicht; geteilt wird nur, wenn „Doppelseite"
-   * eingeschaltet ist. Nach Dateinamen sortiert, so wie Scanner und
-   * Kameras sie durchzählen.
-   */
-  /**
-   * `glaetten`: Fotos aus der Kamera-App ja (wie eingestellt), Seiten aus
-   * der Software eines Buchscanners nein – die hat schon geglättet.
+   * Bilder von aussen: Fotos aus der Kamera-App oder Seiten aus der Software
+   * eines Buchscanners. Nur Fotos werden zugeschnitten und, wie eingestellt,
+   * geglättet (`glaetten`); Scanner-Seiten sind das schon. Geteilt wird nur
+   * bei „Doppelseite".
    */
   const bildVonAussen = (d: File, glaetten?: boolean) => {
     const z = sitzungRef.current?.zuschnitt ?? STANDARD_ZUSCHNITT;
     const zuschnitt: Zuschnitt = { ...z, drehung: 0, viereck: GANZES_BILD, glaetten: glaetten ?? z.glaetten };
-    // Fotos (nicht die Seiten eines Buchscanners): Das Buch im Bild suchen
-    // und zuschneiden – Tisch und Nachbarseite fallen weg. Findet sich
-    // nichts Sicheres (etwa ein schon zugeschnittenes Bild), bleibt es ganz.
+    // Bei Fotos das Buch im Bild suchen und zuschneiden; findet sich nichts
+    // Sicheres (etwa ein schon zugeschnittenes Bild), bleibt es ganz.
     const vorher = glaetten === undefined ? async (x: Zuschnitt) => ({ ...x, viereck: (await randImBild(d, x.doppelseite)) ?? GANZES_BILD }) : undefined;
     // Wartet eine Seite auf Ersatz, nimmt das erste Bild ihren Platz ein.
     const e = ersetzenRef.current;
@@ -453,10 +447,8 @@ const Scannen = () => {
   };
 
   /**
-   * Eine einzelne Seite um 90° drehen – etwa eine Tafel, die quer im Buch
-   * steht. Gedreht wird das fertige Seitenbild; der Text wird neu gelesen.
-   * Die Aufnahme gilt danach als ausgerichtet und wird nicht mehr von selbst
-   * gedreht.
+   * Eine einzelne Seite um 90° drehen, etwa eine quer stehende Tafel. Der Text
+   * wird neu gelesen; die Aufnahme gilt danach als ausgerichtet.
    */
   const seiteDrehen = (aufnahmeId: string, seiteId: string) => {
     setInArbeit((n) => n + 1);

@@ -6,7 +6,7 @@ import { useState } from "react";
 
 interface BirthdayEntry {
   display_name: string;
-  daysUntil: number; // 0 = today
+  daysUntil: number; // 0 = heute
 }
 
 function getBirthdayEntries(
@@ -24,7 +24,7 @@ function getBirthdayEntries(
       const diff = Math.round(
         (thisYear.getTime() - startOfToday.getTime()) / (1000 * 60 * 60 * 24)
       );
-      // If already past, look to next year
+      // Schon vorbei: dann im nächsten Jahr.
       const daysUntil = diff < 0 ? diff + 365 : diff;
       return { display_name: p.display_name, daysUntil };
     })
@@ -32,6 +32,7 @@ function getBirthdayEntries(
     .sort((a, b) => a.daysUntil - b.daysUntil);
 }
 
+/** Hinweis auf Geburtstage von heute und den nächsten sieben Tagen. */
 const BirthdayBanner = () => {
   const { user } = useAuth();
   const [dismissed, setDismissed] = useState(false);
@@ -40,7 +41,7 @@ const BirthdayBanner = () => {
     queryKey: mitgliedSchluessel.geburtstage(),
     queryFn: async () => getBirthdayEntries(await ladeGeburtsdaten()),
     enabled: !!user,
-    staleTime: 1000 * 60 * 60, // 1h
+    staleTime: 1000 * 60 * 60,
   });
 
   if (dismissed || entries.length === 0) return null;

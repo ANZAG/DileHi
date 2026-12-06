@@ -40,8 +40,8 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
 
-    // Proof of a genuine registration: the edit token must exist.
-    // All email content is derived server-side from the database.
+    // Nur das Bearbeitungstoken einer echten Anmeldung löst eine Mail aus;
+    // ihr Inhalt kommt allein aus der Datenbank.
     const { data: response, error: respErr } = await admin
       .from("event_form_responses")
       .select("id, respondent_name, respondent_email, form_id")
@@ -82,10 +82,7 @@ Deno.serve(async (req) => {
       formatDateDe(event.start_date) +
       (event.end_date ? ` – ${formatDateDe(event.end_date)}` : "");
     const eventLocation = (event.location as string) || "";
-    // group_link ist der aktuelle Schluessel; whatsapp_link bleibt lesbar, damit
-    // bestehende Formulare ihren Link behalten. Der Verein entscheidet selbst,
-    // welchen Messenger er nutzt - die Adresse wird nicht mehr auf WhatsApp
-    // eingeschraenkt.
+    // whatsapp_link bleibt lesbar, damit bestehende Formulare ihren Link behalten.
     const settings = (form.settings as Record<string, unknown> | null) ?? {};
     const rawGroupLink = settings["group_link"] ?? settings["whatsapp_link"];
     const groupLink = typeof rawGroupLink === "string" ? rawGroupLink.trim() : "";

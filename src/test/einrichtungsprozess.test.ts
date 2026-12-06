@@ -130,10 +130,8 @@ describe("Der geführte Einrichtungsprozess", () => {
   });
 
   it("bleibt erreichbar, auch wenn er nicht mehr von selbst aufgeht", () => {
-    // Der Fund aus dem Probelauf: Die Migration hakte den Durchlauf ab, bevor
-    // ihn jemand gesehen hatte — und weil dieselbe Bedingung die Ansicht und
-    // den Knopf dorthin schaltete, gab es keinen Weg zurück. Ein Knopf, der
-    // nur da ist, solange man ihn nicht braucht, ist keiner.
+    // Eine Migration kann den Durchlauf abhaken, bevor ihn jemand gesehen hat.
+    // Schaltete dieselbe Bedingung Ansicht und Knopf, gäbe es keinen Weg zurück.
     const beendet = { schritt: 7, fertig_am: "2026-09-16T20:00:00Z" };
 
     expect(setupRunVisible(null, beendet)).toBe(false);

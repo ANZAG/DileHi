@@ -1,11 +1,10 @@
-/**
- * Farben und Abstände für die Bausteine.
+/*
+ * Farben, Breiten und Abstände für die Bausteine.
  *
  * Bewusst eine feste Liste statt eines Farbwählers: Wer frei wählen darf,
- * wählt irgendwann Gelb auf Weiss. Die Auswahl hier greift auf die Farben der
- * Installation zurück (`--primary` kommt aus den Vereinsdaten), passt sich
- * also automatisch an, wenn ein Verein seine Vereinsfarbe ändert – und
- * funktioniert im hellen wie im dunklen Modus.
+ * wählt irgendwann Gelb auf Weiss. Die Farben greifen auf die der Installation
+ * zurück (`--primary` aus den Vereinsdaten) und passen so zu jeder
+ * Vereinsfarbe, im hellen wie im dunklen Modus.
  */
 
 export type Textfarbe = "standard" | "gedaempft" | "akzent" | "hell" | "weiss";
@@ -16,10 +15,8 @@ export const TEXTFARBEN: { label: string; value: Textfarbe }[] = [
   { label: "Gedämpft (grau)", value: "gedaempft" },
   { label: "Eure Farbe", value: "akzent" },
   { label: "Hell (auf dunklem Grund)", value: "hell" },
-  // "Hell" zeigt auf `--primary-foreground`, also auf die Farbe, die der
-  // Verein zu seiner Vereinsfarbe gewaehlt hat -- die kann dunkel sein. Wer
-  // wirklich Weiss braucht, etwa weil eine Vorlage es so setzt, waehlt das
-  // hier. Der Kontrast steht dann in der Verantwortung dessen, der es waehlt.
+  // "Hell" ist `--primary-foreground` und kann je nach Verein dunkel sein;
+  // wer wirklich Weiss braucht, waehlt das hier.
   { label: "Weiß", value: "weiss" },
 ];
 
@@ -61,13 +58,8 @@ export function polsterung(grund?: Hintergrund): string {
 }
 
 /**
- * Derselbe Hintergrund, aber über die ganze Seitenbreite.
- *
- * Ein farbiger Streifen quer über die Seite ist etwas anderes als ein Kasten
- * um den Text – ohne diese Unterscheidung liesse sich die Startseite nicht
- * nachbauen, auf der sich helle und dunkle Bänder abwechseln. Rahmen und
- * abgerundete Ecken entfallen dabei: Ein Streifen über die volle Breite hat
- * keine Ecken.
+ * Derselbe Hintergrund als Streifen über die ganze Seitenbreite – ohne Rahmen
+ * und runde Ecken, die ein solcher Streifen nicht hat.
  */
 const FLAECHEN_KLASSEN: Record<Hintergrund, string> = {
   keine: "",
@@ -82,17 +74,9 @@ export function flaechenKlasse(grund?: Hintergrund): string {
 }
 
 /**
- * Der Grund eines Kopfbereichs, solange kein Bild hinterlegt ist.
- *
- * Titelbild und Willkommensbereich waren auf ein Bild angewiesen: Fehlte es,
- * stand dort ein <img> ohne Adresse – im Browser ein zerbrochenes Symbol, bei
- * manchen sogar ein zweiter Ladeversuch der Seite selbst. Eine frische
- * Installation hat aber noch kein einziges Bild, und die erste Seite, die
- * jemand von seinem Verein sieht, soll nicht kaputt aussehen.
- *
- * Statt eines Ersatzbildes – das immer das Bild eines fremden Vereins waere –
- * ein Verlauf aus der eigenen Vereinsfarbe. Er kostet nichts, laedt nicht, und
- * er aendert sich mit, sobald jemand seine Farbe einstellt.
+ * Der Grund eines Kopfbereichs, solange kein Bild hinterlegt ist: ein Verlauf
+ * aus der Vereinsfarbe statt eines Ersatzbildes, das immer das Bild eines
+ * fremden Vereins waere.
  */
 export const FARBGRUND = "bg-gradient-to-br from-primary/25 via-background to-primary/10";
 
@@ -122,9 +106,8 @@ export const BREITEN: { label: string; value: Breite }[] = [
 export function randAbstand(breite?: Breite): string {
   switch (breite) {
     case "voll": return "0px";
-    // Die beiden mitwachsenden Stufen haben keine Polsterung: Ihre Spalte ist
-    // ein fester Anteil des Fensters, also bleibt links genau die Hälfte
-    // des Rests – bis die Spalte an ihre Höchstbreite stösst.
+    // Die mitwachsenden Stufen haben keine Polsterung: Links bleibt die Hälfte
+    // des Rests, bis die Spalte an ihre Höchstbreite stösst.
     case "sehr_breit": return "max(10vw, calc((100vw - 1080px) / 2))";
     case "mittel": return "max(21.5vw, calc((100vw - 1080px) / 2))";
     case "breit": return "max(2rem, calc((100vw - 64rem) / 2 + 2rem))";
@@ -133,18 +116,15 @@ export function randAbstand(breite?: Breite): string {
 }
 
 /**
+ * Die Klassen für die Breite eines Bausteins.
+ *
  * `container` zentriert sich selbst, `max-w-*` darin aber nicht – ohne
- * `mx-auto` klebt der Inhalt am linken Rand. Das ist genau der Fehler, der im
- * Prototyp aufgefallen ist.
+ * `mx-auto` klebte der Inhalt am linken Rand.
  */
 export function breitenKlasse(breite?: Breite): string {
   if (breite === "voll") return "w-full";
-  // Die beiden mitwachsenden Stufen folgen dem Raster, mit dem die meisten
-  // Baukasten-Themes arbeiten: Eine Zeile ist ein fester Anteil des Fensters,
-  // gedeckelt bei 1080 px. "Sehr breit" nimmt 80 %, "Mittel" 57 % – an einer
-  // nachgebauten Vorlage bei 390, 768, 1024, 1280, 1440 und 1920 px
-  // nachgemessen. Auf einem Telefon bleibt dadurch links und rechts ein
-  // Rand, der mit dem Fenster wächst, statt fester 2rem.
+  // Die mitwachsenden Stufen folgen dem Raster der meisten Baukasten-Themes:
+  // Eine Zeile ist ein fester Anteil des Fensters, gedeckelt bei 1080 px.
   if (breite === "sehr_breit") return "mx-auto w-[80%] max-w-[1080px]";
   if (breite === "mittel") return "mx-auto w-[57%] max-w-[1080px]";
   return `container mx-auto ${breite === "breit" ? "max-w-5xl" : "max-w-3xl"}`;
@@ -162,20 +142,6 @@ export const ABSTAENDE: { label: string; value: Abstand }[] = [
   { label: "Riesig", value: "riesig" },
 ];
 
-/**
- * Abstand oben und unten getrennt.
- *
- * Zuerst gab es nur einen Wert für beides. Beim Nachbauen der Startseite fiel
- * auf, warum das nicht reicht: Dort stehen Text, Bild und Link dicht
- * untereinander in einem Block, der als Ganzes viel Luft nach oben und unten
- * hat. Mit einem einzigen Wert wird entweder der Block zu eng oder die Teile
- * darin zu weit auseinander.
- */
-// `gross` ist nicht erfunden, sondern abgemessen: Die Seiten „Ueber uns" und
-// „Fuer Veranstalter" stehen im Original in einem Container mit
-// `py-12 md:py-20`. Zwischen `normal` (32/48) und `weit` (64/96) lag dafuer
-// nichts, und der Seitenanfang haette entweder gedrungen oder zu luftig
-// gewirkt.
 const OBEN: Record<Abstand, string> = {
   keiner: "pt-0",
   eng: "pt-2",
@@ -183,8 +149,7 @@ const OBEN: Record<Abstand, string> = {
   normal: "pt-8 md:pt-12",
   gross: "pt-12 md:pt-20",
   weit: "pt-16 md:pt-24",
-  // Der Fuss einer Seite: Abschnittsabstand plus Innenabstand des
-  // Containers, so wie es die Quellseiten machen (mb-12 + py-12 md:py-20).
+  // Der Fuss einer Seite: Abschnittsabstand plus Innenabstand des Containers.
   riesig: "pt-24 md:pt-32",
 };
 
@@ -199,11 +164,10 @@ const UNTEN: Record<Abstand, string> = {
 };
 
 /**
- * @param oben  Abstand nach oben
- * @param unten Abstand nach unten
- * @param beide Ältere Seiten haben nur einen Wert für beides – der gilt dann
- *              für oben und unten. Ohne diesen Rückfall stünden alle vor der
- *              Umstellung gebauten Seiten plötzlich ohne Abstände da.
+ * Die Klassen für den Abstand oben und unten – getrennt, damit ein Block als
+ * Ganzes Luft haben kann, ohne dass seine Teile auseinanderrücken.
+ *
+ * @param beide Rückfall für ältere Seiten, die nur einen Wert für beides kennen.
  */
 export function abstandKlasse(oben?: Abstand, unten?: Abstand, beide?: Abstand): string {
   const o = oben ?? beide ?? "normal";

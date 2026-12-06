@@ -210,8 +210,7 @@ export const useSuche = (begriff: string) =>
  * neue, falls sie offen bleibt.
  *
  * Gebündelt: Was die Bilder einer Seite im selben Augenblick anfragen, geht
- * als ein Aufruf hinaus – sonst kostete jede Karte zwei, die Seite einer
- * Quelle ein Dutzend Aufrufe der Funktion.
+ * als ein Aufruf der Funktion hinaus statt als Dutzend.
  */
 let wartend: { pfad: string; fertig: (a: BildAdresse | null) => void; fehler: (e: unknown) => void }[] = [];
 let geplant: ReturnType<typeof setTimeout> | null = null;

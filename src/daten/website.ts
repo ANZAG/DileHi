@@ -6,8 +6,8 @@ import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase
  * Menü, Galerie, Bilder der Bausteine und die Nachrichten aus dem
  * Kontaktformular.
  *
- * Die Seiten selbst liest und schreibt der Baukasten
- * (`components/sitebuilder/api.ts`); ihre Schlüssel stehen trotzdem hier. Die
+ * Die Seiten selbst liest und schreibt `daten/seiten.ts`; ihre Schlüssel
+ * stehen trotzdem hier. Die
  * Dateien der Bilder liegen im Speicher – das bleibt bei den Komponenten.
  */
 
@@ -47,8 +47,6 @@ export const websiteSchluessel = {
   antworten: () => ["website", "nachricht-antworten"] as const,
 };
 
-// ── Menü ────────────────────────────────────────────────────────────────────
-
 /** Alle Einträge aller Bereiche in ihrer Reihenfolge, auch ausgeblendete. */
 export async function ladeMenuezeilen(): Promise<Menuezeile[]> {
   const { data, error } = await supabase.from("site_menu").select("*").order("sort_order");
@@ -86,8 +84,6 @@ export async function ladeSeoOrganisation() {
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Bilder ──────────────────────────────────────────────────────────────────
 
 export async function ladeSeitenbilder(): Promise<Seitenbild[]> {
   const { data, error } = await supabase.from("site_images").select("*");
@@ -164,8 +160,6 @@ export async function loescheGaleriebild(bildId: string): Promise<void> {
   const { error } = await supabase.from("gallery_images").delete().eq("id", bildId);
   if (error) throw error;
 }
-
-// ── Kontaktformular ─────────────────────────────────────────────────────────
 
 /** Legt eine Nachricht aus einem der öffentlichen Formulare ab. */
 export async function sendeKontaktnachricht(nachricht: TablesInsert<"contact_messages">): Promise<void> {

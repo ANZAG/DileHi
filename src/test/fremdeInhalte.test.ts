@@ -5,12 +5,11 @@ import { describe, expect, it } from "vitest";
 /**
  * Was DileHi gehört, darf nicht im Programm stehen.
  *
- * Aus dem Probelauf: Die Startdaten räumen in der Datenbank auf — kein
- * Kopfmenü mit unseren Epochen, keine Seitenkategorien. Im Code standen sie
- * trotzdem weiter, als Notnagel für den Fall, dass die Datenbank nichts
- * liefert. Ein fremder Verein, dessen Abfrage einmal scheitert, hätte damit
- * unser Menü zu sehen bekommen, mit Links auf Seiten, die es bei ihm nicht
- * gibt.
+ * Die Startdaten räumen in der Datenbank auf — kein Kopfmenü mit unseren
+ * Epochen, keine Seitenkategorien. Stünden sie im Code als Notnagel für den
+ * Fall, dass die Datenbank nichts liefert, bekäme ein fremder Verein, dessen
+ * Abfrage einmal scheitert, unser Menü zu sehen, mit Links auf Seiten, die es
+ * bei ihm nicht gibt.
  *
  * Ein Notnagel darf das Loch stopfen, das er kennt — er darf nicht die
  * Einrichtung eines anderen Vereins hineinlegen.
@@ -32,8 +31,7 @@ const GERUEST = [
   "src/hooks/useKategorien.ts",
   "src/components/sitebuilder/auswahl.ts",
   "src/hooks/useBranding.ts",
-  // Seit dem 17. September auch hier: Die 18 mitgelieferten Fotos sind weg,
-  // und sie sollen nicht zurückkommen.
+  // Mitgelieferte Fotos von DileHi sollen nicht zurückkommen.
   "src/hooks/useSiteImage.ts",
 ];
 
@@ -48,9 +46,7 @@ const DILEHI = ["Diu lebendec", "Histôrje", "dilehi.de", "hero-medieval", "Wies
  *
  * Nicht über Zeichenketten gehen: In den Kommentaren stehen deutsche
  * Anführungszeichen, und das schliessende ist ein gerades Zeichen. Wer daraus
- * Paare bildet, zählt ab dort falsch — ein erster Entwurf dieser Prüfung war
- * deshalb grün, obwohl im Code noch alles stand. Fehler 2 im Arbeitsstand,
- * einmal mehr.
+ * Paare bildet, zählt ab dort falsch und übersieht Code.
  */
 function ohneKommentare(text: string): string {
   return text.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -81,7 +77,7 @@ describe("Keine fremden Inhalte im Grundgerüst", () => {
   });
 
   it("nennt ohne Vereinsdaten keinen Namen, der jemandem gehört", () => {
-    // Fällt die Abfrage aus, stand hier DileHis Name – auf der Seite eines
+    // Fällt die Abfrage aus, stünde hier DileHis Name – auf der Seite eines
     // fremden Vereins.
     const code = ohneKommentare(readFileSync("src/hooks/useBranding.ts", "utf-8"));
     for (const wort of DILEHI) {
@@ -98,10 +94,8 @@ describe("Keine fremden Inhalte im Grundgerüst", () => {
   });
 
   it("liefert keine Bilder mit, die einem Verein gehören", () => {
-    // 4,6 MB Fotos aus Wiesbaden lagen in src/assets und wurden in jede
-    // Installation mitgeliefert. Wer kein eigenes Bild hochgeladen hatte, sah
-    // unsere. Seit sie in DileHis eigenem Speicher liegen, gibt es hier
-    // nichts mehr zu vererben.
+    // Was in src/assets liegt, geht in jede Installation mit: Wer kein eigenes
+    // Bild hochgeladen hat, sähe unsere Fotos.
     expect(existsSync("src/assets"), "src/assets ist wieder da").toBe(false);
 
     const code = ohneKommentare(readFileSync("src/hooks/useSiteImage.ts", "utf-8"));

@@ -6,14 +6,11 @@ import { useOnboarding, fuehrungStarten } from "./useOnboarding";
 /**
  * Das Angebot einer Einführung – als Streifen, nicht als Fenster.
  *
- * Die Vorgängerfassung legte sich beim ersten Besuch über die Seite. Wer
- * gerade etwas vorhatte, musste erst wegklicken. Ein Streifen über dem Inhalt
- * fragt, statt zu übernehmen: Er ist zu sehen, aber er hält niemanden auf.
+ * Ein Streifen über dem Inhalt fragt, statt zu übernehmen: Er ist zu sehen,
+ * hält aber niemanden auf.
  *
- * Er erscheint nur, solange die Tour unberührt ist. Wer einen Schritt gesehen
- * oder das Angebot weggeklickt hat, bekommt ihn nicht wieder – gefunden hat er
- * sie ja. Erreichbar bleibt sie über das Fragezeichen daneben und über das
- * Profil.
+ * Er erscheint nur, solange die Tour unberührt ist. Erreichbar bleibt sie über
+ * das Fragezeichen daneben und über das Profil.
  */
 export function NeuHier({ tour, text }: { tour: string; text?: string }) {
   const { streifenOffen, streifenSchliessen } = useOnboarding();
@@ -55,9 +52,8 @@ export function NeuHier({ tour, text }: { tour: string; text?: string }) {
 /**
  * Das Fragezeichen im Kopf eines Bereichs.
  *
- * Die Einführung soll auch dann noch auffindbar sein, wenn der Streifen weg
- * ist – und beim fünften Mal, wenn man etwas vergessen hat. Gibt es für den
- * Bereich nichts zu zeigen (abgeschaltetes Modul, fehlendes Recht),
+ * Hält die Einführung auffindbar, auch wenn der Streifen weg ist. Gibt es für
+ * den Bereich nichts zu zeigen (abgeschaltetes Modul, fehlendes Recht),
  * erscheint es nicht.
  */
 export function TourKnopf({ tour, titel = "Einführung" }: { tour: string; titel?: string }) {
@@ -82,11 +78,9 @@ export function TourKnopf({ tour, titel = "Einführung" }: { tour: string; titel
 /**
  * Die Überschrift einer Seite mit dem Fragezeichen dahinter.
  *
- * Jede Seite hatte ihre eigene Zeile gebaut: mal text-xl, mal text-3xl, mal
- * zwischen Zurück-Pfeil und Knöpfen, mal allein, mal mit der Zeilenhöhe der
- * Schrift, mal ohne. Das Fragezeichen sass deshalb überall ein paar Pixel
- * anders zur Schrift. Hier steht es einmal: gleiche Grösse, Zeilenhöhe genau
- * eine Schrifthöhe, beides auf dieselbe Mitte.
+ * Eine Stelle für alle Seiten, damit das Fragezeichen überall gleich zur
+ * Schrift sitzt: gleiche Grösse, Zeilenhöhe genau eine Schrifthöhe, beides auf
+ * dieselbe Mitte.
  */
 export function SeitenTitel({ tour, titel, children }: {
   tour: string;

@@ -27,12 +27,9 @@ const VON_AUSSEN = "__aussen__";
 const ART = { money: "Geldzuwendung", membership_fee: "Mitgliedsbeitrag" } as const;
 
 /**
- * Zuwendungen und Zuwendungsbestätigungen.
- *
- * Mitglieder finden hier ihre Bestätigungen zum Ausdrucken. Wer Spenden
- * verwaltet, erfasst eingegangene Spenden und stellt aus – einzeln oder als
- * Sammelbestätigung für ein Jahr. Was nicht erlaubt ist, lehnt die Datenbank
- * mit einer Begründung ab; die Seite zeigt die Hindernisse vorher an.
+ * Zuwendungen und Zuwendungsbestätigungen: Mitglieder finden ihre Bestätigungen,
+ * die Verwaltung erfasst Spenden und stellt einzeln oder als Sammelbestätigung
+ * aus. Was nicht erlaubt ist, lehnt die Datenbank ab; die Seite zeigt es vorher.
  */
 export default function Zuwendungen() {
   const { hasPermission } = useAuth();

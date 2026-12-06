@@ -4,11 +4,9 @@ import { createMentionSuggestion, type MentionMember } from "@/components/forum/
 /**
  * Die Namensliste hinter dem „@".
  *
- * Sie hat einmal den Browser blockiert: Beim Überfahren mit der Maus wurde die
- * Liste neu gezeichnet, dabei der Knopf unter dem Zeiger zerstört und neu
- * angelegt – was sofort wieder ein mouseenter auslöste. Danach ging weder
- * Enter noch Maus, und die Liste liess sich nicht mehr schliessen. Diese
- * Tests halten die Stelle fest.
+ * Wird sie beim Überfahren mit der Maus neu gezeichnet, entsteht der Knopf
+ * unter dem Zeiger neu und löst sofort wieder ein mouseenter aus – danach
+ * gehen weder Enter noch Maus, und die Liste lässt sich nicht mehr schliessen.
  */
 
 const MITGLIEDER: MentionMember[] = [
@@ -66,8 +64,8 @@ describe("Namensliste: Anzeige", () => {
 
 describe("Namensliste: Maus", () => {
   it("legt die Knöpfe beim Überfahren NICHT neu an", () => {
-    // Der eigentliche Fehler. Wird der Knopf unter dem Zeiger ersetzt, feuert
-    // sofort wieder ein mouseenter – eine Schleife ohne Ende.
+    // Wird der Knopf unter dem Zeiger ersetzt, feuert sofort wieder ein
+    // mouseenter – eine Schleife ohne Ende.
     starte();
     const vorher = rows();
     vorher[1].dispatchEvent(new MouseEvent("mouseenter", { bubbles: false }));

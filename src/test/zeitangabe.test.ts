@@ -14,7 +14,7 @@ describe("zeitangabe", () => {
   });
 
   it("nennt über mehrere Tage zu jeder Uhrzeit den Tag", () => {
-    // Das Lager, das früher als „15:00 – 14:00" dastand.
+    // Ohne Tage stünde hier „15:00 – 14:00".
     expect(zeitangabe({ start_date: ort(2026, 10, 2, 15), end_date: ort(2026, 10, 4, 14), all_day: false })).toBe(
       "Fr 2. Okt., 15:00 – So 4. Okt., 14:00"
     );

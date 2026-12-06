@@ -13,15 +13,6 @@ import {
 } from "@/components/ui/select";
 import { Feld } from "@/components/ui/feld";
 
-/**
- * Der Verweis auf die Satzung im Aufnahmeantrag.
- *
- * Stand bis eben unter Erscheinungsbild, zwischen Farben und Bankverbindung.
- * Dort sucht niemand danach: Wer den Antrag zusammenstellt, ist im Reiter
- * Aufnahmeantrag, und die Frage „verweist {{satzung}} auf ein Dokument?"
- * gehört zu den Texten dieses Antrags, nicht zum Aussehen des Vereins.
- */
-
 interface Stand {
   statutes_link: boolean;
   statutes_document_id: string | null;
@@ -30,6 +21,10 @@ interface Stand {
 }
 
 
+/**
+ * Der Verweis auf die Satzung im Aufnahmeantrag; steht bei den Texten des
+ * Antrags, weil ihn dort sucht, wer den Antrag zusammenstellt.
+ */
 export default function SatzungEinstellung() {
   const { toast } = useToast();
   const woerter = useWoerter();

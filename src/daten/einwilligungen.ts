@@ -37,8 +37,6 @@ export const einwilligungSchluessel = {
   alleKontakte: () => ["einwilligungen", "alle-kontakte"] as const,
 };
 
-// ── Arten ───────────────────────────────────────────────────────────────────
-
 export async function ladeEinwilligungsArten(): Promise<EinwilligungsArt[]> {
   const { data, error } = await supabase.from("consent_types").select("*").order("sort_order").order("label");
   if (error) throw error;
@@ -54,8 +52,6 @@ export async function aendereEinwilligungsArt(artId: string, aenderung: TablesUp
   const { error } = await supabase.from("consent_types").update(aenderung).eq("id", artId);
   if (error) throw error;
 }
-
-// ── Eigene Entscheidungen ───────────────────────────────────────────────────
 
 export async function ladeGeburtsdatum(userId: string): Promise<string | null> {
   const { data, error } = await supabase.from("profiles").select("birthdate").eq("id", userId).maybeSingle();
@@ -74,8 +70,6 @@ export async function speichereEinwilligung(entscheidung: TablesInsert<"member_c
   const { error } = await supabase.from("member_consents").upsert(entscheidung, { onConflict: "user_id,type_id" });
   if (error) throw error;
 }
-
-// ── Notfallkontakte ─────────────────────────────────────────────────────────
 
 export async function ladeMeineNotfallkontakte(userId: string): Promise<Notfallkontakt[]> {
   const { data, error } = await supabase
@@ -97,16 +91,12 @@ export async function loescheNotfallkontakt(kontaktId: string): Promise<void> {
   if (error) throw error;
 }
 
-// ── Veranstaltung ───────────────────────────────────────────────────────────
-
 /** Nur die Leitung bekommt Zeilen – das entscheidet die Datenbankfunktion. */
 export async function ladeFuersorge(eventId: string): Promise<Fuersorge[]> {
   const { data, error } = await supabase.rpc("event_attendee_care", { _event_id: eventId });
   if (error) throw error;
   return (data ?? []).map((z) => ({ ...z, contacts: ausJson<Fuersorge["contacts"]>(z.contacts) }));
 }
-
-// ── Verwaltung ──────────────────────────────────────────────────────────────
 
 export async function ladeAktiveMitGeburtsdatum(): Promise<MitgliedMitGeburtsdatum[]> {
   const { data, error } = await supabase
@@ -129,8 +119,6 @@ export async function ladeAlleNotfallkontakte(): Promise<Notfallkontakt[]> {
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Geteilte Abfragen ───────────────────────────────────────────────────────
 
 export function useEinwilligungsArten() {
   return useQuery({

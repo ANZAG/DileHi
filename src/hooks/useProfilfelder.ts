@@ -58,8 +58,7 @@ export function bereichAn(
 ): boolean {
   const eintrag = felder.find((f) => f.block_key === key);
   if (!eintrag) return true;
-  // Zwei Schalter, beide muessen an sein: der Bereich selbst und das Modul
-  // dahinter. „Meine Zelte" im Profil ohne Lagerlogistik in der Auswertung
+  // Auch das Modul dahinter muss an sein: „Meine Zelte" ohne Lagerlogistik
   // waere eine Liste, die nirgends ankommt.
   return eintrag.is_active && moduleOn(module, eintrag.module);
 }

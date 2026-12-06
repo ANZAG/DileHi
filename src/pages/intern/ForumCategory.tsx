@@ -16,8 +16,8 @@ import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { SEITE } from "@/lib/layout";
 import Brotkrumen from "@/components/forum/Brotkrumen";
 
-// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen: Die Beiträge
-// stehen schon da, während er kommt. Vorher wartete die ganze Seite auf ihn.
+// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
+// stehen schon da, während er kommt.
 const ForumEditorNachgeladen = lazy(() => import("@/components/forum/ForumEditor"));
 const ForumEditor = (props: ComponentProps<typeof ForumEditorNachgeladen>) => (
   <Suspense fallback={<div className="h-24 rounded-md border bg-muted/30 animate-pulse" aria-busy="true" />}>
@@ -52,7 +52,6 @@ export default function ForumCategory() {
     enabled: !!user,
   });
 
-  // Wer im Forum liest, kennt die Namen – hier reicht eine schlanke Liste.
   const { data: verzeichnis } = useMitgliederverzeichnis();
   const names = useMemo(() => {
     const map: Record<string, string> = {};
@@ -75,9 +74,7 @@ export default function ForumCategory() {
 
   const bodyIsEmpty = body.replace(/<[^>]*>/g, "").trim() === "";
 
-  // Archiviertes steht nicht zwischen den laufenden Themen, sondern darunter
-  // und zugeklappt. Weggeworfen wird nichts – Vereine schlagen erstaunlich oft
-  // nach, wie es im letzten Jahr lief.
+  // Archiviertes steht zugeklappt unter den laufenden Themen.
   const laufend = threads.filter((t) => !t.is_archived);
   const archiviert = threads.filter((t) => t.is_archived);
 
@@ -110,8 +107,7 @@ export default function ForumCategory() {
               <p className="text-sm text-muted-foreground">{category.description}</p>
             )}
           </div>
-          {/* In der Terminrubrik entsteht jedes Thema aus einer Veranstaltung.
-              Ein Knopf, der dort nur eine Fehlermeldung erzeugt, gehoert weg –
+          {/* In der Terminrubrik entsteht jedes Thema aus einer Veranstaltung;
               die Regel selbst steht in der Datenbank. */}
           {!composing && !category.only_auto_threads && (
             <Button size="sm" onClick={() => setComposing(true)}>
@@ -166,8 +162,6 @@ export default function ForumCategory() {
         ) : (
           <ul className="divide-y rounded-lg border bg-card overflow-hidden">
             {laufend.map((t) => {
-              // Vorher stand nur an der Rubrik „3 neu", und man musste raten,
-              // welche drei. Jetzt trägt jedes neue Thema die Markierung selbst.
               const neu = istUngelesen(t, gelesen[t.id]);
               return (
               <li key={t.id}>

@@ -55,15 +55,12 @@ export function zuschnittDrehen(z: Zuschnitt, grad: 90 | 180 | 270): Zuschnitt {
 
 /**
  * Wo liegt der Bund wirklich? Das Buch liegt nicht immer mittig im Rahmen,
- * und ein fest gesetzter Bund schnitt auf manchen Seiten die ersten
- * Buchstaben jeder Zeile ab (erstes Buch vom Handy: „janische Garde" statt
- * „Spanische Garde"; an einem Probefoto „ledrichs" statt „Friedrichs").
+ * und ein fest gesetzter Bund schneidet sonst die ersten Buchstaben jeder
+ * Zeile ab.
  *
  * Am Bund springt die Helligkeit: Die eine Seite wölbt sich zum Licht und
  * glänzt, die andere liegt im Schatten, oder der Bund ist eine schmale
- * dunkle Kerbe. Gemessen an zwei Fotos: von 243 auf 116 und von 247 auf 184
- * innerhalb weniger Spalten. Textspalten ändern ihre Helligkeit viel
- * sanfter. Gesucht wird deshalb der steilste Sprung nahe der Vorgabe
+ * dunkle Kerbe. Textspalten ändern ihre Helligkeit viel sanfter. Gesucht wird deshalb der steilste Sprung nahe der Vorgabe
  * (± 12 % der Breite); ist keiner deutlich (mindestens 12 % der Helligkeit),
  * bleibt es bei der Vorgabe.
  *
@@ -152,8 +149,6 @@ export async function verarbeiten(
       ? [x0, Math.min(rahmen.breite - x0, b + ueber)]
       : [Math.max(0, x0 - ueber), b + Math.min(ueber, x0)]))
     : [[0, rahmen.breite]];
-  // Finger erkennt man an der Farbe – also farbig abtasten, Finger
-  // entfernen, dann grau.
   const mitFinger = z.finger !== false;
   let hinweis: string | undefined;
 
@@ -172,7 +167,6 @@ export async function verarbeiten(
     // und Abbildungen erkennt man an der Farbe.
     const roh = seiteAbtasten(kamera, rahmen, { x0, breite: teilBreite, gitter, farbig: true });
     if (mitFinger) fingerEntfernen(roh);
-    // Lage, Schräglage, Beleuchtung (lib/scan/aufbereitung.ts).
     const { bild: seite, befund } = seiteAufbereiten(roh, { farbig: z.farbig });
     // Einband: nicht aufhellen, nur den Kontrast strecken (farbig).
     if (befund.dunkel) kontrastStrecken(seite);

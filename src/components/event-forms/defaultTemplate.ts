@@ -1,5 +1,4 @@
 export const DEFAULT_TEMPLATE_FIELDS = [
-  // --- Sektion: Teilnahme ---
   {
     type: "section",
     label: "Teilnahme",
@@ -17,10 +16,8 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: null,
   },
   {
-    // Eine Frage statt dreier verstreuter Felder. Der Termin gehoert an die
-    // Aufgabe, damit beim Ankreuzen klar ist, worauf man sich einlaesst –
-    // Aufbau am Freitagnachmittag ist etwas anderes als Aufbau am Samstag.
-    // Die Termine traegt die Orga beim Anlegen des Formulars ein.
+    // Der Termin gehoert an die Aufgabe, damit beim Ankreuzen klar ist, worauf
+    // man sich einlaesst; die Termine traegt die Orga beim Anlegen ein.
     type: "helper_tasks",
     label: "Wobei kannst du helfen?",
     required: false,
@@ -39,7 +36,6 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: "Die Zeiten stehen hinter der jeweiligen Aufgabe.",
   },
 
-  // --- Sektion: Transport ---
   {
     type: "section",
     label: "Transport",
@@ -81,7 +77,6 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: null,
   },
 
-  // --- Sektion: Ernährung ---
   {
     type: "section",
     label: "Ernährung",
@@ -107,7 +102,6 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: null,
   },
 
-  // --- Sektion: Zelt-Details ---
   {
     type: "section",
     label: "Zelt-Details",
@@ -125,7 +119,6 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: "Angaben zu deinem Zelt für die Lagerplanung",
   },
 
-  // --- Sektion: Display ---
   {
     type: "section",
     label: "Display",
@@ -155,7 +148,6 @@ export const DEFAULT_TEMPLATE_FIELDS = [
     description: null,
   },
 
-  // --- Sektion: Sonstiges ---
   {
     type: "section",
     label: "Sonstiges",

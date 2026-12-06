@@ -15,11 +15,8 @@ import { kategorienAktualisieren } from "@/hooks/useKategorien";
 /**
  * Kategorien für Galerien, Quellen und Besucher-Highlights.
  *
- * Hiess bei uns „Epoche". Das ist aber unser Wort: Die meisten Vereine stellen
- * genau eine Zeit dar und sortieren nach Themen – Kleidung, Handwerk, Lager.
- *
- * Bisher entstanden diese Schlüssel nebenbei beim Hochladen eines Bildes und
- * liessen sich weder umbenennen noch löschen. Jetzt gibt es eine Stelle dafür.
+ * Bewusst nicht „Epoche": Die meisten Vereine stellen genau eine Zeit dar und
+ * sortieren nach Themen – Kleidung, Handwerk, Lager.
  */
 export default function KategorienAdmin() {
   const { toast } = useToast();
@@ -34,16 +31,14 @@ export default function KategorienAdmin() {
     queryFn: ladeKategorien,
   });
 
-  // Wie oft wird eine Kategorie tatsächlich benutzt? Ohne diese Zahl löscht
-  // jemand die Kategorie, an der drei Galerien hängen.
+  // Die Zahl warnt, bevor jemand eine Kategorie löscht, an der noch etwas hängt.
   const { data: verwendung = {} } = useQuery({
     queryKey: kategorieSchluessel.verwendung(),
     queryFn: zaehleKategorieVerwendung,
   });
 
-  // Beide Zwischenspeicher, an einer Stelle. Vorher fehlte hier die Abfrage,
-  // aus der Galerie, Quellen und Besucher-Highlights ihre Knöpfe bauen — die
-  // änderten sich erst, wenn jemand die ganze Seite neu lud.
+  // Auch die Abfrage, aus der Galerie, Quellen und Besucher-Highlights ihre
+  // Knöpfe bauen.
   const frisch = () => kategorienAktualisieren(queryClient);
 
   const anlegen = useMutation({

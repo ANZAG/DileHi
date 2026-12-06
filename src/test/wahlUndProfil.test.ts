@@ -4,11 +4,11 @@ import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
 
 /**
- * Zwei Lücken aus der Sicherheitsprüfung vom 23.11.2026:
+ * Zwei Lücken, die geschlossen bleiben müssen:
  *
- * - Stimmen liessen sich an cast_votes() vorbei direkt einfügen, beliebig
- *   viele in einer Anfrage.
- * - Ein Mitglied konnte am eigenen Profil Eintritt, Austritt und „aktiv"
+ * - Stimmen lassen sich nicht an cast_votes() vorbei direkt einfügen, schon
+ *   gar nicht beliebig viele in einer Anfrage.
+ * - Ein Mitglied kann am eigenen Profil Eintritt, Austritt und „aktiv" nicht
  *   ändern.
  */
 
@@ -52,7 +52,7 @@ describe("Stimmen", () => {
   });
 
   it("lassen sich über cast_votes nicht mit negativen Zahlen vervielfachen", async () => {
-    // 50 für Anna, −49 für Bert: Die Summe ist 1 – und vorher gab es 50 Stimmen.
+    // 50 für Anna, −49 für Bert: Die Summe ist 1, vergeben wären aber 50 Stimmen.
     const bert = (await db.query<{ id: string }>("insert into public.candidates (election_id, name) values ($1, 'Bert') returning id", [wahl])).rows[0].id;
     const stimme = (votes: unknown) => alsMitglied(MITGLIED, "select public.cast_votes($1, $2, $3::jsonb)", [wahl, MITGLIED, JSON.stringify(votes)]);
     await expect(stimme([{ candidate_id: kandidat, count: 50 }, { candidate_id: bert, count: -49 }])).rejects.toThrow(/Ungültige/);

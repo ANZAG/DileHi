@@ -16,11 +16,8 @@ interface Props {
   /** Nur diese Feldtypen anbieten. Ohne Angabe alle. */
   nurTypen?: string[];
   /**
-   * Entscheidet, ob ein Feld geloescht und dupliziert werden darf.
-   *
-   * Im Aufnahmeantrag sind einige Felder tragend: Aus Vorname, Nachname und
-   * E-Mail entsteht das Konto. Wer sie loescht, macht die Aufnahme
-   * unbrauchbar – und merkt es erst beim naechsten Antrag.
+   * Entscheidet, ob ein Feld geloescht und dupliziert werden darf – etwa im
+   * Aufnahmeantrag, wo aus Vorname, Nachname und E-Mail das Konto entsteht.
    */
   darfEntfernen?: (field: FormField) => boolean;
 }

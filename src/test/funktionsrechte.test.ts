@@ -4,23 +4,14 @@ import { AUSGANGSSTAND } from "./hilfe/datenbank";
 /**
  * Wer darf welche Datenbankfunktion aufrufen — und ist der Aufbau vollständig?
  *
- * ── Warum das geprüft wird ─────────────────────────────────────────────────
- *
  * In Postgres darf PUBLIC jede neue Funktion ausführen, solange niemand
  * widerspricht. Bei Supabase heisst das: jeder Besucher, denn der
- * anon-Schlüssel steht im ausgelieferten Programm. So war `pending_digests()`
- * — Namen und alle ungelesenen Benachrichtigungen jedes Mitglieds — monatelang
- * für jeden aufrufbar. Nicht durch einen Fehler, sondern weil eine Zeile
- * fehlte.
+ * anon-Schlüssel steht im ausgelieferten Programm. Fehlt eine Zeile, ist etwa
+ * `pending_digests()` — Namen und alle ungelesenen Benachrichtigungen jedes
+ * Mitglieds — für jeden aufrufbar.
  *
- * ── Was sich gegenüber der ersten Fassung geändert hat ─────────────────────
- *
- * Sie prüfte den Wortlaut einer Migration: Steht dort ein DO-Block? Wird
- * pg_trigger abgefragt? Das war eine Prüfung des Weges, nicht des Ziels.
- *
- * Jetzt wird der Ausgangsstand geprüft, also das, was eine neue Installation
- * wirklich bekommt. Und dort ist die Frage einfach: Ist zu jeder Funktion eine
- * Entscheidung getroffen?
+ * Geprüft wird der Ausgangsstand, also das, was eine neue Installation
+ * wirklich bekommt: Ist zu jeder Funktion eine Entscheidung getroffen?
  */
 
 const funktionen = [...new Set(
@@ -79,14 +70,9 @@ describe("Die Funktionen, die niemand von aussen braucht", () => {
 });
 
 /**
- * Der Aufbau muss vollständig sein.
- *
- * Die abgelösten Migrationen konnten das nicht: `role_catalog` und
- * `permission_catalog` wurden dort befüllt und abgefragt, aber nirgends
- * angelegt. Wer sie der Reihe nach einspielte, bekam eine Datenbank, in der die
- * Rechteverwaltung nicht lud.
- *
- * Genau das soll der Ausgangsstand geraderücken, also wird es hier geprüft.
+ * Der Aufbau muss vollständig sein: Was befüllt und abgefragt wird, etwa
+ * `role_catalog` und `permission_catalog`, muss auch angelegt werden – sonst
+ * lädt die Rechteverwaltung nicht.
  */
 describe("Vollständigkeit des Ausgangsstands", () => {
   const angelegt = new Set(
@@ -118,14 +104,12 @@ describe("Vollständigkeit des Ausgangsstands", () => {
   });
 
   it("bindet jede Triggerfunktion auch an einen Trigger", () => {
-    // Eine Triggerfunktion ohne Trigger tut nichts, und niemand merkt es.
-    // So fehlte im ersten Ausgangsstand on_auth_user_created: Der Abzug las
-    // nur Trigger auf Tabellen in public, dieser haengt an auth.users. Ein
-    // neues Konto bekam kein Profil.
+    // Eine Triggerfunktion ohne Trigger tut nichts, und niemand merkt es –
+    // etwa on_auth_user_created an auth.users, ausserhalb von public: Ohne ihn
+    // bekommt ein neues Konto kein Profil.
     //
     // Der Abzug schreibt die Funktion im Trigger ohne „public." – das Muster
-    // muss beides lesen. Die erste Fassung dieser Pruefung konnte das nicht
-    // und meldete null von vierzehn.
+    // muss beides lesen.
     const triggerfunktionen = [...AUSGANGSSTAND.matchAll(
       /CREATE OR REPLACE FUNCTION public\.(\w+)\(\)\s*RETURNS trigger/g
     )].map((m) => m[1]);

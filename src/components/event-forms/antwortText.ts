@@ -7,13 +7,8 @@ import {
 
 /**
  * Eine Antwort als lesbarer Text – für die Tabelle der Auswertung und für den
- * CSV-Export.
- *
- * Stand vorher zweimal, fast gleich: einmal in EvalResponsesTable, einmal im
- * Export von EventFormEvaluation. Der Export zeigte bei Helferaufgaben die
- * internen Schlüssel statt der Namen. Jetzt eine Stelle; `art` regelt nur die
- * Form: in der Tabelle kurz, im Export mit Jahr und mit Trennern, die in
- * einer Tabellenkalkulation lesbar bleiben.
+ * CSV-Export. `art` regelt nur die Form: in der Tabelle kurz, im Export mit
+ * Jahr und mit Trennern, die in einer Tabellenkalkulation lesbar bleiben.
  */
 export function antwortAlsText(field: FormField, value: Antwortwert, art: "tabelle" | "export" = "tabelle"): string {
   const exp = art === "export";

@@ -1,16 +1,8 @@
 /**
- * Eine ganze Tabelle lesen, in Seiten.
+ * Eine Abfrage für die Zeilen `von` bis `bis` (beide eingeschlossen).
  *
- * Supabase liefert je Abfrage höchstens so viele Zeilen, wie im Projekt als
- * „Max rows“ eingestellt ist (Vorgabe 1000) – und zwar ohne Fehler, die Liste
- * ist einfach kürzer. So zeigte die Wissensbibliothek nur die ersten 1000 von
- * 1155 Bildern und meldete den Rest als fehlend.
- *
- * Die Abfrage muss `count: "exact"` anfordern und eindeutig sortiert sein,
- * sonst können Zeilen zwischen zwei Seiten doppelt kommen oder fehlen.
- * Weitergelesen wird, bis die Zahl erreicht ist oder eine Seite leer bleibt;
- * deshalb stimmt das Ergebnis auch, wenn die Grenze im Projekt kleiner ist
- * als die angefragte Seite.
+ * Sie muss `count: "exact"` anfordern und eindeutig sortiert sein, sonst kommen
+ * Zeilen zwischen zwei Seiten doppelt oder fehlen.
  */
 export type Seitenabfrage<T> = (von: number, bis: number) => PromiseLike<{
   data: T[] | null;
@@ -20,6 +12,13 @@ export type Seitenabfrage<T> = (von: number, bis: number) => PromiseLike<{
 
 export const SEITENGROESSE = 1000;
 
+/**
+ * Liest eine ganze Tabelle seitenweise.
+ *
+ * Supabase kürzt jede Antwort ohne Fehler auf „Max rows“ des Projekts (Vorgabe
+ * 1000). Gelesen wird, bis die Gesamtzahl erreicht ist oder eine Seite leer
+ * bleibt – so stimmt das Ergebnis auch, wenn diese Grenze kleiner ist als `groesse`.
+ */
 export async function alleZeilen<T>(abfrage: Seitenabfrage<T>, groesse = SEITENGROESSE): Promise<T[]> {
   const alle: T[] = [];
   let gesamt: number | null = null;
@@ -35,7 +34,7 @@ export async function alleZeilen<T>(abfrage: Seitenabfrage<T>, groesse = SEITENG
   return alle;
 }
 
-/** Eine Liste in Stücke teilen – etwa für `.in(…)`, dessen Werte in der Adresse stehen. */
+/** Teilt eine Liste in Stücke – etwa für `.in(…)`, dessen Werte in der Adresse stehen. */
 export function inStuecken<T>(liste: T[], groesse: number): T[][] {
   const stuecke: T[][] = [];
   for (let i = 0; i < liste.length; i += groesse) stuecke.push(liste.slice(i, i + groesse));

@@ -22,8 +22,6 @@ export const nachweisSchluessel = {
   veranstaltung: (eventId: string) => ["nachweise", "veranstaltung", eventId] as const,
 };
 
-// ── Arten ───────────────────────────────────────────────────────────────────
-
 export async function ladeNachweisArten(): Promise<NachweisArt[]> {
   const { data, error } = await supabase.from("certificate_types").select("*").order("sort_order").order("label");
   if (error) throw error;
@@ -53,8 +51,6 @@ export async function loescheNachweisArt(artId: string): Promise<void> {
   }
   throw error;
 }
-
-// ── Nachweise ───────────────────────────────────────────────────────────────
 
 export async function ladeMeineNachweise(userId: string): Promise<Nachweis[]> {
   const { data, error } = await supabase.from("member_certificates").select("*").eq("user_id", userId);
@@ -107,8 +103,6 @@ export async function ladeTeilnehmerNachweise(eventId: string): Promise<Teilnehm
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Geteilte Abfragen ───────────────────────────────────────────────────────
 
 export function useNachweisArten() {
   return useQuery({ queryKey: nachweisSchluessel.arten(), queryFn: ladeNachweisArten, staleTime: 5 * 60 * 1000 });

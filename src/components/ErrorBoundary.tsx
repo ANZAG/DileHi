@@ -10,18 +10,9 @@ interface State {
 }
 
 /**
- * Fängt Fehler ab, die beim Rendern auftreten.
- *
- * Ohne diese Grenze führt jeder Fehler in einer Komponente dazu, dass React den
- * gesamten Baum abräumt – die Seite wird weiß, und in der Oberfläche steht
- * nichts, was weiterhilft. Genau das ist am 07.09.2026 passiert und war ohne
- * Zugang zur Browser-Konsole nicht einzugrenzen.
- */
-/**
- * Erkennt einen fehlgeschlagenen Nachladeversuch an der Fehlermeldung.
- *
- * Nach aussen gegeben, damit ein Test die Formulierungen der Browser
- * festhalten kann – sie sind der einzige Anhaltspunkt, den wir haben.
+ * Erkennt einen fehlgeschlagenen Nachladeversuch an der Fehlermeldung – sie
+ * ist der einzige Anhaltspunkt. Exportiert, damit ein Test die Formulierungen
+ * der Browser festhalten kann.
  */
 export function istNachladefehler(meldung: string): boolean {
   return [
@@ -40,6 +31,10 @@ export function istNachladefehler(meldung: string): boolean {
   ].some((muster) => muster.test(meldung ?? ""));
 }
 
+/**
+ * Fängt Fehler ab, die beim Rendern auftreten. Ohne diese Grenze räumt React
+ * bei jedem Fehler den gesamten Baum ab, und die Seite bleibt weiß.
+ */
 export default class ErrorBoundary extends Component<Props, State> {
   state: State = { error: null };
 
@@ -59,12 +54,6 @@ export default class ErrorBoundary extends Component<Props, State> {
     // Nach einer Aktualisierung der Website sind die alten Programmteile gelöscht.
     // Wer die Seite währenddessen offen hatte, kann sie nicht mehr nachladen –
     // ein Neuladen behebt das, deshalb wird dieser Fall eigens benannt.
-    //
-    // Die Liste ist laenger, als sie sein muesste, weil jeder Browser eine
-    // eigene Formulierung hat. Safari sagt „'text/html' is not a valid
-    // JavaScript MIME type" – die fehlte, und deshalb bekam jemand die grosse
-    // Fehlerseite samt technischer Angabe, wo ein „bitte neu laden" gereicht
-    // haette.
     const isStaleChunk = istNachladefehler(error.message);
 
     return (

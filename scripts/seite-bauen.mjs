@@ -16,11 +16,10 @@
  * schreibt, braucht das FTP-Passwort, und dann liegt es auf einem Rechner
  * statt in den Geheimnissen. Der letzte Handgriff bleibt bei euch.
  *
- * ── Was hineingehört ────────────────────────────────────────────────────────
- *
- * Zwei Angaben, dieselben wie bei Netlify oder Vercel (installation.md,
- * Schritt 5). Entweder als Umgebungsvariablen oder in einer Datei `.env`
- * neben der package.json — die steht in .gitignore und wird nicht eingecheckt:
+ * Was hineingehört: zwei Angaben, dieselben wie bei Netlify oder Vercel
+ * (installation.md, Schritt 5). Entweder als Umgebungsvariablen oder in einer
+ * Datei `.env` neben der package.json — die steht in .gitignore und wird nicht
+ * eingecheckt:
  *
  *   VITE_SUPABASE_URL=https://abcdefgh.supabase.co
  *   VITE_SUPABASE_PUBLISHABLE_KEY=eyJ…

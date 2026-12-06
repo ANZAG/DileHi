@@ -31,7 +31,7 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
  * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht",
  * drei Wege hinein, die Darstellungen, offene Fragen, zuletzt Ergänztes und
  * die drei Belegstufen. Der lange Text zur Methode steht auf seiner eigenen
- * Seite, nicht mehr hier.
+ * Seite.
  *
  * Die Suche hat den Fokus nicht von selbst – auf dem Handy würde sonst
  * sofort die Tastatur die halbe Seite verdecken.

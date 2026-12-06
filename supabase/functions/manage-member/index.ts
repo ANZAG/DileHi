@@ -24,11 +24,8 @@ Deno.serve(async (req) => {
     const { action, userId, displayName, role, email, entryDate, exitDate, isActive } = body;
 
     if (action === "get_emails") {
-      // Vorher stand hier eine Schleife mit getUserById je Mitglied – also eine
-      // eigene HTTP-Anfrage pro Person, nacheinander. Bei 40 Mitgliedern sind
-      // das 40 Runden, und die Mitgliederverwaltung wartete jedes Mal darauf.
-      // listUsers holt bis zu 1000 auf einmal; für einen Verein ist das eine
-      // einzige Anfrage.
+      // listUsers seitenweise statt getUserById je Mitglied: eine Anfrage
+      // statt einer Runde pro Person.
       const userIds: string[] = body.userIds || [];
       const gesucht = new Set(userIds);
       const result: Record<string, string> = {};
@@ -44,8 +41,7 @@ Deno.serve(async (req) => {
 
         const users = data?.users ?? [];
         for (const u of users) {
-          // Leere Liste heisst „alle" – so ruft es bisher niemand auf, aber
-          // dann wäre das Ergebnis wenigstens nicht stillschweigend leer.
+          // Leere Liste heisst „alle", damit das Ergebnis nicht stillschweigend leer ist.
           if (u.email && (gesucht.size === 0 || gesucht.has(u.id))) result[u.id] = u.email;
         }
         if (users.length < PRO_SEITE) break;
@@ -80,7 +76,7 @@ Deno.serve(async (req) => {
         const { error } = await adminClient.from("profiles").update(updates).eq("id", userId);
         if (error) throw error;
       }
-      // Toggle login access: ban deactivated users so they cannot log in
+      // Deaktivierte Mitglieder sperren, damit sie sich nicht anmelden können.
       if (isActive === false) {
         try {
           await adminClient.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
@@ -147,7 +143,6 @@ Deno.serve(async (req) => {
       const reassignToUserId = body.reassignToUserId;
       if (!userId || !reassignToUserId) throw new Error("userId und reassignToUserId erforderlich");
 
-      // Reassign all linked records to the target user
       const tablesToReassign = [
         { table: "announcements", column: "created_by" },
         { table: "announcement_replies", column: "created_by" },
@@ -168,14 +163,14 @@ Deno.serve(async (req) => {
           .eq(column, userId);
       }
 
-      // Delete user's own data that shouldn't be transferred
+      // Persönliche Daten werden nicht übertragen, sondern gelöscht.
       await adminClient.from("event_attendees").delete().eq("user_id", userId);
       await adminClient.from("votes").delete().eq("voter_id", userId);
       await adminClient.from("group_members").delete().eq("user_id", userId);
       await adminClient.from("membership_files").delete().eq("user_id", userId);
       await adminClient.from("contributions").delete().eq("user_id", userId);
 
-      // Mitgliedsanträge des Nutzers (per created_user_id oder per E-Mail) löschen
+      // Auch Anträge, die nur über die E-Mail-Adresse zuzuordnen sind.
       await adminClient.from("membership_applications").delete().eq("created_user_id", userId);
       try {
         const { data: u } = await adminClient.auth.admin.getUserById(userId);
@@ -190,13 +185,10 @@ Deno.serve(async (req) => {
         console.error("application cleanup by email failed:", e);
       }
 
-      // Remove roles
       await adminClient.from("user_roles").delete().eq("user_id", userId);
 
-      // Delete profile
       await adminClient.from("profiles").delete().eq("id", userId);
 
-      // Delete auth user
       const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId);
       if (deleteErr) throw deleteErr;
 

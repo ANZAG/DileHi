@@ -11,7 +11,6 @@ export function Versand({ e }: { e: Erscheinungsbild }) {
   const { hasPermission, entwurf, setze, ungespeichert } = e;
   return (
     <>
-      {/* ── E-Mail ───────────────────────────────────────────────────────── */}
       <Abschnitt
         titel="E-Mail-Versand"
         hinweis={`Einladungen, Passwort-Zurücksetzen, Kontaktanfragen und die Abendzusammenfassung gehen über diesen Weg. Solange er nicht steht, legt die Mitgliederverwaltung bei jeder Einladung den Link zum Weitergeben hin — niemand bleibt deshalb ohne Zugang. Was sonst noch fehlt, sagt die Kachel „Einrichtung".`}

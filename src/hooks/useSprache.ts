@@ -26,8 +26,6 @@ export function useSprache(): { sprache: Sprache; t: Texte; pfad: (adresse: stri
   );
 }
 
-// ── Die Wahl des Besuchers ──────────────────────────────────────────────────
-
 const GEWAEHLT = "seite-sprache";
 const ERKANNT = "seite-sprache-erkannt";
 
@@ -47,8 +45,6 @@ export function spracheMerken(sprache: Sprache) {
 /** Wurde die Browsersprache schon einmal ausgewertet? Das geschieht genau einmal. */
 export const browserspracheGeprueft = () => lesen(ERKANNT) === "1";
 export const browserspracheAbhaken = () => schreiben(ERKANNT, "1");
-
-// ── Was es in den anderen Sprachen gibt ─────────────────────────────────────
 
 const nurZusatz = (werte: unknown): Zusatzsprache[] =>
   ZUSATZSPRACHEN.filter((s) => Array.isArray(werte) && werte.includes(s));

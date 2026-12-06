@@ -149,8 +149,8 @@ export function KartenLink({ id, children }: { id: string; children?: React.Reac
   }
   return (
     <Popover open={offen} onOpenChange={setOffen}>
-      {/* Ein Span statt eines Knopfs: Ein Knopf ist ein Block in der Zeile, und
-          davor darf umbrochen werden – „(" stand dann allein am Zeilenende. */}
+      {/* Ein Span statt eines Knopfs: Vor einem Knopf darf umbrochen werden,
+          und „(" stünde allein am Zeilenende. */}
       <PopoverTrigger asChild>
         <span
           role="button"

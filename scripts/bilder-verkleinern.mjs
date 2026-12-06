@@ -1,16 +1,10 @@
 // Verkleinert die Bilder im Speicher (Ablage „gallery") auf ein Mass, das
-// eine Webseite braucht – unter demselben Namen.
+// eine Webseite braucht – unter demselben Namen. Gedacht für Bilder, die noch
+// in Kameragrösse hochgeladen wurden.
 //
-// Vor der Umstellung auf WebP beim Hochladen (src/lib/imageConversion.ts)
-// landeten Fotos so im Speicher, wie sie aus der Kamera kamen: 3248 px breite
-// Karten, die auf dem Handy 609 px gross erscheinen, ein Wappen mit 4864 px
-// als PNG. PageSpeed zählte auf der Startseite rund 1 MB, die niemand sieht.
-//
-// Warum derselbe Name und dasselbe Format: Die Bilder sind an vielen Stellen
-// über ihren Pfad verknüpft – Bildplätze, Galerien, Logo, Bilder im
-// Fliesstext. Ändert sich der Name, müsste jede dieser Stellen mit. Bleibt er,
-// muss keine. Der Gewinn steckt ohnehin fast ganz in den Pixeln, nicht im
-// Format: Ein JPEG auf 1920 px ist nur wenig grösser als dasselbe als WebP.
+// Derselbe Name und dasselbe Format, weil die Bilder an vielen Stellen über
+// ihren Pfad verknüpft sind (Bildplätze, Galerien, Logo, Fliesstext). Der
+// Gewinn steckt ohnehin fast ganz in den Pixeln, nicht im Format.
 //
 // Das Original wird vorher unter _original/<pfad> abgelegt (nur beim ersten
 // Mal) und nicht wieder angefasst. Zurück geht es, indem man es von dort an
@@ -20,7 +14,7 @@
 // src/lib/bildfassungen.mjs) und trägt Breite, Höhe und die Fassungen in die
 // Bildzeilen ein (site_images, gallery_images). Erst dann bietet die Seite sie
 // dem Browser an. Neue Bilder bekommen beides schon beim Hochladen
-// (src/lib/bildablage.ts); das hier ist für die, die vorher da waren.
+// (src/lib/bildablage.ts).
 //
 // Aufruf: .github/workflows/bilder.yml (von Hand, erst als Probelauf).
 
@@ -89,8 +83,6 @@ export async function fassungenBilden(eingabe) {
   }
   return { breite, hoehe, typ, fassungen };
 }
-
-// ── Gegen den Speicher ──────────────────────────────────────────────────────
 
 const ABLAGE = "gallery";
 const SICHERUNG = "_original";

@@ -10,8 +10,8 @@ import { alteTextebeneEntfernen, schriftSchluessel, textBloeckeEntfernen } from 
 import fontkit from "@pdf-lib/fontkit";
 
 /**
- * Nie zwei Textebenen übereinander (Becker/Hefner Band 06: die alte
- * Fraktur-Erkennung von archive.org und unsere vermischt).
+ * Nie zwei Textebenen übereinander, etwa die alte Fraktur-Erkennung von
+ * archive.org und unsere vermischt.
  */
 
 const bytes = (s: string) => new Uint8Array(Buffer.from(s, "latin1"));

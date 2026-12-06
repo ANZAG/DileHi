@@ -24,9 +24,8 @@ import { Feld } from "@/components/ui/feld";
 /**
  * Übersicht der selbst gebauten Seiten.
  *
- * Die acht alten Seiten liegen weiterhin als Code im Projekt; hier stehen nur
- * die, die im Editor entstanden sind. Beim Umstellen wandert jede Seite nach
- * und nach herüber – ein Bruch wäre unnötig riskant.
+ * Hier stehen nur die Seiten, die im Editor entstanden sind; Seiten, die als
+ * Code im Projekt liegen, nicht.
  */
 export default function SitePagesAdmin() {
   const { hasPermission } = useAuth();
@@ -227,24 +226,11 @@ export default function SitePagesAdmin() {
 }
 
 /**
- * Adresse, Beschreibung und Sichtbarkeit einer Seite.
- *
- * Die Adresse bestimmt den Link: Eine Seite mit dem Kürzel
- * `epochen/mittelalter` ist unter /epochen/mittelalter erreichbar. Schrägstriche
- * sind erlaubt, damit sich eine Gliederung abbilden lässt – das ist die ganze
- * Linkstruktur, es gibt keine zweite Ebene dahinter.
- *
- * Ändert man sie, ändert sich der Link. Alte Adressen laufen danach ins Leere;
- * deshalb der Hinweis, und deshalb steht das nicht direkt in der Liste.
- */
-/**
  * Warnt, wenn „Der Verein selbst" schon woanders steht.
  *
- * Der Verein ist eine Sache, nicht drei. Wer ihn auf mehreren Seiten als
- * eigenstaendige Organisation ausweist, gibt Suchmaschinen mehrere Kandidaten
- * fuer dieselbe Frage – welcher gewinnt, ist Gluecksache, und keiner sammelt
- * die Merkmale der anderen. Verboten wird es nicht: Es gibt Faelle, in denen
- * jemand weiss, was er tut.
+ * Mehrere Seiten, die den Verein als eigenstaendige Organisation ausweisen,
+ * geben Suchmaschinen konkurrierende Kandidaten fuer dieselbe Frage. Nur ein
+ * Hinweis, kein Verbot.
  */
 function OrganisationHinweis({ eigeneId, gewaehlt }: { eigeneId: string; gewaehlt: string }) {
   const { data: seiten = [] } = useQuery({
@@ -266,6 +252,14 @@ function OrganisationHinweis({ eigeneId, gewaehlt }: { eigeneId: string; gewaehl
   );
 }
 
+/**
+ * Adresse, Beschreibung und Sichtbarkeit einer Seite.
+ *
+ * Die Adresse ist der Link (`epochen/mittelalter` → /epochen/mittelalter);
+ * Schrägstriche gliedern nur, eine zweite Ebene gibt es nicht. Ändert man sie,
+ * laufen alte Links ins Leere – deshalb der Hinweis, und deshalb steht das
+ * nicht direkt in der Liste.
+ */
 function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
   seite: SitePage;
   pending: boolean;

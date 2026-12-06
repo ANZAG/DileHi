@@ -9,7 +9,7 @@ import type { Attendee } from "@/components/events/types";
 /**
  * Datenzugriff für Veranstaltungen und ihre Anmeldeformulare.
  *
- * Seiten und Komponenten kennen die Tabellen nicht mehr; sie rufen diese
+ * Seiten und Komponenten kennen die Tabellen nicht; sie rufen diese
  * Funktionen und nehmen ihre Schlüssel aus `veranstaltungSchluessel`. Jede
  * Funktion prüft den Fehler der Datenbank und wirft ihn weiter – wer aufruft,
  * zeigt ihn.
@@ -35,9 +35,9 @@ export type KartenTermin = Pick<
  * Schlüssel für den Zwischenspeicher. Alle beginnen mit „veranstaltungen" und
  * stehen nur hier.
  *
- * `eine` und `kopf` sind mit Absicht zwei Schlüssel: Die ganze Zeile und die
- * drei Spalten für die Kopfzeile lagen vorher unter demselben – wer zuerst
- * las, bestimmte, was die anderen bekamen.
+ * `eine` und `kopf` sind mit Absicht zwei Schlüssel: Lägen die ganze Zeile
+ * und die drei Spalten der Kopfzeile unter demselben, bestimmte, wer zuerst
+ * liest, was die anderen bekommen.
  *
  * `felder()` und `meineAnmeldungen()` sind zugleich Präfixe für die Einträge
  * je Formular bzw. je Mitglied.
@@ -328,12 +328,10 @@ export async function speichereFormularEinstellungen(formId: string, patch: Reco
 
   if (error.code !== UNDEFINED_FUNCTION) throw new Error(error.message);
 
-  // ── Rückfallweg ──────────────────────────────────────────────────────────
-  // Solange die Migration 20260907180000 nicht eingespielt ist, wird hier
-  // zusammengeführt – aber gegen den frisch gelesenen Stand aus der Datenbank
-  // statt gegen den Browser-Cache. Das schließt das Zeitfenster nicht ganz,
-  // verkleinert es aber von zwei Minuten auf wenige Millisekunden.
-  // Dieser Block kann entfallen, sobald die Migration produktiv ist.
+  // Rückfall, solange die Migration 20260907180000 nicht eingespielt ist:
+  // zusammengeführt gegen den frisch gelesenen Stand statt gegen den
+  // Browser-Cache. Das verkleinert das Zeitfenster für verlorene Änderungen,
+  // schließt es aber nicht.
   const { data: current, error: readError } = await supabase
     .from("event_forms")
     .select("settings")
@@ -410,8 +408,8 @@ export async function speichereFelder(formId: string, gespeicherteIds: string[],
     const { error } = await supabase.from("event_form_fields").insert(anlegen);
     if (error) throw error;
   }
-  // Gleichzeitig, wie bisher. Der Client wirft bei einem Fehler nicht – er
-  // steht in der Antwort und muss dort abgeholt werden.
+  // Der Client wirft bei einem Fehler nicht – er steht in der Antwort und muss
+  // dort abgeholt werden.
   const antworten = await Promise.all(
     aendern.map(({ id, aenderung }) => supabase.from("event_form_fields").update(aenderung).eq("id", id)),
   );
@@ -629,7 +627,7 @@ export async function sageZu(eventId: string, userId: string): Promise<void> {
  * alle auswerten darf, bekommt nur die selbst angelegten.
  */
 export async function ladeMeineAuswertungsTermine(userId: string, alle: boolean) {
-  // Nur Events mit existierendem event_form (inner join via select)
+  // `!inner` lässt Termine ohne Formular weg.
   const abfrage = supabase
     .from("events")
     .select("id, title, start_date, end_date, created_by, event_forms!inner(id)")

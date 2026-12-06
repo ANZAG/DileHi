@@ -1,8 +1,4 @@
-/**
- * Hessische Feiertage – feste + bewegliche (Ostersonntag-basiert).
- * Gauss'sche Osterformel für die Berechnung von Ostersonntag.
- */
-
+/** Ostersonntag nach der Gaußschen Osterformel. */
 function easterSunday(year: number): Date {
   const a = year % 19;
   const b = Math.floor(year / 100);
@@ -32,6 +28,7 @@ export interface Holiday {
   name: string;
 }
 
+/** Die gesetzlichen Feiertage in Hessen, feste und von Ostern abhängige. */
 export function getHessenHolidays(year: number): Holiday[] {
   const easter = easterSunday(year);
 

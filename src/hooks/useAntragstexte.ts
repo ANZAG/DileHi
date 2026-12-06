@@ -9,10 +9,8 @@ export interface Antragstext {
 /**
  * Die Textbausteine des Aufnahmeantrags.
  *
- * Dieselben Zeilen, die auf dem gedruckten Antrag stehen. Vorher hatte das
- * Webformular eigene Zustimmungssätze und das PDF eigene – wer zustimmte, las
- * also den einen Text, protokolliert wurde der andere. Für eine Erklärung, mit
- * der jemand einem Verein beitritt, ist das keine Kleinigkeit.
+ * Dieselben Zeilen wie auf dem gedruckten Antrag: Wer zustimmt, muss genau den
+ * Text lesen, der auch protokolliert wird.
  *
  * Ohne Anmeldung lesbar: Ein Aufnahmeantrag wird von jemandem ausgefüllt, der
  * noch kein Konto hat.
@@ -32,8 +30,7 @@ export function useAntragstexte(): Record<string, Antragstext> {
 export function fuelleText(text: string, werte: Record<string, string>): string {
   return (text ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (ganz, name: string) =>
     // Unbekannte Platzhalter bleiben stehen: {{satzung}} wird erst beim
-    // Darstellen zum Verweis, und ein spurlos verschwundener Platzhalter
-    // waere schwerer zu finden als ein sichtbarer.
+    // Darstellen zum Verweis, und ein sichtbarer Platzhalter faellt eher auf.
     name in werte ? werte[name] : ganz
   );
 }

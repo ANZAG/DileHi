@@ -1,24 +1,17 @@
 /**
  * Das Zeichen einer Installation, die noch keines hat.
  *
- * Bis zum Probelauf lagen in public/ DileHis Wappen: favicon.ico,
- * apple-touch-icon.png und die drei Symbole des Manifests. Im Browserreiter
- * eines fremden Vereins stand damit unser Zeichen — und auf dem
- * Startbildschirm, wer die Seite dort ablegte, ebenfalls. Eine SVG-Datei
- * allein reicht nicht: Jeder Browser fragt von sich aus nach /favicon.ico,
- * und iOS nimmt apple-touch-icon.png.
- *
- * Dieses Skript zeichnet dieselbe Form wie public/favicon.svg als PNG — drei
- * Figuren um einen Tisch, in Grau. Kein Fremdwerkzeug: Es gibt hier weder
- * ImageMagick noch einen SVG-Wandler, und eine Abhängigkeit, die nur einmal
- * im Jahr läuft, ist eine Abhängigkeit zu viel. Gezeichnet wird von Hand in
- * ein Feld aus Bildpunkten, vierfach überabgetastet gegen ausgefranste
- * Kanten, und mit pngjs verpackt.
+ * Eine SVG-Datei allein reicht nicht: Jeder Browser fragt von sich aus nach
+ * /favicon.ico, und iOS nimmt apple-touch-icon.png. Dieses Skript zeichnet
+ * dieselbe Form wie public/favicon.svg als PNG — drei Figuren um einen Tisch,
+ * in Grau. Ohne Fremdwerkzeug wie ImageMagick: gezeichnet wird von Hand in ein
+ * Feld aus Bildpunkten, vierfach überabgetastet gegen ausgefranste Kanten, und
+ * mit pngjs verpackt.
  *
  *   node scripts/zeichen.mjs
  *
  * Die Ergebnisse liegen im Verzeichnis und sind eingecheckt; das Skript ist
- * die Erklärung, wie sie entstanden sind, und der Weg, sie zu ändern.
+ * der Weg, sie zu ändern.
  */
 
 import { writeFileSync } from "node:fs";
@@ -87,11 +80,8 @@ function zeichnen(groesse, { radius = 14, anteil = 1 } = {}) {
 }
 
 /**
- * Ein ICO mit PNG-Inhalt.
- *
- * Seit Vista darf in einer .ico ein PNG stehen; jeder Browser, der heute noch
- * gebaut wird, kann das. Der Kopf ist schnell geschrieben, und die Alternative
- * wäre ein Paket, das Bilder umwandelt.
+ * Ein ICO mit PNG-Inhalt – das können alle heutigen Browser, und der Kopf ist
+ * schneller geschrieben als ein Paket zum Umwandeln eingebunden.
  */
 function ico(bilder) {
   const kopf = Buffer.alloc(6);

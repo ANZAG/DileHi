@@ -4,18 +4,10 @@
  *
  * Läuft in `npm run ci`, also bei jedem Durchlauf.
  *
- * Zwei Dinge haben sich gegenüber der ersten Fassung geändert, und beide sind
- * wichtig genug, um sie hier festzuhalten:
- *
- *   Die Sitemap ist keine Datei mehr. Sie entsteht aus `site_pages`, weil die
- *   Seiten seit dem Umbau in der Datenbank stehen. Eine feste Liste wäre nach
- *   der ersten neuen Seite falsch gewesen.
- *
- *   Die Prüfung „steht dilehi.de drin?" war genau verkehrt herum. Für ein
- *   Produkt, das ein anderer Verein aufsetzt, ist eine fest eingetragene
- *   Domain kein Qualitätsmerkmal, sondern ein Fehler. Geprüft wird jetzt das
- *   Gegenteil: Ausser an den zwei Stellen, die eine Installation ohnehin
- *   anfassen muss, darf sie nirgends stehen.
+ * Die Sitemap entsteht aus `site_pages` in der Datenbank, nicht aus einer
+ * Datei. Eine fest eingetragene Vereinsdomain ist ein Fehler: Ausser an den
+ * zwei Stellen, die eine Installation ohnehin anfassen muss, darf sie
+ * nirgends stehen.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -29,18 +21,14 @@ const hinweise = [];
 const lies = (p) => fs.readFileSync(path.join(root, p), "utf8");
 const gibt = (p) => fs.existsSync(path.join(root, p));
 
-// ── 1. Die Grundangaben in index.html ───────────────────────────────────────
+// 1. Die Grundangaben in index.html
 try {
   const html = lies("index.html");
   if (!/<html[^>]*\slang=/.test(html)) fehler.push("index.html: <html lang> fehlt");
   if (!/name=["']viewport["']/.test(html)) fehler.push("index.html: viewport-Angabe fehlt");
-  // Nur „steht überhaupt etwas da?". Zehn Zeichen verlangte diese Regel
-  // früher, gegen den vergessenen Stummel-Titel — und sperrte damit den
-  // einzigen Titel, der hier richtig ist: den Namen des Programms. „DING" hat
-  // vier Buchstaben und ist kein Versehen. Was eine Installation im Betrieb
-  // zeigt, kommt ohnehin nicht von hier, sondern aus den Vereinsdaten
-  // (src/components/SEO.tsx); dieser Titel gilt nur, solange nichts geladen
-  // ist.
+  // Nur „steht überhaupt etwas da?" – keine Mindestlänge, der Programmname
+  // „DING" ist kurz und richtig. Was eine Installation im Betrieb zeigt, kommt
+  // aus den Vereinsdaten (src/components/SEO.tsx).
   if (!/<title>\s*[^<\s][^<]*<\/title>/.test(html)) fehler.push("index.html: <title> fehlt oder ist leer");
   // Kein og:image in index.html verlangen: Ein Bild, das jeder Installation
   // mitgegeben wird, ist das Bild eines fremden Vereins. Wer eines hinterlegt
@@ -50,7 +38,7 @@ try {
   fehler.push(`index.html nicht lesbar: ${e.message}`);
 }
 
-// ── 2. Öffentliche Seiten brauchen <SEO> ────────────────────────────────────
+// 2. Öffentliche Seiten brauchen <SEO>
 const seitenOrdner = path.join(root, "src/pages");
 const durchlaufen = (ordner) =>
   fs.readdirSync(ordner, { withFileTypes: true }).flatMap((e) => {
@@ -76,19 +64,13 @@ for (const datei of oeffentlich) {
   if (!/description=/.test(inhalt)) fehler.push(`${rel}: <SEO> ohne description`);
 }
 
-// ── 3. Die Baukastenseiten bringen ihre strukturierten Daten selbst mit ─────
-//
-// Früher stand hier eine Prüfung auf „Epoch*.tsx". Diese Dateien gibt es nicht
-// mehr – die Themenseiten liegen im Editor. Die Prüfung war damit seit dem
-// Umzug wirkungslos und grün.
+// 3. Die Baukastenseiten bringen ihre strukturierten Daten selbst mit
 if (!/application\/ld\+json/.test(lies("src/components/SEO.tsx"))) {
   fehler.push("src/components/SEO.tsx: keine strukturierten Daten (JSON-LD)");
 }
 
-// ── 3a. Sprachfassungen ─────────────────────────────────────────────────────
-//
-// Die Seite gibt es auf Deutsch, Englisch und Französisch. Ohne `lang` am
-// Dokument und ohne hreflang-Angaben hält eine Suchmaschine die Fassungen für
+// 3a. Sprachfassungen (Deutsch, Englisch, Französisch). Ohne `lang` am Dokument
+// und ohne hreflang-Angaben hält eine Suchmaschine die Fassungen für
 // Dopplungen – oder zeigt die falsche. Beides muss an drei Stellen stehen:
 // in der Anwendung, im Vorab-HTML und in der Sitemap.
 {
@@ -102,7 +84,7 @@ if (!/application\/ld\+json/.test(lies("src/components/SEO.tsx"))) {
   }
 }
 
-// ── 4. robots.txt, Sitemap, llms.txt ────────────────────────────────────────
+// 4. robots.txt, Sitemap, llms.txt
 if (!gibt("public/robots.txt")) {
   fehler.push("public/robots.txt fehlt");
 } else {
@@ -118,9 +100,8 @@ if (!gibt("supabase/functions/sitemap/index.ts")) {
   fehler.push("supabase/config.toml: sitemap braucht verify_jwt = false, Suchmaschinen haben keine Sitzung");
 }
 
-// llms.txt kommt wie die Sitemap aus der Datenbank: Als feste Datei stand
-// darin der Name eines einzelnen Vereins, und jede Installation lieferte ihn
-// mit aus.
+// llms.txt kommt wie die Sitemap aus der Datenbank – als feste Datei trüge sie
+// den Namen eines einzelnen Vereins in jede Installation.
 if (gibt("public/llms.txt")) {
   fehler.push("public/llms.txt: gehoert nicht mehr ins Verzeichnis, sie kommt aus der Funktion llms");
 }
@@ -130,11 +111,10 @@ if (!gibt("supabase/functions/llms/index.ts")) {
   fehler.push("public/_redirects: /llms.txt zeigt nicht auf die Funktion");
 }
 
-// ── 5. Keine fest eingetragene Vereinsdomain ────────────────────────────────
-//
-// Diese zwei Stellen muss eine neue Installation anfassen, alles andere kommt
-// aus den Vereinsangaben. Steht die Domain woanders, ist das ein Fehler, der
-// erst beim fremden Verein auffällt – und dort niemandem, der ihn beheben kann.
+// 5. Keine fest eingetragene Vereinsdomain. Nur diese zwei Stellen muss eine
+// neue Installation anfassen, alles andere kommt aus den Vereinsangaben. Steht
+// die Domain woanders, fällt der Fehler erst beim fremden Verein auf – und dort
+// niemandem, der ihn beheben kann.
 const erlaubt = new Set(["index.html", path.join("public", "robots.txt")]);
 const durchsuchen = [
   ...durchlaufen(path.join(root, "src")).filter((p) => /\.(ts|tsx)$/.test(p) && !p.includes(`${path.sep}test${path.sep}`)),
@@ -145,7 +125,7 @@ for (const datei of durchsuchen) {
   const rel = path.relative(root, datei);
   if (erlaubt.has(rel)) continue;
   const inhalt = fs.readFileSync(datei, "utf8");
-  // Kommentare zählen nicht: Dort steht oft, was früher hier stand.
+  // Kommentare zählen nicht – ausgeliefert wird nur, was im Code steht.
   const ohneKommentare = inhalt
     .replace(/\/\*[\s\S]*?\*\//g, "")
     .replace(/^\s*\/\/.*$/gm, "");
@@ -154,7 +134,6 @@ for (const datei of durchsuchen) {
   }
 }
 
-// ── Bericht ─────────────────────────────────────────────────────────────────
 if (hinweise.length) {
   console.warn("\nHinweise:");
   for (const h of hinweise) console.warn("  -", h);

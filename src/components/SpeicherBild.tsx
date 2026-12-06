@@ -11,21 +11,15 @@ export interface GespeichertesBild {
 }
 
 /**
- * Ein Bild aus der Ablage – mit seinen kleineren Fassungen.
+ * Zeigt ein Bild aus der Ablage mit seinen kleineren Fassungen (`srcset`,
+ * src/lib/bildfassungen.mjs).
  *
- * Der Browser bekommt über `srcset` alle Fassungen angeboten und lädt die,
- * die zu seinem Bildschirm passt (src/lib/bildfassungen.mjs). `sizes` sagt
- * ihm, wie breit das Bild erscheint. „auto" heisst: so breit, wie es im
- * Layout tatsächlich ist. Das geht nur bei `loading="lazy"` und nur, wenn die
- * Breite vom Platz kommt und nicht vom Bild selbst – sonst nimmt Chrome
- * 300 px an und das Bild wird unscharf. Die Angabe dahinter gilt für Browser,
- * die „auto" nicht kennen.
+ * `sizes="auto"` geht nur bei `loading="lazy"` und nur, wenn die Breite vom
+ * Platz kommt und nicht vom Bild – sonst nimmt Chrome 300 px an und das Bild
+ * wird unscharf. Die Angabe dahinter gilt für Browser ohne „auto".
  *
- * Breite und Höhe aus der Bildzeile halten dem Bild seinen Platz frei, bevor
- * es geladen ist. Ohne sie springt der Text darunter, sobald es erscheint.
- *
- * Fehlt eine Fassung doch einmal, fällt das Bild auf das Original zurück,
- * statt als zerbrochenes Symbol stehen zu bleiben.
+ * Breite und Höhe halten den Platz frei, damit der Text beim Laden nicht
+ * springt. Fehlt eine Fassung, fällt das Bild auf das Original zurück.
  */
 export function SpeicherBild({
   bild, sizes = "100vw", vorrang = false, alt, width, height, onError, ...rest
@@ -37,9 +31,8 @@ export function SpeicherBild({
   const [nurOriginal, setNurOriginal] = useState(false);
   const srcSet = nurOriginal ? undefined : srcsetVon(bild);
   return (
-    // Reihenfolge mit Absicht: `loading`, `sizes` und `srcset` stehen vor
-    // `src`. React setzt die Attribute in dieser Reihenfolge, und manche
-    // Browser beginnen mit dem Laden, sobald `src` dasteht.
+    // `loading`, `sizes` und `srcset` vor `src`: React setzt die Attribute in
+    // dieser Reihenfolge, und manche Browser laden, sobald `src` dasteht.
     <img
       {...rest}
       {...(vorrang ? { fetchpriority: "high" } : {})}

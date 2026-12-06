@@ -1,24 +1,16 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Die Meldung, die eine Edge Function tatsächlich zurückgegeben hat.
+ * Liest die Meldung, die eine Edge Function tatsächlich zurückgegeben hat.
  *
- * Antwortet eine Funktion mit einem Fehlerstatus, steckt in `error.message`
- * von supabase-js nur „Edge Function returned a non-2xx status code". Die
- * eigentliche Auskunft („Keine Web-Adresse hinterlegt …") steht im Rumpf der
- * Antwort, und den muss man selbst lesen. Ohne das sieht jemand, der gerade
- * eine Installation einrichtet, eine Meldung, mit der er nichts anfangen kann –
- * auf Englisch.
- *
- * Die Funktionen schreiben ihre Meldung mal nach `error`, mal nach `fehler`.
- * Beides wird gelesen. Steht nichts Brauchbares darin, gibt es einen deutschen
- * Satz statt der englischen Meldung der Bibliothek.
+ * supabase-js meldet bei einem Fehlerstatus nur „Edge Function returned a
+ * non-2xx status code"; die eigentliche Auskunft steht im Rumpf, mal unter
+ * `error`, mal unter `fehler`. Fehlt sie, gibt es einen deutschen Satz.
  */
 export async function readFunctionError(error: unknown): Promise<string> {
   const response = (error as { context?: unknown } | null)?.context;
   if (!(response instanceof Response)) {
-    // Keine Antwort heisst: Die Anfrage ist gar nicht angekommen – kein Netz,
-    // Funktion nicht bereitgestellt, Server weg.
+    // Ohne Antwort ist die Anfrage gar nicht angekommen.
     return "Der Server ist gerade nicht erreichbar. Bitte versuche es gleich noch einmal.";
   }
   try {
@@ -32,15 +24,11 @@ export async function readFunctionError(error: unknown): Promise<string> {
 }
 
 /**
- * Eine Edge Function aufrufen und bei einem Fehler mit ihrer Meldung abbrechen.
+ * Ruft eine Edge Function auf und wirft bei einem Fehler mit ihrer Meldung.
  *
- * `supabase.functions.invoke` wirft nicht, es gibt `{ data, error }` zurück.
- * Wer `error` nicht ansieht, merkt nichts – so hat die Mitgliederverwaltung
- * beim Austreten die Rolle gelöscht, auch wenn das Austrittsdatum nicht
- * gespeichert war. Hier kann man es nicht vergessen.
- *
- * Meldet eine Funktion mit Status 200 `{ error: "…" }`, gilt das ebenfalls
- * als Fehler.
+ * `supabase.functions.invoke` selbst wirft nicht; wer `error` übersieht, macht
+ * nach einem Fehlschlag einfach weiter. Auch `{ error: "…" }` mit Status 200
+ * gilt als Fehler.
  */
 export async function invokeFunction<T = unknown>(
   name: string,

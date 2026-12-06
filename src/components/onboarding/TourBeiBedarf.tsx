@@ -7,12 +7,10 @@ type Aufruf = { tour?: string; key?: string };
 /**
  * Die Führung erst laden, wenn jemand sie aufruft.
  *
- * Sie stand fest im Layout und zog damit ihre Animationsbibliothek
- * (framer-motion, rund 120 kB) in das Paket, das jeder Besucher der
- * öffentlichen Seiten lädt – gebraucht wird sie nur im Mitgliederbereich und
- * dort nur auf Knopfdruck. Hier hört ein kleiner Platzhalter auf den Aufruf
- * („start-onboarding"), lädt die Führung und reicht ihr den Aufruf weiter;
- * alle späteren hört sie selbst.
+ * So landet ihre Animationsbibliothek (framer-motion, rund 120 kB) nicht im
+ * Paket, das jeder Besucher der öffentlichen Seiten lädt. Der Platzhalter hört
+ * auf den ersten Aufruf („start-onboarding"), lädt die Führung und reicht ihr
+ * den Aufruf weiter; alle späteren hört sie selbst.
  */
 export default function TourBeiBedarf() {
   const [aufruf, setAufruf] = useState<Aufruf | null>(null);

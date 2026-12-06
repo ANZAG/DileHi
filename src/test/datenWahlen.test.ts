@@ -18,10 +18,10 @@ import { datenbank, filterVon } from "./hilfe/nachbau";
 /**
  * Die Datenschicht der Abstimmungen.
  *
- * Geprüft wird, was beim Umzug aus den Komponenten leicht verloren geht:
- * dass ein Fehler der Datenbank nicht mehr verschluckt wird, dass das
- * Ungültigmachen über Präfixe trifft, was es vorher traf, und wie die Stimmen
- * bei Stellvertretung wandern.
+ * Geprüft wird, was in der Datenschicht leicht verloren geht: dass ein
+ * Fehler der Datenbank nicht verschluckt wird, dass das Ungültigmachen über
+ * Präfixe die richtigen Abfragen trifft, und wie die Stimmen bei
+ * Stellvertretung wandern.
  */
 
 afterEach(() => vi.restoreAllMocks());
@@ -45,7 +45,6 @@ describe("Die Schlüssel der Abstimmungen", () => {
     const ungueltig = () => eintraege.filter((e) => qc.getQueryState(e)?.isInvalidated).map((e) => e.join("/"));
 
     qc.invalidateQueries({ queryKey: wahlSchluessel.stimmen() });
-    // Die verbrauchten Stimmen hatten schon immer ihren eigenen Schlüssel.
     expect(ungueltig()).toEqual(["wahlen/stimmen/anna"]);
 
     qc.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigte() });
@@ -84,7 +83,7 @@ describe("Ein Thema anlegen", () => {
   });
 
   it("meldet es, wenn die Mitglieder nicht eingetragen werden konnten", async () => {
-    // Vorher hieß es „Thema erstellt" – und niemand durfte abstimmen.
+    // Sonst hieße es „Thema erstellt", und niemand dürfte abstimmen.
     datenbank({
       "insert election_groups": { data: { id: "thema" } },
       "rpc get_member_ids": { data: [{ user_id: "anna" }] },

@@ -20,8 +20,8 @@ interface Props {
 /**
  * Ein Link zum Kopieren, mit ausklappbarem QR-Code.
  *
- * Der QR-Code entsteht im Browser. Vorher lief das über einen fremden Dienst
- * (api.qrserver.com) – der bekam damit jeden Gruppenlink des Vereins zu sehen.
+ * Der QR-Code entsteht im Browser, damit kein fremder Dienst die Gruppenlinks
+ * des Vereins zu sehen bekommt.
  */
 export default function LinkWithQr({
   label, hint, value, readOnly = false, placeholder, onChange, icon,

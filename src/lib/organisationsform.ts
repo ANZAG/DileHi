@@ -1,15 +1,11 @@
 /**
  * Verein, eingetragener Verein, Interessengemeinschaft.
  *
- * Die drei Formen unterscheiden sich nicht in der Technik, sondern darin,
- * was es bei ihnen überhaupt gibt: Eine IG hat oft keinen Aufnahmeantrag,
- * keine Beiträge und keinen Vorstand im Rechtssinn. Wer beim ersten Blick in
- * die Verwaltung „Beschlussregister" und „Vorstand" liest, obwohl es beides
- * bei ihm nicht gibt, fühlt sich nicht gemeint.
- *
- * Hier steht, was die Form bedeutet — an einer Stelle, damit die Einrichtung,
- * die Module und die Wortwahl dieselbe Antwort geben. Hart abgeschaltet wird
- * nichts: Das hier ist die Vorauswahl, jeder Verein entscheidet danach selbst.
+ * Die Formen unterscheiden sich darin, was es bei ihnen überhaupt gibt: Eine IG
+ * hat oft keinen Aufnahmeantrag, keine Beiträge und keinen Vorstand im
+ * Rechtssinn. Hier steht das an einer Stelle, damit Einrichtung, Module und
+ * Wortwahl dieselbe Antwort geben. Es ist eine Vorauswahl; abgeschaltet wird
+ * nichts hart.
  */
 
 export type OrgForm = "club" | "registered_club" | "interest_group";
@@ -31,16 +27,12 @@ export interface FormBeschreibung {
   /** Gibt es einen Vorstand im Rechtssinn? */
   vorstand: boolean;
   /**
-   * Kann diese Form vom Finanzamt als gemeinnützig anerkannt werden?
+   * Ob nach der Gemeinnützigkeit gefragt wird.
    *
-   * Die Anerkennung setzt eine Körperschaft mit Satzung voraus (§§ 51 ff.
-   * AO). Beim eingetragenen Verein ist das der Normalfall; ein Verein ohne
-   * Eintrag und eine Interessengemeinschaft bekommen die Frage gar nicht
-   * erst gestellt — sie führt nur zu Feldern, die niemand ausfüllen kann.
-   *
-   * Eine Installation, die den Haken schon gesetzt hat, behält ihn samt
-   * Feldern: Eine aktive Einstellung zu verstecken, wäre schlimmer als eine
-   * überflüssige Frage.
+   * Die Anerkennung setzt eine Körperschaft mit Satzung voraus (§§ 51 ff. AO),
+   * der Normalfall beim eingetragenen Verein. Ist der Haken schon gesetzt,
+   * bleibt er samt Feldern: Eine aktive Einstellung zu verstecken, wäre
+   * schlimmer als eine überflüssige Frage.
    */
   gemeinnuetzig: boolean;
   /** Wie die Leitung heisst — im Impressum, im Antrag, in der Verwaltung. */
@@ -48,12 +40,8 @@ export interface FormBeschreibung {
   /** Wie die Leute heissen, die dabei sind. */
   mitglieder: string;
   /**
-   * Die Wörter, mit denen die Oberfläche über die Organisation spricht.
-   *
-   * „Vereinsdokumente" ist für eine IG dasselbe wie „Herrenausstatter" für
-   * jemanden, der ein Hemd sucht: Man versteht es, aber man ist nicht
-   * gemeint. Alle Beschriftungen, in denen „Verein" steckt, kommen deshalb
-   * von hier — an einer Stelle, damit sie sich nicht widersprechen.
+   * Die Wörter, mit denen die Oberfläche über die Organisation spricht. Alle
+   * Beschriftungen, in denen „Verein" steckt, kommen von hier.
    */
   woerter: Grundwoerter;
 }
@@ -65,9 +53,7 @@ export interface Grundwoerter {
   organisationGenitiv: string;
   /**
    * Mit bestimmtem Artikel, für Überschriften: „Der Verein", „Die
-   * Interessengemeinschaft". Der Artikel steht mit im Wort, weil er sich
-   * zwischen den Formen ändert — „Der Interessengemeinschaft" wäre falsch,
-   * und in einer Beschriftung fällt so etwas sofort auf.
+   * Interessengemeinschaft". Der Artikel gehört dazu, weil er sich mit der Form ändert.
    */
   organisationBestimmt: string;
   /** Überschrift der Dokumentenseite. */
@@ -79,29 +65,20 @@ export interface Grundwoerter {
   /** Wer neu dazukommt. */
   beitritt: string;
   /**
-   * Das Dabeisein selbst — Überschrift im Profil.
-   *
-   * „Mitgliedschaft" setzt voraus, dass man Mitglied wird: mit Antrag,
-   * Aufnahme und Austritt. Eine Interessengemeinschaft hat das nicht, dort
-   * macht man einfach mit.
+   * Das Dabeisein selbst — Überschrift im Profil. Eine Interessengemeinschaft
+   * kennt keine Mitgliedschaft mit Antrag und Austritt, dort macht man mit.
    */
   mitgliedschaft: string;
   /**
-   * Die Beschriftung des Feldes „Art der Mitgliedschaft".
-   *
-   * Eigenes Wort und nicht aus `mitgliedschaft` zusammengesetzt: „Art der
-   * Dabei sein" wäre kein Deutsch, und eine Beschriftung, die sich an einem
-   * Genitiv verschluckt, sieht nach Maschine aus.
+   * Die Beschriftung des Feldes „Art der Mitgliedschaft" – ein eigenes Wort,
+   * denn aus `mitgliedschaft` zusammengesetzt ergäbe „Art der Dabei sein".
    */
   mitgliedsart: string;
 }
 
 /**
- * Was die Oberfläche bekommt: die Wörter der Form plus die beiden, die
- * ohnehin an der Form hängen — wie die Leitung heisst und wie die Leute
- * heissen, die dabei sind. Sie stehen nur einmal da (in `FormBeschreibung`)
- * und werden hier dazugelegt, damit sie nicht an zwei Stellen gepflegt
- * werden müssen und auseinanderlaufen.
+ * Die Wörter für die Oberfläche: die der Form plus `leitung` und `mitglieder`,
+ * die nur in `FormBeschreibung` gepflegt und hier dazugelegt werden.
  */
 export interface Words extends Grundwoerter {
   /** Wie die Leitung heisst: „Vorstand", „Ansprechpartner". */
@@ -110,10 +87,7 @@ export interface Words extends Grundwoerter {
   mitglieder: string;
 }
 
-/**
- * Die Module, die jede Form bekommt: Was man immer braucht, sobald mehrere
- * Leute etwas zusammen machen.
- */
+/** Die Module, die jede Form bekommt. */
 const IMMER = [
   "events",
   "forum",
@@ -156,8 +130,7 @@ export const FORMEN: Record<OrgForm, FormBeschreibung> = {
     label: "Verein ohne Eintrag",
     text: "Wie ein Verein organisiert — Satzung, Vorstand, Beiträge —, aber nicht im Register.",
     module: [...IMMER, ...VEREINSSACHEN, "consents"],
-    // Ohne Eintragung gibt es keine Registernummer, und die Fristen des
-    // Registers (Vorstandswahl melden) betreffen ihn nicht.
+    // Ohne Eintragung betreffen ihn die Fristen des Registers nicht.
     ohne: ["club_deadlines"],
     register: false,
     vorstand: true,
@@ -181,8 +154,6 @@ export const FORMEN: Record<OrgForm, FormBeschreibung> = {
     label: "Interessengemeinschaft",
     text: "Lose Gruppe ohne Satzung: Wer mitmacht, macht mit. Kein Aufnahmeantrag, keine Beiträge, kein Vorstand im Rechtssinn.",
     module: [...IMMER, "personas", "sources"],
-    // Was es bei einer IG nicht gibt, soll sie auch nicht in der Verwaltung
-    // suchen müssen.
     ohne: [
       "applications",
       "contributions",
@@ -214,28 +185,17 @@ export const FORMEN: Record<OrgForm, FormBeschreibung> = {
   },
 };
 
-/**
- * Die Wörter dieser Installation.
- *
- * Kurzform für die Oberfläche: `woerter(form).dokumente` statt
- * `FORMEN[...].woerter.dokumente`.
- */
+/** Die Wörter der Oberfläche für eine Organisationsform. */
 export function woerter(wert: string | null | undefined): Words {
   const f = form(wert);
   return { ...f.woerter, leitung: f.leitung, mitglieder: f.mitglieder };
 }
 
 /**
- * Setzt die Wörter der Organisation in einen gespeicherten Text ein.
+ * Setzt die Wörter der Organisation in einen gespeicherten Text ein, etwa
+ * „{satzung}" → „Satzung" oder „Absprachen".
  *
- * Gedacht für Beschriftungen, die in der Datenbank stehen und trotzdem zur
- * Form passen sollen: Die Ablage „{satzung}" heisst bei einem Verein
- * „Satzung" und bei einer Interessengemeinschaft „Absprachen". Sobald jemand
- * die Beschriftung selbst ändert, steht dort sein eigenes Wort — ein
- * Platzhalter ist ein Vorschlag, keine Fessel.
- *
- * Ein Platzhalter, den das Wörterbuch nicht kennt, bleibt stehen, wie er ist.
- * Er soll auffallen und nicht spurlos verschwinden.
+ * Ein unbekannter Platzhalter bleibt stehen, damit er auffällt.
  */
 export function einsetzen(text: string, w: Words): string {
   return (text ?? "").replace(/\{(\w+)\}/g, (ganz, name) => {
@@ -251,11 +211,8 @@ export function form(wert: string | null | undefined): FormBeschreibung {
 }
 
 /**
- * Was die Einrichtung an den Modulen ändern würde.
- *
- * Gibt die Entscheidung zurück, statt sie auszuführen: So kann der
- * Einrichtungsprozess sie zeigen, bevor er sie anwendet — „das schalte ich
- * für euch an, das lasse ich aus" —, und ein Test kann sie prüfen.
+ * Was die Einrichtung an den Modulen ändern würde – als Entscheidung, nicht
+ * ausgeführt, damit der Einrichtungsprozess sie vorher zeigen kann.
  */
 export function modulVorauswahl(
   wert: string | null | undefined,
@@ -267,12 +224,7 @@ export function modulVorauswahl(
   return { an, aus };
 }
 
-/**
- * Die Felder der Vereinsdaten, die diese Form wirklich braucht.
- *
- * Eine IG, die nach ihrer Registernummer gefragt wird, hält das Programm für
- * ungeeignet — zu Recht.
- */
+/** Die Felder der Vereinsdaten, die diese Form wirklich braucht. */
 export function pflichtfelder(wert: string | null | undefined): string[] {
   const f = form(wert);
   const felder = ["org_name", "org_street", "org_zip", "org_city", "org_email"];

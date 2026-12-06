@@ -22,7 +22,7 @@ const STARTDATEN = "20260916100000_startdaten.sql";
 interface Menueintrag {
   label: string;
   href: string | null;
-  /** Seit den englischen Bezeichnern: `area` mit „header" und „footer_legal". */
+  /** Etwa „header" und „footer_legal". */
   area: string;
   is_visible: boolean;
 }
@@ -139,10 +139,9 @@ describe("Startdaten einer neuen Installation", () => {
   });
 
   it("gibt einer neuen Installation eine gebaute Startseite", async () => {
-    // Vorher bekam ein neuer Verein eine veröffentlichte Seite ohne einen
-    // einzigen Baustein: weisse Fläche zwischen Kopf und Fuss. Wer seine
-    // Adresse zum ersten Mal aufruft, soll nicht raten müssen, ob etwas
-    // kaputt ist.
+    // Eine veröffentlichte Seite ohne Baustein ist eine weisse Fläche zwischen
+    // Kopf und Fuss. Wer seine Adresse zum ersten Mal aufruft, soll nicht
+    // raten müssen, ob etwas kaputt ist.
     const seiten = await seedRows<Seite>("site_pages");
     const start = seiten.find((s) => s.slug === "startseite");
 
@@ -160,7 +159,7 @@ describe("Startdaten einer neuen Installation", () => {
 
     // Jeder Baustein muss angezeigt werden können. Einen, den der Renderer
     // nicht kennt, überspringt er stillschweigend – die Seite wäre dann
-    // wieder leer, ohne dass jemand einen Fehler sieht.
+    // leer, ohne dass jemand einen Fehler sieht.
     const renderer = readFileSync("src/components/sitebuilder/SeitenRenderer.tsx", "utf-8");
     const bekannt = renderer.slice(
       renderer.indexOf("const BAUSTEINE"),
@@ -311,8 +310,8 @@ describe("Startdaten einer neuen Installation", () => {
   });
 
   it("die Migration selbst hat eine Schranke", async () => {
-    // Fehler 4 aus dem Arbeitsstand: Eine Prüfung, die den kaputten Stand
-    // durchlässt, prüft nichts. Fiele die Schranke weg, wäre der Test oben
+    // Eine Prüfung, die den kaputten Stand durchlässt, prüft nichts. Fiele
+    // die Schranke weg, wäre der Test oben
     // der, der anschlägt – hier steht sie im Text, damit niemand sie
     // "aufräumt", ohne den Grund zu lesen.
     const sql = readFileSync(`supabase/migrations/${STARTDATEN}`, "utf-8");

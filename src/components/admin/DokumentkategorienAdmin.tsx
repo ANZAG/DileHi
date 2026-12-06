@@ -21,25 +21,11 @@ import { Feld } from "@/components/ui/feld";
 
 
 /**
- * Die Ablagen der Dokumente.
+ * Übersetzt die Fremdschlüssel-Meldung beim Löschen einer Ablage in einen
+ * verständlichen Satz.
  *
- * Bis zum Probelauf standen sie im Quelltext: sechs Stück, „Vereinsshirts"
- * dabei. Wer eine siebte brauchte, konnte nichts tun, und wer die
- * Vereinsshirts nicht hatte, wurde sie nicht los.
- *
- * Wer eine Ablage sehen darf, gehört hierher und nicht in eine Einstellung
- * anderswo: Es ist dieselbe Entscheidung wie die, sie überhaupt anzulegen.
- * Drei Stufen, mehr braucht es erfahrungsgemäss nicht — und jede weitere
- * müsste man in der Richtlinie nachziehen.
- */
-
-/**
- * Warum eine Ablage nicht weggeht.
- *
- * Zwei Gründe, beide gewollt: Es liegen noch Dokumente darin, oder der
- * Verweis auf die Satzung im Aufnahmeantrag zeigt auf sie. Ohne diese
- * Übersetzung stünde dort „update or delete on table violates foreign key
- * constraint" – eine Meldung, die dem Vorstand nichts sagt.
+ * Zwei Gründe halten eine Ablage fest: Es liegen noch Dokumente darin, oder
+ * der Verweis auf die Satzung im Aufnahmeantrag zeigt auf sie.
  */
 export function bremse(meldung: string, satzung: string): string {
   if (meldung.includes("app_settings_statutes_category_fkey")) {
@@ -80,6 +66,13 @@ function stufeVon(recht: string | null): string {
   return STUFEN.find((s) => s.recht === recht)?.value ?? "verwaltung";
 }
 
+/**
+ * Pflege der Ablagen für Dokumente.
+ *
+ * Wer eine Ablage sehen darf, wird hier festgelegt und nicht anderswo: Es ist
+ * dieselbe Entscheidung wie die, sie anzulegen. Jede weitere Stufe müsste man
+ * in der Richtlinie nachziehen.
+ */
 export default function DokumentkategorienAdmin() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -92,9 +85,8 @@ export default function DokumentkategorienAdmin() {
 
   const { data: kategorien = [], isLoading } = useDokumentkategorien();
 
-  // Wie viele Dokumente liegen darin? Ohne diese Zahl löscht jemand die
-  // Ablage, an der zwanzig Protokolle hängen – und wundert sich über die
-  // Fehlermeldung, die der Fremdschlüssel schickt.
+  // Die Zahl warnt, bevor jemand eine Ablage löschen will, an der noch
+  // Dokumente hängen.
   const { data: verwendung = {} } = useQuery({
     queryKey: dokumentSchluessel.jeAblage(),
     queryFn: zaehleDokumenteJeAblage,
@@ -145,9 +137,6 @@ export default function DokumentkategorienAdmin() {
     onError: (err: Error) =>
       toast({
         title: "Nicht gelöscht",
-        // Zwei Fremdschlüssel halten eine Ablage fest, und die Meldung der
-        // Datenbank versteht niemand, der keine Datenbanken baut. Welcher es
-        // war, steht im Namen der Regel.
         description: bremse(err.message, woerter.satzung),
         variant: "destructive",
       }),

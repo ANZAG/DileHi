@@ -3,12 +3,12 @@ import { fassungPfad, noetigeBreiten } from "@/lib/bildfassungen.mjs";
 import { fassungenZeichnen } from "@/lib/imageConversion";
 
 /**
- * Ein Bild in die Ablage „gallery" legen – samt seinen kleineren Fassungen.
+ * Legt ein Bild samt seinen kleineren Fassungen in die Ablage „gallery".
  *
- * Gibt zurück, was in die Bildzeile gehört: Masse und die Breiten der
- * Fassungen, die tatsächlich angekommen sind. Scheitert eine Fassung, fehlt
- * sie in der Liste, und die Seite nimmt an ihrer Stelle das Original. Nur das
- * Original selbst muss ankommen.
+ * Nur das Original muss ankommen; eine gescheiterte Fassung fehlt in der
+ * Liste, und die Seite nimmt an ihrer Stelle das Original.
+ *
+ * @returns Was in die Bildzeile gehört: Masse und die Breiten der angekommenen Fassungen.
  */
 export async function bildAblegen(
   pfad: string, datei: File,
@@ -36,7 +36,7 @@ export async function bildAblegen(
   }
 }
 
-/** Ein Bild aus der Ablage entfernen, samt seinen Fassungen. */
+/** Entfernt ein Bild samt seinen Fassungen aus der Ablage. */
 export async function bildEntfernen(pfad: string, fassungen: number[] | null | undefined) {
   await supabase.storage.from("gallery").remove([pfad, ...(fassungen ?? []).map((b) => fassungPfad(pfad, b))]);
 }

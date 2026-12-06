@@ -28,12 +28,9 @@ type Termin = InventarTermin;
 const KEINE = "__keine__";
 
 /**
- * Das Inventar des Vereins.
- *
- * Die Frage, die diese Seite beantworten soll, ist meistens nicht „was haben
- * wir", sondern „wer hat das Kochzelt?" – deshalb steht bei jedem Gegenstand,
- * wer ihn gerade hat oder für welche Veranstaltung er reserviert ist. Oben
- * steht, was einen selbst betrifft, und für die Verwaltung, was überfällig ist.
+ * Das Inventar des Vereins: bei jedem Gegenstand, wer ihn gerade hat oder für
+ * welche Veranstaltung er reserviert ist. Oben steht, was einen selbst betrifft,
+ * und für die Verwaltung, was überfällig ist.
  */
 export default function Inventar() {
   const { user, hasPermission } = useAuth();
@@ -319,7 +316,7 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
   gegenstand: Gegenstand;
   ausleihen: Ausleihe[];
   termine: Termin[];
-  /** Nur für die Verwaltung: für jemand anderen reservieren. Leer = für sich. */
+  /** Nur für die Verwaltung, um für jemand anderen zu reservieren; leer heißt für sich. */
   mitglieder: Mitglied[];
   onFertig: () => void;
 }) {

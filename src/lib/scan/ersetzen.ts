@@ -19,7 +19,11 @@ export interface Ersetzt {
   weg: { aufnahme?: Aufnahme; seiten: ScanSeite[] };
 }
 
-/** Null, wenn das Ziel inzwischen nicht mehr da ist – dann wird angehängt. */
+/**
+ * Setzt `neu` an die Stelle des Ziels.
+ *
+ * @returns `null`, wenn das Ziel nicht mehr da ist – dann wird angehängt.
+ */
 export function ersetzenIn(aufnahmen: Aufnahme[], ziel: ErsetzenZiel, neu: Aufnahme): Ersetzt | null {
   const i = aufnahmen.findIndex((a) => a.id === ziel.aufnahmeId);
   if (i < 0) return null;

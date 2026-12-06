@@ -1,12 +1,8 @@
 // Gemeinsame Berechtigungsprüfung für Edge Functions.
 //
-// Hintergrund: Mehrere Funktionen prüften bisher eine fest eingebaute Rollenliste
-// (`.in("role", ["officiatus_1", "officiatus_2"])`) statt das Rechtesystem zu
-// benutzen. Damit ließ sich eine Berechtigung nicht über die Rechteverwaltung
-// vergeben, und eigene Rollen hätten hier grundsätzlich nie funktioniert.
-//
-// Maßgeblich ist jetzt dieselbe Funktion, die auch die RLS-Policies auswerten:
-// public.has_permission(user_id, permission).
+// Geprüft wird über dieselbe Funktion wie in den RLS-Policies,
+// public.has_permission(user_id, permission) – nie über eine Rollenliste im
+// Code, sonst greifen Rechteverwaltung und eigene Rollen hier nicht.
 
 import { createClient, type SupabaseClient, type User } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -20,11 +16,12 @@ export interface Anmeldung {
 }
 
 /**
- * Wer ruft auf? `null`, wenn niemand angemeldet ist.
+ * Ermittelt den angemeldeten Aufrufer samt Zugängen.
  *
- * Stand vorher in zehn Funktionen mit je 10–15 Zeilen. Was bei `null`
- * geschieht – Fehler werfen oder gleich mit 401 antworten –, entscheidet
- * weiter jede Funktion selbst, damit ihre Antworten gleich bleiben.
+ * Was bei `null` geschieht – Fehler werfen oder mit 401 antworten –,
+ * entscheidet jede Funktion selbst.
+ *
+ * @returns Die Anmeldung oder `null`, wenn niemand angemeldet ist.
  */
 export async function anmeldung(req: Request): Promise<Anmeldung | null> {
   const authHeader = req.headers.get("Authorization");
@@ -63,10 +60,10 @@ export async function requirePermission(
 }
 
 /**
- * Rollenschlüssel, die einem Mitglied zugewiesen werden dürfen.
+ * Liest die Rollenschlüssel, die einem Mitglied zugewiesen werden dürfen.
  *
- * Quelle ist der Rollenkatalog in der Datenbank – nicht eine Liste im Code.
- * Damit greift eine neu angelegte Rolle sofort, ohne die Funktion anzufassen.
+ * Quelle ist der Rollenkatalog der Datenbank, damit eine neu angelegte Rolle
+ * sofort greift.
  */
 export async function assignableRoles(adminClient: SupabaseClient): Promise<string[]> {
   const { data, error } = await adminClient.from("role_catalog").select("key");

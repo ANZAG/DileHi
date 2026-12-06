@@ -1,10 +1,8 @@
 /**
  * Baut aus einem Beitrag ein Zitat für die Antwort.
  *
- * Bewusst nicht der ganze Beitrag: Verschachtelte Zitate lassen einen Thread
- * nach drei Antworten wie ein Treppenhaus aussehen, und Bilder ein zweites Mal
- * zu zeigen hilft niemandem. Zitiert wird der Text – und wer ihn geschrieben
- * hat, steht als Eigenschaft daran, nicht als mitlöschbarer Vorspann.
+ * Zitiert wird nur der Text, ohne verschachtelte Zitate und Bilder. Der Urheber
+ * steht als Eigenschaft daran, nicht als mitlöschbarer Vorspann.
  */
 export function buildQuote(author: string, html: string): string {
   const doc = new DOMParser().parseFromString(`<div>${html}</div>`, "text/html");

@@ -18,11 +18,8 @@ import { SEITE } from "@/lib/layout";
 import Brotkrumen from "@/components/forum/Brotkrumen";
 
 /**
- * Auswählbare Symbole für Rubriken.
- *
- * Bewusst eine feste Liste statt `import * as Icons`: Der Sternchen-Import zieht
- * die komplette Icon-Bibliothek ins Bundle – im Forum-Chunk waren das 724 kB
- * für ein knappes Dutzend tatsächlich benutzter Symbole.
+ * Auswählbare Symbole für Rubriken. Eine feste Liste statt `import * as Icons`,
+ * weil der Sternchen-Import die ganze Icon-Bibliothek ins Bundle zieht.
  */
 const ICONS: Record<string, React.ElementType> = {
   MessageSquare, Megaphone, CalendarDays, Wrench, BookOpen,
@@ -52,13 +49,8 @@ export default function Forum() {
     enabled: !!user,
   });
 
-  /*
-   * „Ungelesen" als eigene Ansicht über alle Rubriken.
-   *
-   * Wer nach ein paar Tagen wiederkommt, will wissen, was los war – nicht
-   * sieben Rubriken nacheinander öffnen. Die Ansicht steht in der Adresse,
-   * damit „Zurück" aus einem Thema wieder hier landet.
-   */
+  // „Ungelesen" als eigene Ansicht über alle Rubriken. Sie steht in der
+  // Adresse, damit „Zurück" aus einem Thema wieder hier landet.
   const [params, setParams] = useSearchParams();
   const nurUngelesen = params.get("ansicht") === "ungelesen";
   const { data: ungelesen = [] } = useQuery({

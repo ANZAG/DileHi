@@ -70,8 +70,7 @@ describe("Module", () => {
  *
  * Ein Modul, das in einer Liste steht, aber keinen Eintrag in der Datenbank
  * hat, gilt als eingeschaltet und laesst sich nie abschalten – ohne dass
- * irgendwo etwas rot wird. Genau diese Sorte halber Verkabelung hat uns schon
- * zweimal beschaeftigt.
+ * irgendwo etwas rot wird.
  */
 describe("Verkabelung", () => {
   /** Die Module, die eine neue Installation mitbekommt. */

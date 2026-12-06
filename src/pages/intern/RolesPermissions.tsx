@@ -1,7 +1,7 @@
 import { Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 
-/** Standalone route redirects to admin tab */
+/** Alte Adresse der Rechteverwaltung; leitet in die Verwaltung weiter. */
 const RolesPermissions = () => {
   const { hasPermission } = useAuth();
   if (!hasPermission("roles.manage")) return <Navigate to="/intern" replace />;

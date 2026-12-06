@@ -24,7 +24,7 @@ afterEach(() => {
 const TZ = "Europe/Berlin";
 
 describe("localDate – Datum in der Kalenderzeitzone", () => {
-  // Der eigentliche Fehler: Ein ganztägiger Termin wird als lokale Mitternacht
+  // Der heikle Fall: Ein ganztägiger Termin wird als lokale Mitternacht
   // angelegt und deshalb als UTC-Vortag gespeichert. Wer den ISO-String
   // abschneidet, exportiert systematisch den falschen Tag.
   it("gibt den Sommertag zurück, nicht den UTC-Vortag", () => {

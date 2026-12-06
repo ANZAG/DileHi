@@ -4,16 +4,10 @@ import { Code2, Eye } from "lucide-react";
 import { FLIESSTEXT_FELD } from "./fliesstextFeld";
 
 /**
- * Text bearbeiten – wahlweise sichtbar oder als Quelltext.
+ * Text bearbeiten – wahlweise im Editor oder als Quelltext.
  *
- * Der normale Weg ist der Editor. Aber es gibt immer den Fall, in dem etwas
- * hängt: eine Tabelle, die aus einer alten Seite übernommen wurde, ein Absatz,
- * der sich nicht auflösen lässt, eine Formatierung, die durch das Einfügen aus
- * Word hereingeraten ist. Ohne Quelltextansicht läuft man dann gegen eine
- * Wand.
- *
- * Nutzen muss das niemand – der Schalter steht klein daneben und der Editor
- * ist die Vorgabe.
+ * Der Quelltext hilft, wenn im Editor etwas hängt, etwa eine aus Word
+ * eingefügte Formatierung; die Vorgabe bleibt der Editor.
  */
 export default function QuelltextFeld({
   value,
@@ -27,8 +21,7 @@ export default function QuelltextFeld({
   const [quelltext, setQuelltext] = useState(false);
   const [entwurf, setEntwurf] = useState("");
 
-  // Beim Umschalten den aktuellen Stand übernehmen. Ohne das steht im
-  // Quelltextfeld noch, was beim letzten Mal drinstand.
+  // Ohne das stünde im Quelltextfeld noch der Stand vom letzten Mal.
   useEffect(() => {
     if (quelltext) setEntwurf(typeof value === "string" ? value : "");
   }, [quelltext, value]);
@@ -52,11 +45,9 @@ export default function QuelltextFeld({
         </FieldLabel>
       ) : (
         <AutoField
-          // AutoField zeichnet das normale Puck-Feld – hier das Rich-Text-Feld,
-          // das der Editor sonst auch benutzt. So ist die eine Ansicht nicht
-          // eine Nachbildung der anderen.
-          // Mit den Erweiterungen für Bilder, Tabellen und Spalten – ohne sie
-          // verwürfe der Editor diese Teile beim Öffnen.
+          // Das echte Rich-Text-Feld von Puck, keine Nachbildung – mit den
+          // Erweiterungen, sonst verwürfe der Editor Bilder, Tabellen und
+          // Spalten beim Öffnen.
           field={FLIESSTEXT_FELD as never}
           value={value}
           onChange={onChange as never}
@@ -67,8 +58,7 @@ export default function QuelltextFeld({
       <button
         type="button"
         onClick={() => {
-          // Beim Zurückschalten den Quelltext sichern, falls noch nicht
-          // geschehen.
+          // Der Quelltext wird sonst erst beim Verlassen des Feldes gesichert.
           if (quelltext) onChange(entwurf);
           setQuelltext(!quelltext);
         }}

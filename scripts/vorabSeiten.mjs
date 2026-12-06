@@ -1,22 +1,14 @@
 // Fertiges HTML je Seite und die Regeln, mit denen der Server es ausliefert.
 //
-// Die Seite ist eine Anwendung: Jede Adresse bekam dieselbe index.html mit
-// einem leeren <div id="root">, den Text holte erst JavaScript aus der
-// Datenbank. Google und Bing führen JavaScript aus, die Abrufer der
-// Sprachmodelle (GPTBot, ClaudeBot, PerplexityBot, Common Crawl) meist nicht –
-// sie sahen auf jeder Seite nur den Vereinsnamen.
+// Viele Abrufer (etwa die der Sprachmodelle) führen kein JavaScript aus und
+// sähen sonst nur eine leere index.html. Der Bau schreibt deshalb für jede
+// veröffentlichte Seite eine Datei unter _vorab/ mit Titel, Beschreibung,
+// Canonical, strukturierten Daten und dem Text der Bausteine; die Anwendung
+// startet darin und ersetzt den Text durch die gewohnte Seite.
 //
-// Jetzt schreibt der Bau für jede veröffentlichte Seite eine eigene Datei
-// unter _vorab/: eigener Titel, eigene Beschreibung, Canonical, strukturierte
-// Daten und der Text der Bausteine. Der Server liefert sie unter der normalen
-// Adresse aus; die Anwendung startet darin wie bisher und ersetzt den Text
-// durch die gewohnte Seite.
-//
-// Seit November 2026 auch je Sprache: Eine übersetzte Seite bekommt unter
-// _vorab/en/ bzw. _vorab/fr/ ihre eigene Datei, mit `lang`, eigenem Canonical
-// und den hreflang-Angaben aller Fassungen. Eine Seite ohne Übersetzung
-// antwortet unter /en/… mit ihrem deutschen HTML – dessen Canonical zeigt auf
-// die deutsche Adresse, und angeboten wird die Adresse nirgends.
+// Übersetzte Seiten bekommen unter _vorab/<sprache>/ eine eigene Datei mit
+// `lang`, eigenem Canonical und hreflang-Angaben. Ohne Übersetzung antwortet
+// /en/… mit dem deutschen HTML, dessen Canonical auf die deutsche Adresse zeigt.
 //
 // Hier stehen nur Funktionen ohne Datei- und Netzzugriff, damit sie sich
 // prüfen lassen (src/test/vorabSeiten.test.ts). Das Abholen und Schreiben
@@ -37,11 +29,8 @@ export const VORAB_ORDNER = "_vorab";
 
 /**
  * Adressen der Anwendung, die keine Baukastenseiten sind (src/App.tsx). Sie
- * bekommen die index.html mit 200; alles, was hier nicht steht und keine
- * Seite und keine Datei ist, gibt es nicht und bekommt 404.
- *
- * Ein Test vergleicht die Liste mit den Routen in App.tsx: Eine neue Route,
- * die hier fehlt, wäre sonst für Suchmaschinen eine Fehlerseite.
+ * bekommen die index.html mit 200; was weder hier steht noch Seite oder Datei
+ * ist, bekommt 404. Ein Test vergleicht die Liste mit den Routen in App.tsx.
  */
 export const APP_ADRESSEN = ["kontakt", "login", "einrichtung", "passwort-zuruecksetzen", "mitglied-werden"];
 /** Ganze Bereiche der Anwendung, samt allem darunter. */
@@ -73,16 +62,11 @@ export function mitVorab(vorlage, daten) {
 }
 
 /**
- * Die Verbindung zur Datenbank schon beim Lesen des HTML öffnen.
- *
- * Die Anwendung fragt dort als Erstes Vereinsangaben, Menü und Seite ab. Ohne
- * den Hinweis baut der Browser die Verbindung erst auf, wenn das Programm
- * geladen ist – auf dem Handy mehrere Hundert Millisekunden später.
+ * Die Verbindung zur Datenbank schon beim Lesen des HTML öffnen, statt erst,
+ * wenn das Programm geladen ist.
  *
  * Zwei Hinweise, weil der Browser zwei Verbindungen braucht: eine mit
- * `crossorigin` für die Abfragen (CORS), eine ohne für die Bilder aus dem
- * Speicher. Mit nur der ersten musste das Kopfbild seine Verbindung selbst
- * aufbauen; PageSpeed schätzte das auf 300 ms.
+ * `crossorigin` für die Abfragen (CORS), eine ohne für die Bilder aus dem Speicher.
  */
 export function mitVorverbindung(vorlage, datenbank) {
   let ursprung;
@@ -115,11 +99,9 @@ export function bildAdressen(zeilen, datenbank) {
 }
 
 /**
- * Das Bild im Kopf der Seite, wenn sie mit einem beginnt.
- *
- * Gesucht wird nur in den ersten beiden Bausteinen: Was weiter unten steht,
- * ist beim Laden nicht zu sehen, und es vorzuziehen, nähme dem Kopfbild die
- * Leitung weg.
+ * Das Bild im Kopf der Seite, wenn sie mit einem beginnt. Gesucht wird nur in
+ * den ersten beiden Bausteinen; Bilder weiter unten vorzuladen nähme dem
+ * Kopfbild die Leitung weg.
  */
 export function titelbild(daten, bilder) {
   const bloecke = Array.isArray(daten?.content) ? daten.content.slice(0, 2) : [];
@@ -149,17 +131,14 @@ export const QUELLE_SEITE = "src/pages/SeiteAnzeigen.tsx";
 export const QUELLE_KONTAKT = "src/pages/Kontakt.tsx";
 
 /**
- * Die Programmteile, die eine Seite über das Hauptprogramm hinaus braucht.
+ * Die Programmteile, die eine Seite über das Hauptprogramm hinaus braucht:
+ * ihr eigener und alles, was er fest einbindet, über mehrere Stufen. Was das
+ * Hauptprogramm schon einbindet (dafür setzt Vite die Hinweise selbst) oder
+ * erst bei Bedarf nachgeladen wird, fehlt.
  *
- * `manifest` ist Vites Liste (build.manifest), `quelle` die Datei, die
- * App.tsx für die Seite nachlädt. Zurück kommen ihr Programmteil und alles,
- * was er fest einbindet, auch über mehrere Stufen. Was schon das
- * Hauptprogramm einbindet, fehlt: Dafür setzt Vite die Hinweise selbst. Was
- * erst bei Bedarf nachgeladen wird (dynamicImports), fehlt ebenfalls – das
- * braucht nicht jede Seite.
- *
- * Passt etwas nicht (keine Liste, Quelle unbekannt, kein Hauptprogramm),
- * kommt eine leere Liste zurück: lieber kein Hinweis als ein falscher.
+ * @param manifest Vites Liste (build.manifest).
+ * @param quelle   Die Datei, die App.tsx für die Seite nachlädt.
+ * @returns Leer, wenn etwas nicht passt – lieber kein Hinweis als ein falscher.
  */
 export function vorladeModule(manifest, quelle) {
   if (!manifest || typeof manifest !== "object" || !manifest[quelle]?.file) return [];
@@ -182,12 +161,8 @@ export function vorladeModule(manifest, quelle) {
 }
 
 /**
- * Die Programmteile einer Seite schon mit dem HTML ankündigen.
- *
- * Die Anwendung lädt die Seite erst nach (src/App.tsx, lazyPage). Der Browser
- * erfuhr davon, als das Hauptprogramm lief – eine Runde zum Server später als
- * nötig, und dann erst von den Teilen, die jener Teil seinerseits braucht.
- * Mit `modulepreload` holt er sie neben dem Hauptprogramm.
+ * Die Programmteile einer Seite schon mit dem HTML ankündigen (`modulepreload`),
+ * damit der Browser sie neben dem Hauptprogramm holt statt eine Runde später.
  *
  * Die Adresse wird vom Hauptprogramm in der Vorlage abgeschaut (samt
  * `crossorigin`, sonst lädt der Browser doppelt). Steht es dort nicht unter
@@ -216,8 +191,7 @@ export function seitenStand(seite, { sprache = STANDARDSPRACHE, sprachen = [] } 
   const { slug, title, content, seo_title, seo_description, seo_type, noindex } = seite;
   return {
     slug, title, content, seo_title, seo_description, seo_type, noindex, is_published: true,
-    // In welcher Sprache der Text dasteht und welche es sonst gibt – damit
-    // die Anwendung weiss, ob dieser Stand zur aufgerufenen Adresse passt
+    // Damit die Anwendung weiss, ob dieser Stand zur aufgerufenen Adresse passt
     // (src/pages/SeiteAnzeigen.tsx).
     ...(sprache !== STANDARDSPRACHE ? { sprache } : {}),
     ...(sprachen.length ? { sprachen } : {}),
@@ -229,18 +203,14 @@ export function dateiVon(slug, sprache = STANDARDSPRACHE) {
   return sprache === STANDARDSPRACHE ? `${VORAB_ORDNER}/${slug}.html` : `${VORAB_ORDNER}/${sprache}/${slug}.html`;
 }
 
-// ── Sprachen ────────────────────────────────────────────────────────────────
+const VORAB_ARTEN = ["menu", "settings", "image"];
 
 /**
  * Die Übersetzungen, sortiert: je Sprache die Seiten (nach ihrer id) und die
  * kurzen Texte von Menü und Rahmen (Schlüssel wie in useRahmentexte).
- *
- * `aktiv` sind die Sprachen, in denen wenigstens eine der veröffentlichten
- * Seiten vorliegt – nur für sie gibt es Adressen und Regeln. Eine
- * Installation ohne Übersetzungen bleibt damit, wie sie war.
+ * `aktiv` sind die Sprachen, in denen wenigstens eine veröffentlichte Seite
+ * vorliegt – nur für sie gibt es Adressen und Regeln.
  */
-const VORAB_ARTEN = ["menu", "settings", "image"];
-
 export function sprachstand(seiten, uebersetzungen, texte) {
   const ids = new Set((Array.isArray(seiten) ? seiten : []).map((s) => s.id).filter(Boolean));
   const jeSprache = {};
@@ -252,10 +222,8 @@ export function sprachstand(seiten, uebersetzungen, texte) {
   const kurz = {};
   for (const t of Array.isArray(texte) ? texte : []) {
     if (!aktiv.includes(t?.lang) || typeof t.value !== "string" || !t.value.trim()) continue;
-    // In den Vorabstand jeder Seite nur, was beim ersten Zeichnen dasteht:
-    // Menü, Rahmen, Bildbeschreibungen. Quellen, Besucherhinweise und die
-    // Galerie holt die Anwendung nach – sonst trüge jede Seite die
-    // Beschreibungen aller Galeriebilder mit sich.
+    // Nur, was beim ersten Zeichnen dasteht; den Rest holt die Anwendung nach,
+    // sonst trüge jede Seite etwa alle Galerie-Beschreibungen mit sich.
     if (!VORAB_ARTEN.includes(t.kind)) continue;
     (kurz[t.lang] ??= {})[`${t.kind}:${t.ref}`] = t.value;
   }
@@ -279,11 +247,8 @@ export function markeInSprache(marke, texte) {
 }
 
 /**
- * Setzt Titel und Beschreibung in die Vorlage.
- *
- * Die Kopfzeilen tragen data-rh: So erkennt react-helmet sie als seine
- * eigenen und ersetzt sie nach dem Laden, statt eine zweite Beschreibung
- * daneben zu setzen.
+ * Setzt Titel und Beschreibung in die Vorlage. Deren Kopfzeilen tragen data-rh,
+ * damit react-helmet sie nach dem Laden ersetzt statt eine zweite daneben zu setzen.
  */
 export function kopfSetzen(vorlage, { titel, beschreibung }) {
   let seite = vorlage;
@@ -345,11 +310,9 @@ export function koerper({ marke, menue, inhalt, sprache = STANDARDSPRACHE, texte
 /**
  * Ein ganzes Dokument aus der gebauten index.html.
  *
- * Der Text steht in <div id="root">. Die Anwendung räumt den Behälter beim
- * Start selbst leer (createRoot), es bleibt also nichts doppelt stehen. Bis
- * dahin bleibt er für Browser mit JavaScript unsichtbar – sonst blitzte auf
- * jeder Seite kurz eine schmucklose Textfassung auf. Wer kein JavaScript
- * ausführt, setzt die Klasse nie und liest den Text.
+ * Der Text steht in <div id="root">, den die Anwendung beim Start leert. Bis
+ * dahin ist er mit JavaScript unsichtbar, damit keine schmucklose Textfassung
+ * aufblitzt; ohne JavaScript bleibt er lesbar.
  */
 export function dokument(vorlage, {
   titel, beschreibung, kanonisch, typ = "website", noindex = false, jsonLd, inhalt, vorladen,
@@ -358,8 +321,8 @@ export function dokument(vorlage, {
   let seite = kopfSetzen(vorlage, { titel, beschreibung });
   seite = seite.replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${html(typ)}$2`);
   if (sprache !== STANDARDSPRACHE) {
-    // Die Sprache des Dokuments: Daran entscheiden Vorleseprogramme die
-    // Aussprache und Suchmaschinen, wem sie die Seite zeigen.
+    // Daran entscheiden Vorleseprogramme die Aussprache und Suchmaschinen,
+    // wem sie die Seite zeigen.
     seite = seite
       .replace(/(<html\b[^>]*\slang=")[^"]*(")/, `$1${html(sprache)}$2`)
       .replace(/(<meta property="og:locale" content=")[^"]*(")/, `$1${html(SPRACHRAUM[sprache] ?? sprache)}$2`);
@@ -376,9 +339,8 @@ export function dokument(vorlage, {
     ...(noindex ? [] : fassungen.map((f) => `<link rel="alternate" hreflang="${html(f.hreflang)}" href="${html(f.href)}" data-rh="true" />`)),
     noindex ? `<meta name="robots" content="noindex, nofollow" data-rh="true" />` : "",
     jsonLd ? `<script type="application/ld+json" data-rh="true">${skriptJson(jsonLd)}</script>` : "",
-    // Das Kopfbild ist auf dem Handy das grösste Element (LCP). Ohne diesen
-    // Hinweis begann sein Download erst, nachdem Programm, Seite und
-    // Bildliste geladen waren.
+    // Das Kopfbild ist auf dem Handy das grösste Element (LCP); ohne Hinweis
+    // begänne sein Download erst nach Programm, Seite und Bildliste.
     vorladen ? vorladeZeile(vorladen) : "",
   ].filter(Boolean).map((z) => `    ${z}`).join("\n");
 
@@ -458,8 +420,6 @@ export function shellDokument(vorlage, { marke }) {
   });
 }
 
-// ── Hauptadresse ────────────────────────────────────────────────────────────
-
 /**
  * Die andere Schreibweise derselben Domain: mit oder ohne www.
  * Nur sie wird umgeleitet – eine Probeseite unter einer dritten Adresse
@@ -475,12 +435,9 @@ export function gegenstueck(adresse) {
 }
 
 /**
- * Antwortet die eingetragene Adresse selbst?
- *
- * Erst dann ist es sicher, die andere Schreibweise dorthin umzuleiten. Zeigt
- * die Website-Adresse auf www, und www gibt es nicht, legte eine Umleitung die
- * ganze Seite still. Leitet der Hoster seinerseits auf die andere Schreibweise
- * um, entstünde ein Kreis.
+ * Prüft, ob die eingetragene Adresse selbst antwortet – erst dann ist es
+ * sicher, die andere Schreibweise dorthin umzuleiten. Sonst legte die
+ * Umleitung die Seite still oder ergäbe einen Kreis.
  */
 export async function hauptadressePruefen(adresse, holen = fetch) {
   const paar = gegenstueck(adresse);
@@ -508,8 +465,6 @@ export async function hauptadressePruefen(adresse, holen = fetch) {
   }
   return { ok: false, paar, grund: `${paar.ursprung} antwortet mit ${antwort.status}` };
 }
-
-// ── Regeln für den Server ───────────────────────────────────────────────────
 
 const regex = (t) => t.replace(/[.*+?^${}()|[\]\\/-]/g, "\\$&");
 

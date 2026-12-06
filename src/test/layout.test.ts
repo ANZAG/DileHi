@@ -28,8 +28,7 @@ describe("Seitenbreiten", () => {
   });
 
   it("lässt keine Seite ihre eigene Breite erfinden", () => {
-    // Vorher hatte jede Seite eine andere: lg, 3xl, 4xl, 5xl, 6xl. Beim Wechsel
-    // sprang der Inhalt, und das Profil liess zwei Drittel der Flaeche leer.
+    // Sonst springt der Inhalt beim Seitenwechsel.
     //
     // Ausgenommen sind die schmalen Platzhalter („Lade …", „nicht gefunden"),
     // die mittig auf leerer Seite stehen und keine Inhaltsbreite brauchen.
@@ -64,9 +63,8 @@ describe("Das Profil nutzt die Breite", () => {
     // Die Reihenfolge im Quelltext ist die Reihenfolge auf dem Handy.
     //
     // Gesucht wird nach den Ankern, nicht nach den Überschriften: Die heissen
-    // seit der Wortwahl nach Organisationsform nicht mehr überall gleich
-    // („Mitgliedschaft" oder „Dabei sein"), die Anker schon — an ihnen hängen
-    // auch die Touren.
+    // je nach Organisationsform verschieden („Mitgliedschaft" oder „Dabei
+    // sein"), die Anker nicht — an ihnen hängen auch die Touren.
     const reihenfolge = ['data-tour="profil-daten"', 'data-tour="profil-mitgliedschaft"', ">Konto</h2>"];
     const stellen = reihenfolge.map((t) => profil.indexOf(t));
     expect(stellen.every((i) => i > 0)).toBe(true);
@@ -77,8 +75,8 @@ describe("Das Profil nutzt die Breite", () => {
 describe("Zwei Spalten aus Kästen", () => {
   it("geben jedem Kasten Abstand, nicht nur dem ersten", () => {
     // `lg:space-y-0` setzt in Tailwind auch den unteren Rand auf null und
-    // gewinnt mit dem längeren Selektor gegen `[&>*]:mb-6`. Dann klebten alle
-    // Kästen ab dem zweiten aneinander – im Profil und im Erscheinungsbild.
+    // gewinnt mit dem längeren Selektor gegen `[&>*]:mb-6`. Dann kleben alle
+    // Kästen ab dem zweiten aneinander.
     expect(ZWEISPALTIG).toContain("lg:[&>*]:mb-6");
     expect(ZWEISPALTIG.split(" ")).not.toContain("lg:space-y-0");
 

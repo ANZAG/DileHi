@@ -7,14 +7,10 @@ import { useSprache } from "@/hooks/useSprache";
 import { mitWerten } from "@/lib/texte";
 
 /**
- * Der Editor kommt erst, wenn das Formular in Sicht kommt.
- *
- * Er ist der grösste Teil dieses Formulars (rund 150 KB gepackt), und das
- * Formular steht als Baustein auch auf der Startseite – ganz unten. Fest
- * eingebunden lud jeder Besucher ihn mit, bevor die Seite überhaupt etwas
- * zeigte; PageSpeed führte ihn auf dem Handy als grössten Posten unter
- * „nicht verwendetes JavaScript". Bis er da ist, steht ein gleich hoher
- * Rahmen an seiner Stelle.
+ * Der Editor kommt erst, wenn das Formular in Sicht kommt: Er ist der grösste
+ * Teil des Formulars (rund 150 KB gepackt), und das Formular steht als
+ * Baustein auch ganz unten auf der Startseite. Bis er da ist, steht ein gleich
+ * hoher Rahmen an seiner Stelle.
  */
 const ForumEditor = lazy(() => import("@/components/forum/ForumEditor"));
 
@@ -64,18 +60,11 @@ const EINGABE =
   "focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2";
 
 /**
- * Das Kontaktformular.
+ * Das Kontaktformular – auf der Kontaktseite und als Baustein im Seiteneditor.
  *
- * Stand vorher fest in der Kontaktseite. Herausgezogen, weil es jetzt auch als
- * Baustein im Seiteneditor zur Verfügung steht – und weil die Umstellung der
- * Nachricht auf einen richtigen Editor sonst an zwei Stellen hätte passieren
- * müssen.
- *
- * Die Nachricht ist jetzt formatierbar. Die Werkzeugleiste ist die schmale
- * Fassung: fett, kursiv, Aufzählung, Link. Absätze und Aufzählungen sind
- * genau das, woran eine Anfrage wie „können Sie uns zwischen 12 und 13 Uhr
- * Einblick gewähren?" bisher gescheitert ist – die kam als ein Block Text an
- * und war im Backend kaum lesbar.
+ * Die Nachricht ist formatierbar (fett, kursiv, Aufzählung, Link): Mit Absätzen
+ * und Aufzählungen bleibt eine Anfrage in der Verwaltung lesbar, als ein Block
+ * Text kaum.
  */
 export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }) {
   const { toast } = useToast();

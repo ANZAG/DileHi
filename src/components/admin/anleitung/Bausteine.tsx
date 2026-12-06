@@ -6,10 +6,8 @@ import { Input } from "@/components/ui/input";
  * Bausteine für Einrichtungsanleitungen in der Verwaltung.
  *
  * Mailversand und Dateiablage erklären beide, wie man DING mit Microsoft 365
- * verbindet. Solange jede Anleitung ihre eigenen Kästen, Nummern und
- * Kopierfelder hatte, sahen sie verschieden aus und sagten dasselbe verschieden.
- * Hier stehen die Teile einmal – und damit auch der Einrichtungsassistent,
- * wenn er kommt.
+ * verbindet; die gemeinsamen Teile stehen hier einmal, damit beide gleich
+ * aussehen.
  */
 
 export function Schritt({ nummer, titel, children }: { nummer: number; titel: string; children: React.ReactNode }) {

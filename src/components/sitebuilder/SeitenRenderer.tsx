@@ -9,21 +9,6 @@ import { Hinweiskasten } from "./Hinweiskasten";
 import { Vereinsangaben } from "./Vereinsangaben";
 
 /**
- * Zeigt eine gespeicherte Seite an – ohne Puck.
- *
- * Puck bringt ein eigenes `Render` mit, das genau das täte. Es hängt aber am
- * selben Bündel wie der Editor: 161 kB gepackt, die dann jeder Besucher lädt,
- * nur um eine Liste von Bausteinen darzustellen. Für den Editor ist das in
- * Ordnung, für die öffentliche Seite nicht.
- *
- * Die gespeicherten Daten sind schlichtes JSON – eine Liste aus Typ und
- * Eigenschaften. Mehr als diese Schleife braucht es nicht, solange die
- * Bausteine flach nebeneinander liegen. Sobald es Bausteine mit Ablagezonen
- * gibt (Spalten, die andere Bausteine aufnehmen), muss das hier mitwachsen –
- * dann rekursiv, oder eben doch mit Pucks Render.
- */
-
-/**
  * Die Bausteine kennen ihre Eigenschaften genau; hier kommen sie als JSON
  * herein und sind deshalb nur `unknown`. Die eine Zusicherung steht bewusst an
  * dieser Stelle und nicht in den Bausteinen selbst.
@@ -67,12 +52,9 @@ const BAUSTEINE: Record<string, BausteinKomponente> = {
 } as unknown as Record<string, BausteinKomponente>;
 
 /**
- * Welche Bausteine diese Fassung kennt.
- *
- * Nach aussen gegeben fuer den Test, der sie mit der Liste im Editor
- * vergleicht. Ein Baustein, der hier fehlt, wird oben stillschweigend
- * uebersprungen – im Editor sichtbar, auf der Seite weg. Genau so ein
- * lautloser Ausfall soll nicht noch einmal vorkommen.
+ * Welche Bausteine die Seitenanzeige kennt – fuer den Test, der sie mit der
+ * Liste im Editor vergleicht. Ein Baustein, der hier fehlt, fiele auf der
+ * Seite lautlos weg.
  */
 export const BAUSTEIN_NAMEN = Object.keys(BAUSTEINE);
 
@@ -81,6 +63,13 @@ export interface SeitenDaten {
   root?: Record<string, unknown>;
 }
 
+/**
+ * Zeigt eine gespeicherte Seite an – ohne Puck.
+ *
+ * Pucks eigenes `Render` hängt am Bündel des Editors (rund 161 kB gepackt),
+ * das sonst jeder Besucher laden müsste. Die Schleife genügt, solange die
+ * Bausteine flach liegen; Bausteine mit Ablagezonen bräuchten sie rekursiv.
+ */
 export default function SeitenRenderer({ daten }: { daten: SeitenDaten | null }) {
   const bloecke = daten?.content ?? [];
 
@@ -88,9 +77,8 @@ export default function SeitenRenderer({ daten }: { daten: SeitenDaten | null })
     <>
       {bloecke.map((block, i) => {
         const Baustein = BAUSTEINE[block.type];
-        // Ein unbekannter Baustein darf die Seite nicht mitreissen. Das
-        // passiert, wenn ein Baustein umbenannt oder entfernt wurde und eine
-        // ältere Seite ihn noch enthält.
+        // Ein umbenannter oder entfernter Baustein in einer älteren Seite darf
+        // die Seite nicht mitreissen.
         if (!Baustein) return null;
         const { id, ...props } = (block.props ?? {}) as Record<string, unknown> & { id?: string };
         return <Baustein key={id ?? i} {...props} />;

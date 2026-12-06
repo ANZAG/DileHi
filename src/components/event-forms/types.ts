@@ -103,13 +103,9 @@ export interface FormResponse {
 /**
  * Eine Helferaufgabe innerhalb eines helper_tasks-Feldes.
  *
- * Der Termin steht bewusst an der Aufgabe und wird beim Erstellen der Frage
- * gesetzt: Wer ankreuzt, muss sehen, worauf er sich einlässt – Aufbau am
- * Freitagnachmittag ist etwas anderes als Aufbau am Samstagmorgen.
- *
- * `min` ist die Zahl der Personen, die gleichzeitig gebraucht werden. Manche
- * Zelte brauchen sechs Leute auf einmal; ohne diese Zahl sieht man in der
- * Auswertung zwar "4 Helfer", aber nicht, dass das nicht reicht.
+ * Der Termin steht an der Aufgabe, damit man beim Ankreuzen sieht, worauf man
+ * sich einlässt. `min` ist die Zahl der gleichzeitig gebrauchten Personen –
+ * ohne sie zeigt die Auswertung "4 Helfer", aber nicht, dass das nicht reicht.
  */
 export interface HelperTask {
   /** Stabil – bleibt beim Umbenennen erhalten, damit Altantworten passen. */

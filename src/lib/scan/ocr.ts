@@ -16,9 +16,9 @@ import { seitentextAufraeumen, spracheRaten } from "./text";
 
 /**
  * Schrift und Sprache des Buches. Deutsch in Antiqua oder Fraktur, dazu
- * Latein, Französisch und Englisch – etwa für Quelleneditionen wie Canivez
- * (lateinische Statuten, französische Einleitung und Anmerkungen; dafür die
- * Mischung „Latein + Französisch“). Das richtige Wörterbuch hilft der
+ * Latein, Französisch und Englisch – etwa für Quelleneditionen mit
+ * lateinischem Text und französischer Einleitung (dafür die Mischung
+ * „Latein + Französisch“). Das richtige Wörterbuch hilft der
  * Erkennung vor allem bei Akzenten und abgenutztem Druck.
  */
 export type Schrift = "antiqua" | "fraktur" | "latein" | "franzoesisch" | "englisch" | "latein_franzoesisch";
@@ -48,7 +48,7 @@ export const ZUR_SPRACHE: Record<string, Schrift> = {
 /**
  * Welche Erkennung gewinnt? Die sicherste – Deutsch (Antiqua) aber schon,
  * wenn es höchstens zwei Punkte zurückliegt, und Fraktur nur mit deutlichem
- * Vorsprung (fünf Punkte), wie bisher.
+ * Vorsprung (fünf Punkte).
  */
 export function besteSchrift<T extends { schrift: Schrift; sicherheit: number }>(ergebnisse: T[]): T {
   const wert = (e: T) => e.sicherheit + (e.schrift === "antiqua" ? 2 : 0) - (e.schrift === "fraktur" ? 5 : 0);
@@ -73,9 +73,8 @@ const MINDESTBREITE = 2400;
 /**
  * Wie viele Seiten zugleich gelesen werden. Jeder Leser ist ein eigener
  * Web Worker mit eigenem Rechenkern; zwei lesen ein Buch fast doppelt so
- * schnell (gemessen: 4 Seiten in 9,2 statt 17,1 s). Mehr als zwei lohnt
- * kaum und kostet je Leser rund 150 MB Arbeitsspeicher – auf einem Handy
- * mit wenig Kernen bleibt es bei einem.
+ * schnell. Mehr als zwei lohnt kaum und kostet je Leser rund 150 MB
+ * Arbeitsspeicher – auf einem Handy mit wenig Kernen bleibt es bei einem.
  */
 export const LESER: number = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1;
 
@@ -142,9 +141,8 @@ export interface LeseOptionen {
 /**
  * Ab so vielen unsicheren Wörtern (unter 60 %) wird eine Seite auch etwas
  * kleiner und grösser gelesen. Tesseract findet die Zeilen einer leicht
- * gewölbten Seite je nach Bildgrösse verschieden gut: Stein S. 26 las es
- * bei 1540 Punkten Breite mit 4 unsicheren Wörtern, bei 1600 mit 29 und
- * Lücken mitten im Absatz („eine breite Bor am (gen un len Auf“).
+ * gewölbten Seite je nach Bildgrösse verschieden gut: Wenige Prozent mehr
+ * Breite können aus 4 unsicheren Wörtern 29 machen, mit Lücken im Absatz.
  */
 const UNSICHER_NOCHMAL = 8;
 /**
@@ -157,8 +155,7 @@ const UNSICHER_ANTEIL = 0.04;
 /**
  * Welche von zwei Lesungen ist besser? Die mit weniger unsicheren Wörtern –
  * aber nur, wenn sie nicht merklich weniger Wörter hat: Eine Lesung, der
- * eine Zeile oder ein Absatz fehlt, hat auch weniger unsichere Wörter und
- * gewann vorher.
+ * eine Zeile oder ein Absatz fehlt, hat auch weniger unsichere Wörter.
  */
 export function bessereLesung<T extends { unsicher: number; woerter: number; sicherheit: number }>(alt: T, neu: T): T {
   if (neu.woerter < alt.woerter * 0.95) return alt;
@@ -194,8 +191,7 @@ async function einmalLesen(bild: Blob, breite: number, schrift: Schrift, o: Lese
           if (!w.text.trim()) continue;
           // Sicher oder unsicher zählt nur, was Buchstaben oder Ziffern hat:
           // Die Punktreihen eines Inhaltsverzeichnisses („. . . . . 15") liest
-          // die Erkennung immer unsicher – eine tadellose Seite hiess dann
-          // „Text unsicher (67 %)".
+          // die Erkennung immer unsicher, auch auf einer tadellosen Seite.
           if (/[\p{L}\p{N}]/u.test(w.text)) {
             gezaehlt++; summe += w.confidence;
             if (w.confidence < 60) unsicher++;

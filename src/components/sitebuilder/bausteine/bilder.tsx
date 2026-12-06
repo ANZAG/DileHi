@@ -15,23 +15,16 @@ import {
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
 import { fliesstextKlassen } from "./text";
 
-/** Bilder: Einzelbild, zwei Spalten, Fotos mit Kasten oder Karte, Galerie, Logos. */
-
-// ── Einzelbild ──────────────────────────────────────────────────────────────
+/* Bilder: Einzelbild, zwei Spalten, Fotos mit Kasten oder Karte, Galerie, Logos. */
 
 export function Einzelbild({
   bildSchluessel, bildunterschrift, bildbreite, breite, abstandOben, abstandUnten, abstand,
 }: Gemeinsam & {
   bildSchluessel: string;
   bildunterschrift?: string;
-  /** Breite des Bildes INNERHALB der Spalte – nicht jede Abbildung verträgt
-   *  volle Breite. Hochformate und Tafeln wirken schmaler gesetzt besser, und
-   *  im Original ist genau das an einzelnen Stellen so gemacht. */
+  /** Breite des Bildes innerhalb der Spalte – Hochformate und Tafeln wirken schmaler gesetzt besser. */
   bildbreite?: "voll" | "mittel" | "schmal";
 }) {
-  // Die Werte sind aus den Quellseiten abgemessen, nicht gewaehlt: Die
-  // Uniformtafeln stehen dort in `max-w-lg`, das Lederwerkstatt-Bild auf
-  // „Fuer Veranstalter" in `max-w-md`.
   const grenze =
     bildbreite === "mittel" ? "max-w-lg mx-auto"
     : bildbreite === "schmal" ? "max-w-md mx-auto"
@@ -54,8 +47,6 @@ export function Einzelbild({
   );
 }
 
-// ── Zwei Spalten ────────────────────────────────────────────────────────────
-
 export function ZweiSpalten({
   inhalt, bildSchluessel, bildSeite, ...rest
 }: Gemeinsam & { inhalt: unknown; bildSchluessel: string; bildSeite: "links" | "rechts" }) {
@@ -72,9 +63,8 @@ export function ZweiSpalten({
   return (
     <Rahmen {...rest} breite={rest.breite ?? "breit"}>
       <div className="grid md:grid-cols-2 gap-6 items-center">
-        {/* Auf dem Handy steht das Bild immer oben – zwei Spalten
-            nebeneinander gäbe es dort ohnehin nicht, und ein Bild unter dem
-            Text wirkt wie ein Nachtrag. */}
+        {/* Auf dem Handy steht das Bild immer oben: Unter dem Text wirkt es
+            wie ein Nachtrag. */}
         <div className={bildSeite === "rechts" ? "md:order-2" : ""}>
           <SeitenBild schluessel={bildSchluessel} klasse="w-full rounded-lg" beschriftung={bildSchluessel} />
         </div>
@@ -84,22 +74,14 @@ export function ZweiSpalten({
   );
 }
 
-// ── Bild mit überlagertem Kasten ────────────────────────────────────────────
-
 /**
- * Ein Bild, das bis an den Bildschirmrand läuft, und ein Kasten, der darüber
- * liegt.
+ * Ein Bild, das bis an den Bildschirmrand läuft, und ein farbiger Kasten mit
+ * Text, der halb darüber liegt.
  *
- * Das ist die Anordnung, an der jeder Nachbau einer gestalteten Vereinsseite
- * bisher gescheitert ist: Ein Foto nimmt zwei Drittel der Breite und hört
- * nicht am Textrand auf, sondern am Bildschirmrand; darüber schiebt sich eine
- * farbige Fläche mit dem Text, halb auf dem Foto, halb daneben. Aus zwei
- * nebeneinandergestellten Bausteinen entsteht das nicht – dafür müssen beide
- * in derselben Rasterzeile liegen und sich überlappen dürfen.
- *
- * Auf dem Handy gibt es keine Überlappung: Dort steht das Bild oben und der
- * Kasten darunter. Zwei Drittel Breite sind auf einem Telefon kein Drittel
- * mehr, und Text auf einem Foto ist dort nicht lesbar.
+ * Aus zwei nebeneinandergestellten Bausteinen entsteht das nicht – beide
+ * müssen in derselben Rasterzeile liegen und sich überlappen dürfen. Auf dem
+ * Handy steht das Bild oben und der Kasten darunter, weil Text auf einem Foto
+ * dort nicht lesbar ist.
  */
 export function BildMitKasten({
   bildSchluessel, bildSeite, bandGrund, kastenGrund, rahmen, ueberlappung, inhalt,
@@ -107,13 +89,7 @@ export function BildMitKasten({
 }: Pick<Gemeinsam, "abstandOben" | "abstandUnten" | "abstand"> & {
   /** Wie breit die Inhaltsspalte ist, an der der Kasten rechts abschliesst. */
   breite?: Breite;
-  /**
-   * Schriftfarbe im Kasten.
-   *
-   * Ohne Angabe erbt der Text die Farbe, die die Flaeche mitbringt -- bei
-   * "Eure Farbe, kraeftig" also `--primary-foreground`. Wer eine Vorlage
-   * nachbaut, die dort etwas anderes setzt, waehlt es hier ausdruecklich.
-   */
+  /** Schriftfarbe im Kasten; ohne Angabe die Farbe, die die Flaeche mitbringt. */
   textfarbe?: Textfarbe;
   bildSchluessel: string;
   bildSeite: "links" | "rechts";
@@ -129,15 +105,9 @@ export function BildMitKasten({
   const links = bildSeite !== "rechts";
   const stufe = ueberlappung ?? "leicht";
 
-  // Die Spalten sind an der Vorlage abgemessen, nicht gewählt: Das Foto endet
-  // dort bei rund zwei Dritteln, der Kasten beginnt bei einem Drittel und
-  // endet vor dem rechten Rand – er sitzt also weder mittig noch bündig.
-  //
-  // Alle Schreibweisen stehen ausgeschrieben da, auch die gespiegelten. Das
-  // ist keine Umständlichkeit: Tailwind liest den Quelltext und erzeugt nur
-  // Klassen, die darin wörtlich vorkommen. Eine Klasse, die erst zur Laufzeit
-  // zusammengerechnet wird (`md:col-start-${n}`), gibt es im fertigen
-  // Stylesheet nicht – das Raster fiele lautlos in sich zusammen.
+  // Alle Klassen stehen ausgeschrieben da, auch die gespiegelten: Tailwind
+  // erzeugt nur Klassen, die wörtlich im Quelltext vorkommen. Eine zur Laufzeit
+  // zusammengesetzte (`md:col-start-${n}`) fehlte im Stylesheet.
   const raster = {
     links: {
       ohne:   { bild: "md:col-start-1 md:col-end-8",  kasten: "md:col-start-8 md:col-end-13" },
@@ -155,8 +125,7 @@ export function BildMitKasten({
   const kastenSpalte = raster.kasten;
 
   // Auf kraeftigem Grund erbt der Text dessen Farbe, sonst stuende er dunkel
-  // auf Dunkel. Die Ueberschriftengroessen sind die der Vorlage – dieser
-  // Baustein kommt nur dort vor, DileHi kennt ihn nicht.
+  // auf Dunkel.
   const text = (
     <Fliesstext
       inhalt={inhalt}
@@ -167,16 +136,9 @@ export function BildMitKasten({
     />
   );
 
-  // Der Kasten endet buendig mit der Inhaltsspalte, nicht am Bildschirmrand.
-  //
-  // An der Vorlage gemessen (1440 px): die Inhaltsspalte laeuft von 180 bis
-  // 1260, der farbige Kasten von 750 bis 1260 -- er schliesst also rechts mit
-  // dem Text ab. Vorher lag das Raster ueber die ganze Breite, und der Kasten
-  // stiess bis an den Rand des Schirms.
-  //
-  // Das Foto bleibt randlos: Seine Spalte wird mit einem negativen Rand aus
-  // der Inhaltsspalte herausgezogen. `--rand` ist der Abstand vom Rand des
-  // Schirms bis zum Textanfang, also genau das Stueck, das fehlt.
+  // Der Kasten endet buendig mit der Inhaltsspalte; das Foto wird mit einem
+  // negativen Rand bis an den Schirmrand gezogen. `--rand` ist der Abstand vom
+  // Rand des Schirms bis zum Textanfang.
   const rand = { "--rand": randAbstand(breite ?? "breit") } as React.CSSProperties;
   const bildRandlos = links ? "md:-ml-[var(--rand)]" : "md:-mr-[var(--rand)]";
 
@@ -195,16 +157,13 @@ export function BildMitKasten({
             beschriftung={bildSchluessel}
           />
         </div>
-        {/* `min-w-0`: Ein Rasterplatz darf per Vorgabe nicht schmaler werden als
-              sein Inhalt (`min-width: auto`). Ohne das trat der Kasten auf dem
-              Handy 33 px ueber die Inhaltsspalte hinaus -- sichtbar nur als
-              schiefer Rand, weil `overflow-hidden` den Ueberlauf abschnitt. */}
+        {/* `min-w-0`: Ein Rasterplatz wird per Vorgabe nicht schmaler als
+              sein Inhalt (`min-width: auto`), und der Kasten traete auf dem
+              Handy ueber die Inhaltsspalte hinaus. */}
           <div className={`${kastenSpalte} md:row-start-1 relative z-10 px-4 md:px-0 min-w-0`}>
-          {/* Die Schriftfarbe steht eine Ebene tiefer als die Flaeche: auf
-              demselben Element haetten `text-white` und die Farbe, die
-              `flaechenKlasse` mitbringt, dieselbe Spezifitaet -- dann
-              entscheidet die Reihenfolge im Stylesheet, und die Wahl im
-              Editor bliebe wirkungslos. */}
+          {/* Die Schriftfarbe steht eine Ebene tiefer als die Flaeche: Auf
+              demselben Element haette sie dieselbe Spezifitaet wie die Farbe
+              aus `flaechenKlasse`, und die Reihenfolge im Stylesheet entschiede. */}
           <div className={`${flaechenKlasse(kastenGrund)} p-6 md:p-10`}>
             <div className={textfarbe ? textKlasse(textfarbe) : ""}>
             {rahmen ? (
@@ -221,24 +180,13 @@ export function BildMitKasten({
   );
 }
 
-// ── Foto mit Karte darüber ──────────────────────────────────────────────────
-
 /**
- * Ein Foto als Grund des ganzen Abschnitts, darüber eine Karte mit dem Inhalt.
+ * Ein Foto als Grund des ganzen Abschnitts, darüber rechtsbündig eine Karte
+ * mit dem Inhalt; ab einer festen Stelle deckt ein Farbband das Foto ab.
  *
- * So sind sieben der elf Seiten der nachgebauten Vorlage aufgebaut: Das Foto
- * füllt den Abschnitt, ab einer festen Stelle deckt ein Farbband den rechten
- * Teil ab, und rechtsbündig in der Zeile liegt eine Karte – mit Rahmen und
- * einem Saum in ihrer eigenen Farbe, der sie vom Foto absetzt. In der Karte
- * steht der ganze Text der Seite, Tabellen und Bilder eingeschlossen.
- *
- * Anders als `BildMitKasten` ist das Foto hier kein Baustein neben dem
- * Kasten, sondern der Hintergrund dahinter; es reicht also immer genau so
- * weit wie der Abschnitt, egal wie lang der Text in der Karte ist.
- *
- * Masse an der Vorlage gemessen (390 bis 1920 px): Band ab 65 %, Karte 73,6 %
- * der Zeile (halb: 47,2 %), Innenabstand 20/30/60 px, Saum 20 px, oben
- * 4vw (höchstens 54 px) plus 27 px Luft, unten 123 px mehr.
+ * Anders als bei `BildMitKasten` ist das Foto der Hintergrund und reicht immer
+ * so weit wie der Abschnitt, egal wie lang der Text in der Karte ist. Die
+ * Masse stammen aus der nachgebauten Vorlage.
  */
 export function FotoMitKarte({
   bildSchluessel, bandAb, bandGrund, grund, karteGrund, karteBreite, rahmen, saum,
@@ -256,10 +204,7 @@ export function FotoMitKarte({
   rahmen?: boolean;
   /** 20 px Rand in der Farbe der Karte, der sie vom Foto absetzt. */
   saum?: boolean;
-  /**
-   * Luft unter der Karte. „mehr" (Vorgabe): gut 120 px mehr als oben, wie
-   * auf den meisten Seiten der Vorlage; „wie_oben": gleich viel.
-   */
+  /** Luft unter der Karte. „mehr" (Vorgabe): gut 120 px mehr als oben; „wie_oben": gleich viel. */
   luftUnten?: "mehr" | "wie_oben";
   inhalt: unknown;
   breite?: Breite;
@@ -323,25 +268,13 @@ export function FotoMitKarte({
   );
 }
 
-// ── Foto neben dem Seitenkopf ───────────────────────────────────────────────
-
 /**
- * Der Seitenanfang mit einem Foto neben Schlagwort und Titel.
+ * Der Seitenanfang ohne Titelband: ein Foto, das bis an den Bildschirmrand
+ * läuft, daneben Schlagwort, grosser Titel und Text.
  *
- * So beginnen drei Seiten der nachgebauten Vorlage (Startseite, Ernährung,
- * Naalbinding): Direkt unter dem Menü steht auf einer Seite ein Foto, das bis
- * an den Rand des Bildschirms läuft, daneben Schlagwort, grosser Titel und
- * der Text. Kein Titelband darüber.
- *
- * Die Masse stammen aus dem Stylesheet der Vorlage und sind bei 390 bis
- * 1920 px nachgemessen: Die Zeile ist geteilt in ein Drittel (29,666 %) für
- * das Foto und zwei Drittel (64,833 %) für den Text, 5,5 % dazwischen. Das
- * Foto ist um 30vw breiter als seine Spalte und ragt damit bis zum Rand; seine
- * Höhe ergibt sich aus dem Seitenverhältnis. Über dem Schlagwort stehen 8vw
- * Luft plus der Innenabstand der Zeile (höchstens 30 px).
- *
- * Unter 981 px steht alles untereinander, das Foto in der Breite des Textes
- * und höchstens 400 px hoch, der Titel mittig.
+ * Die Masse stammen aus der nachgebauten Vorlage. Das Foto ist um 30vw breiter
+ * als seine Spalte und ragt damit bis zum Rand. Unter 981 px steht alles
+ * untereinander, das Foto höchstens 400 px hoch.
  */
 export function FotoNebenKopf({
   bildSchluessel, bildSeite, oberzeile, oberzeileStrich, ueberschrift, inhalt,
@@ -355,11 +288,7 @@ export function FotoNebenKopf({
   inhalt?: unknown;
   /** Grund des ganzen Abschnitts. */
   grund?: Hintergrund;
-  /**
-   * Grund unter dem Foto, von seiner Spalte bis zum Bildschirmrand. Auf der
-   * Startseite der Vorlage ist das Foto kürzer als der Text daneben; darunter
-   * liegt ein sandfarbenes Feld statt des Grundes.
-   */
+  /** Grund unter dem Foto, von seiner Spalte bis zum Bildschirmrand – sichtbar, wo das Foto kürzer ist als der Text. */
   bildGrund?: Hintergrund;
   /** Auf schmalen Schirmen auch den Text mittig setzen, nicht nur den Titel. */
   textMittig?: boolean;
@@ -400,9 +329,8 @@ export function FotoNebenKopf({
             className="inline-block h-auto max-h-[400px] w-auto max-w-full align-top min-[981px]:block min-[981px]:max-h-none min-[981px]:w-full"
           />
         ) : (
-          // Der Platzhalter im Seitenverhältnis des Fotos der Vorlage (3:2).
-          // Seine Beschriftung steht auf der Seite, die sichtbar bleibt – das
-          // Foto ragt zur anderen über den Rand hinaus.
+          // Die Beschriftung steht auf der Seite, die sichtbar bleibt – zur
+          // anderen ragt das Foto über den Rand hinaus.
           <div
             role="img"
             aria-label={`Platzhalter für ein Bild: ${bildSchluessel}`}
@@ -472,8 +400,6 @@ function GalerieKachel({ children, verzoegerung, onClick }: {
     </button>
   );
 }
-
-// ── Galerie ─────────────────────────────────────────────────────────────────
 
 export function Galerie({
   epoche, ueberschrift, spalten, breite, abstandOben, abstandUnten, abstand,
@@ -586,8 +512,6 @@ export function Galerie({
     </section>
   );
 }
-
-// ── Logos (Partner, Sponsoren, Mitgliedschaften) ────────────────────────────
 
 export function Logos({
   ueberschrift, logos, groesse, breite, abstandOben, abstandUnten, abstand,

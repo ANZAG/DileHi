@@ -6,11 +6,10 @@ import type { FormField } from "@/components/event-forms/types";
 /**
  * Zeilen zum Ankreuzen.
  *
- * Ausser bei den Helferaufgaben stand die Beschriftung früher ohne Bezug zum
- * Häkchen da: Sie sah anklickbar aus, war es aber nicht – man musste das
- * kleine Kästchen treffen. Auf dem Handy ist das der Unterschied zwischen
- * „geht" und „geht nicht", und man merkt es beim Entwickeln nicht, weil man
- * mit der Maus genau zielt.
+ * Die Beschriftung gehört zum Häkchen: Sie sieht anklickbar aus, also muss
+ * sie es auch sein – sonst muss man das kleine Kästchen treffen. Auf dem
+ * Handy ist das der Unterschied zwischen „geht" und „geht nicht", und man
+ * merkt es beim Entwickeln nicht, weil man mit der Maus genau zielt.
  */
 
 function feld(overrides: Partial<FormField>): FormField {

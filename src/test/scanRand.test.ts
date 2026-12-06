@@ -72,7 +72,7 @@ describe("Rand des Buches finden", () => {
   });
 
   it("findet einen farbigen Einband ohne Papier (Gegenstand auf der Unterlage)", () => {
-    // Rückmeldung vom Handy: Einband auf dunklem Stoff – „Kein Buch erkannt".
+    // Einband auf dunklem Stoff – darf nicht „Kein Buch erkannt" melden.
     const STOFF: Farbe = [34, 38, 62];
     const buch = { x0: 0.12, y0: 0.2, x1: 0.8, y1: 0.85 };
     const bild = szene(STOFF, buch, 600, 800, { r: buch, farbe: [150, 105, 70] });
@@ -86,8 +86,8 @@ describe("Rand des Buches finden", () => {
   });
 
   it("Doppelseite: nimmt die Seite im Schatten mit (warmes Licht, kein helles Papier)", () => {
-    // Rückmeldung vom Handy: linke Seite bräunlich im Schatten – der Rahmen
-    // sass mitten im Buch und fasste nur die helle rechte Seite.
+    // Linke Seite bräunlich im Schatten – der Rahmen darf nicht mitten im Buch
+    // sitzen und nur die helle rechte Seite fassen.
     const STOFF: Farbe = [34, 38, 62];
     const buch = { x0: 0.08, y0: 0.3, x1: 0.92, y1: 0.7 };
     const bild = szene(STOFF, buch, 600, 800, { r: { x0: 0.08, y0: 0.3, x1: 0.5, y1: 0.7 }, farbe: [172, 138, 104] });

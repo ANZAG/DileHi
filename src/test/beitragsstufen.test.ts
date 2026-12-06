@@ -96,24 +96,22 @@ describe("Texte zum Entfernen", () => {
 /**
  * Die Verkabelung.
  *
- * Zweimal ist in diesem Projekt schon aufgefallen, dass eine Einstellung zwar
- * existiert, aber nirgends gelesen wird. Hier wäre die Folge still: Eine
- * angelegte Beitragsstufe taucht im Profil nicht auf, eine entfernte bleibt
- * dort für immer stehen.
+ * Wird eine Einstellung nirgends gelesen, bleibt das still: Eine angelegte
+ * Beitragsstufe taucht im Profil nicht auf, eine entfernte bleibt dort für
+ * immer stehen.
  */
 describe("Verkabelung der Beitragsstufen", () => {
   /*
    * Geprueft wird an der Buehne, auf der alle Migrationen gelaufen sind: an
-   * den Funktionsruempfen, wie die Datenbank sie wirklich kennt. Vorher stand
-   * hier der Text des Ausgangsstands – nach der Umbenennung ins Englische
-   * haette das die alten Fassungen geprueft, die es nicht mehr gibt.
+   * den Funktionsruempfen, wie die Datenbank sie wirklich kennt. Der Text des
+   * Ausgangsstands enthielte Fassungen, die spaetere Migrationen ersetzen.
    */
   const entfernen = functionSource("remove_contribution_category");
 
   it("stellt die Auswahl im Profil aus der Datenbank zusammen", () => {
     const profil = readFileSync("src/pages/intern/Profile.tsx", "utf-8");
     expect(profil).toContain("mitgliedsarten.map");
-    // Die beiden Werte standen hier fest im Code.
+    // Fest eingetragene Werte fielen an neuen Beitragsstufen vorbei.
     expect(profil).not.toContain('<option value="foerder"');
     expect(profil).not.toContain('<option value="aktiv"');
   });

@@ -7,12 +7,10 @@ import { einsetzen, woerter } from "@/lib/organisationsform";
 /**
  * Die Ablagen der Dokumente.
  *
- * Sie standen an drei Stellen fest verdrahtet: als Liste im Programm, in der
- * Richtlinie auf der Tabelle und noch einmal in der auf dem Dateispeicher —
- * unsere sechs, „Vereinsshirts" inklusive. Geprüft wird deshalb beides: dass
- * eine neue Installation etwas bekommt, das ihr gehört, und dass eine
- * laufende genau das behält, was sie hatte. Eine Migration, die die
- * Sichtbarkeit verschiebt, macht aus internen Unterlagen öffentliche.
+ * Geprüft wird beides: dass eine neue Installation Ablagen bekommt, die ihr
+ * gehören, und dass eine laufende genau das behält, was sie hatte. Eine
+ * Migration, die die Sichtbarkeit verschiebt, macht aus internen Unterlagen
+ * öffentliche.
  */
 
 interface Ablage {
@@ -89,7 +87,7 @@ describe("Ablagen für Dokumente", () => {
     )).rows;
     const nach = Object.fromEntries(ablagen.map((a) => [a.key, a.required_permission]));
 
-    // Genau die Stufen, die vorher im Quelltext standen.
+    // Genau die Stufen, die eine laufende Installation schon hatte.
     expect(nach).toMatchObject({
       satzung: null,
       protokoll: null,
@@ -125,7 +123,7 @@ describe("Ablagen für Dokumente", () => {
       "select key, required_permission from public.document_categories where key = 'versicherungen'"
     )).rows;
     expect(eigene).toHaveLength(1);
-    // Unbekannte Kategorien waren nie beschränkt – das bleibt so.
+    // Unbekannte Kategorien bleiben unbeschränkt.
     expect(eigene[0].required_permission).toBeNull();
 
     await db.close();
@@ -156,12 +154,10 @@ describe("Ablagen für Dokumente", () => {
   });
 
   it("kennt die Ablagen auch im Programm nicht mehr auswendig", async () => {
-    // Die dritte Stelle. Solange die Liste im Quelltext steht, kann ein
-    // fremder Verein anlegen, was er will – angeboten bekommt er unsere.
-    // Gesucht wird im Code, nicht in den Kommentaren: Dort darf stehen, was
-    // früher hier war, und warum es weg ist. Über Zeichenketten zu gehen,
-    // wäre falsch – im Fliesstext stehen deutsche Anführungszeichen, und das
-    // schliessende ist ein gerades Zeichen (Fehler 2 im Arbeitsstand).
+    // Steht die Liste im Quelltext, bekommt ein fremder Verein unsere Ablagen
+    // angeboten. Gesucht wird im Code ohne Kommentare. Über Zeichenketten zu
+    // gehen, wäre falsch – im Fliesstext ist das schliessende deutsche
+    // Anführungszeichen ein gerades Zeichen.
     const code = readFileSync("src/pages/intern/Documents.tsx", "utf-8")
       .replace(/\/\*[\s\S]*?\*\//g, "")
       .replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -172,9 +168,8 @@ describe("Ablagen für Dokumente", () => {
   });
 
   it("nennt in den Richtlinien keine Kategorie mehr beim Namen", async () => {
-    // Der eigentliche Grund für die Tabelle: Wer im Programm eine Ablage
-    // ergänzt, hätte sonst Dokumente hochladen können, die niemand sieht,
-    // weil die Richtlinie sie nicht kennt.
+    // Wer im Programm eine Ablage ergänzt, könnte sonst Dokumente hochladen,
+    // die niemand sieht, weil die Richtlinie sie nicht kennt.
     const db = await installation();
     const regeln = (await db.query<{ qual: string; polname: string }>(
       `select polname, pg_get_expr(polqual, polrelid) as qual

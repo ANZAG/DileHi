@@ -34,8 +34,6 @@ export const einfuehrungSchluessel = {
   merkzettel: (userId: string | undefined) => ["einfuehrung", "merkzettel", userId] as const,
 };
 
-// ── Für Mitglieder ──────────────────────────────────────────────────────────
-
 export async function ladeAktiveSchritte(): Promise<Einfuehrungsschritt[]> {
   const { data, error } = await supabase.from("onboarding_steps").select("*").eq("is_active", true).order("sort_order");
   if (error) throw error;
@@ -70,8 +68,6 @@ export async function ladeHilfetexte(): Promise<Hilfetext[]> {
   if (error) throw error;
   return data ?? [];
 }
-
-// ── Verwaltung ──────────────────────────────────────────────────────────────
 
 export async function ladeSchritteMitVorgabe(): Promise<SchrittMitVorgabe[]> {
   const { data, error } = await supabase.from("onboarding_steps").select("*").order("sort_order");

@@ -1,11 +1,7 @@
 /**
- * Bildplätze in gespeichertem Fliesstext auflösen.
- *
- * Im Text steht statt einer Bildadresse ein Platz: `<img data-bild="…">`.
- * Ist dafür ein Bild hinterlegt, bekommt das <img> seine Adresse; sonst ein
- * gestrichelter Platzhalter in derselben Grösse. So kann ein Bild mitten in
- * einer Tabellenzelle oder vom Text umflossen stehen, ohne dass der Text in
- * Stücke zerlegt werden muss.
+ * Löst Bildplätze `<img data-bild="…">` in gespeichertem Fliesstext auf: Ist
+ * ein Bild hinterlegt, bekommt das <img> seine Adresse, sonst einen
+ * gestrichelten Platzhalter in derselben Grösse.
  *
  * Eigene Datei statt in den Bausteinen: Dort sollen nur Komponenten stehen,
  * sonst lädt die Entwicklungsumgebung bei jeder Änderung die ganze Seite neu.
@@ -22,11 +18,9 @@ export function bildplaetzeAufloesen(
       if (!img.getAttribute("alt")) img.setAttribute("alt", bild.alt);
       return;
     }
-    // Der Platzhalter ist selbst ein Bild, kein Kasten. Das ist wichtig: Ein
-    // Bild darf in einer Tabelle schmaler werden als seine angegebene Breite
-    // (`max-width: 100%`), ein Kasten nicht. Die Vorlage zeigt Bilder mit
-    // 150 px Breite in schmalen Spalten mit 41 px – ein Kasten hätte die
-    // Spalte auf 150 px aufgedrückt und die Tabelle auseinandergezogen.
+    // Der Platzhalter ist selbst ein Bild, kein Kasten: Ein Bild darf in einer
+    // Tabelle schmaler werden als seine angegebene Breite, ein Kasten drückte
+    // die Spalte auf und zöge die Tabelle auseinander.
     const was = img.getAttribute("alt") || platz;
     img.setAttribute("src", platzhalterBild(
       Number(img.getAttribute("width")) || 0, Number(img.getAttribute("height")) || 0, was,

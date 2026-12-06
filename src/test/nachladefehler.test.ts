@@ -7,13 +7,13 @@ import { istNachladefehler } from "@/components/ErrorBoundary";
  * Besseres: Ein fehlgeschlagenes `import()` wirft einen gewöhnlichen
  * TypeError ohne Kennzeichen.
  *
- * Diese Tests halten die Wortlaute fest. Safaris Fassung fehlte, und deshalb
- * bekam jemand beim Klick auf „Verwaltung" die grosse Fehlerseite samt
- * technischer Angabe, wo ein „bitte neu laden" gereicht hätte.
+ * Diese Tests halten die Wortlaute fest. Fehlt einer, bekommt jemand die
+ * grosse Fehlerseite samt technischer Angabe, wo ein „bitte neu laden"
+ * reicht.
  */
 describe("Nachladefehler erkennen", () => {
   const echt = [
-    // Safari – genau die Meldung aus dem gemeldeten Fall
+    // Safari
     "'text/html' is not a valid JavaScript MIME type.",
     // Chrome / Edge
     "Failed to fetch dynamically imported module: https://www.dilehi.de/assets/Admin-Df98PqVj.js",

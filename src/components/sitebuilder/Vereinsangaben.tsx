@@ -4,24 +4,13 @@ import { mitWerten } from "@/lib/texte";
 import { abstandKlasse, breitenKlasse, type Abstand, type Breite } from "./gestaltung";
 
 /**
- * Die Pflichtangaben aus den Vereinsdaten.
+ * Die Pflichtangaben für Impressum und Datenschutzerklärung aus den Vereinsdaten.
  *
- * Impressum und Datenschutzerklärung bestehen zum grössten Teil aus
- * Standardtext – und aus einer Handvoll Angaben, die bei jedem Verein andere
- * sind: Name, Anschrift, Vorstand, Registernummer, Mailadresse.
- *
- * Diesen Teil abzuschreiben ist die gefährlichste Stelle der ganzen
- * Umstellung. Wer unser Impressum als Vorlage nimmt, findet vier von fünf
- * Stellen – und ein Impressum mit einer vergessenen Stelle ist abmahnfähig.
- * Deshalb setzt die Anwendung diese Angaben ein, statt sie irgendwo im Text
- * stehen zu lassen.
- *
- * Der Standardtext drumherum bleibt gewöhnlicher Text im Editor. Was nicht
- * eingetragen ist, wird weggelassen statt leer angezeigt.
- *
- * Auf den übersetzten Seiten stehen die Beschriftungen in der Sprache der
- * Seite (src/lib/texte.ts). Die Angaben selbst bleiben, wie sie eingetragen
- * sind: Ein Registergericht heisst auf Französisch nicht anders.
+ * Die Anwendung setzt Name, Anschrift, Vorstand, Registernummer und
+ * Mailadresse ein, statt sie im Text stehen zu lassen: Ein Impressum mit
+ * einer beim Abschreiben vergessenen Stelle ist abmahnfähig. Was nicht
+ * eingetragen ist, wird weggelassen. Übersetzt werden nur die Beschriftungen
+ * (src/lib/texte.ts), nicht die Angaben selbst.
  */
 export function Vereinsangaben({
   zweck, ueberschrift, breite, abstandOben, abstandUnten, abstand,

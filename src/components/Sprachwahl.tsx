@@ -8,17 +8,13 @@ import { SPRACHNAMEN, STANDARDSPRACHE, nurDeutsch, sprachPfad, type Sprache } fr
 /**
  * Die Sprachwahl im Kopf: dieselbe Seite in einer anderen Sprache.
  *
- * Als kleine Klappe – ein Knopf mit dem Kürzel der aktuellen Sprache, dahinter
- * die Namen der Sprachen. Drei Kürzel nebeneinander nahmen der Menüleiste den
- * Platz, den die längeren französischen Menüpunkte brauchen. Im aufgeklappten
- * Menü des Telefons steht sie als Zeile (`art="zeile"`): Dort ist Platz, und
- * eine Klappe in der Klappe wäre ein Tippen mehr.
+ * Als kleine Klappe, damit die Menüleiste Platz behält; im aufgeklappten Menü
+ * des Telefons als Zeile (`art="zeile"`), weil eine Klappe in der Klappe ein
+ * Tippen mehr wäre.
  *
- * In beiden Fassungen echte Verweise mit `hreflang`: So weiss auch ein
- * Vorleseprogramm und eine Suchmaschine, wohin sie führen. Jeder Name steht in
- * seiner eigenen Sprache und ist so ausgezeichnet (`lang`), damit „Français"
- * nicht deutsch ausgesprochen wird. Die Klappe selbst ist das Popover der
- * Anwendung (Radix): Escape schliesst, der Fokus kehrt zum Knopf zurück.
+ * Echte Verweise mit `hreflang`, damit Vorleseprogramm und Suchmaschine
+ * wissen, wohin sie führen. Jeder Name trägt `lang`, damit „Français" nicht
+ * deutsch ausgesprochen wird.
  *
  * Erscheint nur, wo es etwas zu wählen gibt: nicht im Mitgliederbereich, und
  * nicht, solange keine Seite übersetzt ist.

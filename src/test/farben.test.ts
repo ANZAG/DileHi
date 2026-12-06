@@ -14,7 +14,7 @@ describe("hexToHsl", () => {
   it("rechnet unsere Vereinsfarbe richtig um", () => {
     // #dd9933 ist der Wert aus app_settings. Im Stylesheet steht 36 72% 55% –
     // von Hand gerundet, exakt sind es 36 71% 53%. Der kaum sichtbare
-    // Unterschied ist der Preis dafür, dass die Farbe jetzt aus der Datenbank
+    // Unterschied ist der Preis dafür, dass die Farbe aus der Datenbank
     // kommt statt aus der Datei.
     expect(hexToHsl("#dd9933")).toEqual({ h: 36, s: 71, l: 53 });
   });
@@ -56,8 +56,8 @@ describe("lesbare Schrift auf der Vereinsfarbe", () => {
   it("wiegt Grün schwerer als Blau", () => {
     // Ohne die wahrnehmungsgerechte Gewichtung gälte reines Blau als hell und
     // bekäme schwarze Schrift, die niemand lesen kann. Umgekehrt ist reines
-    // Grün hell – eine selbst gewählte Schwelle hielt es zunächst für dunkel,
-    // deshalb rechnet die Funktion jetzt nach WCAG.
+    // Grün hell, obwohl eine einfache Schwelle es für dunkel hält – deshalb
+    // rechnet die Funktion nach WCAG.
     expect(readableInk("#0000ff")).toBe("0 0% 100%");
     expect(readableInk("#00ff00")).toBe("220 25% 10%");
   });

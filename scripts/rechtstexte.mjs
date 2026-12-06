@@ -54,8 +54,6 @@ function verarbeitung({ titel, einleitung, daten, personen, zwecke, grundlagen, 
   );
 }
 
-// ── Impressum ───────────────────────────────────────────────────────────────
-
 const impressum = [
   baustein("Ueberschrift", {
     text: "Impressum", groesse: "gross", ausrichtung: "links",
@@ -101,16 +99,13 @@ const impressum = [
       'Fragen zum Datenschutz beantwortet die <a href="/datenschutz">Datenschutzerklärung</a>.'
     ) +
     // Die Formulierungen zu Haftung und Urheberrecht stammen aus der Vorlage
-    // von eRecht24 – die Quellenangabe stand auch bisher unter dem Impressum
-    // und bleibt.
+    // von eRecht24; deshalb steht die Quellenangabe darunter.
     p(
       '<small>Quelle: <a href="https://www.e-recht24.de" target="_blank" rel="noreferrer">eRecht24</a></small>'
     ),
     { unten: "weit" }
   ),
 ];
-
-// ── Datenschutzerklärung ────────────────────────────────────────────────────
 
 const datenschutz = [
   baustein("Ueberschrift", {
@@ -277,7 +272,6 @@ const datenschutz = [
     )
   ),
 
-  // ── Vereinsarbeit ─────────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Wahrnehmung von Aufgaben nach Satzung",
     einleitung: [
@@ -318,7 +312,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Hosting ───────────────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Bereitstellung des Onlineangebots und Hosting",
     einleitung: [
@@ -350,7 +343,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Konto ─────────────────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Registrierung, Anmeldung und Nutzerkonto",
     einleitung: [
@@ -378,7 +370,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Forum ─────────────────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Forum und interne Zusammenarbeit",
     einleitung: [
@@ -423,7 +414,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Benachrichtigungen ────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Benachrichtigungen und Push-Nachrichten",
     einleitung: [
@@ -452,7 +442,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Kontakt ───────────────────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Kontakt- und Anfrageverwaltung",
     einleitung: [
@@ -480,7 +469,6 @@ const datenschutz = [
     ],
   })),
 
-  // ── Eingebundene Inhalte ──────────────────────────────────────────────────
   text(verarbeitung({
     titel: "Eingebundene Funktionen und Inhalte Dritter",
     einleitung: [
@@ -521,8 +509,6 @@ const datenschutz = [
     { unten: "weit" }
   ),
 ];
-
-// ── Schreiben ───────────────────────────────────────────────────────────────
 
 function sqlSchreiben(datei, { slug, titel, beschreibung, inhalt, kopf, noindex = false }) {
   const js = JSON.stringify({ content: inhalt, root: { props: { title: titel } } });

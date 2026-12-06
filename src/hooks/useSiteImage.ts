@@ -10,15 +10,8 @@ import type { GespeichertesBild } from "@/components/SpeicherBild";
  * Die Bilder der Seitenbausteine.
  *
  * Jeder Platz (`site_images.slot`) trägt eine Datei aus dem Speicher des
- * eigenen Projekts. Mehr nicht — und das ist der Punkt.
- *
- * Bis zum 17. September lagen hier 18 mitgelieferte Fotos als Notnagel:
- * 4,6 MB, die DileHi gehören, ausgeliefert an jede Installation. Wo ein
- * Verein kein eigenes Bild hochgeladen hatte, zeigte die Seite unseres. Für
- * DileHi selbst waren sie damit die Bilder der eigenen Website, was das
- * Löschen lange verhinderte; `scripts/bilder-umziehen.mjs` hat sie einmalig in
- * den eigenen Speicher gelegt (22 Plätze, alle nachweislich erreichbar), und
- * seitdem gibt es hier nichts mehr zu vererben.
+ * eigenen Projekts. Mitgelieferte Ersatzbilder gibt es bewusst nicht: Sonst
+ * zeigte jede Installation die Fotos eines anderen Vereins.
  *
  * Ohne hinterlegte Datei bleibt `src` leer. Die Bausteine kennen das: Sie
  * zeigen dann einen Verlauf aus der Vereinsfarbe statt eines kaputten Bildes
@@ -62,7 +55,7 @@ export function useSiteImages() {
     staleTime: 5 * 60 * 1000,
     // Der Stand vom Bauen, damit die Bilder sofort eine Adresse haben. Als
     // veraltet markiert (Zeitpunkt 0): Die Abfrage läuft trotzdem gleich im
-    // Hintergrund, und ein neues Bild seit dem Bauen erscheint wie bisher.
+    // Hintergrund, und ein seit dem Bauen neues Bild erscheint.
     initialData: () => vorabzug()?.bilder,
     initialDataUpdatedAt: 0,
   });

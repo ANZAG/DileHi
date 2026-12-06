@@ -2,10 +2,8 @@ import { describe, expect, it } from "vitest";
 import { layoutCamp, DEFAULT_LAYOUT_PROFILE } from "@/components/evaluation/campLayout";
 import type { TentItem } from "@/components/evaluation/TentVisualizer";
 
-// Die Anordnung war vorher im Code behauptet, aber nicht umgesetzt: Das
-// Gruppenzelt wurde gegen die Hoehe der Kuechenspalte zentriert statt gegen den
-// Platz und landete bei rund einem Viertel der Breite. Diese Tests halten die
-// Regeln fest.
+// Das Gruppenzelt wird gegen den Platz zentriert, nicht gegen die Hoehe der
+// Kuechenspalte – sonst landet es bei rund einem Viertel der Breite.
 
 const tent = (id: string, category: string, w: number, h: number): TentItem =>
   ({ id, label: id, typeName: "", area: w * h, w, h, innerW: w, innerH: h,

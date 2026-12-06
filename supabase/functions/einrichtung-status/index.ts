@@ -2,20 +2,15 @@ import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 /**
- * Was in dieser Installation steht und was fehlt.
+ * Was in dieser Installation steht und was fehlt – für den Einrichtungsassistenten.
  *
- * Der Einrichtungsassistent stellt zwei Fragen, die von zwei Seiten kommen:
- * Was steht in der Datenbank (Vereinsdaten, erster Zugang, Seiten) – das sagt
- * `setup_status()`. Und was steht in den Secrets der Edge Functions
- * (Mailversand, SharePoint, Push, Sicherung) – das weiss nur eine Funktion,
- * die dort läuft.
+ * Den Stand der Datenbank liefert `setup_status()`; welche Secrets der Edge
+ * Functions fehlen, weiss nur eine Funktion, die dort läuft.
  *
- * WICHTIG: Von einem Secret geht ausschliesslich der Name hinaus, nie der
- * Wert. „SMTP_PASSWORD fehlt" hilft beim Einrichten; „SMTP_PASSWORD ist
- * hunter2" wäre ein Leck, und zwar eines, das in jedem Browserverlauf landet.
+ * WICHTIG: Von einem Secret geht ausschliesslich der Name hinaus, nie der Wert.
  *
- * Nur für Verwaltung mit `system.settings` – die Liste der fehlenden Secrets
- * ist eine Landkarte der Lücken.
+ * Nur mit `system.settings` – die Liste der fehlenden Secrets ist eine
+ * Landkarte der Lücken.
  */
 
 /** Welche Secrets ein Bereich braucht. Nur Namen, hier wie in der Antwort. */
@@ -42,8 +37,7 @@ Deno.serve(async (req) => {
     const { user, alsNutzer, admin } = wer;
     await requirePermission(admin, user.id, "system.settings", "Keine Berechtigung für die Einstellungen");
 
-    // Der Stand aus der Datenbank, als Aufruf im Namen des Anmeldenden: Die
-    // Funktion prüft das Recht noch einmal selbst.
+    // Im Namen des Anmeldenden: setup_status prüft das Recht noch einmal selbst.
     const { data: stand, error: standFehler } = await alsNutzer.rpc("setup_status");
     if (standFehler) throw new Error(`Stand nicht lesbar: ${standFehler.message}`);
 
@@ -61,8 +55,7 @@ Deno.serve(async (req) => {
         sicherung: fehlendeSecrets("sicherung"),
         einrichtung: fehlendeSecrets("einrichtung"),
       },
-      // Die Adresse, die in Mails und Einladungen steht. Fehlt sie, zeigen
-      // Links auf nichts – ein Fehler, der erst beim ersten Klick auffällt.
+      // Fehlt sie, zeigen Links in Mails ins Leere – das fällt erst beim ersten Klick auf.
       seitenadresse: (Deno.env.get("SITE_URL") ?? "").trim() || null,
     });
   } catch (err) {

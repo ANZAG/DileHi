@@ -6,16 +6,7 @@ import { dateiLaden, textLaden, type Sitzung } from "./speicher";
 import { lesetext, markdownBauen } from "./text";
 import { alsIso, heuteIso } from "@/lib/datum";
 
-/**
- * Aus den Aufnahmen wird eine Quelle: PDF bauen, nach SharePoint laden,
- * der Weiche folgen (an eine Quelle hängen, neue Quelle, Posteingang) und
- * den erkannten Text für die Suche ablegen.
- *
- * Die Schritte merken sich, wie weit sie gekommen sind (`stand`): Scheitert
- * das Anlegen der Quelle nach dem Hochladen, wird beim nächsten Versuch
- * nicht ein zweites Mal hochgeladen.
- */
-
+/** Wie weit der Abschluss gekommen ist; ein neuer Versuch überspringt Erledigtes. */
 export interface AbschlussStand {
   driveItemId?: string;
   dateiName?: string;
@@ -65,7 +56,7 @@ async function fuersPdf(bild: Blob, breite: number, hoehe: number, woerter: Wort
 
 export type Schritt = "pdf" | "hochladen" | "zuordnen" | "text" | "fertig";
 
-/** Der Name der Datei: Titel, Datum. Was SharePoint nicht mag, ersetzt der Server. */
+/** Dateiname aus Titel und Datum; Zeichen, die SharePoint nicht mag, ersetzt der Server. */
 export function dateiname(titel: string, heute = new Date()): string {
   const datum = alsIso(heute);
   const sauber = titel.replace(/\s+/g, " ").trim().slice(0, 120) || "Scan";
@@ -94,6 +85,14 @@ export async function textExport(sitzung: Sitzung): Promise<{ texte: string[]; m
   return { texte, markdown };
 }
 
+/**
+ * Macht aus den Aufnahmen eine Quelle: PDF bauen, nach SharePoint laden, der
+ * Weiche folgen (an eine Quelle hängen, neue Quelle, Posteingang) und den
+ * erkannten Text für die Suche ablegen.
+ *
+ * Die Schritte vermerken sich in `stand`: Scheitert etwa das Anlegen der
+ * Quelle, wird beim nächsten Versuch nicht ein zweites Mal hochgeladen.
+ */
 export async function abschliessen(
   sitzung: Sitzung,
   stand: AbschlussStand,
@@ -139,10 +138,8 @@ export async function abschliessen(
     melden("hochladen", 1, st);
   }
 
-  // Der Text als Markdown neben dem PDF – für die Auswertung, auch mit
-  // KI-Werkzeugen. Geht das nicht, ist das kein Grund, den Scan scheitern
-  // zu lassen.
-  // Nicht im Posteingang: Dort erschiene sie als weitere Datei ohne Quelle.
+  // Das Markdown ist eine Zugabe und darf den Scan nicht scheitern lassen.
+  // Im Posteingang erschiene es als weitere Datei ohne Quelle.
   if (!st.markdownErledigt && weiche.art !== "eingang") {
     try {
       const name = (st.dateiName ?? dateiname(weiche.titel)).replace(/\.pdf$/i, "") + ".md";
@@ -168,8 +165,7 @@ export async function abschliessen(
 
   if (!st.textAbgelegt) {
     melden("text", 0, st);
-    // Für die Suche: Trennungen zusammengeführt, Absätze am Stück – so
-    // findet „wurde“ auch das gedruckte „wur-⏎de“.
+    // Trennungen zusammengeführt, damit „wurde“ auch das gedruckte „wur-⏎de“ findet.
     if (texte.some((t) => t.trim())) await legeTextAb(st.driveItemId!, texte.map(lesetext));
     st.textAbgelegt = true;
   }

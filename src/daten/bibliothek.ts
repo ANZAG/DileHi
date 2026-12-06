@@ -78,8 +78,6 @@ const holen = async <T>(abfrage: PromiseLike<Antwort>): Promise<T> => {
 const alle = <T>(abfrage: (von: number, bis: number) => PromiseLike<Antwort & { count?: number | null }>) =>
   alleZeilen<T>(abfrage as Seitenabfrage<T>);
 
-// ── Lesen ───────────────────────────────────────────────────────────────────
-
 export const ladeDarstellungen = () =>
   alle<Darstellung>((von, bis) =>
     supabase.from("library_presentations").select("*", { count: "exact" }).order("sort_order").order("id").range(von, bis),
@@ -175,8 +173,6 @@ export async function ladeQuellensammlungKurz(): Promise<Pick<Tables<"sources">,
   return data ?? [];
 }
 
-// ── Pflege ──────────────────────────────────────────────────────────────────
-
 /** Spielt einen Eintrag aus dem Ordner ein. Ohne Text bleibt das Argument weg; die Funktion setzt dann selbst null ein. */
 export async function spieleEintragEin(art: Art, daten: unknown, text: string | null | undefined): Promise<void> {
   const { error } = await supabase.rpc("library_import", { _art: art, _d: alsJson(daten), _text: text ?? undefined });
@@ -223,8 +219,6 @@ export async function verknuepfeQuelle(
   const { error } = await supabase.from("library_sources").update(werte).eq("id", quelleId);
   if (error) throw error;
 }
-
-// ── Ablage in SharePoint ────────────────────────────────────────────────────
 
 export async function ladeAblage(): Promise<Ablage> {
   const { data, error } = await supabase.from("library_settings").select("site_url, folder").maybeSingle();

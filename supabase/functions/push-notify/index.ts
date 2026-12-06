@@ -6,15 +6,12 @@ import { anmeldung } from "../_shared/authz.ts";
 /**
  * Push-Meldungen für Forumsbeiträge.
  *
- * Warum vom Browser des Verfassers ausgelöst und nicht von einem
- * Datenbank-Trigger: Ein Trigger müsste einen HTTP-Aufruf absetzen, dafür
- * bräuchte es pg_net – das lässt sich in der Lovable-Cloud nicht einrichten.
- * Fällt der Aufruf hier aus, ist nichts verloren: Die Benachrichtigung steht
- * bereits in der Datenbank, die Glocke zeigt sie, und die Abendmail nimmt sie
- * mit. Push ist die Zugabe, nicht der einzige Weg.
+ * Vom Browser des Verfassers ausgelöst, nicht von einem Datenbank-Trigger:
+ * Der bräuchte pg_net, und das steht in dieser Umgebung nicht zur Verfügung.
+ * Fällt der Aufruf aus, ist nichts verloren – Glocke und Abendmail haben die
+ * Benachrichtigung schon.
  *
- * Missbrauch ist deshalb begrenzt: Es wird nur zu einem Beitrag verschickt,
- * den der Aufrufer selbst geschrieben hat und der jünger als eine Minute ist.
+ * Gegen Missbrauch: nur zu einem eigenen Beitrag, der jünger als eine Minute ist.
  */
 
 const json = (body: unknown, status = 200) =>
@@ -28,14 +25,12 @@ Deno.serve(async (req) => {
 
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
-  // Der Push-Dienst verlangt eine Kontaktadresse des Absenders. Ohne
-  // eigenes Secret ist das die Vereinsadresse – nicht unsere.
+  // Der Push-Dienst verlangt eine Kontaktadresse des Absenders.
   const subject = Deno.env.get("VAPID_SUBJECT")
     ?? `mailto:${await vereinsAdresse()}`;
 
-  // Der öffentliche Schlüssel wird vom Browser zum Anmelden gebraucht. Ihn hier
-  // auszuliefern erspart es, ihn in den Build zu backen – und für eine eigene
-  // Installation muss niemand etwas neu übersetzen.
+  // Den öffentlichen Schlüssel braucht der Browser zum Anmelden; hier
+  // ausgeliefert, muss er nicht in den Build.
   if (req.method === "GET") {
     if (!publicKey) return json({ error: "VAPID_PUBLIC_KEY fehlt" }, 500);
     return json({ publicKey });

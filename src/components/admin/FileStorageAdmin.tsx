@@ -15,11 +15,9 @@ import { invokeFunction } from "@/lib/functionError";
 /**
  * Der Eingangskorb der Dateiablage.
  *
- * Wohin die Dateien gehen, wird seit dem 14. September im Erscheinungsbild
- * eingestellt, neben dem Mailversand – beides verbindet DING mit Microsoft 365
- * (DateiablageWahl.tsx). Hier bleibt, was man im Alltag braucht: Dateien aus
- * SharePoint zuordnen und vorhandene aus Supabase hinübertragen. Ohne
- * SharePoint gibt es beides nicht; die Kachel ist dann ausgeblendet, und wer
+ * Wohin die Dateien gehen, wird im Erscheinungsbild eingestellt
+ * (DateiablageWahl.tsx). Hier: Dateien aus SharePoint zuordnen und vorhandene
+ * aus Supabase hinübertragen. Ohne SharePoint ist die Kachel ausgeblendet; wer
  * trotzdem hier landet, erfährt, wo man umstellt.
  */
 export default function FileStorageAdmin() {
@@ -140,15 +138,11 @@ const mb = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 /**
  * Der Eingangskorb.
  *
- * Grosse Scans über den Browser hochzuladen ist muehsam. Wer den Ordner der
- * SharePoint-Website mit dem Explorer verbindet, legt sie einfach hinein –
- * hier tauchen sie dann auf und werden einer Quelle zugeordnet. Beim
- * Zuordnen wandert die Datei in die Quellensammlung, damit der Korb leer
- * bleibt und jede Datei an ihrem Platz liegt.
- *
- * Gesucht wird in der ganzen Bibliothek ausserhalb der Quellensammlung, nicht
- * nur im Ordner „Posteingang": Wer seine Dateien woanders abgelegt hat, soll
- * sie trotzdem finden.
+ * Grosse Scans legt man über den mit dem Explorer verbundenen
+ * SharePoint-Ordner ab statt über den Browser; hier werden sie einer Quelle
+ * zugeordnet und wandern dabei in die Quellensammlung. Gesucht wird in der
+ * ganzen Bibliothek ausserhalb der Quellensammlung, nicht nur im Ordner
+ * „Posteingang".
  */
 function Posteingang() {
   const { toast } = useToast();
@@ -160,9 +154,8 @@ function Posteingang() {
     queryFn: () => invokeFunction<{ ordner: string; dateien: Eingang[] }>("sharepoint-files", { body: { action: "inbox" } }),
   });
 
-  // Alles ohne Datei in SharePoint – auch die Quellen, die noch auf eine
-  // verlorene Datei zeigen und in der Quellensammlung „Die Datei fehlt"
-  // anzeigen. Gerade die warten ja auf einen Nachschub aus dem Korb.
+  // Auch Quellen, die auf eine verlorene Datei zeigen: Gerade die warten auf
+  // Nachschub aus dem Korb.
   const { data: ohneDatei = [], error: quellenFehler } = useQuery({
     queryKey: quellenSchluessel.ohneSharePointDatei(),
     queryFn: ladeQuellenOhneSharePointDatei,
@@ -181,12 +174,9 @@ function Posteingang() {
   const gewaehlt = dateien.filter((d) => wahl[d.id]).length;
 
   /**
-   * Alle getroffenen Zuordnungen auf einmal.
-   *
-   * Eine nach der anderen, nicht alle gleichzeitig: Jede verschiebt eine
-   * Datei in SharePoint, und Graph nimmt es übel, wenn zwanzig Anfragen
-   * zugleich denselben Ordner anlegen wollen. Was scheitert, hält den Rest
-   * nicht auf und steht danach in der Liste.
+   * Führt alle getroffenen Zuordnungen aus – nacheinander, weil Graph
+   * gleichzeitige Anfragen, die denselben Ordner anlegen, ablehnt. Was
+   * scheitert, hält den Rest nicht auf.
    */
   const zuordnen = async () => {
     const offen = dateien.filter((d) => wahl[d.id]);
@@ -266,8 +256,6 @@ function Posteingang() {
         <p className="text-sm text-muted-foreground">Der Eingangskorb ist leer.</p>
       )}
 
-      {/* Erst alle Zuordnungen einstellen, dann ein Knopf für alle: Bei
-          vierzig Büchern ist jeder einzelne Klick einer zu viel. */}
       {dateien.length > 0 && (
         <div className="flex flex-wrap items-center gap-3 sticky top-0 bg-background py-2 z-10">
           <Button onClick={zuordnen} disabled={gewaehlt === 0 || laeuft}>

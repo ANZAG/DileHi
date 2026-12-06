@@ -4,19 +4,16 @@ import { describe, expect, it, vi, beforeEach } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 
 /**
- * Warum die Kategorie-Knöpfe hängen blieben.
+ * Damit die Kategorie-Knöpfe nicht hängen bleiben.
  *
- * Aus dem Probelauf: Wer unter „Kategorien" etwas anlegte oder umbenannte,
- * sah in Galerie, Quellen und Besucher-Highlights weiter die alten Knöpfe —
- * bis er die ganze Seite neu lud.
+ * Wer unter „Kategorien" etwas anlegt oder umbenennt, soll in Galerie,
+ * Quellen und Besucher-Highlights die neuen Knöpfe sehen, ohne die Seite neu
+ * zu laden.
  *
- * Der Grund waren zwei Zwischenspeicher übereinander: der Merker in
+ * Dazwischen liegen zwei Zwischenspeicher übereinander: der Merker in
  * auswahl.ts (60 Sekunden, damit der Seiteneditor nicht bei jedem Tastendruck
- * fragt) und die Abfrage in useKategorien (fünf Minuten). Die Verwaltung
- * leerte den ersten und frischte ihre eigene Liste auf — von der zweiten
- * wusste sie nichts.
- *
- * Geprüft wird deshalb beides, und zwar so, wie es schiefging.
+ * fragt) und die Abfrage in useKategorien (fünf Minuten). Geprüft wird, dass
+ * die Verwaltung beide leert.
  */
 
 const zeilen: { wert: { key: string; label: string }[] } = { wert: [] };
@@ -69,7 +66,6 @@ describe("Kategorien auffrischen", () => {
 
     kategorienAktualisieren(qc);
 
-    // Genau das fehlte: Die Verwaltung kannte diesen Schlüssel nicht.
     expect(
       qc.getQueryState([...KATEGORIEN_SCHLUESSEL])?.isInvalidated,
       "Die Knöpfe in Galerie, Quellen und Highlights bleiben sonst stehen"
@@ -84,8 +80,7 @@ describe("Kategorien auffrischen", () => {
   });
 
   it("wird von der Kategorienverwaltung auch benutzt", async () => {
-    // Sonst steht die Stelle da und niemand ruft sie auf – genau der Zustand,
-    // aus dem der Fehler kam.
+    // Sonst steht die Stelle da und niemand ruft sie auf.
     const { readFileSync } = await import("node:fs");
     const code = readFileSync("src/components/admin/KategorienAdmin.tsx", "utf-8");
     expect(code).toContain("kategorienAktualisieren");

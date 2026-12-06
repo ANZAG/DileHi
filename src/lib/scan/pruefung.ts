@@ -31,12 +31,12 @@ export function seitePruefen(befund: Befund | undefined, lesung: Lesung | undefi
   if (befund?.leer && (!lesung || lesung.woerter < 10)) return { art: "leer", gruende: [], textseite: false };
   const gruende: string[] = [];
   // Eine Bildseite (Einband, Tafel, Foto) ist keine Textseite, auch wenn ihr
-  // Titel in Zeilen steht – sonst hiess es am Einband „wenig Text erkannt“.
+  // Titel in Zeilen steht – sonst hiesse es am Einband „wenig Text erkannt“.
   const textseite = befund ? !befund.dunkel && !befund.bildseite && befund.zeilen >= TEXTSEITE : (lesung?.woerter ?? 0) >= 30;
   if (befund && !befund.dunkel && !befund.leer && (befund.schaerfeFelder ?? 99) >= 20) {
     const bildseite = befund.bildseite === true;
-    // Ältere Aufnahmen (vor der feldweisen Messung) haben für Bildseiten
-    // keinen brauchbaren Wert – dort keine Warnung.
+    // Aufnahmen ohne `schaerfeBild` haben für Bildseiten keinen brauchbaren
+    // Wert – dort keine Warnung.
     if (bildseite ? befund.schaerfeBild !== undefined && befund.schaerfeBild < SCHAERFE_GRENZE_BILD : textseite && befund.schaerfe < SCHAERFE_GRENZE) gruende.push("unscharf");
   }
   if (lesung && textseite) {

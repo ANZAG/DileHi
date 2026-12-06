@@ -4,27 +4,21 @@ import { corsHeadersMit } from "../_shared/http.ts";
 /**
  * Vollständiger Abzug der Datenbank – ohne Datenbank-Passwort.
  *
- * In der Lovable-Cloud gibt es weder eine Verbindungszeichenfolge noch das
- * Passwort, `pg_dump` von außen fällt damit aus. Der Service-Role-Schlüssel
- * muss deshalb aber niemandem ausgehändigt werden: Er steht hier ohnehin in
- * der Umgebung. Der Abzug entsteht also innen; von außen wird er nur abgeholt
- * und verschlüsselt abgelegt.
+ * Ohne Verbindungszeichenfolge fällt `pg_dump` von außen aus. Der Abzug
+ * entsteht deshalb hier mit dem Service-Role-Schlüssel aus der Umgebung und
+ * wird von außen nur abgeholt und verschlüsselt abgelegt.
  *
- * Abgesichert über ein gemeinsames Geheimnis (BACKUP_TOKEN) – wie die
- * Tageszusammenfassung, denn ein Zeitplandienst hat keine Sitzung. Bewusst ein
- * EIGENES Geheimnis und nicht dasselbe wie für die Zusammenfassung: Diese
- * Funktion gibt den gesamten Datenbestand heraus, die andere verschickt nur
- * Mails. Ein durchgesickertes Geheimnis soll nicht beides öffnen.
+ * Abgesichert über ein eigenes Geheimnis (BACKUP_TOKEN), denn ein
+ * Zeitplandienst hat keine Sitzung. Nicht dasselbe wie für die
+ * Tageszusammenfassung: Diese Funktion gibt den gesamten Datenbestand heraus.
  *
- * In Abschnitten, seit der erkannte Text der Quellen (source_pages) dazukam:
- * Allein diese Tabelle ist grösser als der Speicher einer Edge Function
- * (rund 150 MB), und der Abzug in einem Stück scheiterte vom 23. November an
- * jeden Tag mit WORKER_RESOURCE_LIMIT. Jetzt fragt der Sicherungslauf
- * (.github/workflows/backup.yml) erst die Übersicht ab
+ * In Abschnitten, weil source_pages allein grösser ist als der Speicher einer
+ * Edge Function (rund 150 MB). Der Sicherungslauf (.github/workflows/backup.yml)
+ * fragt erst die Übersicht ab
  *   { "teil": "liste", "files": true|false }
  * und dann jede Tabelle Stück für Stück
  *   { "teil": "tabelle", "name": "…", "ab": 0 }
- * bis `weiter` null ist. Zusammengesetzt wird auf dem Rechner von GitHub.
+ * bis `weiter` null ist, und setzt sie selbst zusammen.
  */
 
 const corsHeaders = corsHeadersMit("x-backup-token");
@@ -32,10 +26,7 @@ const corsHeaders = corsHeadersMit("x-backup-token");
 /** PostgREST liefert höchstens 1000 Zeilen je Anfrage. */
 const PAGE = 1000;
 
-/**
- * So viel Text höchstens je Abschnitt. Mit dem Umweg über JSON und die
- * Objekte dazwischen braucht ein Abschnitt ein Mehrfaches davon an Speicher.
- */
+/** Höchstens so viel Text je Abschnitt; mit JSON und Objekten braucht er ein Mehrfaches an Speicher. */
 const ABSCHNITT_ZEICHEN = 12_000_000;
 const MAX_STORAGE_DEPTH = 6;
 
@@ -88,16 +79,12 @@ Deno.serve(async (req) => {
     return json(await abschnitt(admin, tabelle, Math.max(0, Number(body.ab) || 0)), 200);
   }
 
-  // ── Übersicht ─────────────────────────────────────────────────────────────
   const warnungen: string[] = [];
   const { data: ddl, error: ddlError } = await admin.rpc("backup_schema_ddl");
   if (ddlError) warnungen.push(`Schema: ${ddlError.message}`);
 
-  // ── Dateien ───────────────────────────────────────────────────────────────
-  //
-  // Nur die Liste plus zeitlich begrenzte Adressen. Die Dateien selbst durch
-  // diese Antwort zu schleusen würde den Speicher der Funktion sprengen; sie
-  // werden vom Sicherungslauf einzeln nachgeladen.
+  // Nur die Liste plus zeitlich begrenzte Adressen: Die Dateien selbst
+  // sprengten den Speicher; der Sicherungslauf lädt sie einzeln nach.
   let dateien: StorageEntry[] = [];
   if (body.files === true) {
     const { data: buckets, error: bucketError } = await admin.storage.listBuckets();
@@ -141,10 +128,10 @@ Deno.serve(async (req) => {
 });
 
 /**
- * Ein Stück einer Tabelle, ab Zeile `ab`, sortiert nach dem Primärschlüssel.
- * Ohne feste Reihenfolge könnten beim Weiterblättern Zeilen doppelt
- * vorkommen oder fehlen. Tabellen ohne Primärschlüssel sind klein und kommen
- * in einem Stück; reicht eins nicht, sagt eine Warnung es.
+ * Liest ein Stück einer Tabelle ab Zeile `ab`, sortiert nach dem
+ * Primärschlüssel – ohne feste Reihenfolge fehlten beim Weiterblättern Zeilen
+ * oder kämen doppelt. Tabellen ohne Primärschlüssel sind klein; reicht ein
+ * Stück nicht, sagt eine Warnung es.
  */
 async function abschnitt(admin: SupabaseClient, tabelle: Tabelle, ab: number) {
   const spalten = tabelle.columns.map((s) => (/^[a-z_][a-z0-9_]*$/.test(s) ? s : `"${s}"`)).join(",");

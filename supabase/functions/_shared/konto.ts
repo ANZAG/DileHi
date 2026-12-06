@@ -1,15 +1,16 @@
-// Ein Konto an seiner E-Mail-Adresse finden.
-//
-// `auth.admin.listUsers()` liefert ohne Angaben nur die erste Seite – 50
-// Konten. Drei Funktionen suchten darin: Ab dem 51. Konto fand „Passwort
-// vergessen" das Mitglied nicht und verschickte stillschweigend nichts, und
-// eine Einladung an eine vorhandene Adresse scheiterte beim Anlegen. Hier
-// wird geblättert, und Gross- und Kleinschreibung der Adresse ist gleich.
+// Hilfen rund um Konten und Aufrufer der Edge Functions.
 
 import type { SupabaseClient, User } from "https://esm.sh/@supabase/supabase-js@2";
 
 const PRO_SEITE = 1000;
 
+/**
+ * Findet ein Konto an seiner E-Mail-Adresse, ohne Rücksicht auf Gross- und
+ * Kleinschreibung.
+ *
+ * Blättert durch alle Seiten: `auth.admin.listUsers()` liefert ohne Angaben
+ * nur die ersten 50 Konten.
+ */
 export async function kontoZurAdresse(admin: SupabaseClient, email: string): Promise<User | null> {
   const gesucht = email.trim().toLowerCase();
   if (!gesucht) return null;
@@ -31,11 +32,12 @@ export function heuteInDeutschland(jetzt = new Date()): string {
 }
 
 /**
- * Bremse für Funktionen, die ohne Anmeldung aufrufbar sind (Kontakt,
- * „Passwort vergessen"): höchstens `hoechstens` Anfragen je `fenster` und
- * Absender. Gezählt wird in der Datenbank (public.anfrage_erlaubt). Geht die
- * Abfrage selbst schief, wird durchgelassen – lieber eine Anfrage zu viel
- * als ein Kontaktformular, das wegen der Bremse niemanden mehr erreicht.
+ * Bremst Funktionen, die ohne Anmeldung aufrufbar sind (Kontakt, „Passwort
+ * vergessen"): höchstens `hoechstens` Anfragen je `fenster` und Absender.
+ *
+ * Gezählt wird in der Datenbank (public.anfrage_erlaubt). Geht die Abfrage
+ * selbst schief, wird durchgelassen – lieber eine Anfrage zu viel als ein
+ * Kontaktformular, das niemanden mehr erreicht.
  */
 export async function anfrageErlaubt(
   admin: SupabaseClient,

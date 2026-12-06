@@ -18,11 +18,10 @@ function urlBase64ToUint8Array(base64: string) {
 }
 
 /**
- * Push auf diesem Gerät an- und abschalten.
+ * Schaltet Push auf diesem Gerät an und ab.
  *
- * Bewusst mit Erklärung davor statt direkt den Browser-Dialog aufzurufen: Wer
- * unvorbereitet gefragt wird, klickt „Blockieren" – und das lässt sich später
- * nur noch in den Browsereinstellungen zurücknehmen. Ein Versuch, kein zweiter.
+ * Mit Erklärung vor dem Browser-Dialog: Wer unvorbereitet gefragt wird, klickt
+ * „Blockieren", und das lässt sich nur in den Browsereinstellungen zurücknehmen.
  */
 export default function PushToggle() {
   const { user } = useAuth();
@@ -55,8 +54,7 @@ export default function PushToggle() {
         return;
       }
 
-      // Der öffentliche Schlüssel kommt vom Backend, nicht aus dem Build –
-      // so muss für eine andere Installation nichts neu übersetzt werden.
+      // Der öffentliche Schlüssel kommt vom Backend, nicht aus dem Build.
       const data = await invokeFunction<{ publicKey?: string }>("push-notify", { method: "GET" });
       if (!data?.publicKey) throw new Error("Der Server hat keinen Schlüssel für Benachrichtigungen.");
 

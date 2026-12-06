@@ -219,7 +219,7 @@ describe("Schneller Start", () => {
     expect(zeile).toContain('/gallery/site/hero.webp 1920w"');
     // Muss dem `sizes` der Kopfbilder entsprechen (Willkommen, Titelbild).
     expect(zeile).toContain('imagesizes="100vw"');
-    // Ohne Fassungen wie bisher nur die eine Adresse.
+    // Ohne Fassungen nur die eine Adresse.
     expect(vorladeZeile(bilder.hero)).not.toContain("imagesrcset");
   });
 

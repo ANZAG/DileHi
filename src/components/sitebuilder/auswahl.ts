@@ -3,17 +3,10 @@ import { ladeKategorieAuswahl } from "@/daten/kategorien";
 import { ladeSeitenKurz } from "@/daten/seiten";
 import { ladeBildplaetze, ladeGalerieKategorien } from "@/daten/website";
 
-/**
- * Auswahllisten für die Bausteine.
- *
- * Vorher standen in den Bausteinen freie Textfelder für „Bildschlüssel" und
- * „Epoche" – man musste die Kürzel auswendig kennen. Selbst wer die Seite
- * gebaut hat, kennt sie nicht. Jetzt lädt Puck die Möglichkeiten über
- * `resolveFields` direkt aus der Datenbank.
- *
- * Die Ergebnisse werden gemerkt: `resolveFields` läuft bei jeder Änderung an
- * einem Baustein, und dreimal pro Tastendruck die Bilderliste zu holen wäre
- * spürbar.
+/*
+ * Auswahllisten für die Bausteine, die Puck über `resolveFields` aus der
+ * Datenbank lädt. Die Ergebnisse werden gemerkt: `resolveFields` läuft bei
+ * jeder Änderung an einem Baustein.
  */
 
 export interface Auswahl {
@@ -38,12 +31,6 @@ async function gemerkt(schluessel: string, laden: () => Promise<Auswahl[]>): Pro
   }
 }
 
-/**
- * Die Bilder aus der Bilderverwaltung.
- *
- * Beschriftet wird mit dem sprechenden Namen und der Seite, zu der das Bild
- * gehört – „Titelbild (Startseite)" statt „hero-startseite".
- */
 /** Nach dem Hochladen eines Bildes muss die gemerkte Liste weg. */
 export function leereVorschauMerker() {
   vorschauMerker = null;
@@ -54,6 +41,10 @@ export function leereAuswahlMerker(schluessel?: string) {
   else merker.clear();
 }
 
+/**
+ * Die Bilder aus der Bilderverwaltung, beschriftet mit Namen und Seite –
+ * „Titelbild (Startseite)" statt „hero-startseite".
+ */
 export function bildAuswahl(): Promise<Auswahl[]> {
   return gemerkt("bilder", async () => {
     return (await ladeBildplaetze()).map((b) => ({
@@ -71,15 +62,9 @@ export interface BildVorschau {
   src: string;
 }
 
-/**
- * Dieselben Bilder, aber mit Adresse zum Ansehen.
- *
- * Eine Auswahlliste aus Namen verraet nicht, wie ein Bild aussieht –
- * „transition-gruppenfoto" koennte alles sein. Wer eine Seite baut, waehlt
- * nach dem Bild, nicht nach dem Namen.
- */
 let vorschauMerker: { zeit: number; werte: BildVorschau[] } | null = null;
 
+/** Dieselben Bilder mit Adresse zum Ansehen – gewählt wird nach dem Bild, nicht nach dem Namen. */
 export async function bildVorschauen(): Promise<BildVorschau[]> {
   if (vorschauMerker && Date.now() - vorschauMerker.zeit < HALTBARKEIT) {
     return vorschauMerker.werte;
@@ -89,9 +74,9 @@ export async function bildVorschauen(): Promise<BildVorschau[]> {
       slot: b.slot,
       label: b.label,
       page: b.page,
-      // Ohne hinterlegte Datei keine Vorschau: Seit dem Umzug der Bilder gibt
-      // es keine mitgelieferten mehr, und ein fremdes Foto als Platzhalter
-      // wäre schlimmer als ein leerer Kasten.
+      // Ohne hinterlegte Datei keine Vorschau: Es gibt keine mitgelieferten
+      // Bilder, und ein fremdes Foto als Platzhalter wäre schlimmer als ein
+      // leerer Kasten.
       src: b.storage_path
         ? supabase.storage.from("gallery").getPublicUrl(b.storage_path).data.publicUrl
         : "",
@@ -110,19 +95,14 @@ export function galerieAuswahl(): Promise<Auswahl[]> {
 }
 
 /**
- * Die Kategorien für Galerien, Quellen und Besucher-Highlights.
- *
- * Hiess bei uns „Epoche" – das ist aber unser Wort. Die meisten Vereine
- * stellen genau eine Zeit dar und sortieren nach Themen. Verwaltet werden sie
- * jetzt in site_categories; wer dort nichts gepflegt hat, bekommt weiterhin
- * das, was in den Daten steht.
+ * Die Kategorien für Galerien, Quellen und Besucher-Highlights aus
+ * site_categories; ist dort nichts gepflegt, die Kategorien aus den Galerien.
  */
 export function kategorieAuswahl(): Promise<Auswahl[]> {
   return gemerkt("kategorien", async () => {
     const gepflegt = await ladeKategorieAuswahl();
     if (gepflegt.length > 0) return gepflegt;
 
-    // Notnagel, solange die Kategorien noch nicht eingespielt sind.
     return (await ladeGalerieKategorien()).map((n) => ({ value: n, label: n }));
   });
 }

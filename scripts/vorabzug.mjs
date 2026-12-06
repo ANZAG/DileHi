@@ -1,29 +1,22 @@
 // Schreibt die öffentlichen Vereinsangaben in die gebaute index.html.
 //
-// Bis die Anwendung ihre erste Abfrage beantwortet hat, zeigte sie die
-// Vorgaben: „Verein", Orange, ein Menü aus nur der Startseite – auf einer
-// langsamen Leitung sekundenlang. Hier holt der Bau einmal ab, was die Seite
-// ohnehin öffentlich abfragt (public_branding und das Menü), und legt es als
-// `window.__VORAB` vor das Programm. Siehe src/lib/vorabzug.ts.
+// Sonst zeigt die Anwendung bis zur ersten Antwort die Vorgaben („Verein",
+// Orange, nur die Startseite im Menü) – auf einer langsamen Leitung
+// sekundenlang. Der Bau holt einmal ab, was die Seite ohnehin öffentlich
+// abfragt (public_branding und das Menü), und legt es als `window.__VORAB` vor
+// das Programm. Siehe src/lib/vorabzug.ts.
 //
-// Nebenbei bekommen Titel und Beschreibung der index.html den Namen des
-// Vereins statt „DING" – das sehen Suchmaschinen und geteilte Links, bevor
-// die Anwendung läuft.
+// Titel und Beschreibung der index.html bekommen den Namen des Vereins – das
+// sehen Suchmaschinen und geteilte Links, bevor die Anwendung läuft.
 //
-// Und seit Oktober 2026 schreibt er für jede veröffentlichte Seite fertiges
-// HTML mit ihrem Text (scripts/vorabSeiten.mjs erklärt, warum), dazu die
-// Serverregeln: welche Adresse es gibt, welche nicht (404), und welche
-// Schreibweise der Domain die richtige ist.
-//
-// Seit November 2026 dasselbe je Sprache: Für jede übersetzte Seite eine
-// Datei unter _vorab/en/ bzw. _vorab/fr/ und die Regeln für /en/… und /fr/….
-// Ohne Übersetzungen – oder ohne die Tabellen dafür – ändert sich nichts.
+// Für jede veröffentlichte Seite entsteht fertiges HTML mit ihrem Text
+// (scripts/vorabSeiten.mjs erklärt, warum), je Sprache unter _vorab/en/ bzw.
+// _vorab/fr/, dazu die Serverregeln: welche Adresse es gibt, welche nicht
+// (404), und welche Schreibweise der Domain die richtige ist.
 //
 // Fehlt die Adresse der Datenbank oder antwortet sie nicht, bleibt die
-// index.html unverändert: Die Seite funktioniert dann wie vorher, sie
-// beginnt nur mit den Vorgaben. Der Bau scheitert daran nicht. Dasselbe gilt
-// für die Seiten: Ohne Seitenliste kein 404 – sonst sagte der Server zu jeder
-// Seite „gibt es nicht".
+// index.html unverändert und der Bau scheitert nicht. Ohne Seitenliste gibt es
+// kein 404 – sonst sagte der Server zu jeder Seite „gibt es nicht".
 
 import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -94,7 +87,7 @@ function einsetzen(datei, marke, text) {
  * Seiten. Auf dem Webspace hätte sie nichts verloren: Sie zählt jede
  * Quelldatei samt Programmteil auf. Deshalb weg damit, auch wenn danach
  * nichts abgeholt wird. Fehlt sie oder ist sie unlesbar, gibt es keine
- * Hinweise – die Seiten laden dann wie bisher.
+ * Hinweise, und die Seiten laden ohne Vorladen.
  */
 function manifestHolen() {
   const datei = path.join(DIST, MANIFEST_DATEI);
@@ -194,7 +187,7 @@ async function main() {
   // Ohne Vereinsangaben und Seitenliste ist alles Weitere geraten.
   if (!branding || !seiten) return;
 
-  // ── Fertiges HTML je Seite ──
+  // Fertiges HTML je Seite.
   const vorlageSeite = shellDokument(vorlage, { marke: branding });
   const fertig = [];
   // Je Sprache die Seiten mit eigener Datei – für die Serverregeln.
@@ -236,13 +229,13 @@ async function main() {
   }
 
   // Seiten mit Sonderzeichen im Namen bekämen von den Regeln ein 404. Dann
-  // lieber gar keins – wie bisher.
+  // lieber gar keins.
   const mit404 = seiten.every((s) => sichererSlug(s.slug));
   if (!mit404) warnen("Unbekannte Adressen bekommen weiter 200 statt 404, solange eine Seite Sonderzeichen in der Adresse hat.");
   einsetzen(".htaccess", MARKE_SEITEN, apacheSeiten(fertig, { mit404, sprachen: uebersetzt }));
   einsetzen("_redirects", MARKE_SEITEN, redirectsSeiten(fertig, { sprachen: uebersetzt }));
 
-  // ── Eine Adresse für die Seite ──
+  // Eine Hauptadresse für die Seite.
   if (!branding.website_url?.trim()) {
     warnen("Keine Website-Adresse hinterlegt (Verwaltung → Erscheinungsbild). Ohne sie gibt es keine Canonical-Angaben und keine Umleitung von www bzw. ohne www.");
   } else {
@@ -258,7 +251,7 @@ async function main() {
 
 main()
   .catch((e) => {
-    // Nie am Vorabzug scheitern: Ohne ihn läuft die Seite wie bisher.
+    // Nie am Vorabzug scheitern: Ohne ihn läuft die Seite trotzdem.
     melden(`übersprungen (${e.message}).`);
   })
   .finally(() => {

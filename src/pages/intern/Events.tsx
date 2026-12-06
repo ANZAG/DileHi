@@ -19,15 +19,12 @@ import { SEITE } from "@/lib/layout";
 const EventsPage = () => {
   const ev = useEvents();
 
-  // Welcher Termin unten aufgeklappt ist. Liegt hier, weil ihn auch der
-  // Kalender setzt: Ein Klick auf einen Tag klappt den Termin dieses Tages auf,
-  // statt darunter eine dritte Ansicht aufzubauen.
+  // Liegt hier, weil auch der Kalender ihn setzt: Ein Klick auf einen Tag
+  // klappt den Termin dieses Tages auf.
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [searchParams, setSearchParams] = useSearchParams();
 
-  // Aus dem Forum kommt man mit ?termin=<id> hierher. Vorher zeigte der Link
-  // dort nur allgemein auf diese Seite, und man durfte den Termin selbst
-  // suchen.
+  // Aus dem Forum kommt man mit ?termin=<id> hierher.
   const termin = searchParams.get("termin");
   useEffect(() => {
     if (!termin) return;
@@ -42,8 +39,7 @@ const EventsPage = () => {
     requestAnimationFrame(() => {
       document.getElementById(`termin-${treffer.id}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
-    // ev ändert sich bei jedem Rendern; nur der Parameter und die geladenen
-    // Termine sind hier interessant.
+    // ev ändert sich bei jedem Rendern.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [termin, ev.events]);
 
@@ -53,8 +49,7 @@ const EventsPage = () => {
     const treffer = ev.eventsForDay(date);
     if (treffer.length > 0) {
       setExpandedId(treffer[0].id);
-      // Nach dem Ausklappen dorthin scrollen – sonst passiert die Änderung
-      // unterhalb des sichtbaren Bereichs und wirkt wie nichts.
+      // Sonst geschähe das Ausklappen unterhalb des sichtbaren Bereichs.
       requestAnimationFrame(() => {
         document
           .getElementById(`termin-${treffer[0].id}`)
@@ -71,7 +66,6 @@ const EventsPage = () => {
           text="Zum ersten Mal hier? Kurz gezeigt, wie Zusagen und Anmeldungen laufen."
         />
 
-        {/* Header */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" asChild>
@@ -88,9 +82,7 @@ const EventsPage = () => {
                 <Download size={16} className="mr-1" /> iCal
               </a>
             </Button>
-            {/* Der einzige Knopf zum Anlegen. Ein ausgewählter Tag im Kalender
-                ist gleich vorbelegt – das war vorher der einzige Zweck des
-                zweiten Knopfes weiter unten. */}
+            {/* Ein im Kalender ausgewählter Tag ist gleich vorbelegt. */}
             <Button data-tour="knopf-termin-anlegen" size="sm" onClick={() => ev.openCreate(ev.selectedDate ?? undefined)}>
               <Plus size={16} className="mr-1" />
               Veranstaltung hinzufügen
@@ -103,7 +95,7 @@ const EventsPage = () => {
           </div>
         </div>
 
-        {/* Banner for open, unsubmitted forms */}
+        {/* Hinweis auf offene, noch nicht ausgefüllte Formulare */}
         {ev.openUnsubmittedForms.length > 0 && (
           <div className="mb-6 p-4 rounded-lg border border-primary/30 bg-primary/5">
             <p className="font-semibold text-sm mb-2 flex items-center gap-2">
@@ -175,7 +167,6 @@ const EventsPage = () => {
         />
       </div>
 
-      {/* Create Event Dialog */}
       <Dialog open={ev.showCreate} onOpenChange={ev.setShowCreate}>
         <DialogContent>
           <DialogHeader>
@@ -205,7 +196,6 @@ const EventsPage = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Edit Event Dialog */}
       <Dialog open={ev.showEdit} onOpenChange={(open) => { if (!open) { ev.setShowEdit(false); ev.setEditingEvent(null); } }}>
         <DialogContent>
           <DialogHeader>

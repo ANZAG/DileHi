@@ -28,21 +28,8 @@ import {
 } from "./gestaltung";
 
 /**
- * Welche Bausteine es gibt und was sich an ihnen einstellen lässt.
- *
- * Die Beschriftungen sind die, die im Editor stehen – deutsch und ohne
- * Fachbegriffe.
- *
- * Die Kürzel für Bilder, Galerien und Epochen kommen über `resolveFields` aus
- * der Datenbank. Vorher standen dort freie Textfelder, und man musste die
- * Kürzel auswendig kennen – was selbst der nicht tut, der die Seite gebaut
- * hat.
- */
-
-/**
- * Das Bildfeld: Auswahl aus der Bilderverwaltung plus Hochladen. Als eigenes
- * Feld und nicht als Auswahlliste, weil eine neue Seite auch neue Bilder
- * braucht – und niemand dafür erst in die Bilderverwaltung wechseln soll.
+ * Das Bildfeld: Auswahl aus der Bilderverwaltung plus Hochladen – eine neue
+ * Seite braucht auch neue Bilder.
  */
 const bildFeld = {
   type: "custom" as const,
@@ -67,9 +54,7 @@ const gemeinsameFelder = {
   abstandUnten: { type: "select" as const, label: "Abstand unten", options: ABSTAENDE },
   textfarbe: { type: "select" as const, label: "Schriftfarbe", options: TEXTFARBEN },
   hintergrund: { type: "select" as const, label: "Hintergrund", options: HINTERGRUENDE },
-  // Die Bausteine konnten einen Hintergrund schon immer ueber die ganze
-  // Seitenbreite ziehen – im Editor war die Einstellung nur nirgends zu
-  // erreichen. Genau daraus bestehen die Baender auf der Startseite.
+  // Daraus entstehen die farbigen Baender ueber die ganze Seitenbreite.
   flaeche: { type: "select" as const, label: "Hintergrund reicht", options: FLAECHEN },
 };
 
@@ -109,7 +94,7 @@ export type Bausteine = {
   Ueberschrift: {
     /** Schlagwort in Kapitälchen über der Überschrift. Leer = keine. */
     oberzeile?: string;
-    /** Linie neben dem Schlagwort. Ohne Angabe: keine, wie bisher. */
+    /** Linie neben dem Schlagwort. Ohne Angabe: keine. */
     oberzeileStrich?: boolean;
     text: string;
     groesse: "riesig" | "gross" | "mittel" | "klein";
@@ -124,14 +109,14 @@ export type Bausteine = {
   } & typeof gemeinsameVorgaben;
   Seitenkopf: {
     oberzeile?: string;
-    /** Linie neben dem Schlagwort. Ohne Angabe: keine, wie bisher. */
+    /** Linie neben dem Schlagwort. Ohne Angabe: keine. */
     oberzeileStrich?: boolean;
     ueberschrift: string;
     text?: string;
     ausrichtung: "links" | "mitte";
-    /** Wie gross die Überschrift steht. Ohne Angabe „gross" wie bisher. */
+    /** Wie gross die Überschrift steht. Ohne Angabe „gross". */
     groesse?: "riesig" | "gross" | "mittel" | "klein";
-    /** „vorlage": Masse einer nachgebauten Vorlage. Ohne Angabe wie bisher. */
+    /** „vorlage": Masse einer nachgebauten Vorlage. */
     stil?: "standard" | "vorlage";
     /** Nur mit „vorlage": Höhe der Schlagwortzeile in px (Vorgabe 23). */
     schlagwortHoehe?: number;
@@ -208,7 +193,7 @@ export type Bausteine = {
     breite: Breite;
     abstandOben: Abstand;
     abstandUnten: Abstand;
-    /** „vorlage": Anordnung einer nachgebauten Vorlage. Ohne Angabe wie bisher. */
+    /** „vorlage": Anordnung einer nachgebauten Vorlage. */
     stil?: "standard" | "vorlage";
     jeSpalte?: number;
     grund?: Hintergrund;
@@ -313,10 +298,12 @@ export type Bausteine = {
   EigenesHtml: { code: string } & typeof layoutVorgaben;
 };
 
+/**
+ * Welche Bausteine es gibt und was sich an ihnen einstellen lässt; die
+ * Beschriftungen stehen so im Editor – deutsch und ohne Fachbegriffe.
+ */
 export const puckConfig: Config<{ components: Bausteine }> = {
-  // Nach dem geordnet, wofür man etwas sucht – nicht danach, wie es gebaut
-  // ist. Die Bausteine für nachgebaute Vorlagen stehen bei ihresgleichen;
-  // vorher landeten sie ohne Gruppe ganz unten.
+  // Nach dem geordnet, wofür man etwas sucht – nicht danach, wie es gebaut ist.
   categories: {
     anfang: { title: "Seitenanfang", components: ["Seitenkopf", "Titelbild", "FotoNebenKopf", "Willkommen"] },
     text: {
@@ -343,8 +330,6 @@ export const puckConfig: Config<{ components: Bausteine }> = {
   components: {
     Titelbild: {
       label: "Titelbild",
-      // Die Bildauswahl kommt aus der Bilderverwaltung, nicht aus dem Kopf des
-      // Bearbeiters.
       fields: {
         bildSchluessel: bildFeld,
         ueberschrift: { type: "text", label: "Überschrift" },
@@ -1328,10 +1313,9 @@ export const puckConfig: Config<{ components: Bausteine }> = {
 /**
  * Was jemand mit dem Baukasten darf.
  *
- * Der eigentliche Grund, warum ein Baukasten hier vertretbar ist: Wer Texte
- * und Bilder pflegt, verschiebt nichts und löscht nichts. Er kann die Seite
- * also auch nicht versehentlich zerlegen. Das Layout ändert nur, wer die
- * Installation ohnehin verwaltet.
+ * Wer nur Texte und Bilder pflegt, verschiebt und löscht nichts und kann die
+ * Seite so nicht versehentlich zerlegen; das Layout ändert nur, wer die
+ * Installation verwaltet.
  */
 export function rechteFuer(darfLayout: boolean) {
   return {
@@ -1344,9 +1328,11 @@ export function rechteFuer(darfLayout: boolean) {
 }
 
 /**
- * Der HTML-Baustein bleibt auch beim Bearbeiten gesperrt, solange jemand nur
- * Inhalte pflegen darf: Ein Tippfehler darin zerlegt die Seite, und zwar
- * öffentlich. Rechte am einzelnen Baustein schlagen die globalen.
+ * Die Baukasten-Einstellung passend zu den Rechten.
+ *
+ * Wer nur Inhalte pflegen darf, kann den HTML-Baustein auch nicht bearbeiten:
+ * Ein Tippfehler darin zerlegt die Seite öffentlich. Rechte am einzelnen
+ * Baustein schlagen die globalen.
  */
 export function configFuer(darfLayout: boolean): Config<{ components: Bausteine }> {
   if (darfLayout) return puckConfig;

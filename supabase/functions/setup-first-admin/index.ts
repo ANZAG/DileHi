@@ -5,15 +5,11 @@ import { kontoZurAdresse } from "../_shared/konto.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 /**
- * Das erste Konto einer frischen Installation.
+ * Legt das erste Konto einer frischen Installation an.
  *
- * Ein Henne-Ei-Problem: Mitglieder werden über die Verwaltung eingeladen, in
- * die Verwaltung kommt nur, wer Rechte hat, und Rechte vergibt nur die
- * Verwaltung. In einer leeren Datenbank gibt es keinen Weg hinein – man müsste
- * von Hand eine Zeile in `user_roles` schreiben.
- *
- * Diese Funktion ist dieser eine Weg. Sie ist bewusst dreifach abgesichert,
- * denn wer sie missbraucht, bekommt die vollständige Kontrolle:
+ * Rechte vergibt nur die Verwaltung, und in die kommt nur, wer Rechte hat –
+ * in einer leeren Datenbank ist diese Funktion der einzige Weg hinein. Sie ist
+ * dreifach abgesichert, denn wer sie missbraucht, bekommt die volle Kontrolle:
  *
  *   1. Sie braucht das Geheimnis SETUP_SECRET. Ist es nicht gesetzt, tut sie
  *      gar nichts – kein Standardwert, keine Ausnahme.
@@ -34,20 +30,15 @@ const antwort = (status: number, body: Record<string, unknown>) =>
   });
 
 /**
- * Wohin der Einladungslink zeigt.
+ * Ermittelt, wohin der Einladungslink zeigt.
  *
- * Sonst kommt die Adresse aus SITE_URL oder aus den Vereinsangaben. In einer
- * frischen Installation gibt es beides nicht: Die Website trägt man unter
- * Erscheinungsbild ein, und dahin kommt man erst mit dem Zugang, den diese
- * Funktion gerade anlegen soll. Der erste Anlauf brach genau hier ab.
+ * In einer frischen Installation fehlen meist SITE_URL und Website-Adresse.
+ * Dann gilt die Seite, von der aus /einrichtung aufgerufen wurde; sie wird
+ * auch in die leeren Vereinsangaben geschrieben, damit spätere Einladungen
+ * einen Link haben.
  *
- * Also die Seite, von der aus /einrichtung aufgerufen wurde. Sie wird
- * zugleich in die Vereinsangaben geschrieben, damit auch die Einladungen
- * danach einen Link haben. Nur wenn dort noch nichts steht, und später
- * jederzeit unter Erscheinungsbild zu ändern.
- *
- * Die Herkunft einer Anfrage lässt sich fälschen. Hier schadet das nicht: Wer
- * sie fälscht, kennt das Geheimnis schon und schickt den Link an sich selbst.
+ * Die Herkunft lässt sich fälschen, schadet hier aber nicht: Wer sie fälscht,
+ * kennt das Geheimnis schon und schickt den Link an sich selbst.
  */
 async function adresseDerSeite(
   admin: SupabaseClient,
@@ -88,9 +79,8 @@ Deno.serve(async (req) => {
   try {
     const geheimnis = Deno.env.get("SETUP_SECRET");
     if (!geheimnis) {
-      // Kein Geheimnis hinterlegt heisst: Diese Installation wünscht den Weg
-      // nicht. Absichtlich dieselbe Antwort wie bei falschem Geheimnis –
-      // sonst verrät die Antwort, ob es überhaupt eingerichtet ist.
+      // Dieselbe Antwort wie bei falschem Geheimnis, damit sie nicht verrät,
+      // ob es überhaupt eingerichtet ist.
       return antwort(403, { error: "Nicht möglich." });
     }
 
@@ -105,7 +95,6 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
     );
 
-    // ── Nur solange niemand da ist ──────────────────────────────────────────
     const { count, error: zaehlFehler } = await admin
       .from("user_roles")
       .select("id", { count: "exact", head: true });
@@ -117,12 +106,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    // ── Welche Rolle darf Rechte vergeben? ──────────────────────────────────
-    //
-    // Nicht „vorstand" fest im Code: In einer Installation, die ihre Rollen
-    // selbst benennt, gibt es die vielleicht gar nicht. Massgeblich ist, wer
-    // `roles.manage` hat – ohne dieses Recht käme man aus der ersten
-    // Einrichtung nicht wieder heraus.
+    // Massgeblich ist, wer `roles.manage` hat, nicht ein fester Rollenname:
+    // Ohne dieses Recht käme man aus der ersten Einrichtung nicht heraus.
     const { data: rechte, error: rechteFehler } = await admin
       .from("role_permissions")
       .select("role")
@@ -138,8 +123,7 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Bei mehreren die im Katalog oberste – dieselbe Reihenfolge, die auch die
-    // Verwaltung anzeigt.
+    // Bei mehreren die im Katalog oberste.
     const { data: katalog } = await admin
       .from("role_catalog")
       .select("key, label, sort_order")
@@ -147,7 +131,6 @@ Deno.serve(async (req) => {
       .order("sort_order");
     const rolle = katalog?.[0]?.key ?? kandidaten[0];
 
-    // ── Konto anlegen und einladen ──────────────────────────────────────────
     const schonDa = await kontoZurAdresse(admin, email);
 
     const ziel = await adresseDerSeite(admin, req);
@@ -177,11 +160,8 @@ Deno.serve(async (req) => {
       .insert({ user_id: userId, role: rolle });
     if (rolleFehler) throw rolleFehler;
 
-    // ── Bescheid geben ──────────────────────────────────────────────────────
-    //
-    // Der Mailweg ist in einer frischen Installation oft noch nicht
-    // eingerichtet. Deshalb steht der Einladungslink auch in der Antwort: Wer
-    // die Funktion aufruft, kann ihn von Hand weitergeben.
+    // Der Mailweg fehlt in einer frischen Installation oft noch; deshalb steht
+    // der Einladungslink auch in der Antwort.
     let mailVersandt = false;
     if (einladung) {
       try {

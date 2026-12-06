@@ -34,8 +34,8 @@ export interface Branding {
   website_url: string | null;
   font_headings: string;
   font_body: string;
-  // Pflichtangaben fuer Impressum und Datenschutzerklaerung. Sie stehen hier
-  // und nicht in app_settings, weil beide Seiten oeffentlich sind.
+  // Pflichtangaben fuer Impressum und Datenschutzerklaerung: hier und nicht in
+  // app_settings, weil beide Seiten oeffentlich sind.
   org_street: string | null;
   org_zip: string | null;
   org_city: string | null;
@@ -50,19 +50,15 @@ export interface Branding {
   privacy_officer: string | null;
   hosting_provider: string | null;
   hosting_address: string | null;
-  // Beschriftungen im Fussbereich. Stehen hier, weil der Fuss auf jeder
-  // oeffentlichen Seite steht.
+  // Beschriftungen im Fussbereich, der auf jeder oeffentlichen Seite steht.
   footer_navigation_label: string;
   footer_legal_label: string;
 }
 
 /**
- * Fällt der Aufruf aus, bleibt die Seite benutzbar – nur ohne Namen.
- *
- * Hier stand bis zum Probelauf DileHis Name. Eine fremde Installation, deren
- * Abfrage einmal scheitert, hätte damit den Namen eines Wiesbadener Vereins
- * im Kopf stehen gehabt. „Verein" ist dieselbe Vorgabe, die auch die Edge
- * Functions nehmen (marke() in _shared/einstellungen.ts).
+ * Fällt der Aufruf aus, bleibt die Seite benutzbar – nur ohne Namen, damit
+ * keine Installation den Namen eines anderen Vereins zeigt. „Verein" ist
+ * dieselbe Vorgabe wie in den Edge Functions (marke() in _shared/einstellungen.ts).
  */
 const VORGABE: Branding = {
   org_form: "club",
@@ -114,11 +110,6 @@ function oeffentlicheAdresse(pfad: string | null): string | null {
 /**
  * Vereinsname, Logo und Farben aus der Datenbank.
  *
- * Die Werte stehen seit Monaten in app_settings – gelesen hat sie bisher
- * niemand, die Farben lagen fest im Stylesheet. Für eine Installation, die ein
- * anderer Verein aufsetzt, ist das der erste Stolperstein: Er bekommt unsere
- * Farben und unseren Namen.
- *
  * Die Abfrage geht über public_branding(), nicht direkt auf app_settings: Dort
  * stehen auch Anschrift und Absenderadressen, und die Startseite muss ohne
  * Anmeldung funktionieren.
@@ -154,13 +145,6 @@ export function useBranding() {
 }
 
 /**
- * Setzt die Farben und das Symbol im Browsertab.
- *
- * Einmal im Layout aufgerufen. Die Variablen landen am <html>-Element und
- * überschreiben damit die Vorgaben aus index.css – für beide Modi, hell wie
- * dunkel, weil sie eine Stufe spezifischer sind als `:root` bzw. `.dark`.
- */
-/**
  * Die Wörter dieser Installation.
  *
  * `const w = useWoerter();` und dann `w.dokumente` statt „Vereinsdokumente".
@@ -170,6 +154,13 @@ export function useWoerter(): Words {
   return woerter(useBranding().org_form);
 }
 
+/**
+ * Setzt die Farben und das Symbol im Browsertab.
+ *
+ * Einmal im Layout aufgerufen. Die Variablen landen am <html>-Element und
+ * überschreiben damit die Vorgaben aus index.css – für beide Modi, hell wie
+ * dunkel, weil sie eine Stufe spezifischer sind als `:root` bzw. `.dark`.
+ */
 export function useBrandingAnwenden() {
   const branding = useBranding();
   const { color_primary, color_dark, color_surface, color_muted, color_accent_text, faviconUrl, org_name, org_short_name, font_headings, font_body } = branding;
@@ -193,29 +184,17 @@ export function useBrandingAnwenden() {
       }
     }
 
-    // Die Vereinsfarbe als Schrift (`text-primary`). Ein kräftiges Orange ist
-    // als Knopf richtig, als Schrift auf hellem Grund aber zu blass. Statt es
-    // automatisch abzudunkeln – das ergab ein Braun, das niemand gewählt
-    // hätte – wählt der Verein dafür im Erscheinungsbild einen eigenen Ton.
-    // Der gilt nur im hellen Modus: Auf dunklem Grund wäre ein Ton, der für
-    // hellen Grund dunkel genug ist, wieder zu dunkel.
+    // Die Vereinsfarbe als Schrift (`text-primary`): Ein kräftiges Orange ist
+    // als Schrift auf hellem Grund zu blass, automatisch abgedunkelt ein Braun.
+    // Deshalb gibt es einen eigenen Ton – nur im hellen Modus, auf dunklem
+    // Grund wäre er zu dunkel.
     const eigeneSchrift = color_accent_text ? hexToHsl(color_accent_text) : null;
     const schriftton = !wurzel.classList.contains("dark") && eigeneSchrift ? eigeneSchrift : primaer;
     if (schriftton) wurzel.style.setProperty("--primary-text", hslToTokens(schriftton));
 
-    // Die zweite Vereinsfarbe ist der dunkle Ton: im hellen Modus die Schrift,
-    // im dunklen der Hintergrund. Ist sie nicht dunkel, bleibt sie unbenutzt –
-    // eine helle „dunkle Farbe" macht die Seite sonst unlesbar, und das merkt
-    // man erst, wenn der fremde Verein sie schon eingestellt hat.
-    /*
-     * Die Schriftfarbe haengt von BEIDEN Einstellungen ab.
-     *
-     * Der dunkle Ton ist die Schrift im hellen Modus. Waehlt jemand aber eine
-     * dunkle Farbe fuer die Kaesten, steht diese Schrift auf dunklem Grund und
-     * ist unlesbar – und das merkt man erst beim fremden Verein. Deshalb gilt
-     * der eigene Ton nur, solange er sich von der Flaeche abhebt; sonst
-     * entscheidet die Flaeche.
-     */
+    // Der dunkle Ton ist die Schrift im hellen Modus. Er gilt nur, wenn er
+    // wirklich dunkel ist und die Flaeche hell – sonst waere die Schrift
+    // unlesbar, und bei dunkler Flaeche entscheidet die Flaeche.
     const dunkel = hexToHsl(color_dark);
     const flaecheIstDunkel = isDark(color_surface);
     if (dunkel && isDark(color_dark) && !flaecheIstDunkel) {
@@ -225,13 +204,8 @@ export function useBrandingAnwenden() {
       wurzel.style.setProperty("--muted-foreground", readableInk(color_surface));
     }
 
-    /*
-     * Die Flaechen.
-     *
-     * Eine Angabe, daraus Kasten, Grund, gedaempfte Flaeche und Rahmen. Der
-     * dunkle Modus staffelt in die andere Richtung, sonst waeren dort die
-     * Kaesten heller als der Grund und die Seite saehe aus wie ein Negativ.
-     */
+    // Aus einer Angabe Kasten, Grund, gedaempfte Flaeche und Rahmen. Der
+    // dunkle Modus staffelt andersherum, sonst saehe die Seite aus wie ein Negativ.
     const istDunklerModus = wurzel.classList.contains("dark");
     const flaechen = surfaceColors(color_surface, istDunklerModus, color_muted);
     if (flaechen) {
@@ -257,9 +231,8 @@ export function useBrandingAnwenden() {
     wurzel.style.setProperty("--schrift-text", schriftStapel(font_body));
   }, [font_headings, font_body]);
 
-  // Das Zeichen im Reiter. Alle Icon-Links werden ersetzt, nicht einer
-  // umgebogen: Sonst stand neben dem hochgeladenen Bild weiter das
-  // mitgelieferte zur Auswahl, und der Browser entschied.
+  // Alle Icon-Links werden ersetzt, nicht einer umgebogen: Sonst stünde neben
+  // dem hochgeladenen Bild das mitgelieferte zur Auswahl, und der Browser entschiede.
   useEffect(() => {
     document.querySelectorAll("link[rel~='icon']").forEach((el) => el.remove());
     for (const z of iconLinks(faviconUrl)) {

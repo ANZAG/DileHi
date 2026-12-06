@@ -106,7 +106,7 @@ Deno.serve(async (req) => {
       return antworten({ ok: true, sprachen: bericht });
     }
 
-    // ── Die kurzen Texte ausserhalb der Seiten ──
+    // Ab hier die kurzen Texte ausserhalb der Seiten.
     const will = (a: string) => arten.includes(a);
     const nichts = { data: [], error: null };
     const [menue, angaben, bilder, galerie, besucher, quellen] = await Promise.all([
@@ -121,9 +121,7 @@ Deno.serve(async (req) => {
       if (antwort.error) throw new Error(antwort.error.message);
     }
 
-    // Literaturangaben bleiben stehen (`maschinell` in rahmentexte.mjs): Ein
-    // Buchtitel wird nicht übersetzt, nur weil er auf einer übersetzten
-    // Seite steht.
+    // Literaturangaben bleiben stehen (`maschinell` in rahmentexte.mjs).
     const texte: Uebersetzbar[] = rahmentexteSammeln({
       menue: menue.data,
       marke: angaben.data as Record<string, unknown> | null,
@@ -137,11 +135,8 @@ Deno.serve(async (req) => {
 
     const bericht: Record<string, { texte: number }> = {};
     for (const sprache of sprachen) {
-      // Übersetzt wird nur, was fehlt oder veraltet ist. Hier geht es um
-      // viele kleine Texte auf einmal: Niemand soll seine Korrekturen
-      // verlieren, weil ein neuer Menüpunkt dazukam – und hundert
-      // Bildbeschreibungen sollen nicht bei jedem Klick erneut das
-      // Zeichenkontingent bei DeepL kosten.
+      // Nur, was fehlt oder veraltet ist: Korrekturen von Hand bleiben, und
+      // nicht jeder Klick kostet erneut das Zeichenkontingent bei DeepL.
       const { data: vorhanden, error: fehler } = await adminClient
         .from("site_text_translations").select("kind, ref, is_stale").eq("lang", sprache);
       if (fehler) throw new Error(fehler.message);

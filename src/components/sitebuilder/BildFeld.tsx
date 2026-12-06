@@ -7,18 +7,10 @@ import { bildAblegen } from "@/lib/bildablage";
 import { bildVorschauen, leereAuswahlMerker, leereVorschauMerker, type BildVorschau } from "./auswahl";
 
 /**
- * Bildauswahl mit Hochladen.
+ * Bildauswahl mit Hochladen für Bausteine im Editor.
  *
- * Die Bilderverwaltung war auf feste Bildplätze ausgelegt: Jemand hat sie
- * einmal eingetragen, und der Herold konnte das Bild darin austauschen. Für
- * Seiten aus dem Editor reicht das nicht – eine neue Seite braucht neue
- * Bildplätze.
- *
- * Deshalb steht hier beides nebeneinander: die vorhandenen Bilder zum Auswählen
- * und ein Knopf zum Hochladen. Ein hochgeladenes Bild wird als neuer Platz in
- * der Bilderverwaltung angelegt und taucht dort ganz normal auf – austauschbar,
- * mit Alternativtext, mit Rückfall auf das mitgelieferte Bild, wenn die Datei
- * gelöscht wird. Es geht also keine Funktion verloren, es kommt eine dazu.
+ * Neben den vorhandenen Bildern lässt sich ein neues hochladen; es wird als
+ * neuer Bildplatz angelegt, weil eine neue Seite auch neue Bildplätze braucht.
  */
 export default function BildFeld({
   value,
@@ -47,10 +39,7 @@ export default function BildFeld({
   }, []);
 
   // Der Alternativtext gehoert zum Bild, nicht zur Seite – deshalb wird er hier
-  // geladen und nicht mit dem Baustein gespeichert. Er stand frueher in einer
-  // eigenen Bilderverwaltung; die gibt es nicht mehr, und ohne diese Zeilen
-  // waere er nirgends mehr zu aendern. Fuer Vorleseprogramme und fuer alle,
-  // bei denen ein Bild nicht laedt, ist er das Bild.
+  // geladen und nicht mit dem Baustein gespeichert.
   useEffect(() => {
     let abgebrochen = false;
     if (!value) { setAltText(""); return; }
@@ -88,8 +77,7 @@ export default function BildFeld({
     setLaedt(true);
     setFehler(null);
     try {
-      // Wie in der Bilderverwaltung: WebP spart auf einer Vereinsseite mit
-      // vielen Fotos spürbar Ladezeit.
+      // WebP spart auf einer Vereinsseite mit vielen Fotos spürbar Ladezeit.
       const webp = await convertToWebP(datei);
       const pfad = `site/${Date.now()}_${webp.name}`;
       // Samt kleineren Fassungen für das Handy (src/lib/bildfassungen.mjs).
@@ -134,9 +122,7 @@ export default function BildFeld({
 
   return (
     <FieldLabel label="Bild">
-      {/* Das gewaehlte Bild oben, gross genug zum Erkennen. Vorher stand hier
-          eine Auswahlliste aus Namen – „transition-gruppenfoto" verraet nicht,
-          wie das Bild aussieht, und wer eine Seite baut, waehlt nach dem Bild. */}
+      {/* Als Bild statt als Name: Wer eine Seite baut, waehlt nach dem Aussehen. */}
       <div className="flex items-center gap-2 rounded-md border bg-muted/30 p-2 mb-2">
         {gewaehlt?.src ? (
           <img
@@ -154,7 +140,6 @@ export default function BildFeld({
             {gewaehlt?.label ?? (value ? value : "Kein Bild")}
           </p>
           {value && !bekannt && (
-            // Ein gespeichertes Bild, das es nicht mehr gibt, bleibt sichtbar.
             // Sonst stuende das Feld leer und der naechste Klick ueberschriebe
             // den Wert, ohne dass jemand merkt, was verloren geht.
             <p className="text-xs text-destructive">nicht mehr vorhanden</p>
@@ -186,9 +171,8 @@ export default function BildFeld({
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
             {altGespeichert
-              // Auch auf den englischen und französischen Seiten ist es
-              // dasselbe Bild – seine Beschreibung wird deshalb nicht hier,
-              // sondern in der Tabelle unter der Seitenliste übersetzt.
+              // Die Übersetzung gehört zum Bild, nicht zur Seite, und steht
+              // deshalb in der Tabelle unter der Seitenliste.
               ? "Beschreibt, was zu sehen ist. Die Angabe gehört zum Bild, nicht zur Seite. Auf Englisch und Französisch: Verwaltung → Seiten → Menü und Rahmen in anderen Sprachen."
               : "Wird gespeichert, sobald du das Feld verlässt."}
           </p>

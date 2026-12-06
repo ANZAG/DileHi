@@ -33,7 +33,7 @@ const KEINE_MITGLIEDER: KartenMitglied[] = [];
 const KEINE_TERMINE: KartenTermin[] = [];
 const NICHTS_NACHGESCHLAGEN: Record<string, Koordinaten> = {};
 
-// Fix default marker icon issue with bundlers
+// Leaflet findet seine Standard-Markierungsbilder nach dem Bündeln nicht selbst.
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
 L.Icon.Default.mergeOptions({
   iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
@@ -57,36 +57,28 @@ const MemberMap = () => {
   const mapRef = useRef<L.Map | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  // Only map-relevant columns are exposed (RPC, no full profile row)
+  // Die Datenbankfunktion gibt nur die für die Karte nötigen Spalten heraus.
   const { data: gespeichert = KEINE_MITGLIEDER, isLoading } = useQuery({
     queryKey: mitgliedSchluessel.karte(),
     queryFn: ladeKartenMitglieder,
   });
 
-  // Mitglieder, die auf die Karte wollen, aber keine gespeicherten Koordinaten
-  // haben (ein früherer Fehler im Profil hat sie mit null überschrieben).
+  // Mitglieder, die auf die Karte wollen, aber keine gespeicherten Koordinaten haben.
   const ohneKoordinaten = useMemo(
     () => gespeichert.filter((p) => (p.map_lat == null || p.map_lng == null) && (p.city || p.zip)),
     [gespeichert],
   );
 
-  // Ihre Orte werden hier nachgeschlagen – in einer eigenen Abfrage, damit die
-  // Karte nicht darauf wartet: Nominatim erlaubt eine Anfrage je Sekunde, bei
-  // zwanzig Mitgliedern wären das über zwanzig Sekunden „Karte wird geladen".
-  //
-  // Das Ergebnis bleibt im Speicher dieser Sitzung. Früher sollte es ins Profil
-  // des jeweiligen Mitglieds zurückgeschrieben werden; das hat nie geklappt,
-  // weil jeder nur das eigene Profil ändern darf („Users can update own
-  // profile"). Die Datenbank meldete dabei keinen Fehler, und so gingen bei
-  // jedem Besuch wieder alle Anfragen hinaus – gleichzeitig.
+  // Eigene Abfrage, damit die Karte nicht wartet: Nominatim erlaubt eine Anfrage
+  // je Sekunde. Das Ergebnis bleibt in dieser Sitzung, denn fremde Profile darf
+  // niemand zurückschreiben – die Datenbank ignoriert das ohne Fehlermeldung.
   const { data: nachgeschlagen = NICHTS_NACHGESCHLAGEN } = useQuery({
     queryKey: mitgliedSchluessel.karteNachgeschlagen(ohneKoordinaten.map((p) => `${p.id}|${p.zip ?? ""}|${p.city ?? ""}`)),
     enabled: ohneKoordinaten.length > 0,
     staleTime: Infinity,
     gcTime: Infinity,
-    // Scheitert eine Anfrage (kein Netz, 429), bricht der Durchlauf ab, statt
-    // weiterzufragen. Was bis dahin gefunden wurde, hat sich geocode gemerkt –
-    // der eine neue Versuch fängt also nicht von vorn an.
+    // Scheitert eine Anfrage (kein Netz, 429), bricht der Durchlauf ab; was bis
+    // dahin gefunden wurde, hat sich geocode gemerkt.
     retry: 1,
     queryFn: async ({ signal }) => {
       const gefunden: Record<string, Koordinaten> = {};
@@ -116,21 +108,18 @@ const MemberMap = () => {
     [gespeichert, nachgeschlagen],
   );
 
-  // Fetch upcoming events with location (use cached lat/lng when available)
   const { data: termine = KEINE_TERMINE } = useQuery({
     queryKey: veranstaltungSchluessel.fuerKarte(),
     // Ab heute früh: Ein Termin verschwindet erst am Tag nach seinem Ende.
     queryFn: () => ladeTermineFuerKarte(),
   });
 
-  // Veranstaltungen, deren Ort noch keine gespeicherten Koordinaten hat.
   const termineOhneKoordinaten = useMemo(
     () => termine.filter((e) => (e.location_lat == null || e.location_lng == null) && e.location),
     [termine],
   );
 
-  // Wie bei den Mitgliedern: nachschlagen in einer eigenen Abfrage, damit die
-  // Veranstaltungen mit gespeicherten Koordinaten sofort auf der Karte stehen.
+  // Eigene Abfrage, damit Veranstaltungen mit gespeicherten Koordinaten sofort erscheinen.
   const { data: orte = NICHTS_NACHGESCHLAGEN } = useQuery({
     queryKey: mitgliedSchluessel.karteOrte([...new Set(termineOhneKoordinaten.map((e) => e.location!))]),
     enabled: termineOhneKoordinaten.length > 0,
@@ -141,15 +130,11 @@ const MemberMap = () => {
       const gefunden: Record<string, Koordinaten> = {};
       for (const e of termineOhneKoordinaten) {
         const ort = e.location!;
-        // Derselbe Ort bei mehreren Veranstaltungen: geocode merkt sich die
-        // Antwort, die zweite Frage geht nicht mehr hinaus.
         const punkt = await geocodeAdresse(ort, signal);
         if (!punkt) continue;
         gefunden[ort] = punkt;
-        // Save geocoded results back to DB for caching. Das gelingt nur, wer
-        // die Veranstaltung ändern darf (angelegt hat oder events.moderate);
-        // bei allen anderen ändert die Datenbank nichts und meldet auch
-        // keinen Fehler – für sie bleibt es beim Ergebnis dieser Sitzung.
+        // Zurückschreiben gelingt nur, wer die Veranstaltung ändern darf; bei
+        // allen anderen ändert die Datenbank still nichts.
         await merkeOrtskoordinaten(e.id, punkt.lat, punkt.lng).catch((error: { message: string }) =>
           console.warn("Koordinaten der Veranstaltung konnten nicht gespeichert werden:", error.message),
         );
@@ -174,7 +159,6 @@ const MemberMap = () => {
     [termine, orte],
   );
 
-  // Check if the current user has opted in
   const { data: userOptedIn } = useQuery({
     queryKey: mitgliedSchluessel.karteEinwilligung(user?.id),
     enabled: !!user,
@@ -206,7 +190,7 @@ const MemberMap = () => {
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
     }).addTo(map);
 
-    // Separate cluster groups for members (blue) and events (orange)
+    // Getrennte Gruppen für Mitglieder (blau) und Veranstaltungen (orange).
     const createClusterIcon = (color: string) => (cluster: L.MarkerCluster) => {
       const count = cluster.getChildCount();
       return L.divIcon({
@@ -233,7 +217,6 @@ const MemberMap = () => {
       iconCreateFunction: createClusterIcon("#c2410c"),
     });
 
-    // Member markers (default blue)
     members.forEach((m) => {
       const popupEl = document.createElement("div");
       popupEl.style.fontSize = "13px";
@@ -251,7 +234,6 @@ const MemberMap = () => {
       memberCluster.addLayer(L.marker([m.map_lat, m.map_lng]).bindPopup(popupEl));
     });
 
-    // Event markers (orange calendar icon)
     events.forEach((ev) => {
       const dateStr = ev.all_day
         ? format(parseISO(ev.start_date), "dd.MM.yyyy", { locale: de })
@@ -297,7 +279,6 @@ const MemberMap = () => {
           {(members.length > 0 || events.length > 0) && ")"}
         </p>
 
-        {/* Legend */}
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
           <span className="flex items-center gap-1.5">
             <MapPin size={14} className="text-[#3b82f6]" /> Mitglieder

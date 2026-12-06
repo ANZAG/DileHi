@@ -21,6 +21,7 @@ interface Point {
   y: number;
 }
 
+/** Hintergrundbild des Lagerplans hochladen und seinen Maßstab festlegen. */
 export default function EventMapSettings({ eventId, formId, mapImagePath, mapScale, onChange }: Props) {
   const { toast } = useToast();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -33,7 +34,6 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
   const [realMeters, setRealMeters] = useState<string>("");
   const [directScale, setDirectScale] = useState<string>(mapScale ? String(mapScale) : "");
 
-  // Lade Vorschaubild, wenn bereits ein Bild hinterlegt ist
   useEffect(() => {
     if (!mapImagePath) {
       setPreviewUrl(null);
@@ -50,7 +50,6 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     return () => { cancelled = true; };
   }, [mapImagePath]);
 
-  // Wenn sich das Bild ändert, Punkte zurücksetzen
   useEffect(() => {
     setPoints([]);
     setRealMeters("");
@@ -84,7 +83,6 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
     setUploading(true);
     try {
-      // Altes Bild löschen, falls vorhanden
       if (mapImagePath) {
         await supabase.storage.from("internal-files").remove([mapImagePath]);
       }

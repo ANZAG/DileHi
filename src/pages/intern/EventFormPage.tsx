@@ -13,14 +13,7 @@ type Tab = "formular" | "anmeldungen";
 
 /**
  * Formular und Anmeldungen einer Veranstaltung – eine Seite, zwei Reiter.
- *
- * Vorher waren das zwei getrennte Seiten, die sich gegenseitig verlinkten, mit
- * je eigener Kopfzeile und je eigenem Einstellungsknopf. Wer wissen wollte, wer
- * kommt, landete über drei verschiedene Wege hier – und die Einstellungen lagen
- * doppelt vor.
- *
- * Beide Adressen bleiben gültig und wählen nur den Reiter vor, damit Lesezeichen
- * und ältere Links weiter funktionieren.
+ * Beide Adressen bleiben gültig und wählen nur den Reiter vor.
  */
 export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
   const { eventId } = useParams<{ eventId: string }>();
@@ -33,12 +26,8 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
   locationRef.current = location;
 
   // Adresszeile beim Reiterwechsel mitführen, damit ein kopierter Link auf den
-  // richtigen Reiter zeigt.
-  //
-  // Ausschlaggebend ist allein der Reiter, nicht der aktuelle Pfad: Hing
-  // location.pathname mit in den Abhängigkeiten, wurde beim Verlassen der Seite
-  // – etwa über den Zurück-Pfeil – sofort wieder hierher zurücknavigiert. Die
-  // Adresszeile änderte sich, die Seite blieb stehen.
+  // richtigen Reiter zeigt. Nur der Reiter löst aus, nicht der Pfad: Sonst
+  // navigierte das Verlassen der Seite sofort wieder hierher zurück.
   const syncedTab = useRef(initialTab);
   useEffect(() => {
     if (syncedTab.current === tab) return;

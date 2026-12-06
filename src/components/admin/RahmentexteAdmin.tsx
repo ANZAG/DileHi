@@ -17,20 +17,14 @@ const feld = (schluessel: string, sprache: Zusatzsprache) => `${schluessel}|${sp
  * Die kurzen öffentlichen Texte in den anderen Sprachen.
  *
  * Was auf den öffentlichen Seiten steht, aber zu keiner Seite gehört:
- * Menüpunkte, Untertitel und Fuss, die Beschreibungen der Bilder, die
- * Aufzählung „Für Besucher", die Quellen. Kurze Texte, deshalb eine schlichte
- * Tabelle statt eines Editors, nach Art gegliedert. Ein leeres Feld heisst:
- * Hier bleibt das Deutsche stehen.
+ * Menüpunkte, Untertitel und Fuss, Bildbeschreibungen, „Für Besucher",
+ * Quellen. Ein leeres Feld heisst: Hier bleibt das Deutsche stehen.
  *
- * Die Tabelle steht an zwei Stellen. Unter der Seitenliste mit allem – und
- * mit `arten` dort, wo das Deutsche gepflegt wird: unter der Quellenliste nur
- * die Quellen, unter der Galerie nur die Galeriebilder. Wer einen deutschen
- * Text ändert, hat die Übersetzung so gleich darunter und sieht, dass sie
- * veraltet ist.
+ * Mit `arten` steht die Tabelle auch dort, wo das Deutsche gepflegt wird, damit
+ * veraltete Übersetzungen gleich darunter auffallen.
  *
  * Gezeigt wird, was jemand auch ändern darf – dieselbe Regel wie in der
- * Datenbank (site_text_translation_editable): das Recht am Seitenaufbau für
- * alles, sonst das Recht, mit dem das Deutsche gepflegt wird.
+ * Datenbank (site_text_translation_editable).
  */
 export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in anderen Sprachen" }: {
   /** Nur diese Arten zeigen. Ohne Angabe alle. */

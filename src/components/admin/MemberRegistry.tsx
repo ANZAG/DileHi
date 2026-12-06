@@ -37,13 +37,11 @@ const MemberRegistry = () => {
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  // Role catalog – loaded once
   const { data: roleCatalog = [] } = useRollenkatalog();
 
   const roleLabel = (role: string) =>
     roleCatalog.find((r) => r.key === role)?.label ?? role;
 
-  // Invite state
   const [inviteEmail, setInviteEmail] = useState("");
   const [offeneEinladung, setOffeneEinladung] = useState<
     { email: string; link: string; grund: string | null } | null
@@ -56,13 +54,11 @@ const MemberRegistry = () => {
     if (!inviteRole && defaultRole) setInviteRole(defaultRole);
   }, [defaultRole, inviteRole]);
 
-  // Filter/search/sort
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("active");
   const [sortKey, setSortKey] = useState<"display_name" | "role" | "email" | "city" | "entry_date" | "is_active">("display_name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
-  // Detail dialog
   const [selectedMember, setSelectedMember] = useState<MemberData | null>(null);
   const [editRole, setEditRole] = useState("");
   const [editDisplayName, setEditDisplayName] = useState("");
@@ -70,11 +66,9 @@ const MemberRegistry = () => {
   const [editExitDate, setEditExitDate] = useState("");
   const [editIsActive, setEditIsActive] = useState(true);
 
-  // Delete dialog
   const [deletingMember, setDeletingMember] = useState<MemberData | null>(null);
   const [reassignTo, setReassignTo] = useState("");
 
-  // Fetch members
   const { data: members = [], isLoading } = useQuery({
     queryKey: mitgliedSchluessel.liste(),
     // Wer keine Rolle mehr hat, erscheint als ausgetreten mit der Standardrolle.
@@ -82,16 +76,9 @@ const MemberRegistry = () => {
   });
 
   /*
-   * Die E-Mail-Adressen kommen aus einer Edge Function – sie stehen in der
-   * Anmeldung, nicht im Profil.
-   *
-   * Frueher hing die ganze Liste daran: Die Funktion lief in demselben
-   * Promise.all wie die Profile, und ihr Kaltstart dauert die ersten
-   * Sekunden. Solange sah man einen Ladebalken, obwohl Namen, Rollen und
-   * Status laengst da waren.
-   *
-   * Jetzt steht die Liste sofort, und die Adressen tragen sich nach. Faellt
-   * die Funktion ganz aus, fehlt eine Spalte statt der ganzen Seite.
+   * Die E-Mail-Adressen stehen in der Anmeldung, nicht im Profil, und kommen
+   * aus einer Edge Function. Getrennt abgefragt, damit die Liste nicht auf
+   * deren Kaltstart wartet und bei einem Ausfall nur eine Spalte fehlt.
    */
   const { data: emailMap = {} } = useQuery({
     queryKey: mitgliedSchluessel.emails(),
@@ -113,7 +100,6 @@ const MemberRegistry = () => {
     [members, emailMap]
   );
 
-  // Membership files
   const { data: membershipFiles = [] } = useQuery({
     queryKey: mitgliedSchluessel.antragsdateien(selectedMember?.user_id),
     enabled: !!selectedMember,
@@ -177,8 +163,6 @@ const MemberRegistry = () => {
       }
     });
 
-  // --- Mutations ---
-
   const inviteMember = useMutation({
     mutationFn: async () => {
       const antwort = await invokeFunction<EinladungsAntwort>("invite-member", {
@@ -239,8 +223,8 @@ const MemberRegistry = () => {
   const deactivateMember = useMutation({
     mutationFn: async (m: MemberData) => {
       const today = heuteIso();
-      // Erst das Austrittsdatum, dann die Rolle. Bisher wurde die Rolle auch
-      // gelöscht, wenn das Datum nicht gespeichert war – ohne Meldung.
+      // Erst das Austrittsdatum, dann die Rolle: Scheitert das Datum, darf die
+      // Rolle nicht schon weg sein.
       await invokeFunction("manage-member", {
         body: { action: "update_membership", userId: m.user_id, exitDate: today, isActive: false },
       });
@@ -358,7 +342,6 @@ const MemberRegistry = () => {
         auch geändert.
       </p>
 
-      {/* Invite form */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-semibold text-sm">
@@ -402,7 +385,6 @@ const MemberRegistry = () => {
         ) : null}
       </div>
 
-      {/* Search & filter */}
       <div className="flex flex-col sm:flex-row gap-2">
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -424,7 +406,6 @@ const MemberRegistry = () => {
         </select>
       </div>
 
-      {/* Members table */}
       {isLoading ? (
         <div className="space-y-3">
           <div className="hidden md:block">
@@ -463,7 +444,6 @@ const MemberRegistry = () => {
         <div className="text-center text-muted-foreground py-8">Keine Mitglieder gefunden</div>
       ) : (
         <>
-          {/* Desktop table */}
           <div className="hidden md:block">
             <Table>
               <TableHeader>
@@ -505,7 +485,6 @@ const MemberRegistry = () => {
             </Table>
           </div>
 
-          {/* Mobile cards */}
           <div className="md:hidden space-y-2">
             {filteredMembers.map((m) => (
               <button
@@ -544,7 +523,6 @@ const MemberRegistry = () => {
         </>
       )}
 
-      {/* ---- Detail Dialog ---- */}
       <Dialog open={!!selectedMember} onOpenChange={(open) => !open && setSelectedMember(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -559,7 +537,6 @@ const MemberRegistry = () => {
 
           {selectedMember && (
             <div className="space-y-5">
-              {/* Personal data */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h4>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
@@ -584,7 +561,6 @@ const MemberRegistry = () => {
                 </div>
               </div>
 
-              {/* Editable fields */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft verwalten</h4>
                 <div className="space-y-3">
@@ -628,7 +604,6 @@ const MemberRegistry = () => {
                 </div>
               </div>
 
-              {/* Membership files */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedsantrag</h4>
                 {membershipFiles.length > 0 ? (
@@ -661,7 +636,6 @@ const MemberRegistry = () => {
                 </label>
               </div>
 
-              {/* Actions */}
               <div className="pt-3 border-t space-y-2">
                 {!editIsActive && selectedMember.is_active && (
                   <p className="text-xs text-destructive bg-destructive/10 rounded px-3 py-2">
@@ -729,7 +703,6 @@ const MemberRegistry = () => {
         </DialogContent>
       </Dialog>
 
-      {/* ---- Delete/Reassign Dialog ---- */}
       <Dialog open={!!deletingMember} onOpenChange={(open) => { if (!open) { setDeletingMember(null); setReassignTo(""); } }}>
         <DialogContent>
           <DialogHeader>

@@ -34,16 +34,9 @@ const emptyDraft: DraftState = {
 
 /** Editor für die eigenen Darstellungssteckbriefe (im Profil). */
 const PersonaEditor = () => {
-  /**
-   * Die Zeitstellungen zur Auswahl.
-   *
-   * Hier stand eine feste Liste unserer Epochen — ein Verein, der Fasnacht
-   * darstellt, fand darin „Napoleonische Zeit / 1815" und nichts von sich.
-   * Jetzt sind es die Kategorien, die die Verwaltung pflegt (dieselben wie in
-   * Galerie und Quellensammlung). Was in einer vorhandenen Darstellung steht,
-   * bleibt in der Liste, auch wenn es die Kategorie nicht mehr gibt: Sonst
-   * verschwände die Angabe beim nächsten Speichern.
-   */
+  // Zeitstellungen sind die Kategorien aus der Verwaltung. Eine gespeicherte
+  // Angabe bleibt auswählbar, auch wenn es die Kategorie nicht mehr gibt –
+  // sonst verschwände sie beim nächsten Speichern.
   const kategorien = useKategorien();
   const { user } = useAuth();
   const { toast } = useToast();
@@ -258,12 +251,10 @@ const PersonaEditor = () => {
             />
           </div>
           {/*
-            * Der Name im Netz ist die Entscheidung der Person, nicht des
-            * Vereins. Deshalb steht der Schalter hier und nicht in der
-            * Verwaltung – und deshalb ist die Vorgabe „nein". Ob die Namen auf
-            * der Website ueberhaupt erscheinen, entscheidet zusaetzlich der
-            * Baustein.
-            */}
+            Der Name im Netz ist die Entscheidung der Person: Deshalb steht der
+            Schalter hier, mit der Vorgabe „nein". Ob Namen auf der Website
+            erscheinen, entscheidet zusaetzlich der Baustein.
+          */}
           <label className="flex items-start gap-2.5 cursor-pointer">
             <input
               type="checkbox"

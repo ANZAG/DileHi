@@ -7,13 +7,12 @@ import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 /**
  * Was die Maske „Erscheinungsbild" speichert.
  *
- * Sie lädt ihre Zeile mit `select("*")` und schrieb den ganzen Entwurf zurück
- * — also jede Spalte, auch die, die sie gar nicht zeigt: die
- * Organisationsform und den Stand des Einrichtungsdurchlaufs. Wer die Form
- * woanders umstellte und danach hier auf „Speichern" drückte, schrieb den
- * alten Wert zurück, ohne dass irgendwo etwas davon stand.
+ * Sie lädt ihre Zeile mit `select("*")`. Schriebe sie den ganzen Entwurf
+ * zurück, ginge jede Spalte mit, auch die, die sie gar nicht zeigt – etwa die
+ * Organisationsform: Wer die Form woanders umstellt und danach hier auf
+ * „Speichern" drückt, schriebe still den alten Wert zurück.
  *
- * Seitdem gibt es eine Liste der eigenen Felder. Zwei Dinge müssen daran
+ * Darum gibt es eine Liste der eigenen Felder. Zwei Dinge müssen daran
  * stimmen, und beide merkt man sonst erst in der laufenden Installation:
  * Jedes Feld muss es als Spalte geben (sonst scheitert das ganze Speichern),
  * und die fremden Spalten dürfen nicht darin stehen.
@@ -48,10 +47,8 @@ describe("Die Felder des Erscheinungsbilds", () => {
     // Die Form stellt man nebenan ein (dieselbe Maske wie im Durchlauf), den
     // Stand des Durchlaufs schreibt der Durchlauf. Stünden sie hier, würde
     // ein Klick auf „Speichern" beides zurückdrehen.
-    // statutes_link und statutes_document_id kamen dazu, als der
-    // Satzungsverweis in den Reiter „Aufnahmeantrag" umzog: Die Maske zeigte
-    // sie nicht mehr, schrieb sie aber weiter zurück. Wer den Verweis dort
-    // einstellte und danach hier speicherte, drehte ihn zurück.
+    // Ebenso statutes_link und statutes_document_id: Den Satzungsverweis
+    // stellt man im Reiter „Aufnahmeantrag" ein.
     for (const fremd of [
       "org_form", "setup_step", "setup_done_at", "id", "created_at",
       "statutes_link", "statutes_document_id", "statutes_category",
@@ -69,9 +66,8 @@ describe("Die Felder des Erscheinungsbilds", () => {
   });
 
   it("zeigt die Organisationsform – und zwar dieselbe Maske wie der Durchlauf", () => {
-    // Der Fund aus dem Probelauf: Die Form liess sich nur im geführten
-    // Durchlauf einstellen. Wer den nicht zu sehen bekam, hatte in der ganzen
-    // Verwaltung keine Stelle dafür.
+    // Die Form muss sich auch ausserhalb des geführten Durchlaufs einstellen
+    // lassen – wer den nicht zu sehen bekommt, hätte sonst keine Stelle dafür.
     expect(CODE).toContain("OrganisationsformWahl");
     const durchlauf = readFileSync("src/components/admin/Einrichtungsprozess.tsx", "utf-8");
     expect(durchlauf).toContain("OrganisationsformWahl");

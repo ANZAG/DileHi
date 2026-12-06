@@ -2,16 +2,11 @@
  * Apaches eigener Passwort-Hash (`$apr1$`), wie ihn `openssl passwd -apr1`
  * und `htpasswd -m` erzeugen.
  *
- * Warum nachgebaut und nicht `openssl` aufgerufen: Auf einem Windows-Rechner
- * ist `openssl` selten vorhanden, und der Sinn von `scripts/seite-bauen.mjs`
- * ist gerade, dass jemand die Seite ohne Werkzeugkasten bauen kann. Node
- * bringt MD5 mit; mehr braucht dieser Hash nicht.
+ * Nachgebaut statt `openssl` aufzurufen, weil `openssl` auf Windows selten
+ * vorhanden ist und `scripts/seite-bauen.mjs` ohne Werkzeugkasten laufen soll.
  *
- * Der Ablauf stammt aus Apaches `apr_md5_encode`: ein erster Durchgang, dann
- * tausend Runden, die Passwort, Salz und Zwischenergebnis in wechselnder
- * Reihenfolge durch MD5 drehen. Die Zahlen 3 und 7 darin sind keine Willkür,
- * sondern genau das, was die Vorlage tut — wer sie ändert, bekommt einen
- * Hash, den Apache nicht annimmt.
+ * Der Ablauf folgt Apaches `apr_md5_encode`; die Zahlen 3 und 7 darin stammen
+ * genau von dort – geändert nimmt Apache den Hash nicht an.
  */
 
 import { createHash } from "node:crypto";

@@ -1,17 +1,11 @@
 /**
- * Die Oberfläche des Seiteneditors auf Deutsch.
+ * Die Oberfläche des Seiteneditors auf Deutsch; Puck liefert nur Englisch mit.
  *
- * Puck liefert nur Englisch mit. Die Begriffe sind bewusst so gewählt, wie
- * Vereinsmitglieder sie erwarten und nicht, wie sie in der Bibliothek heissen:
- * „Baustein" statt „Component", „Aufbau" statt „Outline", „Veröffentlichen"
- * statt „Publish". Wer hier zum ersten Mal sitzt, soll nicht erst
- * Fachvokabular lernen müssen.
- *
- * Die Platzhalter in geschweiften Klammern setzt Puck ein – sie müssen genau
- * so stehen bleiben.
+ * Die Begriffe sind so gewählt, wie Vereinsmitglieder sie erwarten, nicht wie
+ * die Bibliothek sie nennt („Baustein" statt „Component"). Die Platzhalter in
+ * geschweiften Klammern setzt Puck ein und müssen so stehen bleiben.
  */
 export const WOERTERBUCH: Record<string, string> = {
-  // ── Kopfzeile ─────────────────────────────────────────────────────────────
   "header-publish": "Veröffentlichen",
   "header-undo": "rückgängig",
   "header-redo": "wiederherstellen",
@@ -19,14 +13,12 @@ export const WOERTERBUCH: Record<string, string> = {
   "header-toggle-rightsidebar": "Rechte Spalte ein- und ausblenden",
   "header-toggle-menubar": "Menüleiste ein- und ausblenden",
 
-  // ── Bausteine bearbeiten ──────────────────────────────────────────────────
   "action-selectparent": "Übergeordneten Baustein wählen",
   "action-duplicate": "Verdoppeln",
   "action-delete": "Entfernen",
   "label-page": "Seite",
   "label-component": "Baustein",
 
-  // ── Aufbau (Gliederung der Seite) ─────────────────────────────────────────
   "outline-empty": "Noch nichts auf dieser Seite",
   "outline-item-collapse": "Zuklappen",
   "outline-item-expand": "Aufklappen",
@@ -35,13 +27,11 @@ export const WOERTERBUCH: Record<string, string> = {
   "outline-item-duplicate": "Verdoppeln",
   "outline-item-delete": "Entfernen",
 
-  // ── Baustein-Auswahl ──────────────────────────────────────────────────────
   "drawer-category-collapse": "{title} zuklappen",
   "drawer-category-expand": "{title} aufklappen",
   "drawer-category-other": "Sonstiges",
   "canvas-noconfig": "Für den Baustein {type} fehlt die Einstellung",
 
-  // ── Felder ────────────────────────────────────────────────────────────────
   "field-readonly": "Nur lesbar",
   "field-arrayitem-summary": "Eintrag {index}",
   "field-arrayitem-duplicate": "Verdoppeln",
@@ -53,7 +43,6 @@ export const WOERTERBUCH: Record<string, string> = {
   "field-external-result-singular": "{count} Treffer",
   "field-external-result-plural": "{count} Treffer",
 
-  // ── Textwerkzeuge ─────────────────────────────────────────────────────────
   // Dieselben Begriffe wie im Forum, damit man nicht zweimal umlernt.
   "field-richtext-bold": "Fett",
   "field-richtext-italic": "Kursiv",
@@ -85,7 +74,6 @@ export const WOERTERBUCH: Record<string, string> = {
   "field-richtext-listselect-bullet": "Aufzählung",
   "field-richtext-listselect-ordered": "Nummerierung",
 
-  // ── Vorschau in verschiedenen Grössen ─────────────────────────────────────
   "viewport-zoom-in": "Vergrößern",
   "viewport-zoom-out": "Verkleinern",
   "viewport-zoom-auto": "{zoom} % (automatisch)",
@@ -93,7 +81,6 @@ export const WOERTERBUCH: Record<string, string> = {
   "viewport-switch": "Zur Ansicht {label} wechseln",
   "viewport-switch-default": "Ansicht wechseln",
 
-  // ── Werkzeugspalten ───────────────────────────────────────────────────────
   "plugin-blocks": "Bausteine",
   "plugin-outline": "Aufbau",
   "plugin-fields": "Einstellungen",

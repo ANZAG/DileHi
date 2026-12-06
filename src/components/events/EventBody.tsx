@@ -33,13 +33,9 @@ export interface EventBodyProps {
 }
 
 /**
- * Alles, was man zu einer Veranstaltung sehen und tun kann.
- *
- * Eine Komponente für beide Stellen – aufgeklappt in der Liste und im Fenster
- * aus dem Kalender. Vorher waren das zwei getrennte Fassungen, und der Dialog
- * konnte deutlich weniger als die Liste: kein Anmeldeformular, keine Absprache,
- * kein Absagen. Wer den Termin im Kalender anklickte, bekam eine andere
- * Veranstaltung zu sehen als der, der ihn in der Liste anklickte.
+ * Alles, was man zu einer Veranstaltung sehen und tun kann – eine Komponente
+ * für die aufgeklappte Liste und das Fenster aus dem Kalender, damit beide
+ * gleich viel können.
  */
 export default function EventBody({
   ev, attendees, attending, declined, canEdit, formatTimeDisplay,

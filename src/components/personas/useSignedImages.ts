@@ -3,8 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { darstellungSchluessel } from "@/daten/darstellungen";
 
 /**
- * Creates signed URLs for private "internal-files" paths.
- * Steckbrief-Bilder liegen im privaten Bucket, daher ist ein signierter Link nötig.
+ * Signierte Adressen für Pfade im privaten Bucket „internal-files“, in dem die
+ * Steckbrief-Bilder liegen.
+ *
+ * @returns Pfad → Adresse; Pfade ohne Adresse fehlen.
  */
 export const useSignedImages = (paths: string[]) => {
   const key = [...paths].sort().join("|");

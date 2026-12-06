@@ -49,7 +49,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
     queryFn: () => ladeVertretungsprotokoll(groupId),
   });
 
-  // Check if any votes exist in this topic's elections
   const { data: hasVotes = false } = useQuery({
     queryKey: wahlSchluessel.themaHatStimmen(groupId),
     queryFn: () => themaHatStimmen(groupId),
@@ -60,7 +59,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
 
   const getLogName = getName;
 
-  // Get who this member represents
   const getRepresentedUsers = (userId: string) =>
     members.filter((m) => m.represented_by === userId);
 
@@ -72,7 +70,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       const oldRepresentative = members.find((m) => m.user_id === representedUserId)?.represented_by;
       const representedName = getName(representedUserId);
 
-      // Log if votes have already been cast
+      // Protokolliert wird erst, wenn schon Stimmen abgegeben sind.
       await aendereStimmrechte(
         groupId,
         aenderungen,
@@ -95,9 +93,8 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
-  // Toggle a member's presence without assigning a representative.
-  // Absent members (vote_count=0, no represented_by) are excluded from the total vote count.
-  // This is distinct from "represented" (vote_count=0, represented_by=someId).
+  // Abwesend heißt vote_count 0 ohne represented_by und zählt nicht zu den
+  // möglichen Stimmen – anders als vertreten (vote_count 0 mit represented_by).
   const toggleAbsent = useMutation({
     mutationFn: async ({ memberId, currentlyAbsent }: { memberId: string; currentlyAbsent: boolean }) => {
       const aenderungen = anwesenheitsAenderungen(members, memberId, currentlyAbsent);
@@ -124,9 +121,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
-
-  // Members who are not represented by anyone (available to be representatives).
-  // Also exclude absent members (vote_count=0, no represented_by).
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
@@ -176,12 +170,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
             </div>
           ) : (
             <>
-              {/*
-                * Der Dialog war ein reines Namensregister: eine Liste, eine
-                * Spalte „Vertretung für", und nirgends stand, was das
-                * eigentlich bewirkt. Der Satz hilft auch beim fünften Mal, eine
-                * Einführung nur beim ersten.
-                */}
               <p className="text-sm text-muted-foreground mb-3">
                 Wer nicht da sein kann, überträgt seine Stimme an ein anwesendes
                 Mitglied. Die Vertretung stimmt dann zusätzlich zu ihrer eigenen
@@ -199,7 +187,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                 {members.map((member) => {
                   const representedUsers = getRepresentedUsers(member.user_id);
                   const isRepresented = !!member.represented_by;
-                  // Absent = vote_count is 0 without being represented by someone
                   const isAbsent = member.vote_count === 0 && !member.represented_by;
 
                   return (
@@ -269,7 +256,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                           >
                             <option value="">+ Vertretung hinzufügen</option>
                             {members
-                              // Exclude self, already-represented members, and absent members
                             .filter((m) => m.user_id !== member.user_id && !m.represented_by && m.vote_count > 0)
                               .map((m) => (
                                 <option key={m.user_id} value={m.user_id}>

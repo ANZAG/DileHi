@@ -3,18 +3,10 @@ import type { FormField } from "./types";
 /**
  * Feldrollen und Rückgabetypen.
  *
- * Bisher erkannte die Auswertung ihre Felder am Beschriftungstext:
- *
- *     if (lbl.includes("pkw") && !lbl.includes("anhänger")) carsCount++;
- *
- * Für uns funktionierte das, weil unsere Vorlage genau diese Wörter benutzt.
- * Ein Verein, der sein Feld "Auto" nennt, bekam eine Kachel mit 0 – ohne
- * Fehlermeldung, ohne Hinweis. Dieselbe Falle beim Umbenennen im eigenen
- * Formular.
- *
- * Stattdessen trägt ein Feld jetzt eine ROLLE (was die Antwort bedeutet) und
- * über sie einen RÜCKGABETYP (was sich daraus rechnen lässt). Die Beschriftung
- * ist damit frei.
+ * Ein Feld trägt eine ROLLE (was die Antwort bedeutet) und über sie einen
+ * RÜCKGABETYP (was sich daraus rechnen lässt). So hängt die Auswertung nicht
+ * am Beschriftungstext – ein Feld "Auto" statt "PKW" ergäbe sonst
+ * stillschweigend 0.
  *
  * Der Rückgabetyp allein genügt für alles, was ein einzelnes Feld auswertet –
  * Anzahl, Summe, Verteilung. Die Rolle wird zusätzlich gebraucht, sobald zwei
@@ -43,9 +35,8 @@ export interface FieldRole {
   /** Feldtypen, die diese Rolle tragen dürfen. */
   fieldTypes: string[];
   /**
-   * Rückfallweg für Formulare, die noch keine Rolle gespeichert haben.
-   * Bildet exakt die bisherige Beschriftungserkennung ab, damit sich vor der
-   * Migration nichts ändert. Kann entfallen, sobald alle Formulare verrollt sind.
+   * Rückfallweg über die Beschriftung für Formulare, die noch keine Rolle
+   * gespeichert haben. Kann entfallen, sobald alle Formulare verrollt sind.
    */
   legacyMatch?: (label: string) => boolean;
 }
@@ -66,7 +57,6 @@ export const FIELD_ROLES: FieldRole[] = [
     fieldTypes: ["tent"],
   },
 
-  // ── Transport ────────────────────────────────────────────────────────────
   {
     key: "transport.own_car",
     label: "Reist mit eigenem PKW an",
@@ -100,7 +90,6 @@ export const FIELD_ROLES: FieldRole[] = [
     legacyMatch: (l) => l.includes("anhänger zur verfügung"),
   },
 
-  // ── Verpflegung ──────────────────────────────────────────────────────────
   {
     key: "catering.diet",
     label: "Ernährungsweise",
@@ -118,7 +107,6 @@ export const FIELD_ROLES: FieldRole[] = [
     legacyMatch: (l) => l.includes("allergi"),
   },
 
-  // ── Helfer ───────────────────────────────────────────────────────────────
   {
     key: "helper.tasks",
     label: "Hilft bei diesen Aufgaben",
@@ -146,9 +134,8 @@ export const FIELD_ROLES: FieldRole[] = [
       l.includes("einkauf") || l.includes("einkaufen") || l.includes("einzukaufen"),
   },
 
-  // ── Displays ─────────────────────────────────────────────────────────────
-  // Bewusst schlank: Anzahl plus Beschreibung. Platzbedarf und Aufstellung
-  // klärt die Orga im Gespräch, nicht das Formular.
+  // Displays bewusst schlank: Anzahl plus Beschreibung. Platzbedarf und
+  // Aufstellung klärt die Orga im Gespräch, nicht das Formular.
   {
     key: "display.brings",
     label: "Bringt ein Display mit",
@@ -184,8 +171,8 @@ export const roleOf = (field: Pick<FormField, "settings">): string | null =>
  * Findet das Feld zu einer Rolle.
  *
  * Zuerst über die gespeicherte Rolle. Nur wenn im ganzen Formular keine Rolle
- * vergeben ist, greift der Rückfallweg über die Beschriftung – so verhalten
- * sich Altformulare wie bisher, ohne dass ein halb verrolltes Formular
+ * vergeben ist, greift der Rückfallweg über die Beschriftung – so bleiben
+ * Altformulare auswertbar, ohne dass ein halb verrolltes Formular
  * inkonsistent wird.
  */
 export function findFieldByRole(
@@ -206,10 +193,9 @@ export function findFieldByRole(
 }
 
 /**
- * Alle Felder zu einer Rolle. Für Rollen, die mehrfach vorkommen dürfen –
- * derzeit keine, aber der Rückfallweg über die Beschriftung kann mehrere
- * Treffer liefern (z. B. zwei Kästchen mit "Küche" im Namen), und genau so
- * hat die alte Auswertung gezählt.
+ * Alle Felder zu einer Rolle. Der Rückfallweg über die Beschriftung kann
+ * mehrere Treffer liefern (z. B. zwei Kästchen mit "Küche" im Namen); gezählt
+ * werden dann alle.
  */
 export function findFieldsByRole(fields: FormField[], roleKey: string): FormField[] {
   const byRole = fields.filter((f) => roleOf(f) === roleKey);

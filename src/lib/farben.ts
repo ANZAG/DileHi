@@ -1,11 +1,9 @@
 /**
  * Farben aus den Vereinsdaten in die CSS-Variablen der Oberfläche.
  *
- * Die Einstellungen speichern Hex („#dd9933"), weil das die Schreibweise ist,
- * die jeder aus einem Farbwähler kennt. Tailwind arbeitet hier mit
- * HSL-Bestandteilen ohne Funktionsnamen („36 72% 55%"), damit sich Deckkraft
- * über `hsl(var(--primary) / 0.1)` ergänzen lässt. Dazwischen muss also
- * umgerechnet werden.
+ * Gespeichert wird Hex („#dd9933"), wie es jeder Farbwähler kennt. Tailwind
+ * braucht HSL-Bestandteile ohne Funktionsnamen („36 72% 55%"), damit sich
+ * Deckkraft über `hsl(var(--primary) / 0.1)` ergänzen lässt.
  */
 
 export interface Hsl {
@@ -14,7 +12,7 @@ export interface Hsl {
   l: number;
 }
 
-/** „#dd9933" oder „dd9933" oder „#d93" → HSL. Ungültiges ergibt null. */
+/** Rechnet „#dd9933", „dd9933" oder „#d93" in HSL um; Ungültiges ergibt null. */
 export function hexToHsl(hex: string): Hsl | null {
   const roh = hex.trim().replace(/^#/, "");
   const voll =
@@ -48,7 +46,7 @@ export function hslToTokens({ h, s, l }: Hsl): string {
   return `${h} ${s}% ${l}%`;
 }
 
-/** HSL → „#rrggbb". Die Umkehrung von `hexToHsl`, bis auf dessen Rundung. */
+/** Rechnet HSL in „#rrggbb" um – die Umkehrung von `hexToHsl`, bis auf dessen Rundung. */
 export function hslToHex({ h, s, l }: Hsl): string {
   const sa = s / 100;
   const li = l / 100;
@@ -70,10 +68,8 @@ function linear(kanal: number): number {
 /**
  * Relative Leuchtdichte nach WCAG.
  *
- * Nicht der einfache Mittelwert der Kanäle: Das Auge sieht Grün viel heller
- * als Blau, und der Bildschirm gibt die Werte nicht linear aus. Beides steckt
- * hier drin. Die Alternative wäre eine selbst gewählte Schwelle gewesen – die
- * hatte ich zuerst, und sie hielt reines Grün für dunkel.
+ * Nicht der Mittelwert der Kanäle: Das Auge sieht Grün viel heller als Blau,
+ * und der Bildschirm gibt die Werte nicht linear aus.
  */
 export function leuchtdichte(hex: string): number | null {
   const roh = hex.trim().replace(/^#/, "");
@@ -86,20 +82,10 @@ export function leuchtdichte(hex: string): number | null {
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 
-/**
- * Der Punkt, an dem schwarze und weisse Schrift gleich gut lesbar sind. Aus
- * der WCAG-Kontrastformel: Ab hier trägt die Fläche dunkle Schrift besser.
- */
+/** Leuchtdichte, ab der dunkle Schrift besser lesbar ist als weisse (aus der WCAG-Kontrastformel). */
 const SCHWELLE = 0.179;
 
-/**
- * Welche Schriftfarbe auf dieser Fläche lesbar ist.
- *
- * Ohne das bekommt ein Verein mit dunkelblauem Vereinston schwarze Schrift auf
- * blauem Grund – die Farbe ist dann zwar übernommen, die Knöpfe sind aber
- * unlesbar. Das ist genau die Art Fehler, die man erst beim fremden Verein
- * sieht.
- */
+/** Wählt die Schriftfarbe (als HSL-Bestandteile), die auf dieser Fläche lesbar ist. */
 export function readableInk(hex: string): string {
   const y = leuchtdichte(hex);
   if (y === null) return "0 0% 100%";
@@ -113,19 +99,15 @@ export function isDark(hex: string): boolean {
 }
 
 /**
- * Die Flächenfarben aus einer einzigen Angabe.
+ * Leitet alle Flächenfarben aus der Farbe der Kästen ab.
  *
- * Der Verein wählt die Farbe der Kästen. Alles, was dazugehört, wird daraus
- * abgeleitet, indem die Helligkeit gestaffelt wird: Der Seitengrund liegt
- * etwas heller als die Kästen (im dunklen Modus etwas dunkler), die gedämpfte
- * Fläche eine Stufe in die Gegenrichtung, der Rahmen deutlich weiter.
+ * Die Helligkeit wird gestaffelt: Seitengrund etwas heller als die Kästen (im
+ * dunklen Modus dunkler), gedämpfte Fläche eine Stufe in die Gegenrichtung,
+ * Rahmen deutlich weiter. Eine einzige Angabe statt mehrerer Farbwähler, damit
+ * ein Kasten nie mit dem Grund verschwimmt. Der Rahmen bekommt etwas mehr
+ * Sättigung, sonst wirkt er neben einer farbigen Fläche schmutzig.
  *
- * Warum nicht drei Farbwähler: Weil sich damit zuverlässig eine Seite
- * einstellen lässt, auf der ein Kasten vom Grund nicht mehr zu unterscheiden
- * ist. Der Abstand ist wichtiger als die Freiheit, ihn selbst zu bestimmen.
- *
- * Die Sättigung wird für Rahmen und gedämpfte Flächen leicht angehoben, sonst
- * wirken sie neben einer farbigen Fläche schmutzig.
+ * @param eigenerTon Fester Ton für die gedämpfte Fläche im hellen Modus.
  */
 export function surfaceColors(hex: string, dunkel = false, eigenerTon?: string | null): Record<string, string> | null {
   const basis = hexToHsl(hex);
@@ -136,11 +118,9 @@ export function surfaceColors(hex: string, dunkel = false, eigenerTon?: string |
 
   const kasten = basis;
   const grund = { ...basis, l: stufe(basis.l - richtung * 2) };
-  // Die gedämpfte Fläche ist sonst vier Stufen dunkler als der Kasten. Wer
-  // eine Vorlage nachbaut, braucht aber genau deren Ton – auf vuozvolc.de ist
-  // das Sandband #ebdac8, abgeleitet käme #f6e9db heraus. Im dunklen Modus
-  // bleibt es bei der Ableitung: Ein heller Sandton auf dunklem Grund wäre
-  // ein Loch in der Seite.
+  // Ein eigener Ton erlaubt, eine Vorlage genau nachzubauen. Im dunklen Modus
+  // bleibt es bei der Ableitung: Ein heller Ton auf dunklem Grund wäre ein
+  // Loch in der Seite.
   const eigener = !dunkel && eigenerTon ? hexToHsl(eigenerTon) : null;
   const gedaempft = eigener ?? { ...basis, l: stufe(basis.l + richtung * 4) };
   const rahmen = { ...basis, s: Math.min(100, basis.s + 4), l: stufe(basis.l + richtung * 8) };
@@ -156,7 +136,7 @@ export function surfaceColors(hex: string, dunkel = false, eigenerTon?: string |
   };
 }
 
-/** Das Kontrastverhältnis nach WCAG, 1 bis 21. Ungültiges ergibt null. */
+/** Kontrastverhältnis nach WCAG, 1 bis 21; Ungültiges ergibt null. */
 export function kontrast(a: string, b: string): number | null {
   const ya = leuchtdichte(a);
   const yb = leuchtdichte(b);

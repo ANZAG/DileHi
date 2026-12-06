@@ -48,28 +48,11 @@ const MAILFELDER: { feld: keyof MailVorlage; label: string; hinweis: string }[] 
 ];
 
 /**
- * Die Texte der E-Mails und des Aufnahmeantrags.
- *
- * Beides stand fest im Code der Edge Functions – bis hin zum Hinweis auf
- * unsere WhatsApp-Gruppe in der Willkommensmail und der Satzungserklärung im
- * Antrag. Für eine Installation, die ein anderer Verein aufsetzt, war das
- * unbrauchbar.
- *
- * Bewusst keine Felder mit rohem HTML: Eine Mail, die in Outlook wie in Gmail
- * gleich aussieht, braucht Formatierung an jedem Absatz. Die macht weiterhin
- * die Anwendung. Hier steht nur, was drinsteht.
- */
-/**
  * Die Texte der versendeten E-Mails.
  *
  * Bewusst keine Felder mit rohem HTML: Eine Mail, die in Outlook wie in Gmail
- * gleich aussieht, braucht Formatierung an jedem Absatz. Die macht weiterhin
- * die Anwendung. Hier steht nur, was drinsteht.
- *
- * Die Texte des Aufnahmeantrags standen früher ebenfalls hier. Sie sind zu den
- * Feldern des Antrags gewandert: Wer den Antrag ändert, will beides in einer
- * Maske – nicht die Felder unter „Mitglieder" und die Sätze darüber unter
- * „System".
+ * gleich aussieht, braucht Formatierung an jedem Absatz. Die macht die
+ * Anwendung; hier steht nur der Inhalt.
  */
 export default function VorlagenAdmin() {
   return (
@@ -85,8 +68,6 @@ export default function VorlagenAdmin() {
     </div>
   );
 }
-
-// ── E-Mails ─────────────────────────────────────────────────────────────────
 
 function Mailvorlagen() {
   const { toast } = useToast();
@@ -159,13 +140,9 @@ function Mailvorlagen() {
 
         <Zeile label="Text" hinweis="Absätze, Fettung, Aufzählungen und Links.">
           <div className="rounded-md border">
-            {/* Der Schlüssel ist hier kein Beiwerk: Der Editor übernimmt seinen
-                Inhalt beim Anlegen und hört danach nicht mehr auf `value` –
-                das ist im Forum richtig so, wo ein Beitrag genau ein Dokument
-                ist. Beim Wechsel der Vorlage blieb dadurch der Text der
-                vorigen stehen, während Betreff und Überschrift längst
-                umgesprungen waren. Eine andere Vorlage ist ein anderes
-                Dokument, also ein neuer Editor. */}
+            {/* Der Schlüssel ist nötig: Der Editor übernimmt seinen Inhalt nur
+                beim Anlegen und hört danach nicht mehr auf `value`. Eine andere
+                Vorlage braucht also einen neuen Editor. */}
             <ForumEditor
               key={entwurf.key}
               value={entwurf.body}
@@ -197,8 +174,7 @@ function Mailvorlagen() {
   );
 }
 
-// ── Aufnahmeantrag ──────────────────────────────────────────────────────────
-
+/** Die Texte des Aufnahmeantrags; eingebunden in dessen Verwaltungsmaske. */
 export function Antragstexte() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -281,8 +257,6 @@ export function Antragstexte() {
     </div>
   );
 }
-
-// ── Gemeinsame Teile ────────────────────────────────────────────────────────
 
 function Liste({ eintraege, offen, waehlen, gesperrt }: {
   eintraege: { key: string; label: string }[];

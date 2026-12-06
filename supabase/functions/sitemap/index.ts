@@ -1,23 +1,11 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 /**
- * Die Sitemap, aus der Datenbank statt aus einer Datei.
+ * Die Sitemap aus der Datenbank: veröffentlichte Seiten aus `site_pages`,
+ * Domain aus den Vereinsangaben – so bleibt sie ohne Eingriff aktuell und
+ * stimmt für jede Installation.
  *
- * `public/sitemap.xml` war eine feste Liste von neun Adressen mit fest
- * eingetragener Domain. Beides stimmte nicht mehr:
- *
- *   Die Seiten stehen seit dem Umbau in `site_pages`. Wer eine neue Seite
- *   anlegt, taucht in der Datei nicht auf; wer eine zurückzieht, bleibt darin
- *   stehen und Suchmaschinen laufen ins Leere.
- *
- *   Die Domain gehört diesem einen Verein. Für jede weitere Installation wäre
- *   die Datei schlicht falsch, und zwar auf eine Art, die niemand bemerkt.
- *
- * Deshalb hier: veröffentlichte Seiten aus der Datenbank, Domain aus den
- * Vereinsangaben. Kein Eingriff nötig, wenn sich etwas ändert.
- *
- * Seit es die Seite auch auf Englisch und Französisch gibt
- * (site_page_translations), steht jede Sprachfassung als eigene Adresse darin
+ * Jede Sprachfassung (site_page_translations) steht als eigene Adresse darin
  * und nennt die anderen (`xhtml:link`, hreflang). Eine Seite ohne Übersetzung
  * steht nur mit ihrer deutschen Adresse da.
  *
@@ -41,10 +29,8 @@ function xml(text: string): string {
 }
 
 /**
- * Wie oft sich eine Seite ändert und wie wichtig sie ist.
- *
- * Geraten, aber nicht willkürlich: Rechtliches ändert sich fast nie und ist
- * für die Suche unwichtig, die Startseite ist beides umgekehrt.
+ * Schätzt, wie oft sich eine Seite ändert und wie wichtig sie ist: Rechtliches
+ * ändert sich fast nie und ist für die Suche unwichtig, die Startseite umgekehrt.
  */
 function gewicht(slug: string): { freq: string; prio: string } {
   if (slug === "startseite") return { freq: "monthly", prio: "1.0" };
@@ -62,8 +48,9 @@ function inSprache(pfad: string, sprache: string): string {
 }
 
 /**
- * Die Einträge einer Seite: je Fassung einer, jeder mit allen Fassungen.
- * `pfad` ist die deutsche Adresse ohne Domain („" für die Startseite).
+ * Baut die Einträge einer Seite: je Fassung einer, jeder mit allen Fassungen.
+ *
+ * @param pfad Deutsche Adresse ohne Domain („" für die Startseite).
  */
 function eintraegeVon(basis: string, pfad: string, sprachen: string[], rest: string): string[] {
   const fassungen = sprachen.length === 0 ? "" : [

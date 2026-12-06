@@ -52,8 +52,6 @@ export const STATUS: Record<AusleihStatus, string> = {
   returned: "Zurück",
 };
 
-// ── Rechnen ─────────────────────────────────────────────────────────────────
-
 /** Heute als YYYY-MM-DD in Ortszeit. */
 export function heuteIso(heute = new Date()): string {
   const zwei = (n: number) => String(n).padStart(2, "0");

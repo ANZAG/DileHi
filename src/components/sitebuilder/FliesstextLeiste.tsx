@@ -217,15 +217,9 @@ function useBildmass(adresse: string | undefined) {
 }
 
 /**
- * Ein Bild einfügen – oder das ausgewählte austauschen und einstellen.
- *
- * Wie bei WordPress an einer Stelle: welches Bild (samt Beschreibung für
- * alle, die es nicht sehen), wo es steht und wie gross. Die Bilder kommen aus
- * derselben Bilderverwaltung wie im Bildfeld der Bausteine; ein neues lässt
- * sich hier hochladen.
- *
- * Die Datei muss dafür nicht passend zugeschnitten sein: Die Seite zeigt sie
- * in der gewählten Breite, die Höhe folgt aus dem Bild.
+ * Ein Bild einfügen – oder das ausgewählte austauschen und einstellen:
+ * welches Bild, wo es steht und wie gross. Die Höhe folgt aus dem Bild, die
+ * Datei muss also nicht passend zugeschnitten sein.
  */
 function BildDialog({ modus, schliessen, editor, inTabelle }: {
   modus: BildModus | null; schliessen: () => void; editor: Editor; inTabelle: boolean;
@@ -241,7 +235,6 @@ function BildDialog({ modus, schliessen, editor, inTabelle }: {
   // den Fokus fest, und ohne Fokus im Textfeld verwirft Puck die Änderung.
   const ausstehend = useRef<(() => void) | null>(null);
 
-  // Beim Öffnen mit dem ausgewählten Bild beginnen – oder leer.
   useEffect(() => {
     if (!modus) return;
     const b = modus.art === "bearbeiten" ? modus : null;
@@ -260,11 +253,10 @@ function BildDialog({ modus, schliessen, editor, inTabelle }: {
     if (!platz || !modus || breite === null) return;
     const verhaeltnis = mass ? mass.h / mass.w : null;
     const wo = ausrichtung;
-    // Die Beschreibung gehört zum Bild und wird in der Bildauswahl oben
-    // gepflegt. Ein neues Bild bekommt im Text keine eigene; die Seite setzt
-    // beim Anzeigen die aus der Bilderverwaltung ein (bildplaetze.ts). Bleibt
-    // das Bild dasselbe, bleibt auch eine Beschreibung stehen, die schon im
-    // Text war – bei übernommenen Seiten steht sie oft nur dort.
+    // Die Beschreibung gehört zum Bild; ein neues Bild bekommt im Text keine
+    // eigene, die Seite setzt beim Anzeigen die hinterlegte ein (bildplaetze.ts).
+    // Bleibt das Bild dasselbe, bleibt eine Beschreibung im Text stehen – bei
+    // übernommenen Seiten steht sie oft nur dort.
     const text = "";
     if (modus.art === "neu") {
       const bild = typeof breite === "number"

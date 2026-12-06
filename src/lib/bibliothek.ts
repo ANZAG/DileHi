@@ -1,13 +1,9 @@
 /**
- * Wissensbibliothek: Begriffe, Beschriftungen und das Lesen der Quelldateien.
+ * Wissensbibliothek: Begriffe, Beschriftungen und Regeln des Standards
+ * (docs/wissensbibliothek-standard.md).
  *
- * In der Datenbank stehen englische Werte (`checked`, `internal`), in den
- * Kopfdaten der Dateien deutsche (`geprüft`, `intern`). Übersetzt wird beim
- * Einspielen in der Datenbank (library_import); hier stehen die
- * Beschriftungen. Das Lesen der Quelldateien steht in bibliothekDateien.ts,
- * damit nur die Pflegeseite den YAML-Leser lädt.
- *
- * Standard: docs/wissensbibliothek-standard.md.
+ * Die Datenbank speichert englische Werte (`checked`, `internal`), die Kopfdaten
+ * der Dateien deutsche; übersetzt wird beim Einspielen (library_import).
  */
 
 export type Stufe = "Q" | "F" | "A";
@@ -15,11 +11,9 @@ export type KartenStatus = "draft" | "checked" | "image_missing" | "image_replac
 export type Rechte = "free" | "internal" | "open";
 
 /**
- * Die Belegstufen. Bewusst zurückhaltend dargestellt: ein umrandeter
- * Buchstabe in gedeckter Farbe, keine Fläche – die Stufe soll man finden,
- * nicht von ihr angesprungen werden. Bezeichnungen nach Z0 (10.11.2026):
- * Viele A-Karten sind Übertragungen von anderen Einheiten, nicht freie
- * Annahmen.
+ * Die Belegstufen, bewusst zurückhaltend dargestellt: gedeckte Schrift, keine Fläche.
+ * „A" heisst auch „Analogie", weil viele A-Karten Übertragungen von anderen
+ * Einheiten sind, keine freien Annahmen.
  */
 export const STUFE: Record<Stufe, { kurz: string; label: string; farbe: string }> = {
   Q: { kurz: "Q", label: "Belegt", farbe: "text-green-800" },
@@ -27,9 +21,9 @@ export const STUFE: Record<Stufe, { kurz: string; label: string; farbe: string }
   A: { kurz: "A", label: "Annahme oder Analogie", farbe: "text-amber-800" },
 };
 
-/** Von schwach nach stark: Eine Zeile im Rahmen ist so sicher wie ihre schwächste Karte. */
 const STAERKE: Record<Stufe, number> = { A: 0, F: 1, Q: 2 };
 
+/** Die schwächste Stufe – eine Zeile im Rahmen ist so sicher wie ihre schwächste Karte. */
 export function schwaechsteStufe(stufen: (Stufe | null | undefined)[]): Stufe | null {
   const da = stufen.filter((s): s is Stufe => !!s);
   if (!da.length) return null;
@@ -63,8 +57,6 @@ export const RECHTE: Record<Rechte, { label: string; farbe: string; erklaerung: 
 
 export const BEREICHE = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
-// ── Kennungen ───────────────────────────────────────────────────────────────
-
 /**
  * Eine Kennung im Fliesstext: Karte („PI21-0042"), Bildtafel („PI21-T27")
  * oder Themenseite („PI21-ausruestung-kopfbedeckung").
@@ -85,9 +77,8 @@ export function kennungenImText(text: string | null | undefined): Record<Kennung
 }
 
 /**
- * Kennungen im Text als Markdown-Links. Bestehende Links und Code bleiben,
- * wie sie sind. Der Name ist geblieben, verlinkt werden inzwischen auch
- * Bildtafeln und Themenseiten.
+ * Macht Kennungen von Karten, Bildtafeln und Themenseiten im Text zu
+ * Markdown-Links. Bestehende Links und Code bleiben, wie sie sind.
  */
 export function kartenVerlinken(text: string): string {
   return text.replace(
@@ -96,8 +87,6 @@ export function kartenVerlinken(text: string): string {
       geschuetzt ? ganz : `[${kuerzel}-${rest}](/intern/bibliothek/${artDerKennung(rest)}/${kuerzel}-${rest})`
   );
 }
-
-// ── Themenseiten ────────────────────────────────────────────────────────────
 
 /** Die zehn Kapitel, wenn die Darstellung keine eigenen Bezeichnungen hat. */
 export const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
@@ -116,6 +105,7 @@ export const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
 /** Das Kapitel, dessen Seiten der Rollenfilter betrifft. */
 export const KAPITEL_AUSRUESTUNG = 8;
 
+/** Die zehn Kapitel, mit den eigenen Bezeichnungen der Darstellung, wo es sie gibt. */
 export function kapitelDer(
   chapters: { nr: number; titel: string; status?: string; text?: string }[] | null | undefined
 ): { nr: number; titel: string; status?: string; text?: string }[] {
@@ -152,9 +142,8 @@ export const KAPITEL_STATUS: Record<string, string> = {
 };
 
 /**
- * Die festen Abschnitte einer Themenseite, in der Reihenfolge der Seite.
- * Anzeigenamen nach Z0 (10.11.2026). Die früheren, längeren Überschriften
- * bleiben gültig – sie werden hier auf denselben Abschnitt abgebildet.
+ * Die festen Abschnitte einer Themenseite, in der Reihenfolge der Seite. Die
+ * längeren Überschriften in `GLEICHWERTIG` gelten ebenfalls.
  */
 export const ABSCHNITTE = [
   "Kurzantwort",
@@ -218,7 +207,7 @@ export function abschnitte(body: string | null | undefined): Abschnitt[] {
 export const abschnitt = (body: string | null | undefined, name: AbschnittName) =>
   abschnitte(body).find((a) => a.name === name)?.text || null;
 
-/** Ein Abschnitt „Offen" in einzelne Fragen geteilt: Absätze oder Listenpunkte. */
+/** Teilt einen Abschnitt „Offen" in einzelne Fragen: Absätze oder Listenpunkte. */
 export function offeneFragen(text: string | null | undefined): string[] {
   return (text ?? "")
     .split(/\n\s*\n|\n(?=\s*[-*]\s)/)
@@ -226,14 +215,12 @@ export function offeneFragen(text: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
-// ── Historischer Hintergrund: die Regel von Z0 ─────────────────────────────
-
 /** So kennzeichnet man einen Satz ohne Karte als redaktionelle Einordnung. */
 export const EINORDNUNG = /\(Einordnung\)\s*$|^\**Einordnung:?\**:?/;
 
 const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|bzw|usw|etc|ff)\.|\d\.)$/;
 
-/** Ein Text in Sätze geteilt – grob, aber ohne an „z. B.", „Nr." oder „29." zu brechen. */
+/** Teilt einen Text grob in Sätze, ohne an „z. B.", „Nr." oder „29." zu brechen. */
 export function saetze(text: string): string[] {
   const ergebnis: string[] = [];
   for (const absatz of text.split(/\n\s*\n/)) {
@@ -256,8 +243,8 @@ export function saetze(text: string): string[] {
 
 /**
  * Sätze im Historischen Hintergrund, die weder eine Karte nennen noch als
- * Einordnung gekennzeichnet sind. Der Hintergrund soll kein Schlupfloch für
- * ungeprüftes Wissen werden (Z0, 10.11.2026).
+ * Einordnung gekennzeichnet sind – der Hintergrund soll kein Schlupfloch für
+ * ungeprüftes Wissen werden.
  */
 export function hintergrundOhneBeleg(text: string | null | undefined): string[] {
   if (!text) return [];
@@ -272,8 +259,6 @@ export function hintergrundOhneBeleg(text: string | null | undefined): string[] 
   }
   return ohne;
 }
-
-// ── Darstellungsrahmen ─────────────────────────────────────────────────────
 
 export type RahmenStatus = "pflicht" | "bevorzugt" | "variante" | "offen" | "nicht-empfohlen";
 
@@ -304,7 +289,7 @@ export function rahmenStufe(zeile: RahmenZeile, stufeVon: (karte: string) => Stu
 export const rahmenFuerRolle = (rahmen: RahmenZeile[] | null | undefined, rolle: string | null) =>
   (rahmen ?? []).filter((z) => fuerRolle(z.rollen, rolle));
 
-/** Lange Kernsätze: Ab hier zeigt die Pflege einen Hinweis (Z0: Faustregel 120–180, Hinweis ab 250). */
+/** Ab dieser Länge zeigt die Pflege einen Hinweis zum Kernsatz (Faustregel 120–180 Zeichen). */
 export const KERNSATZ_HINWEIS = 250;
 
 /** Sieht die gewählte Rolle das? Leer heisst: für alle. */
@@ -326,10 +311,7 @@ export interface ThemaImBaum<T extends ThemaKurz> {
   elternFehlt: boolean;
 }
 
-/**
- * Die Themenseiten eines Kapitels als Baum. Eine Seite, deren Elternseite
- * fehlt, steht oben im Kapitel – verloren geht sie nicht.
- */
+/** Die Themenseiten eines Kapitels als Baum; fehlt die Elternseite, steht die Seite oben. */
 export function themenBaum<T extends ThemaKurz>(themen: T[], kapitel: number): ThemaImBaum<T>[] {
   const imKapitel = themen.filter((t) => t.chapter === kapitel);
   const ids = new Set(imKapitel.map((t) => t.id));
@@ -349,8 +331,6 @@ export function themenBaum<T extends ThemaKurz>(themen: T[], kapitel: number): T
 export function inReihenfolge<T extends ThemaKurz>(baum: ThemaImBaum<T>[]): T[] {
   return baum.flatMap((k) => [k.thema, ...inReihenfolge(k.kinder)]);
 }
-
-// ── Gliederungsbaum (Kapitel 5) ────────────────────────────────────────────
 
 export interface BaumKnoten {
   id: string;
@@ -378,8 +358,6 @@ export function pfadZurEigenenEinheit(baum: BaumKnoten[] | null | undefined): st
   }
   return [];
 }
-
-// ── Zählung „was sich in der Realität findet" ──────────────────────────────
 
 /** Nur diese Herkunft einer Datierung trägt eine Zählung. */
 export const BELASTBAR = ["rueckseite", "aufschrift", "poststempel", "beschriftung"] as const;
@@ -412,7 +390,7 @@ export interface ZaehlTafel {
   shows: { thema: string; merkmal: string; anzahl?: number }[];
 }
 
-/** Der Darstellungszeitraum aus „November 1916 – März 1917", ein Jahr Luft auf jeder Seite. */
+/** Liest die Jahre aus „November 1916 – März 1917", mit einem Jahr Luft auf jeder Seite. */
 export function zeitraumJahre(period: string | null | undefined): [number, number] | null {
   const jahre = [...(period ?? "").matchAll(/\b(1\d{3}|20\d{2})\b/g)].map((m) => Number(m[1]));
   if (!jahre.length) return null;
@@ -429,10 +407,11 @@ export interface Zaehlung<T extends ZaehlTafel> {
 }
 
 /**
- * Die Zähltabelle einer Themenseite: Merkmal × Lage, Anzahl der Tafeln. Nur
- * belastbar datierte Tafeln zählen; eine Tafel, die nur ein abgebildetes Stück
- * datiert, bestätigte sonst die eigene Annahme. Mit Zeitraum zählen nur
- * Tafeln mit Jahr in diesem Zeitraum.
+ * Die Zähltabelle einer Themenseite: Merkmal × Lage, Anzahl der Tafeln.
+ *
+ * Nur belastbar datierte Tafeln zählen; eine nur über ein abgebildetes Stück
+ * datierte Tafel bestätigte sonst die eigene Annahme. Mit Zeitraum zählen nur
+ * Tafeln mit Jahr darin.
  */
 export function zaehlen<T extends ZaehlTafel>(tafeln: T[], themaId: string, zeitraum: [number, number] | null): Zaehlung<T> {
   const zellen = new Map<string, number>();
@@ -463,8 +442,6 @@ export function zaehlen<T extends ZaehlTafel>(tafeln: T[], themaId: string, zeit
   const lagenSortiert = Object.keys(LAGE).filter((l) => lagen.has(l)).concat([...lagen].filter((l) => !(l in LAGE)));
   return { merkmale, lagen: lagenSortiert, zellen, gezaehlt, nichtGezaehlt };
 }
-
-// ── Zuordnung Karte → Themenseiten ─────────────────────────────────────────
 
 export interface ThemaVerweise extends ThemaKurz {
   cards: string[];

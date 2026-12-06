@@ -1,13 +1,10 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Bilder in Forenbeiträgen.
- *
- * Der Bucket ist bewusst nicht öffentlich: Das Forum ist der Mitgliederbereich,
- * und Lagerfotos gehören nicht ins offene Netz – auch nicht unter einer
- * schwer zu erratenden Adresse. Deshalb steht im Beitrag nicht die Bildadresse,
- * sondern nur der Ablageort (`data-path`); die eigentliche, ablaufende Adresse
- * entsteht erst beim Anzeigen.
+ * Bucket für Bilder in Forenbeiträgen. Er ist bewusst nicht öffentlich – Fotos
+ * aus dem Mitgliederbereich gehören nicht ins offene Netz. Im Beitrag steht
+ * deshalb nur der Ablageort (`data-path`); die ablaufende Adresse entsteht erst
+ * beim Anzeigen.
  */
 export const FORUM_IMAGE_BUCKET = "forum-images";
 

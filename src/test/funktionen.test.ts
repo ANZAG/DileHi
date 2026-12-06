@@ -8,10 +8,8 @@ import { describe, expect, it } from "vitest";
  * Lassen sich die Edge Functions überhaupt bündeln?
  *
  * Die Typprüfung sieht nur src/. Die Funktionen unter supabase/functions
- * laufen in Deno und fielen bisher durch jedes Raster — bis zum Ausrollen.
- * Dort scheiterte invite-member daran, dass bei einem Umbau aus einem "\n"
- * ein echter Zeilenumbruch geworden war. Die Datei war seit Tagen kaputt, und
- * niemand hatte es gesehen.
+ * laufen in Deno und fielen sonst durch jedes Raster — ein echter
+ * Zeilenumbruch mitten in einer Zeichenkette etwa erst beim Ausrollen.
  *
  * Geprüft wird, was Deno beim Bündeln zuerst tut: jede Datei lesen und jedem
  * relativen Import folgen. Typen prüft das nicht; dafür bräuchte es Deno.

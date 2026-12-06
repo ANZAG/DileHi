@@ -9,20 +9,19 @@ interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  /** All roles the user holds, e.g. ["vorstand", "mitglied"] */
+  /** Alle Rollen des Kontos, z. B. ["vorstand", "mitglied"]. */
   roles: string[];
-  /** DB-sourced label map, e.g. { vorstand: "Vorstand" }. Falls back to key if unknown. */
+  /** Beschriftungen der Rollen aus der Datenbank, z. B. { vorstand: "Vorstand" }. */
   roleLabels: Record<string, string>;
-  /** True if the user holds any role (= is an active member) */
+  /** Hat das Konto irgendeine Rolle, ist also aktives Mitglied? */
   isMember: boolean;
   permissions: string[];
   /**
    * Sind Rollen und Rechte fertig geladen?
    *
-   * `loading` sagt nur, ob die Sitzung steht – die Rechte kommen einen
-   * Wimpernschlag spaeter nach. Wer sich danach richtet, was jemand darf,
-   * braucht diese Angabe: `permissions.length > 0` taugt nicht, denn eine
-   * Rolle ganz ohne Rechte ist erlaubt und waere dann fuer immer „laedt noch".
+   * `loading` sagt nur, ob die Sitzung steht; die Rechte kommen spaeter nach.
+   * `permissions.length > 0` taugt dafuer nicht, denn eine Rolle ganz ohne
+   * Rechte ist erlaubt.
    */
   permissionsLoaded: boolean;
   hasPermission: (permission: string) => boolean;
@@ -53,24 +52,21 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const geladen = useRef<{ userId: string; zeit: number } | null>(null);
 
   /**
-   * Rollen und Rechte laden – vier Abfragen, gleichzeitig (vorher
-   * nacheinander). Schlägt eine fehl (Funkloch), gilt das NICHT als „keine
-   * Rechte": Was schon geladen war, bleibt; beim ersten Laden wird zweimal
-   * nachgefasst, bevor die Seite ohne Rechte weitermacht. Vorher sah ein
-   * Mitglied nach einem Netzfehler aus wie ein Fremder.
+   * Lädt Rollen und Rechte.
+   *
+   * Ein Netzfehler gilt nicht als „keine Rechte": Was schon geladen war, bleibt;
+   * beim ersten Laden wird zweimal nachgefasst, sonst sähe ein Mitglied aus wie
+   * ein Fremder. Liest nur Setter und den Ref, ändert sich also nie – deshalb
+   * darf die Anmeldung unten einmal beim Start darauf verweisen.
    */
-  // Ändert sich nie: liest nur Setter und den Ref. Deshalb darf die Anmeldung
-  // unten einmal beim Start darauf verweisen.
   const fetchRolesAndPermissions = useCallback(async (userId: string, versuch = 0): Promise<void> => {
-    // allSettled: Jede der vier Abfragen wirft bei einem Fehler; welche
-    // gescheitert ist, entscheidet unten, was passiert.
+    // allSettled: Welche Abfrage gescheitert ist, entscheidet unten, was passiert.
     const [profil, rollen, katalog, rechte] = await Promise.allSettled([
       ladeIstAktiv(userId),
       ladeRollenVon(userId),
       ladeRollenkatalog(),
       ladeRechteVon(userId),
     ]);
-    // Check if profile is active – if not, log out immediately
     if (profil.status === "fulfilled" && profil.value === false) {
       await supabase.auth.signOut();
       return;
@@ -85,7 +81,6 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       return;
     }
     setRoles(rollen.value);
-    // Role catalog for display labels (single source of truth from DB)
     if (katalog.status === "fulfilled") {
       const labels: Record<string, string> = {};
       katalog.value.forEach((r) => {
@@ -101,7 +96,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   const startImpersonation = useCallback(async (role: string) => {
-    // Bei einem Fehler bleibt alles, wie es ist – wie bisher.
+    // Bei einem Fehler bleibt alles, wie es ist.
     const rechteDerRolle = await ladeRechteDerRolle(role).catch(() => null);
     if (rechteDerRolle) {
       setPermissions(rechteDerRolle);
@@ -128,10 +123,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         setUser(session?.user ?? null);
         if (session?.user) {
           // Die Sitzung meldet sich bei jeder Rückkehr in den Tab und bei
-          // jedem erneuerten Schlüssel. Für dasselbe Konto wird nur neu
-          // geladen, wenn der letzte Stand älter als fünf Minuten ist – so
-          // greift eine entzogene Rolle oder ein deaktiviertes Konto
-          // weiterhin bald, ohne vier Abfragen bei jedem Tabwechsel.
+          // jedem erneuerten Schlüssel. Nach fünf Minuten wird neu geladen,
+          // damit eine entzogene Rolle bald greift.
           const stand = geladen.current;
           const frisch = stand && stand.userId === session.user.id && Date.now() - stand.zeit < 5 * 60_000;
           if (!frisch) setTimeout(() => fetchRolesAndPermissions(session.user.id), 0);
@@ -161,14 +154,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     return () => subscription.unsubscribe();
   }, [fetchRolesAndPermissions]);
 
-  // Echtzeit: Wird das Konto deaktiviert, sofort abmelden.
+  // Wird das Konto deaktiviert, sofort abmelden.
   //
-  // Kanalname mit Zufallsanteil, Abhaengigkeit auf die Nutzerkennung statt auf
-  // das Objekt, und alles in try/catch. Ohne das reichte eine Token-Erneuerung:
-  // Der Effekt lief erneut, supabase.channel() lieferte bei gleichem Namen den
-  // bereits abonnierten Kanal, und .on() darauf wirft. Weil das hier im
-  // AuthProvider passiert, der die gesamte Anwendung umschliesst, wurde daraus
-  // eine weisse Seite.
+  // Kanalname mit Zufallsanteil und try/catch: supabase.channel() liefert bei
+  // gleichem Namen den schon abonnierten Kanal, und .on() darauf wirft – hier
+  // im AuthProvider hiesse das eine weisse Seite.
   const userId = user?.id;
   useEffect(() => {
     if (!userId) return;

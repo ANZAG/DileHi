@@ -7,12 +7,11 @@ import { einsetzen, woerter, ORG_FORMEN } from "@/lib/organisationsform";
 /**
  * Die Hilfetexte in den Popovers.
  *
- * Aus dem Probelauf: Der Schalter in der Rollenverwaltung heisst je nach Form
- * „Vorstand" oder „Ansprechpartner" — der Hilfetext daneben sprach weiter vom
- * Vorstand im Sinne der Satzung. Ein Text, der etwas anderes erklärt, als auf
- * dem Schalter steht, ist schlimmer als keiner.
+ * Der Schalter in der Rollenverwaltung heisst je nach Form „Vorstand" oder
+ * „Ansprechpartner". Ein Hilfetext, der etwas anderes erklärt, als auf dem
+ * Schalter steht, ist schlimmer als keiner.
  *
- * Seitdem dürfen Hilfetexte Platzhalter tragen. Zwei Dinge müssen daran
+ * Darum dürfen Hilfetexte Platzhalter tragen. Zwei Dinge müssen daran
  * stimmen, und beide fallen sonst erst dem Leser auf: Jeder Platzhalter muss
  * dem Wörterbuch bekannt sein, und selbst geschriebene Texte dürfen nicht
  * überschrieben werden.
@@ -80,7 +79,7 @@ describe("Hilfetexte und die Form der Organisation", () => {
   });
 
   it("wird beim Anzeigen auch wirklich eingesetzt", () => {
-    // Sonst stünde „{leitung}" wörtlich im Popover – schlimmer als vorher.
+    // Sonst stünde „{leitung}" wörtlich im Popover.
     const code = readFileSync("src/components/Hilfe.tsx", "utf-8");
     expect(code).toContain("einsetzen(eintrag.text, woerter)");
     expect(code).toContain("einsetzen(eintrag.title, woerter)");

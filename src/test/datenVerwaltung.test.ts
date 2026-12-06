@@ -21,8 +21,6 @@ afterEach(() => vi.restoreAllMocks());
 
 describe("Die Schlüssel der Verwaltung", () => {
   it("erneuern nach einer Änderung der Vereinsangaben alles, was daraus liest", () => {
-    // Vorher fünf einzeln abgeschriebene Schlüssel: „app-settings",
-    // „branding", „module", „file-storage", „file-storage-settings".
     const qc = new QueryClient();
     for (const s of [
       einstellungSchluessel.vereinsangaben(),
@@ -79,8 +77,8 @@ describe("Einstellungen", () => {
   });
 
   it("schalten Module einzeln und nennen die, bei denen es nicht ging", async () => {
-    // Vorher blieb ein Fehler hier unbemerkt: Die Form war gespeichert, ein
-    // Bereich aber nicht umgeschaltet.
+    // Sonst wäre die Form gespeichert, ein Bereich aber unbemerkt nicht
+    // umgeschaltet.
     const aufrufe = datenbank({ "update app_modules": [{}, { error: { message: "weg" } }, {}] });
     expect(await schalteModule(["forum", "inventar"], ["wahlen"])).toEqual(["inventar"]);
     expect(aufrufe.map((a) => [filterVon(a)[0], a.wert])).toEqual([
@@ -105,7 +103,7 @@ describe("Rollen", () => {
   });
 
   it("melden, wenn die Standardrolle nicht lesbar ist, statt keine anzunehmen", async () => {
-    // Vorher: "" – eine Einladung wäre ohne Rolle hinausgegangen.
+    // Mit "" ginge eine Einladung ohne Rolle hinaus.
     datenbank({ "select app_settings": { data: null, error: { message: "weg" } } });
     await expect(ladeStandardrolle()).rejects.toMatchObject({ message: "weg" });
   });
@@ -153,7 +151,7 @@ describe("Kategorien", () => {
   });
 
   it("zählen eine nicht lesbare Tabelle nicht als unbenutzt", async () => {
-    // Vorher: 0 – und die Kategorie mit drei Galerien liess sich löschen.
+    // Mit 0 liesse sich eine Kategorie mit drei Galerien löschen.
     datenbank({ "select gallery_images": { data: null, error: { message: "weg" } } });
     await expect(zaehleKategorieVerwendung()).rejects.toMatchObject({ message: "weg" });
   });
@@ -215,8 +213,8 @@ describe("Die Schlüssel von Website und Aufnahme", () => {
   });
 
   it("erneuern mit einem geänderten Text des Antrags auch den Antrag selbst", () => {
-    // Vorher „pdf-texts" und „pdf-texts-oeffentlich": Nach dem Speichern las
-    // der Aufnahmeantrag bis zu eine Stunde lang den alten Text.
+    // Sonst läse der Aufnahmeantrag nach dem Speichern bis zu eine Stunde lang
+    // den alten Text.
     const qc = new QueryClient();
     qc.setQueryData(aufnahmeSchluessel.textzeilen(), []);
     qc.setQueryData(aufnahmeSchluessel.texteNachKennung(), {});
@@ -278,8 +276,8 @@ describe("Ein Aufnahmeantrag", () => {
 
 describe("Ob die Einrichtung noch nötig ist", () => {
   it("wird bei einem Fehler nicht als „nein“ beantwortet", async () => {
-    // Vorher legte die Anmeldeseite bei einem Fehler `false` unter denselben
-    // Schlüssel, unter dem die Einrichtungsseite liest – die leitete dann weg.
+    // Die Einrichtungsseite liest unter demselben Schlüssel wie die
+    // Anmeldeseite; ein `false` nach einem Fehler leitete sie weg.
     datenbank({ "rpc setup_needed": [{ data: true }, { data: null, error: { message: "weg" } }] });
     expect(await ladeEinrichtungNoetig()).toBe(true);
     await expect(ladeEinrichtungNoetig()).rejects.toMatchObject({ message: "weg" });
@@ -301,7 +299,6 @@ describe("Die Seiten des Baukastens", () => {
   });
 
   it("melden einen Fehler beim zweiten Versuch, statt „Seite nicht gefunden“ zu zeigen", async () => {
-    // Vorher wurde der Fehler der Ersatzabfrage übergangen.
     datenbank({ "select site_pages": [{ data: null }, { data: null, error: { message: "weg" } }] });
     await expect(ladeSeiteNachAdresse("kontakt")).rejects.toMatchObject({ message: "weg" });
   });

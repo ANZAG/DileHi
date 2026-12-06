@@ -10,24 +10,17 @@ import { Beitraege } from "./erscheinungsbild/beitraege";
 import { Versand } from "./erscheinungsbild/versand";
 
 /**
- * Vereinsdaten und Erscheinungsbild.
+ * Verwaltungsseite für Vereinsdaten und Erscheinungsbild.
  *
- * Alles hier stand schon in der Datenbank – nur gab es keine Stelle, an der man
- * es ändern konnte. Für eine Installation, die ein anderer Verein aufsetzt, ist
- * das der Unterschied zwischen „Software" und „unsere Software mit ihrem
- * Namen darauf".
- *
- * Seit Dezember 2026 auf mehrere Dateien verteilt (Ordner erscheinungsbild/):
- * Zustand und Speichern im Haken useErscheinungsbild, jede Gruppe von
- * Abschnitten in einer eigenen Datei, die kleinen Bausteine in teile.tsx.
- * Hier wird nur zusammengesetzt.
+ * Setzt nur zusammen: Zustand und Speichern stehen in `useErscheinungsbild`,
+ * die Abschnitte in eigenen Dateien unter erscheinungsbild/.
  */
 export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
   /**
-   * Die Beitragseinstellungen stehen seit September 2026 im Mitgliederbereich
-   * der Verwaltung, der Rest bleibt hier. Beide schreiben in dieselbe Zeile
-   * `app_settings`, deshalb eine Komponente mit zwei Ansichten statt zwei
-   * Formularen, die sich gegenseitig überschreiben.
+   * Welche Ansicht: die Beitragseinstellungen (im Mitgliederbereich der
+   * Verwaltung) oder der Rest. Beide schreiben in dieselbe Zeile
+   * `app_settings`, deshalb eine Komponente statt zwei Formularen, die sich
+   * gegenseitig überschreiben.
    */
   teil?: "erscheinungsbild" | "beitraege";
 }) {
@@ -52,16 +45,9 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
 
   return (
     /*
-     * Zweispaltig ab dem grossen Bildschirm, dieselbe Loesung wie im Profil.
-     *
-     * Sieben Abschnitte untereinander in einer Spalte hiessen: Wer den
-     * Mailversand einstellen will, scrollt an Logo, Farben und Schriften
-     * vorbei. `columns` und kein Raster, damit die Aufteilung sich von selbst
-     * ausgleicht.
-     *
-     * Die Reihenfolge im Quelltext ist die auf dem Handy und zugleich die
-     * Lesereihenfolge am Desktop: erst wer der Verein ist, dann wie er
-     * aussieht, dann was er verwaltet.
+     * Zweispaltig ab dem grossen Bildschirm; `columns` statt Raster, damit die
+     * Aufteilung sich von selbst ausgleicht. Die Reihenfolge im Quelltext ist
+     * die auf dem Handy und die Lesereihenfolge am Desktop.
      */
     <div>
     <div className={ZWEISPALTIG}>

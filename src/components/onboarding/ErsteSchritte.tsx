@@ -6,17 +6,11 @@ import { zeichen } from "./icons";
 /**
  * „Erste Schritte" – die Liste im Profil.
  *
- * Keine Diashow, sondern Dinge, die jemand tut. Was erledigt ist, weiss die
- * Anwendung selbst: Der Name steht da, ein Zelt ist eingetragen, es gibt eine
- * Zusage. Deshalb gibt es hier kein Kästchen zum Anklicken – ein Häkchen, das
- * man setzen kann, ohne die Sache getan zu haben, wäre nur eine höflichere
- * Diashow.
+ * Was erledigt ist, weiss die Anwendung selbst (Name steht da, Zelt
+ * eingetragen, Zusage gegeben) – deshalb gibt es kein Kästchen zum Anklicken.
+ * Sie steht im Profil, weil man die meisten Punkte genau hier erledigt.
  *
- * Sie steht im Profil und nicht auf der Startseite: Die meisten Punkte
- * erledigt man genau hier, und die Startseite soll den Überblick zeigen und
- * keine Hausaufgaben.
- *
- * Wenn alles erledigt ist, verschwindet der Kasten. Er kommt wieder, wenn eine
+ * Wenn alles erledigt ist, verschwindet der Kasten; er kommt wieder, wenn eine
  * neue Aufgabe dazukommt.
  */
 export default function ErsteSchritte() {

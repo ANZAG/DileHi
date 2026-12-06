@@ -4,7 +4,7 @@ import { BAUSTEIN_KATALOG } from "@/components/sitebuilder/bausteinKatalog";
 
 /**
  * Jeder Baustein erklärt sich in der Leiste selbst – und steht in einer
- * Gruppe. Ein neuer Baustein ohne Eintrag fiele sonst wieder auf den blossen
+ * Gruppe. Ein neuer Baustein ohne Eintrag fiele sonst auf den blossen
  * Namen zurück und landete ohne Gruppe ganz unten.
  */
 describe("Bausteinkatalog", () => {

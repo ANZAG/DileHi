@@ -21,8 +21,6 @@ export const dokumentSchluessel = {
   jeAblage: () => ["dokumente", "je-ablage"] as const,
 };
 
-// ── Dokumente ───────────────────────────────────────────────────────────────
-
 export async function ladeDokumente(): Promise<Dokument[]> {
   const { data, error } = await supabase.from("documents").select("*").order("created_at", { ascending: false });
   if (error) throw error;
@@ -51,8 +49,6 @@ export async function zaehleDokumenteJeAblage(): Promise<Record<string, number>>
   }
   return zaehler;
 }
-
-// ── Ablagen ─────────────────────────────────────────────────────────────────
 
 export async function ladeAblagen(): Promise<Ablagezeile[]> {
   const { data, error } = await supabase

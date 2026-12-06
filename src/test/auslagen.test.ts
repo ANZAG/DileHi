@@ -41,8 +41,6 @@ describe("Pfad eines Belegs", () => {
   });
 });
 
-// ── In der Datenbank ────────────────────────────────────────────────────────
-
 let db: PGlite;
 const MITGLIED = "f6f6f6f6-0000-4000-8000-000000000001";
 const KASSE = "f6f6f6f6-0000-4000-8000-000000000002";

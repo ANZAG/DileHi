@@ -15,7 +15,7 @@ import type { FormField } from "@/components/event-forms/types";
 import { alsIso, heuteIso } from "@/lib/datum";
 import { Feld } from "@/components/ui/feld";
 
-/** Verwaltung → Umfrage-Vorlage: Standardvorlage für Veranstaltungsformulare pflegen */
+/** Pflegt die Standardvorlage für Veranstaltungsformulare (Verwaltung → Umfrage-Vorlage). */
 export default function FormTemplateAdmin() {
   const { user } = useAuth();
   const { toast } = useToast();

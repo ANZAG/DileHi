@@ -18,13 +18,8 @@ export type KastenSymbol = keyof typeof SYMBOLE;
 /**
  * Ein hervorgehobener Kasten: Symbol, Überschrift, Text, optional ein Knopf.
  *
- * Kommt auf fast jeder Seite vor – „Was ist eigentlich Living History?",
- * „Interesse, mitzumachen?", „Ein Wort zur Vollständigkeit", „Unser
- * Schwerpunkt". Bisher stand jeder dieser Kästen einzeln im Code.
- *
- * Der Knopf gehört hier hinein und nicht als eigener Baustein daneben: Er
- * steht im Original innerhalb des Kastens, und ein Knopf, der darunter
- * herausrutscht, sieht aus wie ein Fehler.
+ * Der Knopf gehört in den Kasten und ist kein eigener Baustein: Ein Knopf,
+ * der darunter herausrutscht, sieht aus wie ein Fehler.
  */
 export function Hinweiskasten({
   symbol, stil, ebene, ueberschrift, inhalt, knopf, ziel,
@@ -33,13 +28,9 @@ export function Hinweiskasten({
   symbol: KastenSymbol;
   stil?: "hinweis" | "notiz" | "abschnitt";
   /**
-   * Rangstufe der Ueberschrift.
-   *
-   * „Was ist eigentlich Living History?" steht im Original als h3 innerhalb
-   * des Abschnitts „Unser Anspruch" – der Kasten erlaeutert ihn, er beginnt
-   * kein neues Thema. Als h2 haette die Seite eine Gliederung behauptet, die
-   * es nicht gibt; fuer Vorleseprogramme und Suchmaschinen ist das der
-   * Unterschied zwischen Kapitel und Einschub.
+   * Rangstufe der Ueberschrift: h3, wenn der Kasten einen Abschnitt nur
+   * erlaeutert und kein neues Thema beginnt – fuer Vorleseprogramme und
+   * Suchmaschinen der Unterschied zwischen Kapitel und Einschub.
    */
   ebene?: "h2" | "h3";
   ueberschrift?: string;
@@ -54,35 +45,22 @@ export function Hinweiskasten({
 }) {
   const Symbol = SYMBOLE[symbol] ?? null;
 
-  // Drei Ausprägungen, alle drei gibt es im Original:
-  //   „hinweis"   – der grosse Kasten mit Symbol („Was ist Living History?")
-  //   „notiz"     – die schmale Randbemerkung ohne Symbol, Überschrift in der
-  //                 Vereinsfarbe („Ein Wort zur Vollständigkeit")
-  //   „abschnitt" – der Kasten, der einen ganzen Seitenabschnitt aufnimmt:
-  //                 Überschrift so gross wie eine Abschnittsüberschrift,
-  //                 darin mehrere Untertitel („Interesse, mitzumachen?")
-  // Ohne diese Unterscheidung sah der zweite Fall aus wie der erste: zu grosse
-  // Überschrift, falsche Farbe, Symbol, das dort nie stand.
+  // „hinweis"   – der grosse Kasten mit Symbol
+  // „notiz"     – die schmale Randbemerkung ohne Symbol, Überschrift in der Vereinsfarbe
+  // „abschnitt" – nimmt einen ganzen Seitenabschnitt mit mehreren Untertiteln auf
   const notiz = stil === "notiz";
   const abschnitt = stil === "abschnitt";
   const Titel = ebene === "h3" ? "h3" : "h2";
 
-  // Untertitel innerhalb des Kastens. Im Original sind es <h3> ohne Serifen,
-  // in Textfarbe, mit 24 px Luft davor und 8 px danach.
-  //
-  // Die Abstände stehen mit „!" da, und das ist kein Schnellschuss: Der
-  // Reihenabstand von `space-y-3` heisst bei Tailwind
-  // `> :not([hidden]) ~ :not([hidden])` und wiegt damit schwerer als ein
-  // schlichtes `.klasse h3`. Ohne „!" bliebe es bei 12 px, und die drei
-  // Gruppen im Kasten klebten aneinander – nachgesehen im gebauten
-  // Stylesheet, nicht geschaetzt.
+  // Die Abstände brauchen „!": Der Reihenabstand von `space-y-3` heisst bei
+  // Tailwind `> :not([hidden]) ~ :not([hidden])` und wiegt schwerer als ein
+  // schlichtes `.klasse h3`. Ohne „!" bliebe es bei 12 px.
   const untertitel =
     "[&_h3]:font-semibold [&_h3]:text-foreground [&_h3]:text-base [&_h3]:!mt-6 [&_h3]:mb-2 " +
     "[&_h3:first-child]:!mt-0 [&_h3+*]:!mt-0";
 
   const textKlassen = notiz
-    // Im Original steht hier `space-y-2`, nicht `space-y-3` wie im grossen
-    // Kasten – die Randbemerkung ist enger gesetzt.
+    // Die Randbemerkung ist enger gesetzt als der grosse Kasten.
     ? "space-y-2 text-sm text-foreground/80 leading-relaxed [&_strong]:text-foreground"
     : "space-y-3 text-muted-foreground leading-relaxed [&_strong]:text-foreground " +
       "[&_ul]:list-disc [&_ul]:list-inside [&_ul]:pl-2 [&_ul]:space-y-1 " + untertitel;

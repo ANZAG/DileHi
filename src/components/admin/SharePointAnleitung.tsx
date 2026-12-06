@@ -6,17 +6,12 @@ import {
 /**
  * Die Einrichtung von SharePoint, für Leute, die das einmal im Leben machen.
  *
- * Die erste Fassung war für Admins geschrieben: „App registrieren",
- * „Anwendungsberechtigung Sites.Selected", „im Graph Explorer freigeben".
- * Wer eine Vereinsseite betreut, kennt Microsoft 365 vom Benutzen, nicht vom
- * Einrichten. Deshalb hier jeder Klick in der Reihenfolge, in der er kommt,
- * und die Texte zum Einfügen fertig ausgefüllt – aus der Adresse, die oben
- * schon steht, und aus zwei Werten, die man unterwegs hier einträgt. Diese
- * beiden Werte werden nirgends gespeichert; sie füllen nur die Texte.
+ * Jeder Klick in der Reihenfolge, in der er kommt, und die Texte zum Einfügen
+ * fertig ausgefüllt – aus der Adresse oben und aus zwei Werten, die man
+ * unterwegs einträgt und die nirgends gespeichert werden.
  *
- * Gleicher Aufbau wie die Anleitung zum Mailversand (MailAnleitung.tsx):
- * Beide verbinden DING mit derselben Organisation und teilen sich die
- * Verzeichnis-ID.
+ * Gleicher Aufbau wie MailAnleitung.tsx: Beide verbinden DING mit derselben
+ * Organisation und teilen sich die Verzeichnis-ID.
  */
 export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
   const [appId, setAppId] = useState("");

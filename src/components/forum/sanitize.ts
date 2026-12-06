@@ -3,13 +3,10 @@ import DOMPurify from "dompurify";
 /**
  * Säuberung der Beitragsinhalte.
  *
- * Die entscheidende Stelle: Selbst wenn jemand über die API rohes HTML in die
- * Datenbank schreibt, landet hier nichts Ausführbares im Browser. Erlaubt ist
- * nur, was der Editor auch erzeugen kann – wer den Editor erweitert, muss diese
- * Liste mitziehen, sonst verschwindet die neue Formatierung beim Anzeigen
- * spurlos.
- *
- * Eigenes Modul, weil hierfür ein Test existiert (src/test/forumSanitize.test.ts).
+ * Selbst rohes HTML, das jemand über die API in die Datenbank schreibt, kommt so
+ * nicht ausführbar in den Browser. Erlaubt ist nur, was der Editor erzeugen
+ * kann – wer den Editor erweitert, muss diese Liste mitziehen, sonst
+ * verschwindet die neue Formatierung beim Anzeigen.
  */
 export const ALLOWED_TAGS = [
   "p", "br", "strong", "em", "u", "s", "code",
@@ -32,10 +29,9 @@ export const ALLOWED_ATTR = [
 ];
 
 /**
- * DOMPurify prüft den WERT jedes Attributs gegen ALLOWED_URI_REGEXP, sofern es
- * nicht als „keine Adresse" bekannt ist. Mit unserem strengen Ausdruck fielen
- * sonst auch `type="checkbox"` und `colspan="2"` heraus – sie sehen für die
- * Prüfung aus wie eine ungültige Adresse. Deshalb die Ausnahmeliste.
+ * Attribute, deren Wert keine Adresse ist. DOMPurify prüft sonst jeden Wert
+ * gegen ALLOWED_URI_REGEXP, und mit unserem strengen Ausdruck fielen auch
+ * `type="checkbox"` oder `colspan="2"` heraus.
  */
 const NON_URI_ATTR = [
   "type", "checked", "disabled", "colspan", "rowspan", "colwidth", "width", "rel", "target",

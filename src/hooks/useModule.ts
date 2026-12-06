@@ -8,10 +8,7 @@ import { einstellungSchluessel, ladeModulstand } from "@/daten/einstellungen";
  * Abstimmungen, Beiträge, Lagerlogistik. Abgeschaltet verschwindet er samt
  * Menüpunkt, Kachel, Verwaltungsreiter und Profilbereich – die Daten bleiben.
  *
- * ── Ein Modul hinzufügen ───────────────────────────────────────────────────
- *
- * Damit das ohne Pflaster geht, gibt es genau vier Stellen. Beispiel
- * „Inventar" (was hat der Verein, wo liegt es, wer hat es geliehen):
+ * Ein Modul hinzufügen – genau vier Stellen, am Beispiel „Inventar":
  *
  *   1. Migration: die Tabellen des Moduls, dazu eine Zeile in `app_modules`
  *      mit key, label, description, sort_order und – falls es auf einem
@@ -50,11 +47,9 @@ export function useModule() {
 /**
  * Ist ein Modul nutzbar?
  *
- * Unbekannte Schlüssel gelten als eingeschaltet – aus demselben Grund wie in
- * der Datenbank: Ein Modul, das der Code schon kennt und die Datenbank noch
- * nicht, soll sichtbar sein und nicht stillschweigend fehlen. Solange die
- * Liste noch lädt, ist ebenfalls alles an; ein kurzes Aufblitzen ist besser
- * als eine Kachel, die nach dem Laden verschwindet.
+ * Unbekannte Schlüssel gelten als eingeschaltet, wie in der Datenbank: Ein
+ * Modul, das der Code schon kennt und die Datenbank noch nicht, soll nicht
+ * stillschweigend fehlen. Solange die Liste lädt, ist ebenfalls alles an.
  */
 export function moduleOn(module: ModuleState[] | undefined, key?: string | null): boolean {
   if (!key) return true;

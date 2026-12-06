@@ -3,8 +3,7 @@ import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
-// Jede Kachel ein eigenes Symbol: Sechs Paare teilten sich vorher eines, und
-// beim Suchen zaehlt die Form, bevor man den Text liest.
+// Jede Kachel ein eigenes Symbol: Beim Suchen zaehlt die Form, bevor man den Text liest.
 import {
   ArrowLeft, Users, UserCog, Image, Palette, BookOpen, Tags, Mail, MailPlus,
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
@@ -18,18 +17,11 @@ import { SEITE } from "@/lib/layout";
 import { lazyPage } from "@/lib/nachladen";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
 
-/*
- * Jeder Baustein der Verwaltung ist ein eigener Programmteil.
- *
- * Vorher hingen alle 28 fest an dieser Seite: Wer nur die Mitgliederliste
- * öffnete, lud auch den Seitenbaukasten, die Rechteverwaltung und den
- * Eingangskorb mit – zusammen gut 1,2 MB. Jetzt kommt nur, was der offene
- * Reiter zeigt; der Rest folgt beim ersten Klick auf seine Kachel.
- */
+// Jeder Baustein wird erst beim ersten Öffnen seines Reiters geladen; zusammen
+// wären sie weit über ein Megabyte.
 const GalleryAdmin = lazyPage(() => import("@/components/admin/GalleryAdmin"));
 const SourcesAdmin = lazyPage(() => import("@/components/admin/SourcesAdmin"));
-// Die Übersetzungen der kurzen öffentlichen Texte – dieselbe Tabelle wie unter
-// der Seitenliste, hier jeweils nur für das, was der Reiter pflegt.
+// Übersetzungen der kurzen öffentlichen Texte, gefiltert auf das, was der Reiter pflegt.
 const RahmentexteAdmin = lazyPage(() => import("@/components/admin/RahmentexteAdmin"));
 const VisitorHighlightsAdmin = lazyPage(() => import("@/components/admin/VisitorHighlightsAdmin"));
 const MemberRegistry = lazyPage(() => import("@/components/admin/MemberRegistry"));
@@ -58,10 +50,7 @@ const KategorienAdmin = lazyPage(() => import("@/components/admin/KategorienAdmi
 const OnboardingAdmin = lazyPage(() => import("@/components/admin/OnboardingAdmin"));
 const RollenAdmin = lazyPage(() => import("@/components/admin/RollenAdmin"));
 
-/**
- * Platzhalter, bis der Baustein eines Reiters geladen ist: ein paar graue
- * Zeilen wie in der Mitgliederliste, damit der Rahmen nicht leer zuckt.
- */
+/** Platzhalter, bis der Baustein eines Reiters geladen ist, damit der Rahmen nicht leer zuckt. */
 const ReiterLaedt = () => (
   <div className="space-y-3" role="status">
     <div className="h-6 w-1/3 rounded bg-muted animate-pulse" />
@@ -81,22 +70,17 @@ const Admin = () => {
   const canMembers = hasPermission("members.manage");
   const canRoles = hasPermission("roles.manage");
   const canAudit = hasPermission("audit.view");
-  // Ganz oben, nicht erst bei den Kacheln: Unter dieser Zeile steht ein
-  // vorzeitiges return fuer Leute ohne Zugang, und ein Hook dahinter liefe
-  // nicht bei jedem Aufbau.
+  // Hooks vor dem vorzeitigen return weiter unten, sonst liefen sie nicht bei jedem Aufbau.
   const { data: module } = useModule();
   const woerter = useWoerter();
-  // Dieselbe Frage wie auf dem Dashboard, aus derselben Abfrage: Ist der
-  // gefuehrte Durchlauf beendet? Solange nicht, bleibt die Kachel stehen.
+  // Solange der gefuehrte Durchlauf nicht beendet ist, bleibt die Kachel stehen.
   const einrichtungOffen = !useBranding().setup_done_at;
   // Den Eingangskorb gibt es nur, wenn die Dateien in SharePoint liegen.
-  // Derselbe Schlüssel wie im Eingangskorb selbst, also eine Abfrage für beide.
   const { data: dateiablage } = useDateiablageVerbindung({ enabled: canAdmin });
 
   const defaultTab: AdminTab = canMembers ? "members" : "gallery";
   // ?reiter=… öffnet einen bestimmten Reiter, etwa beim Zurück aus dem
-  // Seiteneditor. Ohne das landete man immer bei den Mitgliedern. Was der
-  // Reiter zeigt, schützen weiter unten die Rechte, nicht dieser Wert.
+  // Seiteneditor. Was der Reiter zeigt, schützen weiter unten die Rechte.
   const [params] = useSearchParams();
   const [activeTab, setActiveTab] = useState<AdminTab>(
     () => (params.get("reiter") as AdminTab | null) ?? defaultTab
@@ -104,13 +88,8 @@ const Admin = () => {
   // Welcher Reiter offen ist. null heisst „der, in dem das Geöffnete liegt".
   const [offeneGruppeTitel, setOffeneGruppeTitel] = useState<string | null>(null);
 
-  /*
-   * Die Führung zeigt auf eine Kachel, die hinter einem Reiter liegt.
-   *
-   * Sie sagt vorher an, worauf sie zielt („tour-anker"). Liegt das Ziel hier,
-   * wird der Reiter geöffnet, damit es überhaupt im Dokument steht – sonst
-   * suchte die Hervorhebung ein Element, das es gerade nicht gibt.
-   */
+  // Die Führung meldet ihr Ziel mit „tour-anker". Liegt es hinter einem Reiter,
+  // wird dieser geöffnet, sonst fände die Hervorhebung das Element nicht.
   useEffect(() => {
     const hoeren = (e: Event) => {
       const anker = (e as CustomEvent<{ anker?: string }>).detail?.anker;
@@ -124,16 +103,8 @@ const Admin = () => {
 
   if (!canAdmin) return <Navigate to="/intern" replace />;
 
-  /**
-   * Die Kacheln, nach Gruppen sortiert.
-   *
-   * Dreizehn Kacheln in einem Raster sind kein Überblick mehr, sondern eine
-   * Wand – und es werden mehr. Die Gruppen entsprechen der Frage, die jemand
-   * im Kopf hat, wenn er hierher kommt: „Es geht um eine Person", „es geht um
-   * die öffentliche Seite", „es geht um den Mitgliederbereich", „es geht um
-   * die Technik". Versteckt wird nichts: Der Überblick ist ja gerade der
-   * Vorteil dieser Seite.
-   */
+  // Die Gruppen entsprechen der Frage, mit der jemand herkommt: eine Person,
+  // die öffentliche Seite, der Mitgliederbereich, die Technik.
   const alleTabs = [
     ...(canMembers ? [
       { id: "members" as const, gruppe: "personen", label: "Mitglieder", icon: Users, desc: "Register, Einladungen und Rollen" },
@@ -176,18 +147,8 @@ const Admin = () => {
     ...(hasPermission("certificates.manage") || hasPermission("certificates.view") ? [
       { id: "nachweise" as const, gruppe: "intern", label: "Nachweise", icon: ShieldCheck, desc: "Qualifikationen mit Ablaufdatum", module: "certificates" },
     ] : []),
-    /*
-     * Die Einrichtung ist kein Dauerzustand.
-     *
-     * Solange der Durchlauf offen ist, gehoert sie nach vorne — sie ist dann
-     * das Erste, was jemand hier braucht. Ist er beendet, hat sie nichts mehr
-     * zu sagen und stuende trotzdem jeden Tag zwischen den Einstellungen, die
-     * man wirklich sucht. Also faellt sie weg, wie eine abgeschaltete Kachel.
-     *
-     * Zugefallen ist sie damit nicht: `?reiter=einrichtung` oeffnet sie
-     * weiter (der Inhalt unten haengt am Reiter, nicht an der Kachel), und
-     * solange etwas fehlt, zeigt der Hinweis auf dem Dashboard dorthin.
-     */
+    // Nach beendetem Durchlauf faellt die Kachel weg; `?reiter=einrichtung`
+    // oeffnet die Einrichtung weiterhin, weil der Inhalt am Reiter haengt.
     ...(hasPermission("system.settings") && einrichtungOffen ? [
       { id: "einrichtung" as const, gruppe: "system", label: "Einrichtung", icon: ClipboardCheck, desc: "Was steht, was noch fehlt" },
     ] : []),
@@ -220,12 +181,9 @@ const Admin = () => {
     ] : []),
   ];
 
-  // Bausteine, die ihre Abschnitte selbst als Karten zeichnen. Ein Rahmen
-  // darum ergab Kasten im Kasten – im Profil gibt es den auch nicht.
+  // Bausteine, die ihre Abschnitte selbst als Karten zeichnen und keinen Rahmen brauchen.
   const EIGENE_KARTEN = new Set<AdminTab>(["erscheinungsbild", "beitraege"]);
 
-  // Kacheln abgeschalteter Module fallen hier weg – an einer Stelle, nicht in
-  // jeder Zeile der Liste darueber.
   const sichtbareTabs = onlyActive(alleTabs, module);
 
   const gruppen: { titel: string; tabs: typeof alleTabs }[] = [];
@@ -233,14 +191,11 @@ const Admin = () => {
     ["personen", "Mitglieder und Anfragen"],
     ["website", "Öffentliche Website"],
     ["intern", "Mitgliederbereich"],
-    // Nur für gemeinnützige Vereine – ohne die Einstellung gibt es hier keine
-    // Kachel, und eine leere Gruppe erscheint nicht.
+    // Nur für gemeinnützige Vereine; ohne Kacheln erscheint die Gruppe nicht.
     ["verein", woerter.leitungsgruppe],
     ["system", "Allgemeine Einstellungen"],
   ] as const) {
     const tabs = sichtbareTabs.filter((t) => t.gruppe === schluessel);
-    // Eine Überschrift ohne Kacheln darunter wäre nur Rauschen – wer die
-    // Rechte für eine Gruppe nicht hat, sieht sie gar nicht erst.
     if (tabs.length > 0) gruppen.push({ titel, tabs });
   }
 
@@ -249,9 +204,7 @@ const Admin = () => {
     gruppen.find((g) => g.tabs.some((t) => t.id === activeTab)) ??
     gruppen[0];
 
-  /** Reiter wechseln zeigt gleich dessen erste Kachel – wie man es von
-   *  Reitern erwartet. Nur umschalten und darunter den alten Inhalt stehen
-   *  lassen wäre die verwirrendere Hälfte. */
+  // Ein neuer Reiter zeigt gleich seine erste Kachel statt des alten Inhalts.
   const oeffneGruppe = (gruppe: (typeof gruppen)[number]) => {
     setOffeneGruppeTitel(gruppe.titel);
     if (!gruppe.tabs.some((t) => t.id === activeTab) && gruppe.tabs[0]) {
@@ -274,11 +227,7 @@ const Admin = () => {
           text="Zum ersten Mal in der Verwaltung? Kurz gezeigt, was hier wo liegt."
         />
 
-        {/* Die Gruppen als Reiter. Nach dem Gruppieren standen dreizehn Kacheln
-            untereinander und schoben den eigentlichen Inhalt weit nach unten –
-            der Ueberblick war gewonnen, der Platz verloren. So ist beides da:
-            vier Reiter in einer Zeile, darunter nur die Kacheln der offenen
-            Gruppe. */}
+        {/* Gruppen als Reiter, damit nicht alle Kacheln den Inhalt nach unten schieben. */}
         <div className="mb-4 flex flex-wrap gap-1 border-b">
           {gruppen.map((gruppe) => {
             const aktiv = gruppe === offeneGruppe;
@@ -309,9 +258,7 @@ const Admin = () => {
                     key={tab.id}
                     onClick={() => setActiveTab(tab.id)}
                     aria-current={activeTab === tab.id ? "page" : undefined}
-                    // Ziel der Hervorhebung in der Fuehrung. Die Kachel liegt
-                    // hinter einem Reiter, deshalb oeffnet die Fuehrung die
-                    // Gruppe selbst, bevor sie sucht (siehe unten).
+                    // Ziel der Fuehrung; den Reiter dazu oeffnet der Effekt oben.
                     data-tour={`kachel-${tab.id}`}
                     className={`flex flex-col p-3 sm:p-4 rounded-lg border text-left transition-all ${
                       activeTab === tab.id
@@ -332,8 +279,7 @@ const Admin = () => {
         </div>
 
         <div className={EIGENE_KARTEN.has(activeTab) ? "" : "p-5 rounded-lg border bg-card"}>
-          {/* Die Grenze liegt im Rahmen: Reiter und Kacheln bleiben stehen,
-              während der Baustein kommt. */}
+          {/* Grenze im Rahmen: Reiter und Kacheln bleiben stehen, während der Baustein lädt. */}
           <Suspense fallback={<ReiterLaedt />}>
           {activeTab === "members" && canMembers && <MemberRegistry />}
           {activeTab === "applications" && canMembers && <MemberApplicationsAdmin />}

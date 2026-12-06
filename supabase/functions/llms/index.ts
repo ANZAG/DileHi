@@ -1,23 +1,14 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
 
 /**
- * llms.txt, aus der Datenbank statt aus einer Datei.
+ * llms.txt aus der Datenbank: sagt Sprachmodellen in einem Absatz, worum es
+ * auf dieser Seite geht.
  *
- * Die Datei sagt Sprachmodellen in einem Absatz, worum es auf dieser Seite
- * geht — dieselbe Aufgabe wie robots.txt für Suchmaschinen, nur in Prosa.
- *
- * Bis zum Probelauf lag sie als feste Datei in `public/` und beschrieb einen
- * Wiesbadener Verein samt seinen drei Epochen. Jede Installation von DING hat
- * sie mit ausgeliefert: Ein fremder Verein erzählte der Welt unsere
- * Geschichte, und gefunden hätte er das nie — die Datei sieht man nur, wenn
- * man sie aufruft.
- *
- * Deshalb hier: Name, Untertitel und Beschreibung aus den Vereinsangaben, die
- * Seiten aus `site_pages`. Wer nichts hinterlegt hat, bekommt das, was stimmt,
- * und sonst nichts.
+ * Name und Beschreibung kommen aus den Vereinsangaben, die Seiten aus
+ * `site_pages`, damit jede Installation ihre eigenen Angaben ausliefert.
  *
  * Erreichbar unter /llms.txt; die Weiterleitung steht in .htaccess und
- * _redirects, wie bei der Sitemap. Deshalb volle Adressen in den Verweisen.
+ * _redirects, wie bei der Sitemap.
  */
 
 const KOPF = {
@@ -61,10 +52,8 @@ Deno.serve(async (req) => {
   const anriss = (einstellungen?.seo_description ?? einstellungen?.org_tagline ?? "").trim();
   if (anriss) zeilen.push(`> ${anriss}`, "");
 
-  // Volle Adressen statt /verein: Die Datei wird von /llms.txt hierher
-  // weitergeleitet, und ein relativer Verweis zielte dann auf die Adresse
-  // dieser Funktion statt auf die Seite des Vereins. Ohne Website-Adresse
-  // bleibt es beim Pfad – falsch aufgelöst ist er nicht schlechter als keiner.
+  // Volle Adressen: Wegen der Weiterleitung zielte ein relativer Verweis auf
+  // diese Funktion statt auf die Seite des Vereins.
   const basis = (einstellungen?.website_url ?? "").trim().replace(/\/+$/, "");
 
   const sichtbare = (seiten ?? []).filter((s) => !s.noindex);

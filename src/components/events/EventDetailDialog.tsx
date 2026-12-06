@@ -23,12 +23,8 @@ interface Props {
 }
 
 /**
- * Der Termin aus dem Kalender.
- *
- * Zeigt dasselbe wie der aufgeklappte Eintrag in der Liste – und kann dasselbe.
- * Vorher fehlten hier Anmeldeformular, Absprache, Absagen und Löschen; wer im
- * Kalender klickte, landete in einer ärmeren Ansicht als der, der die Liste
- * benutzte.
+ * Der Termin aus dem Kalender – zeigt und kann dasselbe wie der aufgeklappte
+ * Eintrag in der Liste.
  */
 export default function EventDetailDialog({
   selectedEvent, onClose, eventAttendees, isAttending, hasDeclined, canEdit,

@@ -23,16 +23,15 @@ import { datenbank, filterVon } from "./hilfe/nachbau";
 /**
  * Die Datenschicht für Quellensammlung, Epochenseiten und Wissensbibliothek.
  *
- * Der Anlass für die ganze Schicht steht hier als Test: Rohe Ordner und
- * Ordner mit Weg dürfen nie wieder unter demselben Schlüssel liegen.
+ * Rohe Ordner und Ordner mit Weg dürfen nie unter demselben Schlüssel
+ * liegen – sonst zeigt die Quellensammlung nach dem Scannen Ordner ohne
+ * Namen.
  */
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("Die Schlüssel der Quellensammlung", () => {
   it("halten rohe Ordner und Ordner mit Weg auseinander – für jede Epoche", () => {
-    // Vorher: beide unter ["source_folders", epoch]; nach dem Scannen zeigte
-    // die Quellensammlung Ordner ohne Namen.
     for (const epoch of ["napoleonik", "mit-weg", "zeilen", ""]) {
       expect(quellenSchluessel.ordnerIn(epoch)).not.toEqual(quellenSchluessel.ordnerMitWeg(epoch));
     }
@@ -52,8 +51,7 @@ describe("Die Schlüssel der Quellensammlung", () => {
   });
 
   it("trennen die beiden Listen von Quellen ohne Datei – sie sind verschieden gefiltert", () => {
-    // Vorher ["sources-ohne-datei"] und ["sources-ohne-datei", suche]: gleich
-    // benannt, aber die eine ohne jede Datei, die andere nur ohne SharePoint.
+    // Die eine ist ohne jede Datei, die andere nur ohne SharePoint.
     expect(quellenSchluessel.ohneDateiSuche("")).not.toEqual(quellenSchluessel.ohneSharePointDatei());
     expect(quellenSchluessel.ohneDateiSuche("eingangskorb")).not.toEqual(quellenSchluessel.ohneSharePointDatei());
     const qc = new QueryClient();
@@ -105,7 +103,6 @@ describe("Die Ordner der Quellensammlung", () => {
   });
 
   it("melden einen Fehler, statt eine leere Sammlung zu zeigen", async () => {
-    // Vorher: `if (error) return []` – die Ordner waren einfach weg.
     datenbank({ "select source_folders": { data: null, error: { message: "kein Zugriff" } } });
     await expect(ladeOrdner("a")).rejects.toMatchObject({ message: "kein Zugriff" });
   });
@@ -140,7 +137,7 @@ describe("Die Dateiablage", () => {
     });
     expect(await ladeDateiablage()).toBe("supabase");
     expect(await ladeDateiablage()).toBe("sharepoint");
-    // Vorher: "supabase" – eine neue Datei wäre am falschen Ort gelandet.
+    // Mit "supabase" landete eine neue Datei am falschen Ort.
     await expect(ladeDateiablage()).rejects.toMatchObject({ message: "weg" });
   });
 });

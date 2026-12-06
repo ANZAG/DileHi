@@ -12,7 +12,6 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
   const { hasPermission, woerter, entwurf, setze } = e;
   return (
     <>
-      {/* ── Beiträge ─────────────────────────────────────────────────────── */}
       <Abschnitt
         titel="Beiträge"
         hinweis="Bestimmt, was im Aufnahmeantrag zum Beitrag steht und ob dort überhaupt etwas steht."
@@ -45,9 +44,8 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
           </p>
         </div>
 
-        {/* Die Bankverbindung stand bis eben als eigener Abschnitt weit
-            darunter. Sie gehoert hierher: Sie taucht an genau zwei Stellen auf,
-            im Beitragsbereich und auf dem Aufnahmeantrag. */}
+        {/* Die Bankverbindung gehoert hierher: Sie taucht nur im
+            Beitragsbereich und auf dem Aufnahmeantrag auf. */}
         <div className="pt-5 mt-5 border-t">
           <h4 className="text-sm font-medium mb-1">Bankverbindung</h4>
           <p className="text-sm text-muted-foreground mb-3">

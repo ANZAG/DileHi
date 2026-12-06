@@ -30,14 +30,9 @@ const GREMIUM: Record<Gremium, string> = {
 const KEINE = "__keine__";
 
 /**
- * Das Beschlussregister.
- *
- * Jeder Beschluss einzeln, mit Nummer und Wortlaut – statt in Protokollen,
- * die man erst finden und dann durchlesen muss. Die Nummer vergibt die
- * Datenbank fortlaufend je Jahr.
- *
- * Aus einer geschlossenen Abstimmung lässt sich ein Beschluss direkt
- * übernehmen: Titel, Datum und Ergebnis stehen dann schon da.
+ * Das Beschlussregister: jeder Beschluss einzeln mit Nummer und Wortlaut.
+ * Die Nummer vergibt die Datenbank fortlaufend je Jahr; aus einer
+ * geschlossenen Abstimmung lässt sich ein Beschluss vorausgefüllt übernehmen.
  */
 export default function Beschluesse() {
   const { hasPermission } = useAuth();

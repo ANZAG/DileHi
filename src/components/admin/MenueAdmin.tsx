@@ -64,15 +64,10 @@ const BEREICHE: {
 ];
 
 /**
- * Das Menü der öffentlichen Seite.
+ * Pflege der Menüs der öffentlichen Seite (Kopfzeile und Fußbereich).
  *
- * Stand bis vor Kurzem als Array im Code. Jetzt in der Datenbank – aber ohne
- * diese Oberfläche liess es sich nur per SQL ändern, was für die Zielgruppe
- * dasselbe ist wie „gar nicht".
- *
- * Bewusst mit Pfeilen statt Ziehen und Ablegen: Ein Menü hat sieben Einträge,
- * die man einmal im Jahr umsortiert. Dafür lohnt keine Ziehmechanik, und
- * Pfeile funktionieren auch auf dem Handy und mit der Tastatur.
+ * Umsortiert wird mit Pfeilen statt Ziehen und Ablegen: Ein Menü hat wenige
+ * Einträge, und Pfeile funktionieren auch auf dem Handy und mit der Tastatur.
  */
 export default function MenueAdmin() {
   const { toast } = useToast();
@@ -97,8 +92,8 @@ export default function MenueAdmin() {
 
   const { data: seiten = [] } = useQuery({ queryKey: websiteSchluessel.seiten(), queryFn: ladeSeiten });
 
-  // Nur die Einträge des offenen Reiters. Fehlt die Spalte noch (Migration
-  // nicht eingespielt), zählt alles zur Kopfzeile – wie vorher.
+  // Fehlt die Spalte noch (Migration nicht eingespielt), zählt alles zur
+  // Kopfzeile.
   const eintraege = alle.filter((e) => (e.area ?? "header") === bereich);
 
   const frisch = () => {

@@ -8,10 +8,7 @@ import { functionSource, seedRows } from "./hilfe/buehne";
  * Die Einführung: stimmt, was in der Datenbank steht, mit dem Programm überein?
  *
  * Geprüft wird an der Bühne, auf der alle Migrationen gelaufen sind – also an
- * dem, was eine neue Installation wirklich bekommt. Vorher wurden die
- * INSERT-Anweisungen im Text zerlegt: fragil, zweimal still danebengegriffen,
- * und nach der Umbenennung ins Englische hätten die Prüfungen die alten Namen
- * gesucht.
+ * dem, was eine neue Installation wirklich bekommt.
  */
 
 /** Alle .tsx unter src – Anker und Tournamen können überall stehen. */
@@ -59,7 +56,7 @@ describe("Zeichen der Schritte", () => {
  * Die Verkabelung.
  *
  * Ein Anker ohne Gegenstück im Markup fällt niemandem auf: Die Führung zeigt
- * dann einfach ein Fenster in der Mitte, so wie vorher.
+ * dann einfach ein Fenster in der Mitte.
  */
 describe("Anker der Führung", () => {
   const anker = [...new Set(SCHRITTE.map((s) => s.anchor).filter((a): a is string => !!a))];
@@ -94,8 +91,8 @@ describe("Die drei Fehler der Vorgängerfassung", () => {
   const karte = readFileSync("src/components/onboarding/ErsteSchritte.tsx", "utf-8");
 
   it("startet nicht mehr von selbst", () => {
-    // Vorher schob die Tour Leute quer durch die Anwendung, sobald sie den
-    // Mitgliederbereich betraten. Jetzt nur auf Aufforderung.
+    // Sonst schöbe die Tour Leute quer durch die Anwendung, sobald sie den
+    // Mitgliederbereich betreten.
     expect(tour).toContain("start-onboarding");
     expect(tour).not.toContain("angeboten.current");
   });
@@ -143,9 +140,8 @@ describe("Inhalte sind pflegbar", () => {
 /**
  * Der Rundgang folgt der Lesereihenfolge der Startseite.
  *
- * Das war der eigentliche Vorwurf an die erste Fassung: Sie sprang. Wenn die
- * Hervorhebung von oben links nach unten rechts wandert, merkt das niemand –
- * und wenn sie springt, merkt es jeder sofort.
+ * Wenn die Hervorhebung von oben links nach unten rechts wandert, merkt das
+ * niemand – und wenn sie springt, merkt es jeder sofort.
  */
 describe("Reihenfolge des Rundgangs", () => {
   const dashboard = readFileSync("src/pages/intern/Dashboard.tsx", "utf-8");

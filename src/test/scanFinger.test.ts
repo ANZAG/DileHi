@@ -58,7 +58,7 @@ describe("Finger entfernen", () => {
   });
 
   it("übermalt einer Seite im warmen Schatten nicht den Rand (Papier in Hautfarbe)", () => {
-    // Handyfoto: linke Seite bräunlich im Schatten, Cr 149 – vorher galt der ganze Rand als Finger.
+    // Handyfoto: linke Seite bräunlich im Schatten, Cr 149 – der Rand ist trotzdem kein Finger.
     const SCHATTEN: [number, number, number] = [200, 165, 120];
     expect(istHaut(...SCHATTEN)).toBe(true); // für sich genommen ist das Hautfarbe
     const b = seite(800, 1000, [{ x0: 0, y0: 0, x1: 800, y1: 1000, farbe: SCHATTEN }]);

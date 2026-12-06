@@ -96,7 +96,7 @@ describe("Die Reihenfolge der Fragen", () => {
   });
 
   it("erkennt, wenn der Text ein anderes Land nennt", () => {
-    // Mit `\b` blieb das unerkannt: Vor einem Umlaut sieht es keine Wortgrenze.
+    // Mit `\b` bliebe das unerkannt: Vor einem Umlaut sieht es keine Wortgrenze.
     expect(nenntAusland("Salzburg, Österreich")).toBe(true);
     expect(nenntAusland("Österreich")).toBe(true);
     expect(nenntAusland("Festung Hohensalzburg, Salzburg, österreich")).toBe(true);

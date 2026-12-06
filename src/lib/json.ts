@@ -1,13 +1,11 @@
 import type { Json } from "@/integrations/supabase/types";
 
 /**
- * JSON-Spalten kennt die Datenbank nur als `Json`. Welche Form darin liegt,
- * legt die Anwendung fest – das kann der erzeugte Typ nicht wissen.
+ * Liest eine JSON-Spalte als Typ der Anwendung.
  *
- * Diese beiden Funktionen sind die einzige Stelle, an der diese Form behauptet
- * wird. Wer sie aufruft, nennt die Spalte und ihren Typ ausdrücklich; alles
- * andere an der Zeile (Tabelle, Spaltennamen, null) prüft weiter der Compiler.
- * Vorher stand dafür ein `as any` um die ganze Abfrage.
+ * Der erzeugte Datenbanktyp kennt nur `Json`; welche Form darin liegt, legt die
+ * Anwendung fest. Diese beiden Funktionen sind die einzige Stelle, an der diese
+ * Form behauptet wird – alles andere an der Zeile prüft weiter der Compiler.
  */
 export const ausJson = <T>(wert: Json): T => wert as unknown as T;
 

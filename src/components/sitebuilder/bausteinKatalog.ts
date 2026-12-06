@@ -1,12 +1,7 @@
-/**
- * Was jeder Baustein ist – für die Auswahl im Seitenbaukasten.
- *
- * In der Leiste stand bisher nur der Name. Wer „Rahmenkasten" und
- * „Hinweiskasten" nebeneinander sieht, muss beide ausprobieren, um zu wissen,
- * welcher was tut. Deshalb hier zu jedem Baustein ein Satz, wofür er gut ist,
- * und eine Skizze, wie er aussieht: eine Handvoll Flächen und Striche, keine
- * Abbildung – eine Skizze bleibt richtig, auch wenn ein Verein andere Farben
- * und Bilder hat.
+/*
+ * Zu jedem Baustein ein Satz, wofür er gut ist, und eine Skizze für die
+ * Bausteinleiste. Skizze statt Abbildung, weil sie auch bei anderen Farben
+ * und Bildern eines Vereins stimmt.
  *
  * Die Skizze ist eine Liste von Formen auf einer Fläche von 120 × 72:
  * `[art, x, y, breite, höhe]`.
@@ -31,7 +26,7 @@ export type Eintrag = { kurz: string; skizze: Skizze };
 const drei = (mit: (x: number) => Skizze): Skizze => [0, 40, 80].flatMap((x) => mit(x));
 
 export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
-  // ── Seitenanfang ──
+  // Seitenanfang
   Seitenkopf: {
     kurz: "Der Titel der Seite, mit Schlagwort darüber – wahlweise auf einem farbigen Band.",
     skizze: [["flaeche", 0, 8, 120, 56], ["wort", 12, 20, 22, 3], ["linie", 38, 21, 70, 1], ["titel", 12, 32, 76, 9], ["text", 12, 48, 60, 6]],
@@ -49,7 +44,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [["bild", 0, 0, 120, 72], ["titel", 25, 22, 70, 9], ["text", 35, 36, 50, 3], ["knopf", 38, 48, 20, 8], ["knopf", 62, 48, 20, 8]],
   },
 
-  // ── Text ──
+  // Text
   Ueberschrift: {
     kurz: "Eine Zwischenüberschrift – oder nur ein Schlagwort zwischen zwei Linien.",
     skizze: [["linie", 10, 22, 32, 1], ["wort", 48, 21, 24, 3], ["linie", 78, 22, 32, 1], ["titel", 20, 34, 80, 8]],
@@ -75,7 +70,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: drei((x) => [["titel", x + 10, 24, 20, 10], ["text", x + 6, 40, 28, 6]]),
   },
 
-  // ── Bild und Text ──
+  // Bild und Text
   ZweiSpalten: {
     kurz: "Text auf der einen Seite, ein Bild auf der anderen.",
     skizze: [["titel", 8, 16, 46, 5], ["text", 8, 26, 50, 30], ["bild", 64, 14, 48, 44]],
@@ -89,7 +84,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [["bild", 0, 0, 78, 72], ["flaeche", 78, 0, 42, 72], ["karte", 34, 8, 78, 58], ["linie", 42, 16, 62, 1], ["text", 42, 22, 62, 36]],
   },
 
-  // ── Bilder ──
+  // Bilder
   Einzelbild: {
     kurz: "Ein einzelnes Bild, wahlweise mit Bildunterschrift.",
     skizze: [["bild", 24, 8, 72, 46], ["text", 34, 58, 52, 3]],
@@ -111,7 +106,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [0, 1, 2, 3].map((i) => ["flaeche", 8 + i * 27, 26, 23, 20] as [Form, number, number, number, number]),
   },
 
-  // ── Startseite ──
+  // Startseite
   Eckdaten: {
     kurz: "Eine Leiste mit wenigen Eckdaten des Vereins, etwa Gründung, Epoche, Ort.",
     skizze: [["flaeche", 0, 20, 120, 32], ...drei((x): Skizze => [["titel", x + 10, 28, 20, 6], ["text", x + 7, 39, 26, 3]])],
@@ -125,7 +120,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: drei((x) => [["farbe", x + 4, 14, 32, 44], ["titel", x + 8, 20, 22, 4], ["text", x + 8, 28, 24, 12], ["knopf", x + 8, 46, 18, 6]]),
   },
 
-  // ── Verweise ──
+  // Verweise
   Karten: {
     kurz: "Kacheln mit Bild, Titel und Text, die auf andere Seiten führen.",
     skizze: drei((x) => [["karte", x + 4, 8, 32, 56], ["bild", x + 4, 8, 32, 22], ["titel", x + 8, 36, 22, 4], ["text", x + 8, 44, 24, 12]]),
@@ -135,7 +130,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [["knopf", 36, 28, 48, 14]],
   },
 
-  // ── Aus dem Mitgliederbereich ──
+  // Aus dem Mitgliederbereich
   Besucherhinweis: {
     kurz: "Was Besucher bei euch sehen und erleben können – gepflegt im Mitgliederbereich.",
     skizze: [["flaeche", 8, 10, 104, 52], ["titel", 16, 18, 44, 5], ["text", 16, 28, 88, 26]],
@@ -162,7 +157,7 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [["karte", 16, 6, 42, 10], ["karte", 62, 6, 42, 10], ["karte", 16, 20, 88, 10], ["karte", 16, 34, 88, 18], ["knopf", 16, 58, 28, 8]],
   },
 
-  // ── Zwischenraum und Rechtliches ──
+  // Zwischenraum und Rechtliches
   Abstandhalter: {
     kurz: "Leerer Raum zwischen zwei Bausteinen.",
     skizze: [["text", 12, 6, 96, 10], ["linie", 60, 22, 1, 28], ["text", 12, 56, 96, 10]],

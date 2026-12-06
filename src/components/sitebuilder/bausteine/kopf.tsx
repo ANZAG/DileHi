@@ -9,9 +9,7 @@ import {
 import { type Gemeinsam, Oberzeile, SCHRIFTGRAD, UMBRUCH } from "./gemeinsam";
 import { Schriftgrad } from "./text";
 
-/** Der Kopf einer Seite: Titelbild und Seitenkopf ohne Bild. */
-
-// ── Titelbild ───────────────────────────────────────────────────────────────
+/* Der Kopf einer Seite: Titelbild und Seitenkopf ohne Bild. */
 
 export function Titelbild({
   bildSchluessel, ueberschrift, unterzeile, hoehe, farbeUeberschrift, farbeUnterzeile,
@@ -36,9 +34,8 @@ export function Titelbild({
     <section className={`relative ${hoehen[hoehe] ?? hoehen.mittel} flex items-end overflow-hidden`}>
       {hatBild ? (
         <>
-          {/* Das Bild im Kopf ist meist das grösste Element der Seite. Das
-              fertige HTML lädt es schon vor (scripts/vorabzug.mjs), mit
-              denselben Fassungen und `sizes` wie hier – sonst lüde der
+          {/* Das fertige HTML lädt dieses Bild vor (scripts/vorabzug.mjs) –
+              mit denselben Fassungen und `sizes` wie hier, sonst lüde der
               Browser es zweimal. */}
           <SpeicherBild bild={bild} className="absolute inset-0 w-full h-full object-cover" vorrang />
           <div className="absolute inset-0 bg-gradient-to-t from-background via-background/50 to-transparent" />
@@ -52,8 +49,6 @@ export function Titelbild({
             {ueberschrift}
           </h1>
           {unterzeile && (
-            // Die Unterzeile war fest in der Vereinsfarbe – jetzt einstellbar,
-            // Vereinsfarbe bleibt die Voreinstellung.
             <p className={`text-lg font-medium ${textKlasse(farbeUnterzeile ?? "akzent")}`}>{unterzeile}</p>
           )}
         </div>
@@ -63,14 +58,10 @@ export function Titelbild({
 }
 
 /**
- * Der Seitenkopf in der Form der nachgebauten Vorlage.
+ * Der Seitenkopf in der Form der nachgebauten Vorlage, mit deren Massen.
  *
- * Alle Masse an der Vorlage gemessen, bei 390, 768 und 1440 px. Die Vorlage
- * kennt zwei Fassungen: mit Schlagwort (die Linie läuft rechts daneben weiter)
- * und ohne (die Linie steht allein über dem Titel, und unter dem Titel bleibt
- * deutlich mehr Luft). Die Titelzeile hat 24, 40 und 72 px bei einer
- * Zeilenhöhe von 1,35 – enger gesetzt wirkt eine zweizeilige Überschrift dort
- * gedrängt, wo die Vorlage ruhig steht.
+ * Mit Schlagwort läuft die Linie rechts daneben weiter; ohne steht sie allein
+ * über dem Titel, und darunter bleibt mehr Luft.
  */
 function SeitenkopfVorlage({ oberzeile, strich, ueberschrift, breite, hintergrund, textfarbe, schlagwortHoehe }: {
   oberzeile?: string; strich?: boolean; ueberschrift: string;
@@ -78,10 +69,9 @@ function SeitenkopfVorlage({ oberzeile, strich, ueberschrift, breite, hintergrun
   schlagwortHoehe?: number;
 }) {
   const mitWort = Boolean(oberzeile?.trim());
-  // Auf den meisten Seiten der Vorlage liegt das Schlagwort auf einer 23 px
-  // hohen Linie. Die Mitgliederseite setzt es stattdessen als Absatz mit
-  // 30 px Höhe; der Titel steht dann 23 px darunter, und das Band beginnt
-  // 81 statt 77 px über dem Schlagwort.
+  // Meist liegt das Schlagwort auf einer 23 px hohen Linie; manche Seiten der
+  // Vorlage setzen es als höheren Absatz, und dann verschieben sich die
+  // Abstände des Bandes.
   const hoch = mitWort && Number(schlagwortHoehe) > 23 ? Math.round(Number(schlagwortHoehe)) : 0;
   return (
     <section
@@ -114,6 +104,12 @@ function SeitenkopfVorlage({ oberzeile, strich, ueberschrift, breite, hintergrun
   );
 }
 
+/**
+ * Der Kopf einer Seite ohne Titelbild – schlicht oder als farbiges Band.
+ *
+ * Ein eigener Baustein statt Ueberschrift plus Textabschnitt: Zwei Abschnitte
+ * haetten je eigenen Abstand, und das farbige Band risse zwischen ihnen auf.
+ */
 export function Seitenkopf({
   oberzeile, oberzeileStrich, ueberschrift, text, ausrichtung, groesse, breite,
   abstandOben, abstandUnten, abstand, hintergrund, flaeche, textfarbe, stil, schlagwortHoehe,
@@ -122,10 +118,7 @@ export function Seitenkopf({
   groesse?: Schriftgrad;
   /** Linie neben dem Schlagwort, wie auf vielen Vorlagen-Seiten. */
   oberzeileStrich?: boolean;
-  /**
-   * „vorlage": Abstände, Schriftgrade und Linie einer nachgebauten Vorlage
-   * statt der eigenen. Ohne Angabe bleibt alles, wie es war.
-   */
+  /** „vorlage": Abstände, Schriftgrade und Linie einer nachgebauten Vorlage statt der eigenen. */
   stil?: "standard" | "vorlage";
   /** Nur mit „vorlage": Höhe der Schlagwortzeile in px (Vorgabe 23). */
   schlagwortHoehe?: number;

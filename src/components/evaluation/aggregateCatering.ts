@@ -10,13 +10,11 @@ const answerFor = (resp: ResponseWithAnswers, fieldId: string): unknown =>
   resp.answers?.find((a) => a.field_id === fieldId)?.value;
 
 /**
- * Verpflegung je Tag: Anwesenheitstage kreuz Ernährungsweise.
+ * Verpflegung je Tag: Anwesenheitstage kreuz Ernährungsweise, dazu die
+ * genannten Allergien.
  *
- * Beides gab es bisher einzeln – die Belegung je Tag und die Ernährungsweise –,
- * die Kombination nie. Wer für Samstag kocht, musste sie im Kopf bilden.
- *
- * Bewusst eine reine Funktion: Das ist die Zahl, nach der eingekauft wird, und
- * ein Fehler darin fällt niemandem auf, bevor das Essen ausgeht.
+ * Bewusst eine reine Funktion, damit sie sich testen lässt: Nach dieser Zahl
+ * wird eingekauft, und ein Fehler darin fällt erst auf, wenn das Essen ausgeht.
  */
 export function aggregateCatering(
   responses: ResponseWithAnswers[],

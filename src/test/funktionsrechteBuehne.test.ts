@@ -7,13 +7,11 @@ import { installation } from "./hilfe/buehne";
  * Wer welche Datenbankfunktion wirklich ausführen darf – geprüft an der
  * Datenbank, nicht am Wortlaut der Migrationen.
  *
- * Die Prüfung in funktionsrechte.test.ts liest den Ausgangsstand und fand
- * alles in Ordnung: Jede Funktion entzieht PUBLIC ihre Rechte. Auf einem
- * echten Supabase-Projekt durfte anon trotzdem vierzig Funktionen zu viel
- * ausführen, darunter das Mitgliederverzeichnis – Supabase vergibt das Recht
- * über eine Voreinstellung direkt an anon, nicht über PUBLIC. Die Bühne bildet
- * diese Voreinstellung inzwischen nach; hier wird gefragt, was dabei
- * herauskommt.
+ * Die Prüfung in funktionsrechte.test.ts liest den Ausgangsstand: Jede
+ * Funktion entzieht PUBLIC ihre Rechte. Supabase vergibt das Recht aber über
+ * eine Voreinstellung direkt an anon, nicht über PUBLIC – anon dürfte dann
+ * trotzdem etwa das Mitgliederverzeichnis abfragen. Die Bühne bildet diese
+ * Voreinstellung nach; hier wird gefragt, was dabei herauskommt.
  */
 
 const OHNE_ANMELDUNG = [

@@ -29,9 +29,8 @@ const RolesPermissionsPanel = () => {
   const isLoading = rpLoading || rcLoading || pcLoading;
 
   const toggleMutation = useMutation({
-    // Der Rollenschluessel ist seit dem Umbau ein freier Text: Welche Rollen es
-    // gibt, entscheidet der Verein. Vorher stand hier eine Aufzaehlung unserer
-    // sechs Aemter, die jede neue Rolle abgelehnt haette.
+    // Der Rollenschluessel ist freier Text: Welche Rollen es gibt, entscheidet
+    // der Verein.
     mutationFn: ({ role, permission, granted }: { role: string; permission: string; granted: boolean }) =>
       setzeRollenrecht(role, permission, granted),
     onMutate: ({ role, permission }) => {
@@ -75,7 +74,6 @@ const RolesPermissionsPanel = () => {
         sie auch sich selbst geben.
       </p>
 
-      {/* Impersonation buttons */}
       <div className="mb-6 p-4 rounded-lg border bg-muted/30">
         <p className="text-sm font-semibold mb-2 flex items-center gap-2">
           <Eye size={16} /> Ansicht testen als:

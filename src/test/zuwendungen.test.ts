@@ -109,8 +109,6 @@ describe("Die gedruckte Bestätigung", () => {
   });
 });
 
-// ── In der Datenbank ────────────────────────────────────────────────────────
-
 let db: PGlite;
 const MITGLIED = "d7d7d7d7-0000-4000-8000-000000000001";
 const OHNE_ANSCHRIFT = "d7d7d7d7-0000-4000-8000-000000000002";

@@ -13,9 +13,8 @@ import { describe, expect, it } from "vitest";
 const lies = (p: string) => readFileSync(p, "utf8");
 
 describe("Der Titel im Browserreiter", () => {
-  // Ohne die Kommentare: Die erklaeren, was hier frueher stand — „DileHi",
-  // „Vereinsprogramm" — und genau danach wird unten gesucht. Ausgeliefert
-  // wird nur das Markup.
+  // Ohne die Kommentare: Dort darf „DileHi" oder „Vereinsprogramm" stehen,
+  // und genau danach wird unten gesucht. Ausgeliefert wird nur das Markup.
   const html = lies("index.html").replace(/<!--[\s\S]*?-->/g, "");
 
   /**
@@ -33,10 +32,7 @@ describe("Der Titel im Browserreiter", () => {
     expect(html).toMatch(/property="og:title" content="DING"/);
   });
 
-  /**
-   * Der Grund, aus dem hier überhaupt etwas Neutrales steht: DileHis Name
-   * wurde an jede Installation mit ausgeliefert.
-   */
+  /** index.html geht an jede Installation – ein Vereinsname darin ginge mit. */
   it("trägt keinen Vereinsnamen", () => {
     expect(html).not.toMatch(/DileHi/i);
   });
@@ -48,7 +44,7 @@ describe("Die Kachel „Einrichtung“", () => {
   /**
    * Sie hängt am Stand des Durchlaufs, nicht nur am Recht. Stünde sie im
    * selben Block wie „Erscheinungsbild" und „E-Mail-Vorlagen", wäre sie
-   * wieder dauerhaft da.
+   * dauerhaft da.
    */
   it("steht nur, solange die Einrichtung offen ist", () => {
     expect(admin).toMatch(

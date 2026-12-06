@@ -2,14 +2,7 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { Bildplatz, FLIESSTEXT_ERWEITERUNGEN } from "./editorErweiterungen";
 import { BildplatzAnsicht, FliesstextMenue } from "./FliesstextLeiste";
 
-/**
- * Der Fliesstext-Editor im Seitenbaukasten: Bilder, Tabellen und Spalten
- * ohne Quelltext.
- *
- * Pucks Editor bleibt die Grundlage – seine Leiste steht unverändert vorn,
- * dahinter die Knöpfe aus `FliesstextLeiste`. Bilder erscheinen im Editor als
- * Bilder statt gar nicht.
- */
+/** Die Fliesstext-Erweiterungen, mit dem Bildplatz als sichtbarem Bild im Editor. */
 const ERWEITERUNGEN_IM_EDITOR = FLIESSTEXT_ERWEITERUNGEN.map((e) =>
   e.name === Bildplatz.name
     ? Bildplatz.extend({ addNodeView: () => ReactNodeViewRenderer(BildplatzAnsicht) })

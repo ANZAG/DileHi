@@ -18,9 +18,6 @@ export interface PollDraft {
 /**
  * Anlegen einer Umfrage oder Mitbringliste.
  *
- * Die beiden Formen unterscheiden sich fachlich kaum – die eine fragt „wann",
- * die andere „wer bringt was". Sie sind trotzdem getrennt benannt, weil die
- * Leute so darüber sprechen, und die Voreinstellungen unterscheiden sich:
  * Mitbringlisten sind immer Mehrfachauswahl und nie anonym.
  */
 export default function PollComposer({

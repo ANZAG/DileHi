@@ -48,9 +48,7 @@ describe("Felder des Aufnahmeantrags", () => {
   });
 
   it("legt jedes Feld nur einmal an", () => {
-    // Sonst fragte der Antrag beim zweiten Aufsetzen alles doppelt. Frueher
-    // hing das an einem WHERE NOT EXISTS in der Migration; im Ausgangsstand
-    // zaehlt, dass keine Spalte zweimal vorkommt.
+    // Sonst fragte der Antrag beim zweiten Aufsetzen alles doppelt.
     const namen = felder.map((f) => f.column_name).filter(Boolean);
     expect(namen.length).toBe(new Set(namen).size);
   });

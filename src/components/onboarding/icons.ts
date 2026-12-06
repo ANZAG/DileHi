@@ -8,12 +8,11 @@ import {
 /**
  * Die Zeichen, die ein Schritt tragen kann.
  *
- * In der Datenbank steht ein Name, kein Bild. Eine feste Liste statt eines
- * dynamischen Imports, weil sonst das ganze Zeichensatzpaket im Auslieferungs-
- * paket landete – rund tausend Zeichen für zwei Dutzend, die wir benutzen.
+ * In der Datenbank steht ein Name. Eine feste Liste statt eines dynamischen
+ * Imports, weil sonst das ganze Zeichensatzpaket ausgeliefert würde.
  *
- * Ein unbekannter Name ergibt das neutrale Zeichen. Ein Tippfehler in der
- * Verwaltung soll keinen leeren Kasten hinterlassen.
+ * Ein unbekannter Name ergibt das neutrale Zeichen, damit ein Tippfehler in
+ * der Verwaltung keinen leeren Kasten hinterlässt.
  */
 const ZEICHEN: Record<string, LucideIcon> = {
   Banknote, BookOpen, CalendarDays, Check, ClipboardList, Coins, Copy, FileText,

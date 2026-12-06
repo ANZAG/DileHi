@@ -22,18 +22,17 @@ import { datenbank, filterVon } from "./hilfe/nachbau";
 /**
  * Die Datenschicht der Veranstaltungen und Anmeldeformulare.
  *
- * Zwei Schlüssel trugen hier verschieden geformte Daten – derselbe Fehler wie
- * bei den Ordnern der Quellensammlung, nur noch nicht aufgefallen. Dazu, was
- * beim Umzug leicht verloren geht: verschluckte Fehler und die Regeln, wann
- * mit einer Absage auch die Anmeldung verschwindet.
+ * Geprüft wird, dass verschieden geformte Daten nicht unter einem Schlüssel
+ * liegen, dass Fehler nicht verschluckt werden, und wann mit einer Absage
+ * auch die Anmeldung verschwindet.
  */
 
 afterEach(() => vi.restoreAllMocks());
 
 describe("Die Schlüssel der Veranstaltungen", () => {
   it("halten die ganze Veranstaltung und ihre Kopfzeile auseinander", () => {
-    // Beide lagen unter ["event", id]: Die Seite mit den Reitern las drei
-    // Spalten, Baukasten und Auswertung darin die ganze Zeile.
+    // Die Seite mit den Reitern liest drei Spalten, Baukasten und Auswertung
+    // die ganze Zeile.
     expect(veranstaltungSchluessel.kopf("e")).not.toEqual(veranstaltungSchluessel.eine("e"));
   });
 
@@ -111,8 +110,7 @@ describe("Zu- und Absagen", () => {
   });
 
   it("lassen die Rückmeldung stehen, wenn die Anmeldung nicht gelöscht werden konnte", async () => {
-    // Vorher: Absage gespeichert, Anmeldung noch da – und in der Auswertung
-    // stand jemand, der abgesagt hatte.
+    // Sonst stünde in der Auswertung jemand, der abgesagt hat.
     const aufrufe = datenbank({ "delete event_form_responses": { error: { message: "verboten" } } });
     await expect(
       schalteTeilnahme({ ...eingabe, absagen: true, bisher: { id: "t", status: "attending" } }),
@@ -207,7 +205,7 @@ describe("Anmeldungen", () => {
   });
 
   it("kommen nicht ohne Antworten an, wenn die sich nicht lesen ließen", async () => {
-    // Vorher sah das aus wie lauter leere Anmeldungen.
+    // Sonst sähe das aus wie lauter leere Anmeldungen.
     datenbank({
       "select event_form_responses": { data: [{ id: "r1" }] },
       "select event_form_answers": { data: null, error: { message: "weg" } },
@@ -266,7 +264,7 @@ describe("Die Anmeldeseite", () => {
     expect(aufrufe[2].wert).toEqual([{ response_id: "r1", field_id: "f1", value: "ja" }]);
     vi.restoreAllMocks();
 
-    // Vorher wurde der Fehler beim Entfernen übergangen und trotzdem eingefügt.
+    // Scheitert das Entfernen, wird auch nicht eingefügt.
     aufrufe = datenbank({ "delete event_form_answers": { error: { message: "weg" } } });
     await expect(aendereAnmeldungMitAntworten("r1", { name: "Anna", email: null }, antworten)).rejects.toMatchObject({
       message: "weg",

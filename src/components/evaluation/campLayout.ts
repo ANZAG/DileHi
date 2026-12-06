@@ -3,18 +3,11 @@ import type { TentItem } from "./TentVisualizer";
 /**
  * Anordnung des Lagers.
  *
- * Vorher war das ein Packproblem: Alle Breiten in 0,5-m-Schritten durchprobieren
- * und je Breite komplett neu packen, um die kleinste Grundfläche zu finden. Für
- * ein normales Lager mit 20 Zelten waren das rund 25 Millionen Rechenschritte –
- * synchron im Render, bei jeder Änderung neu, auch beim Drücken der Plus-Taste
- * am Zelt-Abstand.
- *
- * Dabei ist es gar kein Packproblem, sondern ein Zonenproblem: Die Küche gehört
- * nach links, die Versorgung daneben, das Gruppenzelt vorne in die Mitte, die
- * Schlafzelte drumherum. Wer das direkt umsetzt, braucht keine Suche über alle
- * Breiten – und bekommt obendrein die Anordnung, die vorher nur behauptet war.
- * Die alte Fassung zentrierte das Gruppenzelt gegen die Höhe der Küchenspalte
- * statt gegen den Platz; es landete bei etwa einem Viertel der Breite.
+ * Kein Packproblem, sondern ein Zonenproblem: Die Küche gehört nach links, die
+ * Versorgung darunter, das Gruppenzelt vorne in die Mitte des Platzes, die
+ * Schlafzelte drumherum. Das direkt umzusetzen braucht keine Suche über alle
+ * Breiten – die kostet schon bei 20 Zelten Millionen Rechenschritte, und die
+ * Anordnung läuft synchron im Render bei jeder Änderung.
  */
 
 /** Wo eine Zeltart im Lager steht. */
@@ -32,9 +25,9 @@ export interface LayoutProfile {
 }
 
 /**
- * Voreinstellung – entspricht der Aufstellung von Diu lebendec Histôrje.
- * Für die eigenständige Fassung kommt das aus den Vereinseinstellungen; die
- * Kategorien heißen deshalb bewusst allgemein und nicht nach unseren Zelten.
+ * Voreinstellung nach der Aufstellung des Vereins. Die Kategorien heißen
+ * bewusst allgemein und nicht nach einzelnen Zelten, damit ein anderes Profil
+ * sie übernehmen kann.
  */
 export const DEFAULT_LAYOUT_PROFILE: LayoutProfile = {
   zones: {
@@ -60,10 +53,7 @@ const uniqueSorted = (values: number[]) => {
   return out;
 };
 
-/**
- * Verteilt die Zelte auf dem Platz. Verändert die x/y-Werte der übergebenen
- * Objekte – so wie die bisherige Fassung auch.
- */
+/** Verteilt die Zelte auf dem Platz; verändert dabei die x/y-Werte der übergebenen Objekte. */
 export function layoutCamp(
   items: TentItem[],
   profile: LayoutProfile = DEFAULT_LAYOUT_PROFILE
@@ -81,7 +71,6 @@ export function layoutCamp(
     .filter((i) => placementOf(i) === "around")
     .sort((a, b) => b.w * b.h - a.w * a.h);
 
-  // ── Angestrebte Platzbreite einmal abschätzen ────────────────────────────
   // Zelte stehen nie lückenlos; der Zuschlag bildet die Wege dazwischen ab.
   const totalArea = items.reduce((sum, t) => sum + t.w * t.h, 0) * 1.25;
   const widest = Math.max(...items.map((t) => t.w));
@@ -89,7 +78,6 @@ export function layoutCamp(
 
   const placed: Rect[] = [];
 
-  // ── Linke Spalte: Küche, darunter die Versorgung ─────────────────────────
   let leftY = 0;
   let leftW = 0;
   for (const item of [...leftFront, ...leftFollow]) {
@@ -100,9 +88,8 @@ export function layoutCamp(
     placed.push({ x: item.x, y: item.y, w: item.w, h: item.h });
   }
 
-  // ── Gruppenzelt: waagerecht mittig, vorne am Weg ─────────────────────────
-  // Nur die X-Achse wird zentriert. In der Y-Achse steht es vorne, damit es
-  // vom Weg aus erreichbar ist.
+  // Nur die X-Achse wird zentriert. In der Y-Achse steht das Gruppenzelt vorne,
+  // damit es vom Weg aus erreichbar ist.
   for (const item of centerFront) {
     const centered = (fieldWidth - item.w) / 2;
     // Nicht in die Küchenspalte hineinragen.
@@ -113,8 +100,8 @@ export function layoutCamp(
 
   if (around.length === 0) return;
 
-  // ── Alles Übrige ringsum, so nah wie möglich an der Mitte ────────────────
-  // Bezugspunkt ist das Gruppenzelt, ersatzweise die Mitte des Platzes.
+  // Alles Übrige so nah wie möglich am Gruppenzelt, ersatzweise an der Mitte
+  // des Platzes.
   const anchor = centerFront[0]
     ? { x: centerFront[0].x + centerFront[0].w / 2, y: centerFront[0].y + centerFront[0].h / 2 }
     : { x: fieldWidth / 2, y: 0 };

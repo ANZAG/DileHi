@@ -65,9 +65,7 @@ export function buchSeite(i: number, zaehlung?: { pdfSeite: number; buchSeite: n
  * Die Zählung des Buches aus den erkannten Seitenzahlen: am Anfang und Ende
  * jedes Seitentexts eine Zahl, die zu „PDF-Seite + Versatz“ passt. Der
  * häufigste Versatz gilt, wenn er mindestens dreimal und doppelt so oft wie
- * der nächste vorkommt (Jahreszahlen oder Zahlen im Text streuen). Stein:
- * PDF-Seite 20 beginnt mit „18“, 27 endet mit „25“, 110 mit „108“ – also
- * Buchseite 1 auf PDF-Seite 3, davor i und ii.
+ * der nächste vorkommt (Jahreszahlen oder Zahlen im Text streuen).
  */
 export function zaehlungFinden(texte: string[]): { pdfSeite: number; buchSeite: number } | undefined {
   const versatz = new Map<number, number>();
@@ -103,8 +101,8 @@ export interface Bereich {
 
 /**
  * Die Zählung des Buches in Abschnitten, wenn Seiten ohne Zahl eingeschoben
- * sind (Farbtafeln): Pivka hat vor den Tafeln PDF 13 = Seite 9 (Versatz −4),
- * danach PDF 37 = Seite 25 (−12) – dazwischen 8 Tafeln. Je Seite der
+ * sind (Farbtafeln): etwa vor den Tafeln Versatz −4, danach −12 –
+ * dazwischen 8 Tafeln. Je Seite der
  * Versatz der Zahl am Anfang oder Ende (wie `zaehlungFinden`); Versätze,
  * die mindestens dreimal vorkommen, bilden Abschnitte in Seitenfolge.
  * Wird der Versatz kleiner, sind so viele Seiten eingeschoben – sie stehen
@@ -210,7 +208,7 @@ const KENNWOERTER: Record<"deu" | "lat" | "fra" | "eng", string[]> = {
  * („et“ und „in“ gibt es lateinisch wie französisch oder englisch) zählen
  * für jede Sprache, die sie hat. Gibt null, wenn es zu wenig Text ist.
  * Mischung: Liegen Latein und Französisch beide bei mindestens einem
- * Viertel, ist es eine Edition wie Canivez (lateinischer Text,
+ * Viertel, ist es eine zweisprachige Edition (lateinischer Text,
  * französische Anmerkungen).
  */
 export function spracheRaten(text: string): "deu" | "lat" | "fra" | "eng" | "lat+fra" | null {
@@ -231,8 +229,7 @@ export function spracheRaten(text: string): "deu" | "lat" | "fra" | "eng" | "lat
  * (verschiedene / alle Wörter ab drei Buchstaben, auf den ersten 3000).
  * Echter Text wiederholt sein Vokabular; Zeichensalat kaum. Gemessen an der
  * Sammlung: echte Bücher – auch Fundkataloge – ab 10 % kleine Wörter und
- * höchstens 54 % verschiedene; der Heidelberger Sachsenspiegel als
- * Zeichensalat 7 % und 63 %.
+ * höchstens 54 % verschiedene; Zeichensalat einer Handschrift 7 % und 63 %.
  */
 export function textMasse(texte: string[]): { kennwoerter: number; vielfalt: number; woerter: number } {
   const alle = texte.join(" ").toLowerCase().split(/[^\p{L}]+/u).filter(Boolean);
@@ -246,8 +243,8 @@ export function textMasse(texte: string[]): { kennwoerter: number; vielfalt: num
 /**
  * Anteil der Zeichenfolgen, die wie Wörter aussehen (mindestens drei
  * Buchstaben, höchstens Satzzeichen davor und dahinter). Gemessen an der
- * Sammlung: echte Bücher 69–90 %, der Codex Manesse als Zeichensalat 50 %
- * (dafür 46 % Bruchstücke aus ein, zwei Buchstaben: „e“, „ae“, „Le..“).
+ * Sammlung: echte Bücher 69–90 %, Zeichensalat einer Handschrift um 50 %
+ * (dafür viele Bruchstücke aus ein, zwei Buchstaben).
  */
 export function wortartig(texte: string[]): { anteil: number; zahl: number } {
   // Zahlen (Jahre, Seiten, Nummern) sind kein Zeichensalat und zählen nicht mit.
@@ -257,15 +254,12 @@ export function wortartig(texte: string[]): { anteil: number; zahl: number } {
 }
 
 /**
- * Zeilen, die auf vielen Seiten wiederkehren (Stempel eines Digitalisats
- * wie „UNIVERSITÄTS-BIBLIOTHEK HEIDELBERG – gefördert von der …“, Adressen,
- * lebende Kolumnentitel), aus allen Seiten entfernen – für die Prüfung auf
- * Zeichensalat: Beim Heidelberger Sachsenspiegel hob der Stempel auf jeder
- * Seite den Salat über die Schwellen. Ziffern zählen beim Vergleich nicht;
- * Adressen (http…) fallen immer weg; ebenso Zeilen mit einem langen Wort
- * (ab 7 Buchstaben), das auf so vielen Seiten steht. Am echten Text: beim
- * Sachsenspiegel die Stempelwörter (heidelberg, manfred …), beim
- * Schwabenspiegel der Darmstädter Stempel, bei Schleswig „jahrhundert“.
+ * Zeilen, die auf vielen Seiten wiederkehren (Stempel eines Digitalisats,
+ * Adressen, lebende Kolumnentitel), aus allen Seiten entfernen – für die
+ * Prüfung auf Zeichensalat: Ein Stempel auf jeder Seite hebt den Salat sonst
+ * über die Schwellen. Ziffern zählen beim Vergleich nicht; Adressen (http…)
+ * fallen immer weg; ebenso Zeilen mit einem langen Wort (ab 7 Buchstaben),
+ * das auf so vielen Seiten steht.
  */
 export function ohneWiederkehrendeZeilen(texte: string[]): string[] {
   const schluessel = (z: string) => z.toLowerCase().replace(/[\d\s.,;:©|()[\]\-–_/\\>]+/g, " ").trim();
@@ -290,21 +284,18 @@ export function ohneWiederkehrendeZeilen(texte: string[]): string[] {
 /**
  * Zeichensalat statt Text? Erst ab einer Stichprobe von 1500 Wörtern. Zwei
  * Wege, die sich ergänzen: wenige kleine Wörter und kaum Wiederholungen
- * (`textMasse`, so sah der Sachsenspiegel aus), oder zu wenig, das
- * überhaupt wie Wörter aussieht, und dazu wenige kleine Wörter (`wortartig`,
- * so sah die Manesse aus).
+ * (`textMasse`), oder zu wenig, das überhaupt wie Wörter aussieht, und dazu
+ * wenige kleine Wörter (`wortartig`).
  */
 export function istZeichensalat(roh: string[]): boolean {
   const texte = fuerSalatPruefung(roh);
   const m = textMasse(texte);
   const w = wortartig(texte);
   // Wenig Wortartiges allein reicht nicht: Ein Anmerkungsapparat voller
-  // Kürzel („In dioec. Cadurcen., OC, 172.“, Canivez 5: 56 % wortartig,
-  // 12 % kleine Wörter) hat ebenfalls wenig, aber mehr kleine Wörter (et,
-  // in, ad). Und eine Tabelle voller Abkürzungen („Reſ.⸗Inf.⸗R. 16 u. I7“,
-  // Ruhmeshalle: 37 %, 7 %) wiederholt ihre Kürzel ständig (Vielfalt 0,21);
-  // Salat kaum. Die Manesse (52 %, 6 %, 0,79) und die Weingartner
-  // Liederhandschrift (58 %, 8 %, 0,60) hatten von allem wenig.
+  // Kürzel („In dioec. Cadurcen., OC, 172.“) hat ebenfalls wenig, aber mehr
+  // kleine Wörter (et, in, ad). Eine Tabelle voller Abkürzungen wiederholt
+  // ihre Kürzel ständig (Vielfalt um 0,2); Salat kaum. Handschriften haben
+  // von allem wenig.
   if (w.zahl >= 1500 && w.anteil < 0.6 && m.kennwoerter < 0.09 && m.vielfalt > 0.45) return true;
   return m.woerter >= 1500 && m.kennwoerter < 0.09 && m.vielfalt > 0.56;
 }
@@ -313,8 +304,8 @@ export function istZeichensalat(roh: string[]): boolean {
  * Die Seiten, an denen die Zeichensalat-Prüfung misst: ohne wiederkehrende
  * Zeilen (`ohneWiederkehrendeZeilen`) und ohne Seiten, die gar kein Text
  * sind – Einband, marmoriertes Vorsatzpapier, auf dem die Erkennung
- * Hunderte Zeichen „liest“ (Studien und Mitteilungen 1893, S. 3–4: 4 %
- * und 3 % wortartig). Eine Handschrift liegt bei 50–80 % je Seite.
+ * Hunderte Zeichen „liest“ (unter 5 % wortartig). Eine Handschrift liegt
+ * bei 50–80 % je Seite.
  */
 export function fuerSalatPruefung(roh: string[]): string[] {
   return ohneWiederkehrendeZeilen(roh).filter((t) => {

@@ -28,8 +28,6 @@ export const aufnahmeSchluessel = {
   mailvorlagen: () => ["aufnahme", "mailvorlagen"] as const,
 };
 
-// ── Anträge ─────────────────────────────────────────────────────────────────
-
 export async function ladeAntraege(): Promise<Antrag[]> {
   const { data, error } = await supabase
     .from("membership_applications")
@@ -54,8 +52,6 @@ export async function entscheideAntrag(
   const { error } = await supabase.from("membership_applications").update(aenderung).eq("id", antragId);
   if (error) throw error;
 }
-
-// ── Felder ──────────────────────────────────────────────────────────────────
 
 export async function ladeAntragsfelder(): Promise<Antragsfeldzeile[]> {
   const { data, error } = await supabase.from("application_fields").select("*").order("sort_order");
@@ -92,8 +88,6 @@ export async function speichereAntragsfelder(
     }
   }
 }
-
-// ── Texte und Vorlagen ──────────────────────────────────────────────────────
 
 /** Die Textbausteine des Antrags: Titel und Text je Kennung. */
 export async function ladeAntragstexte(): Promise<Record<string, { title: string; body: string }>> {

@@ -61,8 +61,7 @@ const Profile = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  // All editable profile fields in one object to avoid 18 separate useState calls.
-  // This makes handleSave simpler and field additions require only one change here.
+  // Alle bearbeitbaren Felder in einem Objekt, damit ein neues Feld nur hier dazukommt.
   const [form, setForm] = useState({
     displayName: "",
     salutation: "",
@@ -80,7 +79,7 @@ const Profile = () => {
     isActive: true,
     showOnMap: false,
     notifyDigest: true,
-    // Dietary preferences – used to pre-fill event registration forms automatically
+    // Füllen Anmeldeformulare für Veranstaltungen vor.
     diet: "",
     allergies: "",
   });
@@ -93,7 +92,6 @@ const Profile = () => {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [saving, setSaving] = useState(false);
 
-  // Tent form state
   const [showAddTent, setShowAddTent] = useState(false);
   const [tentName, setTentName] = useState("");
   const [tentType, setTentType] = useState("kegelzelt");
@@ -102,8 +100,6 @@ const Profile = () => {
   const [tentWidth, setTentWidth] = useState("");
   const [tentGuyRope, setTentGuyRope] = useState("0");
 
-  // Load profile via useQuery for proper caching + loading state.
-  // The raw useEffect approach would refetch on every mount without caching.
   const { data: profileData } = useQuery({
     queryKey: mitgliedSchluessel.profil(user?.id),
     enabled: !!user,
@@ -114,22 +110,12 @@ const Profile = () => {
   const { data: module } = useModule();
   const woerter = useWoerter();
 
-  /**
-   * Die Beitragsstufen zur Auswahl.
-   *
-   * Standen bis eben als „Aktives Mitglied“ und „Fördermitglied“ fest im Code –
-   * eine selbst angelegte Stufe tauchte hier nie auf, und eine entfernte blieb
-   * für immer stehen. Welche angeboten werden, beantwortet die Datenbank.
-   *
-   * Die eigene Stufe bleibt in der Liste, auch wenn sie ausgelaufen ist. Sonst
-   * würde das Formular sie beim nächsten Speichern stillschweigend auf eine
-   * andere ändern.
-   */
+  // Die eigene Beitragsstufe bleibt auswählbar, auch wenn sie ausgelaufen ist –
+  // sonst änderte das Formular sie beim Speichern stillschweigend.
   const { arten, modell } = useBeitragsmodell();
   const alleStufen = useBeitragsstufen();
 
-  // Warum diese beiden Felder erscheinen oder nicht, steht in
-  // src/lib/profilabschnitte.ts – samt Begründung und Prüfung.
+  // Wann diese beiden Felder erscheinen, regelt src/lib/profilabschnitte.ts.
   const beitraegeAn = beitragseinzugZeigen(module, modell);
   const mitgliedsarten = useMemo(() => {
     const liste = arten.map((a) => ({ key: a.key, label: a.label, ausgelaufen: false }));
@@ -144,7 +130,7 @@ const Profile = () => {
     return liste;
   }, [arten, alleStufen, form.membershipType]);
 
-  /** Antworten auf die frei zusammengestellten Profilfelder. */
+  // Antworten auf die frei zusammengestellten Profilfelder.
   const [extra, setExtra] = useState<Record<string, unknown>>({});
 
   useEffect(() => {
@@ -199,30 +185,26 @@ const Profile = () => {
     if (!user) return;
     setSaving(true);
     try {
-      // Determine map coordinates.
-      // Strategy: keep existing coordinates from the DB unless we can get fresh ones.
-      // This prevents wiping valid coords whenever Nominatim is slow or unreachable.
+      // Gespeicherte Koordinaten bleiben, solange es keine neuen gibt – auch wenn
+      // Nominatim langsam oder nicht erreichbar ist.
       let mapLat: number | null = profileData?.map_lat ?? null;
       let mapLng: number | null = profileData?.map_lng ?? null;
       let geocodeFailed = false;
 
       if (form.showOnMap && (form.zip || form.city)) {
-        // Only re-geocode if address fields actually changed, or coords are missing
         const addressChanged =
           form.zip !== (profileData?.zip || "") ||
           form.city !== (profileData?.city || "");
         const missingCoords = mapLat == null || mapLng == null;
 
         if (addressChanged || missingCoords) {
-          // Eine Störung bei Nominatim zählt wie „nicht gefunden": Die
-          // bisherigen Koordinaten bleiben, und unten kommt der Hinweis.
+          // Eine Störung bei Nominatim zählt wie „nicht gefunden".
           const coords = await geocodeOrt(form.zip, form.city).catch(() => null);
           if (coords) {
             mapLat = coords.lat;
             mapLng = coords.lng;
           } else {
             geocodeFailed = true;
-            // Keep existing coords – don't overwrite with null
           }
         }
       }
@@ -322,7 +304,6 @@ const Profile = () => {
   };
 
   const deleteTent = async (tentId: string) => {
-    // Ohne die Meldung sah ein gescheitertes Löschen aus wie ein gelungenes.
     await loescheZelt(tentId).catch((error: { message: string }) =>
       toast({ title: "Fehler", description: error.message, variant: "destructive" }),
     );
@@ -348,23 +329,14 @@ const Profile = () => {
         <h1 className="font-serif text-2xl font-bold mb-6">Mein Profil</h1>
 
         {/*
-          * Zweispaltig ab dem grossen Bildschirm.
-          *
-          * Das Profil stand in einer Spalte von 32rem – auf einem gewoehnlichen
-          * Monitor blieben zwei Drittel der Flaeche leer, und man scrollte an
-          * zehn Kaesten vorbei. `columns` statt eines Rasters, weil die Kaesten
-          * einzeln wegfallen koennen: Ein Raster mit fest zugeteilten Spalten
-          * haette bei abgeschalteten Bereichen eine leere Haelfte.
-          *
-          * Die Reihenfolge im Quelltext ist die Reihenfolge auf dem Handy und
-          * zugleich die Lesereihenfolge am Desktop (erst linke Spalte, dann
-          * rechte). Sie ist nach Wichtigkeit sortiert: erst wer man ist, dann
-          * was man mitbringt, zuletzt Einstellungen und Unterlagen.
-          */}
+          Zweispaltig ab dem grossen Bildschirm. `columns` statt eines Rasters,
+          weil Kaesten einzeln wegfallen koennen und ein Raster dann eine leere
+          Haelfte haette. Die Reihenfolge im Quelltext ist nach Wichtigkeit
+          sortiert und gilt fuer Handy wie Desktop.
+        */}
         <div className={ZWEISPALTIG}>
           <ErsteSchritte />
 
-          {/* Personal info */}
           <div data-tour="profil-daten" className="p-6 rounded-lg border bg-card space-y-4">
             <h2 className="font-serif text-lg font-semibold">Persönliche Daten</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -463,7 +435,6 @@ const Profile = () => {
             </div>
           </div>
 
-          {/* Membership info */}
           <div data-tour="profil-mitgliedschaft" className="p-6 rounded-lg border bg-card space-y-4">
             <h2 className="font-serif text-lg font-semibold">{woerter.mitgliedschaft}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -531,7 +502,6 @@ const Profile = () => {
             )}
           </div>
 
-          {/* Dietary preferences – pre-fill event registration forms automatically */}
           {bereichAn(profilfelder, "ernaehrung", module) && (
   <div className="p-6 rounded-lg border bg-card space-y-4">
               <div>
@@ -569,7 +539,6 @@ const Profile = () => {
             </div>
           )}
 
-          {/* Tents */}
           {bereichAn(profilfelder, "zelte", module) && (
   <div data-tour="profil-zelte" className="p-6 rounded-lg border bg-card space-y-4">
               <div className="flex items-center justify-between">
@@ -661,19 +630,14 @@ const Profile = () => {
             </div>
           )}
 
-          {/* Nachweise mit Ablaufdatum – nur mit dem Modul „Nachweise" */}
           {bereichAn(profilfelder, "nachweise", module) && <MeineNachweise />}
 
-          {/* Einwilligungen und Notfallkontakt – nur für gemeinnützige Vereine */}
+          {/* Nur für gemeinnützige Vereine */}
           {bereichAn(profilfelder, "einwilligungen", module) && <MeineEinwilligungen />}
 
-          {/* Darstellungssteckbrief – nur intern sichtbar */}
+          {/* Darstellungssteckbrief, nur intern sichtbar */}
           {bereichAn(profilfelder, "darstellung", module) && <PersonaEditor />}
 
-          {/* Frei zusammengestellte Felder.
-              Der Block erscheint nur, wenn es welche gibt – ein leerer Kasten
-              „Weitere Angaben" waere auf jedem Profil zu sehen und nirgends
-              zu erklaeren. */}
           {freieFelder(profilfelder).length > 0 && (
             <div className="p-6 rounded-lg border bg-card space-y-4">
               <h2 className="font-serif text-lg font-semibold">Weitere Angaben</h2>
@@ -688,7 +652,6 @@ const Profile = () => {
             </div>
           )}
 
-          {/* Benachrichtigungen */}
           <div className="p-6 rounded-lg border bg-card space-y-3">
             <h2 className="font-serif text-lg font-semibold flex items-center gap-2">
               <Bell size={18} /> Benachrichtigungen
@@ -712,7 +675,6 @@ const Profile = () => {
             <PushToggle />
           </div>
 
-          {/* Map opt-in */}
           {bereichAn(profilfelder, "karte", module) && (
   <div className="p-6 rounded-lg border bg-card space-y-3">
               <h2 className="font-serif text-lg font-semibold flex items-center gap-2">
@@ -776,7 +738,6 @@ const Profile = () => {
             </div>
           </div>
 
-          {/* Membership files */}
           {bereichAn(profilfelder, "antrag", module) && membershipFiles.length > 0 && (
             <div className="p-6 rounded-lg border bg-card space-y-3">
               <h2 className="font-serif text-lg font-semibold flex items-center gap-2">

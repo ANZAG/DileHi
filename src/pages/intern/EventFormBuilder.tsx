@@ -30,7 +30,7 @@ import {
 } from "@/daten/veranstaltungen";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
 
-/** Stabile Referenz – siehe Kommentar am Entwurfs-Effekt. */
+// Stabile Referenz – siehe Kommentar am Entwurfs-Effekt.
 const EMPTY_FIELDS: FormField[] = [];
 
 export default function EventFormBuilder({ embedded = false }: { embedded?: boolean } = {}) {
@@ -51,13 +51,9 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
   const { data: form, isLoading: formLoading } = useFormular(eventId);
   const { data: fields = EMPTY_FIELDS } = useFormularFelder(form?.id);
 
-  // Serverzustand in den Entwurf übernehmen (nur wenn nichts Ungespeichertes offen ist).
-  //
-  // Achtung: Die Abhängigkeit muss stabil sein. Stand hier `data: fields = []`,
-  // entstand bei jedem Render ein neues leeres Array, der Effekt lief erneut,
-  // setDraft erzeugte wieder ein neues Array – eine Endlosschleife, die die
-  // Seite unbedienbar machte, solange noch kein Formular existierte. Deshalb
-  // die Konstante EMPTY_FIELDS und der Ausstieg ohne Formular.
+  // Serverzustand in den Entwurf übernehmen, solange nichts Ungespeichertes offen ist.
+  // Die Abhängigkeit muss stabil sein (EMPTY_FIELDS): Ein neues leeres Array je
+  // Render ließe den Effekt endlos laufen, solange es kein Formular gibt.
   useEffect(() => {
     if (dirty || !form?.id) return;
     setDraft(fields.map((f) => ({ ...f, options: f.options || [], settings: f.settings || {} })));
@@ -72,8 +68,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       toast({ title: "Formular konnte nicht angelegt werden", description: err.message, variant: "destructive" }),
   });
 
-  // Einstellungen laufen ueber denselben Weg wie auf der Auswertungsseite:
-  // nur die Aenderung senden, Zusammenfuehren passiert in der Datenbank.
+  // Nur die Aenderung senden; zusammengefuehrt wird in der Datenbank.
   const saveSettings = useFormSettings(form?.id, eventId);
 
   const loadTemplate = async () => {
@@ -113,7 +108,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       setDirty(false);
       toast({ title: "Formular gelöscht" });
     },
-    // Ohne das blieb ein gescheitertes Löschen stumm.
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
@@ -125,7 +119,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     onSuccess: () => queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.formular(eventId) }),
   });
 
-  // Auto-Schließung: Anmeldeschluss überschritten → Formular schließen
+  // Nach dem Anmeldeschluss das Formular schließen.
   useEffect(() => {
     if (!form?.is_open) return;
     const closesAt = readFormSettings(form).closes_at;
@@ -152,8 +146,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
 
   if (!eventId) return null;
 
-  // Eingebettet laeuft die Seite als Reiter innerhalb von EventFormPage – dann
-  // kommen Rahmen und Kopfzeile von dort, damit sie nicht doppelt erscheinen.
+  // Eingebettet als Reiter in EventFormPage kommen Rahmen und Kopfzeile von dort.
   const Shell = ({ children }: { children: React.ReactNode }) =>
     embedded ? (
       <>{children}</>
@@ -194,7 +187,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
 
         {form && (
           <div className="space-y-4">
-            {/* Titel und Beschreibung – gehoeren zum Formular, nicht in einen Dialog */}
             <div className="border rounded-lg p-4 space-y-3">
               <div>
                 <Label htmlFor="form-title" className="text-sm">
@@ -231,7 +223,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
               </div>
             </div>
 
-            {/* Anmeldezeitraum – Schalter und Fristen gehoeren zusammen */}
             <div className="border rounded-lg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
                 <h3 className="font-semibold text-sm">Anmeldezeitraum</h3>
@@ -276,7 +267,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
               </Button>
             </div>
 
-            {/* Speicherleiste */}
             <div data-tour="speicherleiste" className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/40 px-3 py-2">
               <p className="text-xs text-muted-foreground flex-1 min-w-[12rem]">
                 {dirty
@@ -293,7 +283,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
               </Button>
             </div>
 
-            {/* Split-View: Bearbeiten | Vorschau */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
               <FieldListEditor
                 fields={draft}
@@ -319,7 +308,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
           </div>
         )}
 
-        {/* Formular löschen – abgesetzt am Seitenende, nur Vorstand */}
         {form && isVorstand && (
           <div className="mt-8 border-t pt-4">
             <AlertDialog>

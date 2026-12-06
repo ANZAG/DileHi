@@ -23,8 +23,7 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
     onChange({ ...field, settings: { ...(field.settings || {}), ...patch } });
 
   // Die Rolle sagt, wofür die Antwort steht. Ohne sie landet die Antwort nur in
-  // der Anmeldeliste – die Kennzahlen der Auswertung speisen sich aus Rollen,
-  // nicht mehr aus dem Beschriftungstext.
+  // der Anmeldeliste – die Kennzahlen der Auswertung speisen sich aus Rollen.
   const currentRole = roleOf(field);
   const activeRole = getRole(currentRole);
   const availableRoles = rolesForFieldType(field.type);
@@ -120,8 +119,8 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
                   </Button>
                 </div>
                 {/* Auf dem Handy untereinander: Ein Datums- und Zeitfeld
-                    braucht rund 180 px, in zwei Spalten blieben davon 150 –
-                    die Uhrzeit wurde abgeschnitten. */}
+                    braucht rund 180 px, in zwei Spalten blieben 150 – die
+                    Uhrzeit würde abgeschnitten. */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <div>
                     <Feld label="Wann?" labelClassName="text-xs text-muted-foreground">

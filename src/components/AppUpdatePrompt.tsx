@@ -5,11 +5,10 @@ import { Button } from "@/components/ui/button";
 /**
  * Meldet eine neue Fassung und lädt sie auf Zuruf.
  *
- * Der Service Worker übernimmt bewusst nicht von selbst. Sonst tauscht er die
- * Anwendung mitten im Tippen aus – und wer gerade einen langen Beitrag
- * schreibt, verliert ihn. Umgekehrt darf er die alte Fassung auch nicht
- * unbegrenzt festhalten: Der Deploy löscht die alten Dateien, dann findet die
- * offene Seite ihre Programmteile nicht mehr. Also fragen statt entscheiden.
+ * Der Service Worker übernimmt nicht von selbst, sonst tauschte er die
+ * Anwendung mitten im Tippen aus. Festhalten darf er die alte Fassung aber auch
+ * nicht: Der Deploy löscht ihre Dateien, und die offene Seite fände ihre
+ * Programmteile nicht mehr.
  */
 export default function AppUpdatePrompt() {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
@@ -43,12 +42,9 @@ export default function AppUpdatePrompt() {
       })
       .catch(() => undefined);
 
-    // Nach dem Wechsel einmal neu laden, damit alle Teile zusammenpassen.
-    //
-    // Aber nicht beim ersten Besuch: Da übernimmt der Worker die Seite zum
-    // ersten Mal (clients.claim), und auch das meldet sich als Wechsel. Die
-    // Seite kam dann ohnehin frisch vom Server – bisher lud jeder
-    // Erstbesucher sie trotzdem gleich ein zweites Mal.
+    // Nach dem Wechsel einmal neu laden, damit alle Teile zusammenpassen –
+    // nicht aber beim ersten Besuch: Dort meldet auch clients.claim einen
+    // Wechsel, und die Seite kam ohnehin frisch vom Server.
     let hatteSteuerung = !!navigator.serviceWorker.controller;
     let reloading = false;
     const onChange = () => {

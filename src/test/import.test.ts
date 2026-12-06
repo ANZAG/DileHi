@@ -122,8 +122,6 @@ describe("Zeilen prüfen", () => {
   });
 });
 
-// ── Excel ───────────────────────────────────────────────────────────────────
-
 /** Ein minimales ZIP-Archiv – gespeichert oder mit deflate gepackt, wie Excel es tut. */
 async function zipBauen(dateien: Record<string, string>, packen: string[] = []): Promise<Uint8Array> {
   const enc = new TextEncoder();

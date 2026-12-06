@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
  * Der Seiteneditor.
  *
  * Mit dem eigenen Kopf (renderHeaderActions) ersetzt der Editor Pucks
- * Knopfleiste ganz – auch Pucks „Publish". Bis zum 11.09.2026 liess sich eine
- * Seite deshalb nur noch als Entwurf sichern. Aufgefallen ist es erst, als
- * jemand eine veröffentlichte Seite ändern wollte.
+ * Knopfleiste ganz – auch Pucks „Publish". Der eigene Kopf muss deshalb
+ * selbst veröffentlichen können, sonst lässt sich eine Seite nur als Entwurf
+ * sichern.
  */
 const editor = readFileSync("src/pages/intern/SeitenEditor.tsx", "utf-8");
 const verwaltung = readFileSync("src/pages/intern/Admin.tsx", "utf-8");

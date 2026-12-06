@@ -1,23 +1,18 @@
 // SharePoint über Microsoft Graph – die Ablage für grosse Dateien.
 //
-// Eigene App-Registrierung, getrennt von der für den Mailversand: Diese hier
-// darf Dateien lesen und schreiben, jene Mails verschicken. Ein
-// durchgesickertes Geheimnis soll nicht beides öffnen. Das Recht ist
-// `Sites.Selected` – die App sieht genau die eine Website, für die ein Admin
-// sie freigegeben hat, und sonst nichts im Tenant (docs/sharepoint.md).
+// Eigene App-Registrierung, getrennt von der für den Mailversand, damit ein
+// durchgesickertes Geheimnis nicht beides öffnet. Das Recht `Sites.Selected`
+// zeigt der App nur die eine freigegebene Website (docs/sharepoint.md).
 //
-// Alles liegt unter einem Ordner der Dokumentbibliothek der Website
-// (FOLDER). Die Funktionen prüfen bei jeder Datei, dass sie dort liegt: Die
-// Kennung einer Datei kommt vom Browser, und ohne diese Prüfung liesse sich
-// damit jede Datei der Website herunterladen oder löschen.
+// Alles liegt unter FOLDER. Bei jeder Datei wird geprüft, dass sie dort liegt:
+// Die Kennung kommt vom Browser, sonst liesse sich jede Datei der Website
+// herunterladen oder löschen.
 
 export const FOLDER = "Quellensammlung";
 
 /**
- * Der Eingangskorb: Wer viele oder sehr grosse Dateien hat, legt sie mit dem
- * Explorer oder im Browser in SharePoint ab, statt sie einzeln über die
- * Website hochzuladen. In DING tauchen sie dann zum Zuordnen auf und wandern
- * dabei in die Quellensammlung.
+ * Der Eingangskorb: Hier abgelegte Dateien erscheinen in DING zum Zuordnen und
+ * wandern dabei in die Quellensammlung – für viele oder sehr grosse Dateien.
  */
 export const INBOX = "Posteingang";
 
@@ -53,16 +48,14 @@ export interface UnsortedFile {
 }
 
 /**
- * Der Mandant – eure Microsoft-365-Organisation. Für Mailversand und Ablage
- * ist das derselbe, deshalb reicht `MS_TENANT_ID`, wenn der Mailversand schon
- * eingerichtet ist. Anwendungs-ID und Geheimnis bleiben getrennt: Das hier ist
- * eine eigene App mit eigenen Rechten.
+ * Der Mandant ist für Mailversand und Ablage derselbe, deshalb reicht
+ * `MS_TENANT_ID`. Anwendungs-ID und Geheimnis bleiben getrennt.
  */
 function tenantId(): string {
   return Deno.env.get("SHAREPOINT_TENANT_ID") || Deno.env.get("MS_TENANT_ID") || "";
 }
 
-/** Welche Geheimnisse fehlen – für eine Meldung, mit der man etwas anfangen kann. */
+/** Nennt die fehlenden Geheimnisse für eine verständliche Meldung. */
 export function missingSecrets(): string[] {
   const fehlt = ["SHAREPOINT_CLIENT_ID", "SHAREPOINT_CLIENT_SECRET"].filter((n) => !Deno.env.get(n));
   // Gemeldet wird der gemeinsame Name, so steht er in beiden Anleitungen.
@@ -129,7 +122,7 @@ export async function graphJson<T>(path: string, init: RequestInit = {}): Promis
 const targets = new Map<string, { target: SharePointTarget; until: number }>();
 
 /**
- * Website und Dokumentbibliothek zu einer Adresse wie
+ * Ermittelt Website und Dokumentbibliothek zu einer Adresse wie
  * https://verein.sharepoint.com/sites/Vereinsablage.
  */
 export async function resolveTarget(siteUrl: string): Promise<SharePointTarget> {
@@ -156,12 +149,12 @@ export async function resolveTarget(siteUrl: string): Promise<SharePointTarget> 
 }
 
 /**
- * Ein Ordner in der Bibliothek, angelegt, falls es ihn noch nicht gibt.
- * `unter` ist der Weg zum Elternordner, leer für die oberste Ebene.
+ * Liefert einen Ordner der Bibliothek und legt ihn an, falls es ihn nicht gibt.
  *
- * Nie „replace": Das ersetzte in SharePoint einen gleichnamigen Ordner samt
- * Inhalt. Legen zwei Aufrufe ihn gleichzeitig an, gewinnt einer, der andere
- * holt sich den vorhandenen.
+ * Nie „replace": Das ersetzte einen gleichnamigen Ordner samt Inhalt. Legen
+ * zwei Aufrufe ihn gleichzeitig an, holt sich der zweite den vorhandenen.
+ *
+ * @param unter Weg zum Elternordner, leer für die oberste Ebene.
  */
 export async function ensureFolder(
   target: SharePointTarget,
@@ -191,15 +184,14 @@ export async function ensureFolder(
 }
 
 /**
- * Alles, was in der Bibliothek liegt, aber nicht in der Quellensammlung –
- * der Eingangskorb. Absichtlich nicht nur `Posteingang`: Wer seine Dateien
- * in einen anders benannten Ordner gelegt hat, soll sie trotzdem
- * wiederfinden. Ordner bis zu vier Ebenen tief, höchstens `max` Dateien,
- * damit eine grosse Bibliothek die Funktion nicht sprengt.
+ * Listet den Eingangskorb: alles in der Bibliothek ausser der Quellensammlung.
  *
- * `ausgenommen`: Ordner (Weg ab der Bibliothek), die einem anderen Zweck
- * gehören und deshalb nicht im Eingangskorb erscheinen – etwa der Ordner der
- * Wissensbibliothek, wenn er auf derselben Website liegt.
+ * Absichtlich nicht nur `Posteingang`, damit auch Dateien in anders benannten
+ * Ordnern auftauchen. Höchstens vier Ebenen und `max` Dateien, damit eine
+ * grosse Bibliothek die Funktion nicht sprengt.
+ *
+ * @param ausgenommen Ordner (Weg ab der Bibliothek) mit anderem Zweck, etwa
+ *                    die Wissensbibliothek auf derselben Website.
  */
 export async function listUnsorted(
   target: SharePointTarget,
@@ -241,9 +233,8 @@ export async function listUnsorted(
 }
 
 /**
- * Eine Datei aus dem Eingangskorb in die Quellensammlung schieben.
- * Erst dort gilt sie als zugeordnet – danach greifen dieselben Prüfungen wie
- * für jede andere Datei der Ablage.
+ * Schiebt eine Datei aus dem Eingangskorb in die Quellensammlung. Erst dort
+ * gilt sie als zugeordnet und unterliegt denselben Prüfungen wie jede andere.
  */
 export async function moveIntoCollection(
   target: SharePointTarget,
@@ -280,8 +271,8 @@ function ordnerSchluessel(weg: string): string {
 }
 
 /**
- * Gehört die Wissensbibliothek auf dieselbe Website? Ja, wenn für sie keine
- * eigene Website eingetragen ist oder dieselbe. Dann ist ihr Ordner für den
+ * Prüft, ob die Wissensbibliothek auf derselben Website liegt – auch dann,
+ * wenn für sie keine eigene eingetragen ist. Dann ist ihr Ordner für den
  * Eingangskorb tabu.
  */
 export function sameSite(a: string | null | undefined, b: string): boolean {
@@ -289,7 +280,7 @@ export function sameSite(a: string | null | undefined, b: string): boolean {
   return !a || norm(a) === norm(b);
 }
 
-/** Zeichen, die SharePoint in Dateinamen nicht annimmt. Umlaute bleiben. */
+/** Ersetzt Zeichen, die SharePoint in Dateinamen nicht annimmt. Umlaute bleiben. */
 export function safeFileName(name: string): string {
   const cleaned = name.replace(/["*:<>?/\\|#%]/g, "_").replace(/^[\s.]+|[\s.]+$/g, "").slice(0, 180);
   return cleaned || "Datei";
@@ -301,9 +292,9 @@ export function safeSegment(value: string): string {
 }
 
 /**
- * Eine Hochladesitzung. Die Adresse darin gilt ohne Anmeldung – der Browser
- * lädt direkt zu Microsoft, an Supabase vorbei. Deshalb spielt die Grösse
- * der Datei für Supabase keine Rolle.
+ * Öffnet eine Hochladesitzung. Ihre Adresse gilt ohne Anmeldung: Der Browser
+ * lädt direkt zu Microsoft, deshalb spielt die Dateigrösse für Supabase keine
+ * Rolle.
  */
 export async function createUploadSession(
   target: SharePointTarget,
@@ -324,14 +315,12 @@ export async function createUploadSession(
 }
 
 /**
- * Eine Datei, aber nur, wenn sie unter FOLDER liegt.
- * Mit Download-Adresse, die ohne Anmeldung gilt und nach Minuten verfällt.
+ * Liest eine Datei samt Download-Adresse (ohne Anmeldung gültig, verfällt nach
+ * Minuten), aber nur, wenn sie unter FOLDER liegt.
  *
- * Ohne `$select`: Die Download-Adresse ist keine Eigenschaft, sondern eine
- * Anmerkung an der Antwort (`@microsoft.graph.downloadUrl`). Steht sie in
- * einer Auswahlliste, lässt Graph sie stillschweigend weg – die Antwort kam
- * ohne sie, und jede Vorschau endete mit „SharePoint hat keine
- * Download-Adresse geliefert".
+ * Ohne `$select`: Die Download-Adresse ist eine Anmerkung an der Antwort
+ * (`@microsoft.graph.downloadUrl`), die Graph bei einer Auswahlliste
+ * stillschweigend weglässt.
  */
 export async function fileInFolder(target: SharePointTarget, itemId: string): Promise<DriveItem> {
   const item = await graphJson<DriveItem>(
@@ -344,12 +333,11 @@ export async function fileInFolder(target: SharePointTarget, itemId: string): Pr
 }
 
 /**
- * Eine Vorschau zum Einbetten, so wie SharePoint sie selbst zeigt.
+ * Liefert eine Vorschau zum Einbetten, wie SharePoint sie selbst zeigt.
  *
- * Die Download-Adresse taugt dafür nicht: SharePoint schickt die Datei zum
- * Speichern, nicht zum Anzeigen, und ein Scan von 466 MB müsste im Browser
- * erst ganz geladen werden. Die Vorschau blättert seitenweise, kann PDF,
- * Word, Excel und PowerPoint und gilt ohne Anmeldung für kurze Zeit.
+ * Die Download-Adresse taugt dafür nicht: Sie liefert die Datei zum Speichern,
+ * und ein grosser Scan müsste erst ganz geladen werden. Die Vorschau blättert
+ * seitenweise und gilt ohne Anmeldung für kurze Zeit.
  */
 export async function previewUrl(target: SharePointTarget, itemId: string): Promise<string> {
   await fileInFolder(target, itemId);
@@ -362,10 +350,9 @@ export async function previewUrl(target: SharePointTarget, itemId: string): Prom
 }
 
 /**
- * Liegt ein Eltern-Pfad wie `/drives/…/root:/Quellensammlung/mittelalter`
- * unter FOLDER (oder dem angegebenen Ordner)? Genau dieser Ordner oder
- * darunter – nicht „QuellensammlungPrivat", nicht ein Ordner gleichen Namens
- * tiefer in der Bibliothek.
+ * Prüft, ob ein Eltern-Pfad wie `/drives/…/root:/Quellensammlung/mittelalter`
+ * genau in oder unter dem Ordner der obersten Ebene liegt – nicht in
+ * „QuellensammlungPrivat" und nicht in einem gleichnamigen Ordner tiefer.
  */
 export function isInFolder(parentPath: string | undefined, folder: string = FOLDER): boolean {
   let path = parentPath ?? "";
@@ -380,14 +367,14 @@ export function isInFolder(parentPath: string | undefined, folder: string = FOLD
   return below === `/${folder}` || below.startsWith(`/${folder}/`);
 }
 
-/** In den Papierkorb der Website – dort lässt sie sich 93 Tage wiederherstellen. */
+/** Löscht in den Papierkorb der Website; dort lässt sich die Datei 93 Tage wiederherstellen. */
 export async function deleteFile(target: SharePointTarget, itemId: string): Promise<void> {
   await fileInFolder(target, itemId);
   const resp = await graph(`/drives/${target.driveId}/items/${encodeURIComponent(itemId)}`, { method: "DELETE" });
   if (!resp.ok && resp.status !== 404) throw new Error(`SharePoint: ${await graphReason(resp)}`);
 }
 
-/** Hochladen vom Server aus, in Stücken – für das Verschieben aus Supabase. */
+/** Lädt vom Server aus in Stücken hoch – für das Verschieben aus Supabase. */
 export async function uploadBytes(uploadUrl: string, bytes: Uint8Array): Promise<DriveItem> {
   const total = bytes.byteLength;
   if (total === 0) throw new Error("Die Datei ist leer.");
@@ -397,8 +384,7 @@ export async function uploadBytes(uploadUrl: string, bytes: Uint8Array): Promise
     const resp = await fetch(uploadUrl, {
       method: "PUT",
       headers: { "Content-Range": `bytes ${start}-${end}/${total}` },
-      // Die Typen von TypeScript 6 trennen Uint8Array nach Art des Puffers;
-      // fetch nimmt diesen hier ohne Weiteres.
+      // TypeScript trennt Uint8Array nach Art des Puffers; fetch nimmt diesen.
       body: bytes.subarray(start, end + 1) as BodyInit,
     });
     if (resp.status === 200 || resp.status === 201) return await resp.json() as DriveItem;

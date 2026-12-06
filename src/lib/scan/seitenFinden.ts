@@ -270,10 +270,8 @@ export function seitenFinden(bild: Pixel, o: FindenOptionen = {}): Viereck | nul
   for (let k = 0; k < auswahl.length; k++) if (auswahl[k] && geschlossen[k]) buch[k] = 1;
 
   // Abbildungen, farbige Einbände: Sie sind kein Papier, gehören aber zum
-  // Buch. Woran man die Unterlage erkennt, steht am Bildrand – dort liegt
-  // kein Buch. Was an das Papier anschliesst und keine Farbe der Unterlage
-  // hat, kommt dazu (nur in der Nähe der Papierfläche, damit nichts
-  // davonläuft).
+  // Buch. Was an das Papier anschliesst und keine Farbe der Unterlage hat,
+  // kommt dazu (nur in der Nähe der Papierfläche, damit nichts davonläuft).
   {
     let bx0 = w, by0 = h, bx1 = 0, by1 = 0;
     for (let k = 0; k < buch.length; k++) if (buch[k]) {
@@ -346,8 +344,8 @@ export function seitenFinden(bild: Pixel, o: FindenOptionen = {}): Viereck | nul
   // Ohne Papier – ein Einband – gilt der Gegenstand auf der Unterlage.
   if (!o.doppel) {
     const ding = gegenstand();
-    // Liegt ein Teil der Seite im Schatten, ist nur der helle Teil Papier –
-    // der Rahmen schnitt die Seite dann mittendurch. Der Gegenstand, der das
+    // Liegt ein Teil der Seite im Schatten, ist nur der helle Teil Papier,
+    // und der Rahmen schnitte die Seite mittendurch. Der Gegenstand, der das
     // Papier enthält, ist die ganze Seite. Die Nachbarseite jenseits des
     // Bundes gehört nicht dazu: Dort springt die Helligkeit (ein Schatten
     // auf der Seite verläuft weich), und an der Stufe wird abgeschnitten.
@@ -371,7 +369,7 @@ export function seitenFinden(bild: Pixel, o: FindenOptionen = {}): Viereck | nul
     return viereckAusFeldern(ding, w, h, "Gegenstand", p);
   }
   // Doppelseite: Liegt eine Seite im Schatten oder im warmen Licht einer
-  // Lampe, ist sie für die Schwelle oben kein Papier – der Rahmen sass dann
+  // Lampe, ist sie für die Schwelle oben kein Papier, und der Rahmen sässe
   // mitten im Buch. Was sich von der Unterlage abhebt und die Papierfläche
   // enthält, ist das ganze Buch. Es gilt, wenn es nicht viel grösser ist als
   // zwei Seiten (sonst hängt etwas anderes daran).
@@ -423,8 +421,8 @@ function viereckAusFeldern(punkte: number[], w: number, h: number, name: string,
   // durch den Rand der Fläche (links: der linke Rand jeder Zeile …), robust
   // gefunden – eine Abbildung, die ein Stück der Fläche fehlen lässt, zieht
   // den Rand dort nach innen, aber die meisten Randpunkte liegen trotzdem
-  // auf der Kante. Die äussersten Punkte der Fläche taugten dafür nicht:
-  // Fehlte eine Ecke, sprang der Rahmen nach innen.
+  // auf der Kante. Die äussersten Punkte der Fläche taugen dafür nicht:
+  // Fehlt eine Ecke, springt der Rahmen nach innen.
   const links = new Int32Array(h).fill(w), rechts = new Int32Array(h).fill(-1);
   const oben = new Int32Array(w).fill(h), unten = new Int32Array(w).fill(-1);
   for (const k of punkte) {
@@ -478,8 +476,7 @@ function viereckAusFeldern(punkte: number[], w: number, h: number, name: string,
  * Nachbarseite hinter dem Bund oder der Schnitt des Buches (die Kanten der
  * Blätter darunter). Beides gehört nicht zur Seite und wird abgeschnitten.
  * Gesucht wird links und rechts im äusseren Drittel, in einem waagrechten
- * Band durch die Mitte der Fläche. Am Handyfoto (Stein, Einzelseite):
- * Seite 117–200, Nachbarseite 121, Stufe auf drei Rasterfelder.
+ * Band durch die Mitte der Fläche.
  */
 function einzelSeiteSchneiden(punkte: number[], papierhaft: Uint8Array, w: number, h: number, t: number, p: (s: string) => void): void {
   if (!punkte.length) return;

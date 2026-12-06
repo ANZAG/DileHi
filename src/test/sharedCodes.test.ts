@@ -8,9 +8,7 @@ import { installation, seedRows } from "./hilfe/buehne";
  *
  * Steht in der Datenbank `header` und im Programm `kopf`, meldet niemand
  * einen Fehler: Das Menü ist einfach leer, das Modul gilt einfach als
- * Grundfunktion. Seit der Umbenennung ins Englische gibt es für jeden dieser
- * Werte zwei Schreibweisen, die einmal gegolten haben – genug Gelegenheit,
- * eine Stelle zu vergessen.
+ * Grundfunktion.
  */
 
 const db = await installation();

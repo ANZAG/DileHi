@@ -16,17 +16,9 @@ import { Plus, Trash2 } from "lucide-react";
 import { Feld } from "@/components/ui/feld";
 
 /**
- * Eine Zeile zum Ankreuzen.
- *
- * Überall dieselbe, weil sie überall dasselbe tut. Vorher gab es zwei Sorten:
- * Die Helferaufgaben hatten einen Rahmen und waren als Ganzes anklickbar, alle
- * anderen hatten keinen Rahmen – und ihre Beschriftung war gar nicht
- * anklickbar, weil das <Label> ohne Bezug zum Häkchen dastand. Man musste also
- * das kleine Kästchen treffen. Auf dem Handy ist das der Unterschied zwischen
- * „geht" und „geht nicht".
- *
- * Das <label> umschliesst das Häkchen; ein Button ist ein beschriftbares
- * Element, der Klick auf den Text landet also dort.
+ * Eine Zeile zum Ankreuzen, für alle Feldarten dieselbe. Das <label>
+ * umschliesst das Häkchen (ein Button ist beschriftbar), damit auch ein Klick
+ * auf den Text trifft – auf dem Handy ist das kleine Kästchen kaum zu treffen.
  */
 function AuswahlZeile({
   checked,
@@ -208,7 +200,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
   );
 }
 
-/** Check if a field should be visible based on its visibility rules */
+/** Ob ein Feld nach seinen Sichtbarkeitsregeln angezeigt wird. */
 export function isFieldVisible(
   field: FormField,
   allFields: FormField[],
@@ -355,7 +347,6 @@ function AttendanceDaysField({
   );
 }
 
-/** Multi-tent field – allows adding multiple tents per person */
 type TentEntry = ZeltEintrag;
 
 function TentListField({ value, onChange, memberTents }: { value: Antwortwert; onChange: (v: Antwortwert) => void; memberTents?: MemberTent[] }) {
@@ -403,7 +394,6 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
 
   return (
     <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
-      {/* Select from profile tents */}
       {hasMemberTents && availableTents.length > 0 && (
         <div>
           <Gruppentitel className="text-sm text-muted-foreground">Zelt aus deinem Profil hinzufügen:</Gruppentitel>
@@ -428,13 +418,11 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
         </div>
       )}
 
-      {/* Selected / manually added tents */}
       {current.tents.map((tent, index) => {
         const selectedType = TENT_TYPES.find((t) => t.value === tent.tent_type);
         const isManual = !tent.member_tent_id;
 
         if (!isManual) {
-          // Profile tent – compact view
           const dimStr = selectedType?.shape === "circle"
             ? tent.diameter ? `Ø${tent.diameter}m` : ""
             : tent.length && tent.width ? `${tent.length}×${tent.width}m` : "";
@@ -462,7 +450,7 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
           );
         }
 
-        // Manual tent – full edit view for guests
+        // Selbst eingetragenes Zelt (etwa von Gästen): alle Angaben bearbeitbar.
         return (
           <div key={index} className="border rounded-md p-3 bg-background space-y-3">
             <div className="flex items-center justify-between">
@@ -547,7 +535,6 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
         );
       })}
 
-      {/* Add manual tent button */}
       <Button type="button" variant="outline" size="sm" className="w-full" onClick={addManualTent}>
         <Plus size={14} className="mr-1" /> Zelt hinzufügen
       </Button>

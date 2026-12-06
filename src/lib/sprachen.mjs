@@ -1,7 +1,7 @@
 /**
  * Die Sprachen der öffentlichen Seite und ihre Adressen.
  *
- * Deutsch ist das Original und bleibt unter den bisherigen Adressen. Englisch
+ * Deutsch ist das Original und liegt ohne Sprachkürzel. Englisch
  * liegt unter /en/…, Französisch unter /fr/… – mit denselben Seitennamen, damit
  * sich jede Seite ohne Nachschlagen in ihre anderen Fassungen umrechnen lässt.
  *
@@ -141,8 +141,6 @@ export function sprachfassungen(basis, pfad, sprachen) {
     { hreflang: "x-default", href: `${basis}${deutsch}` },
   ];
 }
-
-// ── Worte, die schon im Vorab-HTML stehen ───────────────────────────────────
 
 /**
  * Was der Bau ohne die Anwendung schreiben muss: der Rahmen des Vorab-HTML

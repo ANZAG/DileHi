@@ -3,16 +3,14 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 /**
- * Die Datenschicht soll nicht wieder zerfasern.
+ * Die Datenschicht soll nicht zerfasern.
  *
- * Auslöser: Zwei Komponenten nutzten denselben Schlüssel
- * `["source_folders", epoch]` für verschieden geformte Daten – nach dem Besuch
- * der einen Seite zeigte die andere Ordner ohne Namen. Das ging, weil jede
- * Komponente ihre Abfragen und Schlüssel selbst hinschrieb.
+ * Schreibt jede Komponente ihre Abfragen und Schlüssel selbst hin, landen
+ * verschieden geformte Daten unter demselben Schlüssel – nach dem Besuch der
+ * einen Seite zeigt die andere dann etwa Ordner ohne Namen.
  *
- * Seit der dritten Runde gilt die Regel ohne Liste von Bereichen: Mit der
- * Datenbank spricht nur `src/daten`, und Schlüssel kommen aus den
- * Schlüsselsätzen dort. Speicher (`supabase.storage`), Anmeldung
+ * Darum gilt: Mit der Datenbank spricht nur `src/daten`, und Schlüssel kommen
+ * aus den Schlüsselsätzen dort. Speicher (`supabase.storage`), Anmeldung
  * (`supabase.auth`), Echtzeit und Edge Functions sind davon nicht berührt.
  */
 
@@ -110,7 +108,7 @@ describe.each(SAETZE)("$name ($pfad)", ({ schluessel }) => {
 
   it("gibt keinen Schlüssel zweimal aus", () => {
     // Zwei Namen für denselben Schlüssel sind zwei Abfragen unter einem
-    // Eintrag – der Fehler, aus dem diese Schicht entstand.
+    // Eintrag.
     const alle = erzeugt(schluessel).map((s) => JSON.stringify(s));
     const doppelt = alle.filter((s, i) => alle.indexOf(s) !== i);
     expect(doppelt).toEqual([]);

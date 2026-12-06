@@ -1,8 +1,4 @@
-// Versand ueber Microsoft Graph.
-//
-// Die Gestaltung der Mails stand frueher ebenfalls hier – samt Vereinsname,
-// Anschrift und Farben als Konstanten. Sie liegt jetzt in vorlagen.ts und
-// bezieht ihre Angaben aus den Vereinsdaten.
+// Versand ueber Microsoft Graph. Die Gestaltung der Mails steht in vorlagen.ts.
 
 export async function getMsAccessToken(): Promise<string> {
   const tenantId = Deno.env.get("MS_TENANT_ID");
@@ -42,18 +38,13 @@ export async function sendEmailViaMsGraph(
   htmlBody: string,
   options?: {
     bcc?: string | string[];
-    /** Absenderadresse aus der Verwaltung. Muss ein echtes Postfach der
-     *  Organisation sein – Graph verschickt nur aus eigenen Postfaechern. */
+    /** Absenderadresse aus der Verwaltung; Graph verschickt nur aus eigenen Postfaechern. */
     absender?: string;
     absenderName?: string;
     antwortAn?: string;
   }
 ): Promise<void> {
   const accessToken = await getMsAccessToken();
-  // Frueher stand hier "vorstand@dilehi.de" als Rueckfall. Fuer eine
-  // Installation, die ein anderer Verein aufsetzt, hiess das im schlechtesten
-  // Fall: Mails gehen an ein Postfach, das ihm gar nicht gehoert – oder der
-  // Versand scheitert mit einer Meldung, die nichts erklaert.
   const senderEmail = Deno.env.get("MS_SENDER_EMAIL") || options?.absender;
   if (!senderEmail) {
     throw new Error(

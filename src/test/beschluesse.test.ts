@@ -8,8 +8,8 @@ import { installation } from "./hilfe/buehne";
  *
  * Zwei Zusagen: Jeder Beschluss bekommt eine eindeutige, fortlaufende Nummer
  * je Jahr, ohne dass jemand zählt. Und kein Mitglied sieht den Zwischenstand
- * einer laufenden Abstimmung – die Oberfläche hat das immer versprochen, die
- * Datenbank hielt es bis zum 15. September nicht ein.
+ * einer laufenden Abstimmung – auch nicht an der Oberfläche vorbei direkt in
+ * der Datenbank.
  */
 
 let db: PGlite;

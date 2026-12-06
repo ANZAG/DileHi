@@ -27,14 +27,11 @@ interface Props {
 const NO_ANSWER = "—";
 
 /**
- * Verpflegung je Tag.
+ * Verpflegung je Tag: Belegung und Ernährungsweise in einer Tabelle – die Zahl,
+ * nach der die Küche einkauft.
  *
- * Die Zahl, die die Küche braucht, gab es bisher nicht: Es gab die Belegung je
- * Tag und es gab die Ernährungsweise, aber nie die Kombination. Wer für Samstag
- * kocht, musste beides im Kopf zusammenbringen.
- *
- * Ohne Ernährungsfeld bleibt die Tagesbelegung – dann eben ohne Aufschlüsselung,
- * statt einer Tabelle voller Nullen.
+ * Ohne Ernährungsfeld bleibt die Tagesbelegung ohne Aufschlüsselung, statt
+ * einer Tabelle voller Nullen.
  */
 export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: Props) {
   if (days.length === 0) return null;

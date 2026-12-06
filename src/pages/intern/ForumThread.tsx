@@ -23,8 +23,8 @@ import ThreadModeration from "@/components/forum/ThreadModeration";
 import { SEITE } from "@/lib/layout";
 import Brotkrumen from "@/components/forum/Brotkrumen";
 
-// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen: Die Beiträge
-// stehen schon da, während er kommt. Vorher wartete die ganze Seite auf ihn.
+// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
+// stehen schon da, während er kommt.
 const ForumEditorNachgeladen = lazy(() => import("@/components/forum/ForumEditor"));
 const ForumEditor = (props: ComponentProps<typeof ForumEditorNachgeladen>) => (
   <Suspense fallback={<div className="h-24 rounded-md border bg-muted/30 animate-pulse" aria-busy="true" />}>
@@ -44,7 +44,6 @@ export default function ForumThread() {
   const [composingPoll, setComposingPoll] = useState(false);
   // Der Zähler sorgt dafür, dass zweimal „Zitieren" auch zweimal einfügt.
   const [quote, setQuote] = useState<{ html: string; nonce: number }>();
-  // Welcher Beitrag gerade bearbeitet wird, und womit.
   const [editing, setEditing] = useState<{ id: string; original: string } | null>(null);
   const [editBody, setEditBody] = useState("");
   const editorAnchor = useRef<HTMLDivElement>(null);
@@ -57,8 +56,7 @@ export default function ForumThread() {
     enabled: !!threadId,
   });
 
-  // Zurück führt in die Rubrik, aus der man kam, nicht an den Anfang des
-  // Forums – dort müsste man sie erst wieder heraussuchen.
+  // Zurück führt in die Rubrik des Themas, nicht an den Anfang des Forums.
   const { data: rubriken = [] } = useQuery({ queryKey: forumSchluessel.rubriken(), queryFn: ladeRubriken });
   const rubrik = rubriken.find((c) => c.id === thread?.category_id);
   const zurueck = rubrik ? `/intern/forum/${rubrik.slug}` : "/intern/forum";
@@ -76,8 +74,7 @@ export default function ForumThread() {
   // ungelesener Themen auf der Übersicht stehen.
   useEffect(() => {
     if (threadId && user) {
-      // Lässt sich der Lesestand nicht merken, bleibt das Thema als ungelesen
-      // stehen – die Zählungen werden trotzdem neu gelesen, wie bisher.
+      // Auch wenn der Lesestand nicht gemerkt wird, die Zählungen neu lesen.
       merkeGelesen(threadId, user.id)
         .catch((err) => console.warn("Lesestand nicht gemerkt:", err))
         .then(() => {
@@ -184,10 +181,7 @@ export default function ForumThread() {
               {thread?.is_pinned && <span className="inline-flex items-center gap-1"><Pin size={12} /> angeheftet</span>}
               {thread?.is_locked && <span className="inline-flex items-center gap-1"><Lock size={12} /> geschlossen</span>}
               {thread?.is_archived && <span className="inline-flex items-center gap-1"><Archive size={12} /> archiviert</span>}
-              {/* Der Link zeigte vorher nur allgemein auf die Übersicht – man
-                  musste den Termin dort selbst suchen. Jetzt klappt er ihn auf.
-                  Ist der Termin gelöscht, bleibt nur der Hinweis: Ein Link ins
-                  Nichts ist schlimmer als keiner. */}
+              {/* Ist der Termin gelöscht, bleibt nur der Hinweis ohne Link. */}
               {thread?.event_id ? (
                 <Link
                   to={`/intern/veranstaltungen?termin=${thread.event_id}`}

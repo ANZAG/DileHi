@@ -56,8 +56,6 @@ describe("Vorschlag für „gültig bis\"", () => {
   });
 });
 
-// ── In der Datenbank ────────────────────────────────────────────────────────
-
 let db: PGlite;
 
 const MITGLIED = "a1a1a1a1-0000-4000-8000-000000000001";

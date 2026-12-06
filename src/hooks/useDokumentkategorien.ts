@@ -6,10 +6,8 @@ import { einsetzen } from "@/lib/organisationsform";
 /**
  * Die Ablagen, in die Dokumente sortiert werden.
  *
- * Standen bis zum Probelauf als Liste im Quelltext — unsere sechs, mit
- * „Vereinsshirts" dazwischen. Ein anderer Verein konnte keine anlegen und
- * keine loswerden. Jetzt kommen sie aus der Tabelle `document_categories`,
- * und wer sie sehen darf, steht als Recht daran.
+ * Sie kommen aus der Tabelle `document_categories`; wer sie sehen darf, steht
+ * als Recht daran.
  *
  * Die Beschriftung darf Platzhalter enthalten: „{satzung}" wird zu „Satzung"
  * oder „Absprachen", je nach Form der Organisation. Das passiert hier, damit

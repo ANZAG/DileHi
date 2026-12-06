@@ -20,20 +20,15 @@ import {
 import { Hilfe } from "@/components/Hilfe";
 import { Feld } from "@/components/ui/feld";
 
-/**
- * Rollen anlegen, umbenennen, entfernen.
- *
- * Bis eben war die Menge der Rollen ein Aufzählungstyp in der Datenbank mit
- * sechs festen Werten – unseren Ämtern, mitsamt der Nassauer Latinismen. Ein
- * fremder Verein erbte sie und konnte keine eigene anlegen.
- *
- * Was eine Rolle *darf*, steht weiterhin nebenan in der Rechteverwaltung.
- * Hier steht nur, welche es gibt und was sie über sich aussagt.
- */
-
 type Role = RolleMitStand;
 
 
+/**
+ * Rollen anlegen, umbenennen, entfernen.
+ *
+ * Was eine Rolle *darf*, steht in der Rechteverwaltung; hier nur, welche es
+ * gibt und was sie über sich aussagt.
+ */
 export default function RollenAdmin() {
   const woerter = useWoerter();
   const { toast } = useToast();
@@ -174,11 +169,9 @@ export default function RollenAdmin() {
                 </p>
               </div>
               {/*
-                * Kein Knopf ist versteckt: Ob eine Rolle wirklich weg darf,
-                * entscheidet die Datenbank – besetzt, Standardrolle, oder die
-                * letzte mit Rechteverwaltung. Sie sagt auch, welcher Grund es
-                * war. Einen Knopf auszublenden hiesse, den Grund zu
-                * verschweigen.
+                * Kein Knopf ist versteckt: Ob eine Rolle weg darf, entscheidet
+                * die Datenbank, und sie nennt auch den Grund. Ein
+                * ausgeblendeter Knopf verschwiege ihn.
                 */}
               <Button
                 size="sm"

@@ -43,7 +43,6 @@ const Elections = () => {
   const toggleGroup = (id: string, idx: number) =>
     setGroupOpen((prev) => ({ ...prev, [id]: !(prev[id] ?? idx === 0) }));
 
-  // Realtime subscription
   useEffect(() => {
     const channel = supabase
       .channel("elections-realtime")
@@ -78,7 +77,7 @@ const Elections = () => {
     queryFn: ladeErgebnisse,
   });
 
-  // Schlägt eine der beiden Abfragen fehl, bleibt die Liste leer – wie bisher.
+  // Schlägt eine der beiden Abfragen fehl, bleibt die Liste leer.
   const { data: myVotes = [] } = useQuery({
     queryKey: wahlSchluessel.meineStimmen(user?.id),
     queryFn: () => (user ? ladeMeineStimmen(user.id) : []),
@@ -159,16 +158,13 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.ergebnisse() });
       toast({ title: "Thema geschlossen" });
     },
-    // Ohne das blieb ein gescheitertes Schließen stumm – und galt als gelungen.
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const deleteGroup = useMutation({
     mutationFn: async (groupId: string) => {
-      // Erst die Abstimmungen, über denselben Weg wie beim einzelnen Löschen:
-      // Sonst verschwänden geschlossene Abstimmungen ohne Eintrag im
-      // Löschprotokoll. Die Datenbank würde sie mit dem Thema zwar selbst
-      // mitlöschen – aber eben ohne Protokoll.
+      // Erst die Abstimmungen einzeln löschen: Die Kaskade der Datenbank
+      // hinterließe keinen Eintrag im Löschprotokoll.
       await loescheAbstimmungen(
         elections.filter((e) => e.group_id === groupId),
         user!.id,
@@ -180,7 +176,6 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.abstimmungen() });
       toast({ title: "Thema gelöscht" });
     },
-    // Ohne das blieb ein gescheitertes Löschen stumm.
     onError: () => toast({ title: "Fehler beim Löschen", variant: "destructive" }),
   });
 
@@ -239,7 +234,6 @@ const Elections = () => {
           </div>
         </div>
 
-        {/* Create group form */}
         {showGroupForm && (
           <div className="p-4 rounded-lg border bg-card mb-6 space-y-3">
             <h3 className="text-sm font-semibold">Neues Thema erstellen</h3>
@@ -274,8 +268,8 @@ const Elections = () => {
               const isClosed = group.status === "closed";
               if (!isVorstand && groupElections.length === 0) return null;
               const open = isGroupOpen(group.id, gIdx);
-              // Alle geschlossenen Abstimmungen des Themas in einem Bild – bei
-              // einer JHV mit mehreren Wahlen braucht das Protokoll genau das.
+              // Alle geschlossenen Abstimmungen des Themas in einem Bild, etwa
+              // für das Protokoll einer JHV mit mehreren Wahlen.
               const ergebnisseDesThemas = groupElections
                 .map((e) => ergebnisVon(e, results, getTotalPossibleVotes(e.group_id)))
                 .filter((e) => e !== null);
@@ -348,7 +342,6 @@ const Elections = () => {
                   </div>
 
                   {open && <>
-                  {/* Create election form */}
                   {showElectionForm === group.id && !isClosed && (
                     <div className="p-4 rounded-lg border bg-card space-y-3">
                       <input
@@ -403,7 +396,7 @@ const Elections = () => {
               );
             })}
 
-            {/* Ungrouped elections (legacy) */}
+            {/* Abstimmungen ohne Thema aus älteren Daten */}
             {ungroupedElections.length > 0 && (
               <div className="space-y-3">
                 {groups.length > 0 && (
@@ -429,7 +422,6 @@ const Elections = () => {
         )}
       </div>
 
-      {/* Representation Dialog */}
       {representationGroupId && representationGroup && (
         <RepresentationDialog
           groupId={representationGroupId}

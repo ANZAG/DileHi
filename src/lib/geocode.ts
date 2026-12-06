@@ -1,19 +1,13 @@
 /**
  * Koordinaten zu einem Ort nachschlagen – über Nominatim (OpenStreetMap).
  *
- * Das Nachschlagen stand dreimal im Code, jedes Mal mit anderen Ausweichfragen:
- * Die Karte fragte für ein Mitglied nur „PLZ Ort", das Profil danach noch den
- * Ort und die PLZ allein, die Veranstaltungen hatten eine eigene Folge. Dasselbe
- * Mitglied bekam so im Profil einen Punkt und auf der Karte keinen.
- *
- * Hier gibt es eine Reihenfolge für alle: von der genauesten Frage zur gröbsten,
- * auf Wunsch zuerst nur in Deutschland und erst danach weltweit.
+ * Eine Reihenfolge für alle Aufrufer, damit derselbe Ort überall dasselbe
+ * Ergebnis hat: von der genauesten Frage zur gröbsten, auf Wunsch zuerst nur in
+ * Deutschland.
  *
  * Nominatim erlaubt höchstens eine Anfrage je Sekunde. Deshalb laufen alle
- * Anfragen dieser Datei durch eine gemeinsame Warteschlange – auch wenn zwei
- * Stellen gleichzeitig fragen (die Karte schlägt Mitglieder und Veranstaltungen
- * nebeneinander nach). Antworten merkt sich die Datei, solange die Seite offen
- * ist: Dieselbe Frage geht nicht zweimal hinaus.
+ * Anfragen durch eine gemeinsame Warteschlange, auch wenn mehrere Stellen
+ * gleichzeitig fragen; Antworten werden gemerkt, solange die Seite offen ist.
  */
 
 export type Koordinaten = { lat: number; lng: number };
@@ -38,7 +32,7 @@ export function leseTreffer(antwort: unknown): Koordinaten | null {
   const erster = antwort[0] as { lat?: unknown; lon?: unknown } | null;
   const lat = parseFloat(String(erster?.lat));
   const lng = parseFloat(String(erster?.lon));
-  // Eine Antwort ohne Zahlen ergäbe NaN, und NaN als Koordinate reisst die Karte.
+  // NaN als Koordinate reisst die Karte.
   return Number.isFinite(lat) && Number.isFinite(lng) ? { lat, lng } : null;
 }
 
@@ -51,9 +45,8 @@ export function ortKandidaten(plz: string | null | undefined, ort: string | null
   return ohneDoppelte([[p, o].filter(Boolean).join(" "), o, p]);
 }
 
-// Wortgrenzen von Hand: `\b` kennt nur a–z, 0–9 und _. Vor „Österreich" sah es
-// deshalb nie eine Grenze, und das Land wurde weder erkannt noch übersetzt.
-// (Ohne Lookbehind, das kennen ältere Safari nicht.)
+// Wortgrenzen von Hand: `\b` kennt nur a–z, 0–9 und _, fände also vor
+// „Österreich" keine Grenze. Ohne Lookbehind, das kennen ältere Safari nicht.
 const VOR = "(^|[^\\p{L}\\p{N}])";
 const NACH = "(?![\\p{L}\\p{N}])";
 const wort = (muster: string, schalter: string) => new RegExp(`${VOR}(${muster})${NACH}`, schalter);
@@ -92,8 +85,7 @@ export function adressKandidaten(roh: string): string[] {
   const ortOderPlz = teile.length >= 2 ? teile[teile.length - 2] : "";
   const ortMitLand = teile.length >= 2 ? teile.slice(-2).join(", ") : "";
 
-  // Deutsche PLZ mit dem Ort dahinter („56305 Puderbach") – trifft sehr
-  // zuverlässig, wenn der Text sonst zu viele Einzelheiten enthält.
+  // PLZ mit Ort trifft zuverlässig, wenn der Text sonst zu viele Einzelheiten enthält.
   const plz = mitLand.match(/\b(\d{5})\b\s*([A-Za-zÄÖÜäöüß.\- ]+)?/);
   const plzUndOrt = plz ? `${plz[1]} ${(plz[2] || "").split(/[-(,]/)[0].trim()}` : "";
 
@@ -139,10 +131,9 @@ async function frage(schritt: Suchschritt, signal?: AbortSignal): Promise<Koordi
   const url = nominatimUrl(schritt);
   if (gemerkt.has(url)) return gemerkt.get(url)!;
   await warteBisFrei();
-  // Bricht sofort ab, wenn die Seite inzwischen verlassen wurde.
   const antwort = await fetch(url, { signal });
-  // Kein „nicht gefunden", sondern eine Störung (etwa 429, zu viele Anfragen):
-  // Wer jetzt die nächste Frage hinterherschickt, macht es nur schlimmer.
+  // Eine Störung (etwa 429) ist kein „nicht gefunden"; weitere Fragen
+  // hinterherzuschicken machte es nur schlimmer.
   if (!antwort.ok) throw new Error(`Nominatim antwortet mit ${antwort.status}`);
   const treffer = leseTreffer(await antwort.json());
   gemerkt.set(url, treffer);

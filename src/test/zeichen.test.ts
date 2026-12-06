@@ -6,19 +6,17 @@ import { MITGELIEFERT, bildTyp, iconLinks } from "@/lib/zeichen";
 /**
  * Das Zeichen einer Installation, die noch keines hat.
  *
- * Aus dem Probelauf, dreimal gemeldet: „Das Favicon ist immer noch unseres."
- * Es lag nicht am Programm, sondern an den Dateien daneben. index.html zeigte
- * zwar auf ein neutrales SVG — im Verzeichnis lagen aber weiter DileHis
- * favicon.ico (die jeder Browser von sich aus holt), das
- * apple-touch-icon.png, die drei Symbole des Manifests und der Name des
- * Vereins im Manifest selbst.
+ * Dass index.html auf ein neutrales SVG zeigt, genügt nicht: Auch
+ * favicon.ico (die jeder Browser von sich aus holt), apple-touch-icon.png,
+ * die Symbole des Manifests und der Name im Manifest selbst dürfen nicht
+ * DileHis sein.
  *
  * Diese Prüfung hält das Verzeichnis frei davon. Sie kann nicht sehen, was
  * auf einem Bild zu sehen ist — aber sie kann sehen, ob die Dateien die sind,
  * die scripts/zeichen.mjs erzeugt, und ob im Text noch ein Vereinsname steht.
  */
 
-/** Was DileHis Dateien waren – Groesse in Bytes, wie sie im Abzug lagen. */
+/** Woran man DileHis Dateien erkennt – Groesse in Bytes. */
 const UNSERE = {
   "favicon.ico": 4286,
   "apple-touch-icon.png": 24992,
@@ -51,8 +49,7 @@ describe("Das mitgelieferte Zeichen", () => {
   });
 
   it("lässt nichts von uns im öffentlichen Verzeichnis liegen", () => {
-    // hero-medieval.webp lag hier als Kopie unseres Titelbilds und wurde von
-    // nichts mehr gebraucht.
+    // hero-medieval.webp ist eine Kopie unseres Titelbilds.
     const dateien = readdirSync("public");
     expect(dateien).not.toContain("hero-medieval.webp");
     for (const datei of dateien) {
@@ -72,8 +69,8 @@ describe("Welches Zeichen gilt", () => {
   });
 
   it("lässt neben dem eigenen keines der mitgelieferten stehen", () => {
-    // Der eigentliche Fehler: Vorher wurde nur die Adresse des ersten Links
-    // umgebogen – die .ico blieb daneben stehen, und der Browser entschied.
+    // Die Adresse des ersten Links umzubiegen genügt nicht: Steht die .ico
+    // daneben, entscheidet der Browser.
     const links = iconLinks("https://beispiel.supabase.co/storage/wappen.png");
     expect(links).toHaveLength(1);
     expect(links[0].type).toBe("image/png");

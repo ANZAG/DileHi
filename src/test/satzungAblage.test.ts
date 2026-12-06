@@ -18,9 +18,8 @@ async function mitStand(zwischenschritt: string) {
 
 describe("Die Ablage der Satzung", () => {
   it("steht in den Einstellungen und nicht im Quelltext", async () => {
-    // Vorher stand `category = 'satzung'` in beiden Funktionen. Seit die
-    // Ablagen frei benannt werden, ist das ein Wort, das jederzeit falsch
-    // sein kann.
+    // Die Ablagen werden frei benannt; ein festes `category = 'satzung'` kann
+    // jederzeit falsch sein.
     for (const name of ["get_current_statutes_path", "statutes_options"]) {
       const quelle = await functionSource(name);
       expect(quelle, `${name} sucht noch nach einem festen Wort`).not.toMatch(/'satzung'/);

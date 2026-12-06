@@ -1,12 +1,9 @@
 /**
  * Der Einrichtungsassistent: aus dem Stand wird eine Liste mit Ampeln.
  *
- * Getrennt von der Oberfläche, weil hier die Entscheidungen fallen — „grün
- * oder gelb", „was fehlt genau" — und die will man prüfen können, ohne einen
- * Browser und eine Datenbank zu starten. Die Oberfläche zeichnet nur noch.
- *
- * Die Reihenfolge ist die der Installation ([`installation.md`](../../docs/installation.md)):
- * Wer von oben nach unten alles grün macht, hat eine fertige Installation.
+ * Getrennt von der Oberfläche, damit sich die Entscheidungen ohne Browser und
+ * Datenbank prüfen lassen. Die Reihenfolge ist die der Installation
+ * ([`installation.md`](../../docs/installation.md)).
  */
 
 import { form } from "@/lib/organisationsform";
@@ -90,11 +87,10 @@ export function missingMigrations(erwartet: string[], eingespielt: string[]): st
 const zahl = (wert: unknown): number => (typeof wert === "number" ? wert : 0);
 
 /**
- * Der Stand als Liste.
+ * Bewertet den Befund als Liste von Schritten mit Ampel.
  *
- * `erwartet` sind die Migrationen dieses Programmstands; sie kommen aus dem
- * Build, nicht aus der Datenbank — sonst verglichen wir die Datenbank mit sich
- * selbst.
+ * @param erwartet Migrationen dieses Programmstands, aus dem Build – nicht aus
+ *                 der Datenbank, sonst verglichen wir sie mit sich selbst.
  */
 export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
   const db = befund.datenbank ?? {};
@@ -138,9 +134,8 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     fehlendeSecrets: zahl(db.rollen_vergeben) > 0 ? undefined : secrets.einrichtung,
   });
 
-  // Was fehlt, hängt an der Organisationsform: Eine Interessengemeinschaft
-  // hat keine Registernummer und keinen Vorstand im Rechtssinn. Sie danach zu
-  // fragen, hiesse ihr zu sagen, sie sei die falsche Art von Gruppe.
+  // Eine Interessengemeinschaft hat keine Registernummer und keinen Vorstand
+  // im Rechtssinn; danach wird sie nicht gefragt.
   const art = form(verein.org_form);
   const vereinFehlt = [
     verein.name ? null : "Name",

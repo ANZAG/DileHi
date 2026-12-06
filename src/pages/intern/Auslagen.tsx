@@ -28,11 +28,8 @@ type Termin = AuslagenTermin;
 const KEINE = "__keine__";
 
 /**
- * Auslagen einreichen und erstatten – und für die Kasse die Pauschalen.
- *
- * Für Mitglieder ist das eine kurze Seite: einreichen, Stand sehen. Die Kasse
- * sieht zusätzlich, was zu prüfen und was zu überweisen ist, und wie viel von
- * den Freibeträgen jedes Mitglied in einem Jahr schon bekommen hat.
+ * Auslagen einreichen und erstatten. Die Kasse sieht zusätzlich, was zu prüfen
+ * und zu überweisen ist, und wie viel der Freibeträge je Mitglied und Jahr verbraucht ist.
  */
 export default function Auslagen() {
   const { hasPermission } = useAuth();
@@ -205,8 +202,8 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
 
   const einreichen = useMutation({
     mutationFn: async () => {
-      // Erst der Beleg, dann die Auslage. Scheitert die Auslage, wird der
-      // Beleg wieder entfernt – sonst läge ein Foto ohne Zweck im Speicher.
+      // Scheitert die Auslage, wird der Beleg wieder entfernt – sonst läge ein
+      // Foto ohne Zweck im Speicher.
       const pfad = belegPfad(user!.id, beleg!.name);
       const { error: hochladen } = await supabase.storage.from("receipts").upload(pfad, beleg!, { contentType: beleg!.type || undefined });
       if (hochladen) throw new Error(`Beleg nicht hochgeladen: ${hochladen.message}`);

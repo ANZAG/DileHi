@@ -29,11 +29,7 @@ interface Props {
   mapScale?: number | null;
 }
 
-// ---------------------------------------------------------------------------
-// CSS-Variablen im SVG durch echte Farbwerte ersetzen, damit der
-// Druckdialog die Farben korrekt rendert (neues Fenster hat keinen Zugriff
-// auf das App-Stylesheet).
-// ---------------------------------------------------------------------------
+/** Ersetzt CSS-Variablen im SVG durch Farbwerte – das Druckfenster kennt das Stylesheet der App nicht. */
 function resolveCSSVars(svgHtml: string): string {
   const style = getComputedStyle(document.documentElement);
 
@@ -62,7 +58,6 @@ function printTentMap(spacing: number, eventTitle?: string) {
   const svgEl = document.querySelector(".tent-visualizer-svg") as SVGSVGElement | null;
   if (!svgEl) return;
 
-  // Farben auflösen bevor wir in ein neues Fenster schreiben
   const svgContent = resolveCSSVars(svgEl.outerHTML);
 
   const html = `<!DOCTYPE html>
@@ -106,6 +101,7 @@ function printTentMap(spacing: number, eventTitle?: string) {
   setTimeout(() => { w.print(); }, 500);
 }
 
+/** Flächenrechner und verschiebbarer Lagerplan in der Auswertung einer Veranstaltung. */
 export default function EvalAreaCalculator({
   spacing, setSpacing,
   selectedClubTents, setSelectedClubTents,

@@ -5,7 +5,7 @@ import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
 /**
  * Datenzugriff für Abstimmungen: Themen, Abstimmungen, Stimmen, Stellvertretung.
  *
- * Seiten und Komponenten kennen die Tabellen nicht mehr; sie rufen diese
+ * Seiten und Komponenten kennen die Tabellen nicht; sie rufen diese
  * Funktionen und nehmen ihre Schlüssel aus `wahlSchluessel`. Jede Funktion
  * prüft den Fehler der Datenbank und wirft ihn weiter – wer aufruft, zeigt ihn.
  *
@@ -383,18 +383,13 @@ export async function aendereStimmrechte(
 // ── Löschen ─────────────────────────────────────────────────────────────────
 
 /**
- * Abstimmungen löschen – einzeln oder alle eines Themas.
- *
- * Das stand zweimal im Code und lief auseinander: Die einzelne Abstimmung
- * schrieb vor dem Löschen das Ergebnis ins Löschprotokoll, das Löschen eines
- * ganzen Themas nicht. Wer ein Thema löschte, löschte geschlossene
- * Abstimmungen also spurlos. Jetzt gehen beide Wege durch diese Funktion.
+ * Abstimmungen löschen – einzeln oder alle eines Themas. Beide Wege gehen
+ * durch `loescheAbstimmungen`, damit keine geschlossene Abstimmung ohne
+ * Eintrag im Löschprotokoll verschwindet.
  *
  * Kandidaten und Stimmen löscht die Datenbank mit (ON DELETE CASCADE auf
- * candidates.election_id, votes.election_id und votes.candidate_id). Die
- * früheren Löschaufrufe davor waren überflüssig – und der auf `votes` hat nie
- * etwas getan: Dort gibt es keine Policy zum Löschen, die Datenbank meldete
- * „0 Zeilen" ohne Fehler.
+ * candidates.election_id, votes.election_id und votes.candidate_id); auf
+ * `votes` selbst gibt es keine Policy zum Löschen.
  */
 
 export type LoeschprotokollZeile = {

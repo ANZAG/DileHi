@@ -14,11 +14,8 @@ export interface CoverageItem {
 }
 
 /**
- * Bedarfsabgleich.
- *
- * Die Planungsfragen des Vereins sind fast alle "reicht X für Y?", nicht
- * "wie viele X". Bisher standen die beiden Zahlen an verschiedenen Stellen
- * der Seite und der Vergleich passierte im Kopf.
+ * Bedarfsabgleich: Vorhandenes und Gebrauchtes nebeneinander, denn die
+ * Planungsfragen lauten fast alle "reicht X für Y?", nicht "wie viele X".
  */
 export default function EvalCoverage({ items }: { items: CoverageItem[] }) {
   if (items.length === 0) return null;

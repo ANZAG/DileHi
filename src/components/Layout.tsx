@@ -10,10 +10,7 @@ import { useSiteMenuInSprache } from "@/hooks/useSiteMenuInSprache";
 import { useAngeboteneSprachen, useRahmentexte, useSprache } from "@/hooks/useSprache";
 import Sprachwahl from "@/components/Sprachwahl";
 
-/**
- * Ein Menüpunkt kann auf eine fremde Seite zeigen – etwa den Dachverband. Die
- * Verwaltung bietet dafür einen Schalter an; ohne diese Zeile war er wirkungslos.
- */
+/** Ein Menüpunkt, der auf eine fremde Seite zeigt (etwa den Dachverband), öffnet sich auf Wunsch in einem neuen Fenster. */
 const zielFenster = (eintrag: MenuEintrag) =>
   eintrag.opensNew ? { target: "_blank" as const, rel: "noreferrer" } : {};
 
@@ -56,9 +53,6 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
     if (!eng) setMenuOpen(false);
   }, [eng]);
 
-  // roleLabels comes from useAuth (loaded from role_catalog in DB)
-  // → no frontend change needed when a new role is added
-
   return (
     <div className="min-h-screen flex flex-col bg-background">
       {impersonatingRole && (
@@ -90,14 +84,10 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
           </Link>
 
           {/* Die Leiste steht immer im Dokument, damit sich messen lässt, ob
-              sie passt. Wie sie dasteht, sagt `data-stufe` (useEngeKopfzeile):
-              weit, dicht (engere Abstände), in zwei Zeilen – oder gar nicht:
-              Dann ist sie unsichtbar (und damit auch nicht per Tab
-              erreichbar), und das Menü steckt hinter dem Knopf.
-
-              Das Aussehen hängt am Attribut und nicht an Klassen aus dem
-              Zustand, weil beim Messen jede Stufe kurz anprobiert wird, bevor
-              React etwas zeichnet. */}
+              sie passt; in der Stufe „eng" ist sie unsichtbar und nicht per
+              Tab erreichbar. Das Aussehen hängt an `data-stufe` statt an
+              Klassen aus dem Zustand, weil beim Messen jede Stufe kurz
+              anprobiert wird, bevor React zeichnet. */}
           <nav
             ref={leiste}
             aria-label={t.hauptmenue}
@@ -267,20 +257,13 @@ const RECHNER_AB = 1024;
 type Stufe = "weit" | "dicht" | "zeilen" | "eng";
 
 /**
- * Passt die ganze Menüleiste neben den Namen – und wenn nicht, was dann?
+ * Misst, in welcher Stufe die Menüleiste neben den Vereinsnamen passt.
  *
- * Vorher entschied eine feste Bildschirmbreite (768 px). Bei sieben
- * Menüpunkten und einem langen Vereinsnamen reichte die auf dem Tablet nicht:
- * Der Name brach auf drei Zeilen um, die Punkte auf zwei, und die Seite liess
- * sich 154 px seitwärts schieben. Wie viele Punkte ein Verein anlegt und wie
- * lang sein Name ist, weiss aber nur die Installation – also wird gemessen.
- *
- * Seit es die Seite auf Französisch gibt, reicht „passt oder passt nicht"
- * nicht mehr. Der Kopf ist höchstens 1400 px breit (`container`), egal wie
- * breit das Fenster ist; „Première Guerre mondiale" und „Pour les
- * organisateurs" sprengten das, und auf einem 2000 px breiten Bildschirm
- * stand das Menü des Telefons. Deshalb in Stufen, und jede wird erst
- * genommen, wenn die davor nicht reicht:
+ * Eine feste Bildschirmbreite genügt nicht: Wie viele Punkte ein Verein
+ * anlegt, wie lang sein Name und die Übersetzungen sind, weiss nur die
+ * Installation, und der Kopf ist höchstens 1400 px breit (`container`), egal
+ * wie breit das Fenster ist. Jede Stufe wird erst genommen, wenn die davor
+ * nicht reicht:
  *
  *   weit   – wie immer.
  *   dicht  – weniger Luft zwischen den Punkten.
@@ -346,12 +329,10 @@ function useEngeKopfzeile(abhaengig: unknown[]) {
 }
 
 /**
- * Ein Menüpunkt mit Unterpunkten.
+ * Ein Menüpunkt mit einer Ebene Unterpunkte.
  *
- * Die Datenbank kennt eine Ebene Untermenü, die Verwaltung legt sie an – im
- * Layout fielen die Kinder bisher stillschweigend unter den Tisch. Bewusst mit
- * Klick statt Überfahren: Ein Menü, das beim Vorbeiziehen der Maus aufspringt,
- * ist auf einem Touchgerät nicht zu bedienen.
+ * Öffnet per Klick statt beim Überfahren: Ein Menü, das beim Vorbeiziehen der
+ * Maus aufspringt, ist auf einem Touchgerät nicht zu bedienen.
  */
 function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
   const location = useLocation();
@@ -376,7 +357,6 @@ function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
     };
   }, [offen]);
 
-  // Beim Seitenwechsel zu.
   useEffect(() => setOffen(false), [location.pathname]);
 
   const kinder = eintrag.children ?? [];

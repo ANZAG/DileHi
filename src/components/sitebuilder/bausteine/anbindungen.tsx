@@ -17,17 +17,13 @@ import PublicPersonasSection from "@/components/PublicPersonasSection";
 import { abstandKlasse, breitenKlasse } from "../gestaltung";
 import { type Gemeinsam } from "./gemeinsam";
 
-/** Bausteine, die vorhandene Teile der Anwendung einbinden: Termine, Quellen, Formulare. */
-
-// ── Einblenden ──────────────────────────────────────────────────────────────
+/* Bausteine, die vorhandene Teile der Anwendung einbinden: Termine, Quellen, Formulare. */
 
 /** Ein Abschnitt, der beim Hereinscrollen sanft erscheint. */
 function Einblenden({ children }: { children: React.ReactNode }) {
   const [ref, klasse] = useEinblenden<HTMLDivElement>();
   return <div ref={ref} className={klasse}>{children}</div>;
 }
-
-// ── Bestehende Komponenten durchreichen ─────────────────────────────────────
 
 export function Besucherhinweis({
   epoche, einleitung, abschluss, breite, abstandOben, abstandUnten, abstand,
@@ -57,17 +53,11 @@ export function Bildnachweise({
   );
 }
 
-// ── Darstellungen ───────────────────────────────────────────────────────────
-
 /**
  * Die freigegebenen Darstellungen des Vereins.
  *
  * Reicht `PublicPersonasSection` durch, statt den Abschnitt ein zweites Mal zu
- * bauen. Die frühere eigene Umsetzung sah anders aus als die Seite „Für
- * Veranstalter", auf der derselbe Abschnitt steht: drei statt zwei Spalten,
- * Hochformate statt Querformate, keine Gruppierung nach Zeitstellung und keine
- * Einleitung. Zwei Fassungen desselben Abschnitts laufen auseinander – beim
- * Terminabschnitt ist genau das schon einmal passiert.
+ * bauen: Zwei Fassungen desselben Abschnitts laufen auseinander.
  */
 export function Darstellungen({
   kategorie, ueberschrift, einleitung, namenZeigen, breite, abstandOben, abstandUnten, abstand,
@@ -85,16 +75,7 @@ export function Darstellungen({
   );
 }
 
-// ── Nächste Veranstaltungen ─────────────────────────────────────────────────
-
-/**
- * Die öffentlichen Termine.
- *
- * Zuerst hatte ich das nachgebaut – und dabei ein anderes Aussehen erzeugt als
- * die bestehende Fassung auf der Startseite: andere Karten, kein Datumsbereich,
- * keine Uhrzeit. Jetzt dieselbe Darstellung wie bisher, nur mit einstellbarer
- * Überschrift.
- */
+/** Die öffentlichen Termine aus dem Kalender. */
 export function Termine({
   ueberschrift, unterzeile, anzahl, rueckschau, breite, abstandOben, abstandUnten, abstand,
 }: Gemeinsam & {
@@ -102,9 +83,8 @@ export function Termine({
   /** Wie viele Jahre zurück zusätzlich gezeigt werden. 0 = nur Kommendes. */
   rueckschau?: number;
 }) {
-  // Das Datum in der Schreibweise der Sprache: „3. Mai 2026", „3 May 2026",
-  // „3 mai 2026". Die Titel der Termine kommen aus dem Mitgliederbereich und
-  // bleiben deutsch.
+  // Das Datum in der Schreibweise der Sprache; die Titel der Termine kommen
+  // aus dem Mitgliederbereich und bleiben deutsch.
   const { sprache, t: worte } = useSprache();
   const locale = { de, en: enGB, fr }[sprache];
   const tag = sprache === "de" ? "d. MMMM yyyy" : "d MMMM yyyy";
@@ -114,12 +94,12 @@ export function Termine({
 
   const { data: termine = [], isLoading } = useQuery({
     queryKey: veranstaltungSchluessel.oeffentliche(jahr, zurueck),
-    // Ohne Rückschau nur, was noch kommt oder noch läuft – das ist der
-    // Normalfall. Mit Rückschau alles ab dem gewählten Jahr.
+    // Ohne Rückschau nur, was noch kommt oder noch läuft; mit Rückschau alles
+    // ab dem gewählten Jahr.
     queryFn: () => ladeOeffentlicheTermine(jahr, zurueck),
   });
 
-  // Wie bisher: Steht nichts an, steht auch kein leerer Abschnitt da.
+  // Steht nichts an, steht auch kein leerer Abschnitt da.
   if (isLoading || termine.length === 0) return null;
 
   const datum = (start: string, ende: string | null, ganztags: boolean) => {
@@ -144,11 +124,8 @@ export function Termine({
           <p className="text-sm text-muted-foreground text-center mb-10">{unterzeile}</p>
         )}
 
-        {/*
-          * Mit Rückschau nach Jahr gruppiert, sonst eine schlichte Liste.
-          * Ohne die Gruppierung stünden vierzig Termine ungegliedert
-          * untereinander, und man fände das nächste Jahr nicht.
-          */}
+        {/* Mit Rückschau nach Jahr gruppiert, sonst fände man in vierzig
+            Terminen das nächste Jahr nicht. */}
         <div className="space-y-3">
           {termine.slice(0, anzahl || 99).map((t, i, alle) => (
             <Fragment key={t.id}>
@@ -194,8 +171,6 @@ export function Termine({
   );
 }
 
-// ── Kontaktformular ─────────────────────────────────────────────────────────
-
 export function Kontaktformular({
   ueberschrift, hinweis, breite, abstandOben, abstandUnten, abstand,
 }: Gemeinsam & { ueberschrift?: string; hinweis?: string }) {
@@ -208,14 +183,9 @@ export function Kontaktformular({
   );
 }
 
-// ── Anfrage von Veranstaltern ───────────────────────────────────────────────
-
 /**
- * Das laengere Formular fuer Museen und Veranstalter.
- *
- * Getrennt vom Kontaktformular, weil es andere Felder hat – Termin, Ort,
- * Besucherzahl, gewuenschte Epoche. Ein Verein, der so etwas nicht braucht,
- * nimmt den Baustein einfach nicht.
+ * Das laengere Formular fuer Museen und Veranstalter – mit Termin, Ort,
+ * Besucherzahl und gewuenschter Epoche.
  */
 export function Veranstalteranfrage({
   ueberschrift, hinweis, breite, abstandOben, abstandUnten, abstand,

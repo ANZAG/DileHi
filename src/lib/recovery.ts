@@ -1,17 +1,3 @@
-/**
- * Notausstieg gegen Neulade-Schleifen.
- *
- * Ein Service Worker kann eine kaputte Fassung festhalten, und wenn dabei das
- * Nachladen von Programmteilen fehlschlägt, entsteht eine Schleife: kurz
- * aufblitzen, weiß, neu laden. Von innen kommt man da nicht heraus, weil die
- * Anwendung nie weit genug startet, um etwas anzubieten.
- *
- * Deshalb wird hier gezählt, wie oft die Seite in kurzer Folge geladen wurde.
- * Ab dem dritten Mal werden Service Worker und Zwischenspeicher entfernt und
- * einmal sauber neu geladen. Das ist derselbe Handgriff, den man sonst von Hand
- * in den Entwicklerwerkzeugen macht – nur eben automatisch.
- */
-
 const KEY = "reload-watch";
 const WINDOW_MS = 20_000;
 const LIMIT = 3;
@@ -21,6 +7,14 @@ interface Watch {
   first: number;
 }
 
+/**
+ * Notausstieg gegen Neulade-Schleifen.
+ *
+ * Hält ein Service Worker eine kaputte Fassung fest, startet die Anwendung nie
+ * weit genug, um selbst Hilfe anzubieten. Deshalb wird gezählt, wie oft die
+ * Seite in kurzer Folge geladen wurde; ab dem dritten Mal werden Service Worker
+ * und Zwischenspeicher entfernt und einmal sauber neu geladen.
+ */
 export function watchForReloadLoop() {
   if (typeof window === "undefined") return;
 
@@ -45,7 +39,6 @@ export function watchForReloadLoop() {
 
   if (watch.count < LIMIT) return;
 
-  // Ab hier: Es sieht nach einer Schleife aus. Aufräumen und einmal neu laden.
   try {
     sessionStorage.removeItem(KEY);
     sessionStorage.removeItem("chunk-retry");
@@ -71,13 +64,11 @@ export function watchForReloadLoop() {
 }
 
 /**
- * Alle Zwischenspeicher des Service Workers leeren.
+ * Leert alle Zwischenspeicher des Service Workers.
  *
- * Nötig, wenn ein Programmteil nicht mehr nachgeladen werden kann: Eine
- * frühere Fassung des Workers hat in diesem Fall die Startseite unter der
- * Adresse des Programmteils abgelegt (Status 200, Inhalt HTML). Danach half
- * auch Neuladen nicht, weil die Anfrage aus dem Zwischenspeicher beantwortet
- * und nie wieder ans Netz gestellt wurde.
+ * Nötig, wenn ein Programmteil nicht mehr nachgeladen werden kann: Ein älterer
+ * Worker kann unter seiner Adresse die Startseite abgelegt haben, und dann
+ * hilft auch Neuladen nicht.
  *
  * Der Worker wird bewusst NICHT abgemeldet – daran hängen die Push-Meldungen.
  */

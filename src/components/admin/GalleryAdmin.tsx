@@ -26,8 +26,6 @@ interface GalleryImage {
   publicUrl: string;
 }
 
-/** Converts any image File to WebP using the Canvas API */
-
 const GalleryAdmin = () => {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -64,7 +62,6 @@ const GalleryAdmin = () => {
     if (!user) return;
     setUploading(true);
     try {
-      // Convert to WebP for better performance
       const webpFile = await convertToWebP(file);
       const path = `${Date.now()}_${webpFile.name}`;
       // Samt kleineren Fassungen für das Handy (src/lib/bildfassungen.mjs).
@@ -130,7 +127,6 @@ const GalleryAdmin = () => {
   return (
     <div className="space-y-4">
 
-      {/* Upload form */}
       <div className="flex flex-wrap gap-2 mb-4 items-end">
         <div className="flex-1 min-w-[150px]">
           <label htmlFor="gallery-alt" className="text-xs text-muted-foreground mb-1 block">Beschreibung</label>
@@ -170,7 +166,6 @@ const GalleryAdmin = () => {
         </label>
       </div>
 
-      {/* Filter */}
       <div className="flex items-center gap-2 mb-4">
         <span className="text-xs text-muted-foreground">Filter:</span>
         <select
@@ -188,7 +183,6 @@ const GalleryAdmin = () => {
         </span>
       </div>
 
-      {/* Image list */}
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Laden...</p>
       ) : filtered.length === 0 ? (
@@ -200,7 +194,6 @@ const GalleryAdmin = () => {
               <div key={img.id} className="rounded-lg border overflow-hidden bg-background">
                 <img src={img.publicUrl} alt={img.alt_text} className="w-full aspect-[4/3] object-cover" />
                 <div className="p-2 space-y-2">
-                  {/* Alt text - editable */}
                   {editingId === img.id ? (
                     <div className="flex items-center gap-1">
                       <input
@@ -238,7 +231,6 @@ const GalleryAdmin = () => {
                     </div>
                   )}
                   
-                  {/* Show subtitle checkbox */}
                   <div className="flex items-center gap-2">
                     <Checkbox
                       id={`subtitle-${img.id}`}
@@ -250,7 +242,6 @@ const GalleryAdmin = () => {
                     </label>
                   </div>
                   
-                  {/* Epoch + delete */}
                   <div className="flex items-center gap-1">
                     <select
                       value={img.epoch}
@@ -274,7 +265,6 @@ const GalleryAdmin = () => {
             ))}
           </div>
 
-          {/* Pagination */}
           {totalPages > 1 && (
             <div className="flex items-center justify-center gap-2 mt-4">
               <button

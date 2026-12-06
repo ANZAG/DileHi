@@ -39,15 +39,7 @@ import { SEITE } from "@/lib/layout";
 import { useDokumentkategorien, sichtbare } from "@/hooks/useDokumentkategorien";
 import { Feld } from "@/components/ui/feld";
 
-/**
- * Die Ablagen stehen nicht mehr hier, sondern in der Datenbank.
- *
- * Bis zum Probelauf war es eine Liste im Quelltext – unsere sechs, von
- * „Satzung & Ordnungen" bis „Vereinsshirts". Wer was davon sehen durfte, stand
- * daneben, noch einmal in der Richtlinie auf der Tabelle und ein drittes Mal
- * in der auf dem Dateispeicher. Ein anderer Verein bekam unsere Ablage und
- * konnte nichts daran ändern.
- */
+/** Die Dokumente des Vereins; die Ablagen und wer sie sehen darf stehen in der Datenbank. */
 const Documents = () => {
   const woerter = useWoerter();
   const { user, hasPermission } = useAuth();
@@ -61,15 +53,13 @@ const Documents = () => {
   const [category, setCategory] = useState("");
   const [file, setFile] = useState<File | null>(null);
 
-  // Was jemand sehen darf, entscheidet die Richtlinie auf der Tabelle. Hier
-  // stand dieselbe Regel noch einmal als Filter – zwei Fassungen derselben
-  // Entscheidung, von denen nur eine wirklich schützt.
+  // Was jemand sehen darf, entscheidet allein die Richtlinie auf der Tabelle.
   const { data: docs = [], isLoading } = useQuery({
     queryKey: dokumentSchluessel.liste(),
     queryFn: ladeDokumente,
   });
 
-  /** In welche Ablage das Hochgeladene kommt, solange niemand gewählt hat. */
+  // In welche Ablage das Hochgeladene kommt, solange niemand gewählt hat.
   const gewaehlt =
     category ||
     CATEGORIES.find((c) => c.key === "sonstiges")?.key ||
@@ -94,7 +84,6 @@ const Documents = () => {
       return;
     }
 
-    // user is already available from useAuth – no extra round-trip needed
     const error = await legeDokumentAn({
       title: title.trim(),
       category: gewaehlt,

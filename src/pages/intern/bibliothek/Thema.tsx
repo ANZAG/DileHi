@@ -26,7 +26,7 @@ function elternKette(themen: Thema[], t: Thema): Thema[] {
 }
 
 /**
- * Eine Themenseite. Reihenfolge nach Z0 und Copilot: erst die Antwort
+ * Eine Themenseite. Reihenfolge nach Z0: erst die Antwort
  * (Kurzantwort, der eingeklappte Hintergrund, unsere Darstellung), dann die
  * Erklärung (Quellen), dann der Befund, dann was offen ist und die Belege.
  *

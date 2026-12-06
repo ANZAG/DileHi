@@ -1,20 +1,15 @@
 import { Extension, InputRule, Mark, mergeAttributes } from "@tiptap/core";
 
 /**
- * Die beiden Kleinigkeiten aus dem „Clever Editor": Farbwörter und Smileys.
- *
- * Beides passiert beim Tippen, ohne Knopf und ohne dass man etwas lernen muss.
- * Ein einmaliges Strg+Z direkt danach nimmt es zurück, wenn es nicht gewollt
- * war – die Regeln legen dafür einen eigenen Schritt in den Verlauf.
+ * Farbwörter und Smileys, die beim Tippen entstehen. Ein Strg+Z direkt danach
+ * nimmt es zurück – die Regeln legen dafür einen eigenen Schritt in den Verlauf.
  */
 
-// ── Farbwörter ──────────────────────────────────────────────────────────────
-//
-// Deutsche Wörter, weil hier deutsch geschrieben wird. Die Zuordnung ist
-// bewusst eine feste Liste und keine freie Farbwahl: So steht am Ende nur
-// `data-farbe="rot"` im Beitrag statt beliebigem CSS, das durch die Säuberung
-// müsste. Was die Farbe dann tatsächlich ist, entscheidet das Stylesheet –
-// und kann für den hellen und den dunklen Modus unterschiedlich sein.
+/**
+ * Farbwörter und ihre Farbe. Eine feste Liste statt freier Farbwahl: Im Beitrag
+ * steht nur `data-farbe="rot"` statt CSS, das durch die Säuberung müsste; den
+ * Farbton für hellen und dunklen Modus bestimmt das Stylesheet.
+ */
 export const FARBWOERTER: Record<string, string> = {
   rot: "rot",
   rote: "rot",
@@ -90,15 +85,12 @@ declare module "@tiptap/core" {
 }
 
 /**
- * Farbiger Text.
+ * Farbiger Text – automatisch beim Tippen eines Farbworts oder über den Knopf
+ * in der Werkzeugleiste.
  *
- * Entsteht auf zwei Wegen: automatisch beim Tippen eines Farbworts, und über
- * den Knopf in der Werkzeugleiste für beliebigen Text.
- *
- * Als eigene Mark und nicht als Textfarbe aus @tiptap/extension-text-style:
- * Die würde `style="color: …"` schreiben, und ein erlaubtes style-Attribut in
- * der Säuberung ist ein Einfallstor, das sich dafür nicht lohnt. So steht im
- * Beitrag nur `data-farbe="rot"` aus einer festen Liste.
+ * Eigene Mark statt der Textfarbe aus @tiptap/extension-text-style: Die schriebe
+ * `style="color: …"`, und ein erlaubtes style-Attribut in der Säuberung wäre ein
+ * unnötiges Einfallstor.
  */
 export const Textfarbe = Mark.create({
   name: "textfarbe",
@@ -150,10 +142,9 @@ export const Textfarbe = Mark.create({
           const start = range.from + match[0].indexOf(wort);
           const { tr } = state;
 
-          // Greift eine Regel, unterbleibt das normale Einfügen des gerade
-          // getippten Zeichens – hier also das Leerzeichen oder Satzzeichen
-          // hinter dem Wort. Es muss deshalb selbst gesetzt werden, und zwar
-          // VOR dem Einfärben: sonst erbt es die Farbe.
+          // Greift eine Regel, unterbleibt das Einfügen des getippten Zeichens.
+          // Es wird deshalb selbst gesetzt, und zwar VOR dem Einfärben – sonst
+          // erbt es die Farbe.
           tr.insertText(match[3], range.to, range.to);
           tr.addMark(start, range.to, type.create({ farbe }));
           // Ohne das färbt sich auch alles, was danach getippt wird.
@@ -165,11 +156,10 @@ export const Textfarbe = Mark.create({
   },
 });
 
-// ── Smileys ─────────────────────────────────────────────────────────────────
-//
-// Nur eindeutige Folgen. „:/" fehlt mit Absicht: Beim Tippen von „https://"
-// stuende sonst mitten in der Adresse ein Smiley. „8)" fehlt aus demselben
-// Grund – „siehe Punkt 8)" ist haeufiger gemeint als eine Sonnenbrille.
+/**
+ * Zeichenfolgen, die beim Tippen zum Smiley werden – nur eindeutige. „:/" fehlt
+ * wegen „https://", „8)" wegen „siehe Punkt 8)".
+ */
 export const SMILEYS: Record<string, string> = {
   ":)": "🙂",
   ":-)": "🙂",
@@ -200,10 +190,8 @@ export const Smileys = Extension.create({
           const emoji = SMILEYS[token.toLowerCase()];
           if (!emoji) return null;
 
-          // Das letzte Zeichen der Folge ist das gerade getippte und steht noch
-          // nicht im Dokument – im Dokument reicht die Folge deshalb nur bis
-          // range.to. Es einzusetzen erübrigt sich hier: Es geht ohnehin im
-          // Smiley auf.
+          // Das zuletzt getippte Zeichen steht noch nicht im Dokument; die Folge
+          // reicht dort nur bis range.to, und das Zeichen geht im Smiley auf.
           const start = range.from + match[0].indexOf(token);
           state.tr.insertText(emoji, start, range.to);
           return undefined;

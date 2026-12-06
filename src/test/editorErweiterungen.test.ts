@@ -11,8 +11,9 @@ import {
 /**
  * Der Fliesstext-Editor darf nichts verlieren.
  *
- * Pucks Editor verwarf bisher alles, was er nicht kannte – Bilder, Tabellen,
- * Spalten – schon beim Öffnen; wer danach speicherte, hatte es gelöscht.
+ * Ohne Erweiterungen verwirft Pucks Editor alles, was er nicht kennt –
+ * Bilder, Tabellen, Spalten – schon beim Öffnen; wer danach speichert, hat es
+ * gelöscht.
  * Hier steht jede Form, die in den Seiten vorkommt, einmal durch den Editor:
  * Was hineingeht, muss so wieder herauskommen.
  */

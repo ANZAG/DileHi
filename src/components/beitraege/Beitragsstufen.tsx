@@ -17,18 +17,14 @@ import { useBeitragsstufenStatus, type BeitragsstufeStatus } from "@/hooks/useBe
 import { beschreibung, meldung, nachfrageText } from "./meldungen";
 
 /**
- * Beitragsstufen anlegen und wieder loswerden.
- *
- * Stand bis zum 14. September als Fenster, das ein Knopf auf der Beitragsseite
- * öffnete. Seit die Beiträge eine eigene Kachel in der Verwaltung haben, steht
- * die Liste dort direkt – ein Fenster über einer Seite, die ohnehin nur dafür
- * da ist, wäre ein Klick zu viel.
+ * Beitragsstufen anlegen und wieder loswerden – als Liste direkt in der
+ * Beitragsverwaltung.
  *
  * Das Entfernen entscheidet die Datenbank, nicht diese Liste: Ob eine Stufe
  * gelöscht, stillgelegt oder erst zum nächsten Jahr vermerkt wird, hängt
  * davon ab, was an ihr hängt. Hier stehen die Zahlen, die zu dieser
  * Entscheidung führen, und hinterher das Ergebnis. Nur die Rückfrage vor dem
- * Entfernen bleibt ein Fenster – sie soll aufhalten.
+ * Entfernen ist ein Fenster – sie soll aufhalten.
  */
 export default function Beitragsstufen() {
   const { data: stufen = [], isLoading } = useBeitragsstufenStatus(true);

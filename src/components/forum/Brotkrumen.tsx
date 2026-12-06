@@ -8,11 +8,8 @@ export interface Krume {
 }
 
 /**
- * Wo man im Forum gerade ist.
- *
- * Der Pfeil zurück führte eine Ebene hoch, verriet aber nicht, wohin. Wer aus
- * einer Benachrichtigung mitten in ein Thema springt, sieht jetzt, in welcher
- * Rubrik es steht, und kommt mit einem Klick dorthin oder ganz nach oben.
+ * Zeigt, wo man im Forum gerade ist – auch wer aus einer Benachrichtigung
+ * mitten in ein Thema springt, kommt mit einem Klick zur Rubrik oder nach oben.
  */
 export default function Brotkrumen({ teile }: { teile: Krume[] }) {
   return (

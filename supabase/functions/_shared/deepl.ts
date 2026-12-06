@@ -1,8 +1,7 @@
 // Übersetzen mit DeepL – nur das Gespräch mit der Schnittstelle.
 //
-// Ohne Zugriff auf Datenbank oder Umgebung, damit es sich prüfen lässt
-// (src/test/deepl.test.ts ersetzt `holen` durch eine Attrappe; echte Anfragen
-// an DeepL stellt kein Test).
+// Ohne Zugriff auf Datenbank oder Umgebung, damit Tests `holen` durch eine
+// Attrappe ersetzen können.
 
 /** Zielsprachen, wie DeepL sie nennt. Englisch ausdrücklich britisch. */
 export const DEEPL_SPRACHE: Record<string, string> = { en: "EN-GB", fr: "FR" };
@@ -13,6 +12,8 @@ export const SCHLUESSEL_FEHLT =
   "oder die Seite von Hand übersetzen.";
 
 /**
+ * Wählt die DeepL-Adresse passend zum Schlüssel.
+ *
  * Kostenlose Schlüssel enden auf „:fx" und gelten nur an der eigenen Adresse;
  * an der anderen antwortet DeepL mit 403.
  */
@@ -33,9 +34,10 @@ const HOECHSTENS_TEXTE = 40;
 const HOECHSTENS_ZEICHEN = 30_000;
 
 /**
- * Die Texte auf Anfragen verteilen: nach Art getrennt – nur bei „html" darf
- * DeepL Tags als Auszeichnung lesen, sonst machte es aus „a < b" ein halbes
- * Tag –, und jede Anfrage unter den Grenzen der Schnittstelle.
+ * Verteilt die Texte auf Anfragen unter den Grenzen der Schnittstelle.
+ *
+ * Nach Art getrennt: Nur bei „html" darf DeepL Tags als Auszeichnung lesen,
+ * sonst machte es aus „a < b" ein halbes Tag.
  */
 export function inAnfragen(texte: Uebersetzbar[]): Uebersetzbar[][] {
   const anfragen: Uebersetzbar[][] = [];
@@ -62,7 +64,6 @@ type Holen = (adresse: string, init: { method: string; headers: Record<string, s
   json(): Promise<unknown>;
 }>;
 
-/** Was DeepL auf einen Fehlerstatus hin bedeutet – auf Deutsch, für die Verwaltung. */
 function fehlermeldung(status: number): string {
   if (status === 403) return "DeepL lehnt den Schlüssel ab (403). Stimmt DEEPL_API_KEY, und passt er zum Tarif (kostenlos endet auf „:fx“)?";
   if (status === 456) return "Das Zeichenkontingent bei DeepL ist für diesen Monat aufgebraucht (456).";

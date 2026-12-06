@@ -20,8 +20,8 @@ type Reiter = (typeof REITER)[number]["id"];
 
 /**
  * Eine Darstellung. Der Einstieg sind die zehn Kapitel mit ihren
- * Themenseiten; daneben die Belege nach Sachbereich (wie früher die ganze
- * Seite), die Bildtafeln, die zitierten Quellen und was offen ist.
+ * Themenseiten; daneben die Belege nach Sachbereich, die Bildtafeln, die
+ * zitierten Quellen und was offen ist.
  *
  * Der Reiter steht in der Adresse, damit „Zurück" von einer Karte wieder bei
  * den Belegen landet und nicht bei den Kapiteln.

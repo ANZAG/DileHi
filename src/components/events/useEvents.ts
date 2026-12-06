@@ -40,7 +40,6 @@ export function useEvents() {
   const [visibilityFilter, setVisibilityFilter] = useState<VisibilityFilter>("all");
   const [showAllUpcoming, setShowAllUpcoming] = useState(false);
   const [organizerId, setOrganizerId] = useState("");
-  // Form state
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [location, setLocation] = useState("");
@@ -140,8 +139,8 @@ export function useEvents() {
         title, description: description || null, location: location || null,
         start_date: start, end_date: end, all_day: allDay, is_public: isPublic,
       };
-      // Reset cached map coordinates when the location text changes,
-      // so the member map re-geocodes the new location instead of showing the old pin.
+      // Neuer Ort: zwischengespeicherte Koordinaten verwerfen, damit die
+      // Mitgliederkarte neu sucht, statt die alte Nadel zu zeigen.
       if ((location || "") !== (editingEvent.location || "")) {
         updateData.location_lat = null;
         updateData.location_lng = null;
@@ -188,7 +187,7 @@ export function useEvents() {
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.teilnahmen() });
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.meineAnmeldungen() });
     },
-    // Ohne das blieb eine gescheiterte Zu- oder Absage stumm.
+    // Sonst bliebe eine gescheiterte Zu- oder Absage stumm.
     onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
   });
 
@@ -312,7 +311,7 @@ export function useEvents() {
     }
   };
 
-  // Open forms the member hasn't submitted yet (for banner)
+  // Offene Formulare, die das Mitglied noch nicht ausgefüllt hat (für den Hinweis).
   const openUnsubmittedForms = useMemo(() => {
     const now = new Date();
     return eventForms
@@ -324,7 +323,7 @@ export function useEvents() {
         if (opensAt && now < opensAt) return false;
         if (closesAt && now > closesAt) return false;
         if (myFormResponses.some((r) => r.form_id === f.id)) return false;
-        // Exclude events the member has declined
+        // Nicht bei Terminen, denen das Mitglied abgesagt hat.
         const eventId = f.event_id;
         if (attendees.some(a => a.event_id === eventId && a.user_id === user?.id && a.status === 'declined')) return false;
         return true;

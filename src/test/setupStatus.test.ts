@@ -12,7 +12,7 @@ import { schritte, progress, type Findings } from "@/lib/einrichtung";
  * nicht ausliefert (`supabase_migrations`), und weil nur eine echte Datenbank
  * sagt, ob die Abfrage stimmt.
  *
- * Die Bühne läuft mit allen Rechten (Fehler 20 im Arbeitsstand) – deshalb
+ * Die Bühne läuft mit allen Rechten – deshalb
  * prüft die Funktion die Berechtigung selbst, im Text, und nicht über ein
  * GRANT. Genau das steht hier auch als Gegenprobe.
  */

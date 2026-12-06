@@ -99,8 +99,7 @@ const VORSCHLAEGE: Vorschlag[] = [
  *
  * Sichtbar nur mit dem Recht „Fristen verwalten" und nur für gemeinnützige
  * Vereine. Erledigt eine Frist, die sich wiederholt, legt die Datenbank die
- * nächste von selbst an – niemand soll daran denken müssen, an die Frist zu
- * denken.
+ * nächste von selbst an.
  */
 export default function FristenAdmin() {
   const { toast } = useToast();

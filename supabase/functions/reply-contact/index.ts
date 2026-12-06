@@ -19,7 +19,7 @@ Deno.serve(async (req) => {
     const { to, name, message, contact_message_id } = await req.json();
     if (!to || !message) throw new Error("Empfänger und Nachricht erforderlich");
 
-    // Fetch sender profile and role for signature
+    // Profil und Rolle für die Unterschrift
     const { data: profile } = await supabase
       .from("profiles")
       .select("display_name")
@@ -56,7 +56,6 @@ Deno.serve(async (req) => {
 
     await sendeMail(to, betreff, html);
 
-    // Save reply to database
     if (contact_message_id) {
       await supabase.from("contact_replies").insert({
         contact_message_id,

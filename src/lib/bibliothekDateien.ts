@@ -3,23 +3,22 @@ import { KERNSATZ_HINWEIS, abschnitt, abschnitte, hintergrundOhneBeleg, kennunge
 
 /**
  * Den Ordner der Wissensbibliothek lesen, so wie er in SharePoint liegt.
- * Nur für die Pflegeseite – deshalb in einer eigenen Datei, sonst lüde jede
- * Bibliotheksseite den YAML-Leser mit.
  *
- * Standard: docs/wissensbibliothek-standard.md, Abschnitt 3 und 4.
+ * Nur für die Pflegeseite und deshalb eine eigene Datei, sonst lüde jede
+ * Bibliotheksseite den YAML-Leser mit. Standard: docs/wissensbibliothek-standard.md,
+ * Abschnitt 3 und 4.
  */
 
 export type Art = "darstellung" | "seite" | "quelle" | "bild" | "thema" | "karte";
 
 /**
- * In dieser Reihenfolge einspielen: Karten verweisen auf Quellen, Tafeln und
- * Darstellungen, Themenseiten auf die Darstellung (Kapitel). Dass Karten auf
- * Themenseiten zeigen und umgekehrt, prüft erst die Warnliste – dafür ist die
- * Reihenfolge gleich.
+ * Reihenfolge beim Einspielen: Karten verweisen auf Quellen, Tafeln und
+ * Darstellungen, Themenseiten auf die Darstellung. Gegenseitige Verweise von
+ * Karten und Themenseiten prüft erst die Warnliste.
  */
 export const REIHENFOLGE: Art[] = ["darstellung", "seite", "quelle", "bild", "thema", "karte"];
 
-/** Der Ordner mit Entwürfen von Themenseiten. Nur auf ausdrücklichen Wunsch eingelesen. */
+/** Ordner mit Entwürfen von Themenseiten; nur auf ausdrücklichen Wunsch eingelesen. */
 export const ENTWURFSORDNER = "_themen_entwurf";
 
 export interface Eintrag {
@@ -29,7 +28,7 @@ export interface Eintrag {
   text: string | null;
 }
 
-/** Kopfdaten und Text einer Markdown-Datei. */
+/** Trennt eine Markdown-Datei in Kopfdaten und Text. */
 export function dateiLesen(inhalt: string): { daten: Record<string, unknown>; text: string | null } {
   const roh = inhalt.replace(/^\uFEFF/, "").replace(/\r\n/g, "\n");
   const m = roh.match(/^---\n([\s\S]*?)\n---[ \t]*(?:\n|$)([\s\S]*)$/);
@@ -43,10 +42,10 @@ export function dateiLesen(inhalt: string): { daten: Record<string, unknown>; te
 }
 
 /**
- * Welche Art von Eintrag eine Datei ist, nach ihrem Ordner. Der Pfad ist
- * relativ zum Bibliotheksordner (`karten/PI21/PI21-0001.md`) oder fängt mit
- * dessen Namen an – beides geht.
- * Was nicht hineingehört (README, Arbeitsordner), ergibt null.
+ * Bestimmt die Art eines Eintrags nach seinem Ordner.
+ *
+ * @param pfad Relativ zum Bibliotheksordner (`karten/PI21/PI21-0001.md`) oder mit dessen Namen davor.
+ * @returns `null` für alles, was nicht hineingehört (README, Arbeitsordner).
  */
 export function artVon(pfad: string): Art | null {
   const teile = pfad.replace(/\\/g, "/").split("/").filter(Boolean);
@@ -72,8 +71,6 @@ export function bildpfadVon(pfad: string): string | null {
   if (teile[i + 1].startsWith("_")) return null;
   return `${teile[i + 1]}/${teile[i + 2]}`;
 }
-
-// ── Abgleich mit dem Ordner in SharePoint ──────────────────────────────────
 
 /** Eine Datei, wie die Edge Function `library-files` sie meldet. */
 export interface OrdnerDatei {
@@ -108,10 +105,10 @@ export interface Meldung {
 export const kennungVon = (e: Eintrag) => String(e.daten.id ?? e.daten.slug ?? "");
 
 /**
- * Was im Ordner liegt, sortiert zum Einspielen: Einträge in der richtigen
- * Reihenfolge, Bilder als Zeilen für library_images, und was nicht lesbar
- * ist. Eine Kennung, die zweimal vorkommt, gilt als Fehler – sonst gewänne
- * zufällig die zuletzt gelesene Datei.
+ * Sortiert den Ordnerinhalt zum Einspielen: Einträge in der richtigen
+ * Reihenfolge, Bilder als Zeilen für library_images, dazu was nicht lesbar ist.
+ * Eine doppelte Kennung gilt als Fehler, sonst gewänne zufällig die zuletzt
+ * gelesene Datei.
  */
 export function ordnerLesen(dateien: OrdnerDatei[], { entwuerfe = false }: { entwuerfe?: boolean } = {}): {
   eintraege: Eintrag[];
@@ -125,8 +122,7 @@ export function ordnerLesen(dateien: OrdnerDatei[], { entwuerfe = false }: { ent
   let uebergangen = 0;
 
   for (const roh of dateien) {
-    // Entwürfe von Themenseiten zählen wie themen/, wenn sie ausdrücklich
-    // mit eingelesen werden; sonst bleiben sie wie jeder _-Ordner draussen.
+    // Ohne `entwuerfe` bleibt der Entwurfsordner wie jeder _-Ordner draussen.
     const d = entwuerfe && roh.path.startsWith(`${ENTWURFSORDNER}/`)
       ? { ...roh, path: `themen/${roh.path.slice(ENTWURFSORDNER.length + 1)}` }
       : roh;
@@ -169,9 +165,8 @@ export function ordnerLesen(dateien: OrdnerDatei[], { entwuerfe = false }: { ent
 }
 
 /**
- * Was in der Bibliothek steht, aber im Ordner nicht mehr: gelöscht oder
- * umbenannt. Entfernt wird es erst auf Nachfrage – eine Datei, die gerade
- * nicht synchronisiert ist, soll keine Karte mitnehmen.
+ * Was in der Bibliothek steht, aber im Ordner nicht mehr. Entfernt wird es erst
+ * auf Nachfrage – eine gerade nicht synchronisierte Datei soll keine Karte mitnehmen.
  */
 export function nichtMehrImOrdner(
   eintraege: Eintrag[],
@@ -182,8 +177,6 @@ export function nichtMehrImOrdner(
     (bestand[art] ?? []).filter((id) => !da.has(`${art}:${id}`)).map((id) => ({ art, id }))
   );
 }
-
-// ── Warnungen ───────────────────────────────────────────────────────────────
 
 /** Was es in der Bibliothek schon gibt – zusammen mit dem Ordner der Massstab für Verweise. */
 export interface Bestand {
@@ -202,9 +195,10 @@ interface Knoten { id?: unknown; ebene?: unknown; stufe?: unknown; belege?: unkn
 const knotenListe = (v: unknown): Knoten[] => (Array.isArray(v) ? (v as Knoten[]) : []);
 
 /**
- * Verweise, die ins Leere zeigen. Keine Fehler: Eine Themenseite darf auf eine
- * Karte zeigen, die erst noch geschrieben wird, und eine Elternseite darf
- * fehlen. Aber wer pflegt, soll es sehen.
+ * Sammelt Verweise, die ins Leere zeigen, und Abweichungen vom Standard.
+ *
+ * Nur Warnungen, keine Fehler: Eine Themenseite darf auf eine Karte zeigen, die
+ * erst noch geschrieben wird.
  */
 export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
   const ids = (art: Art) => eintraege.filter((e) => e.art === art).map(kennungVon);

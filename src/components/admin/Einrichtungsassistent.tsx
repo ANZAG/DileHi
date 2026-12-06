@@ -13,14 +13,10 @@ import { setupRunVisible, zeigen, type Intent } from "@/lib/einrichtungsprozess"
 /**
  * Der Einrichtungsassistent.
  *
- * Wie bei WordPress: eine Seite, die sagt, was steht und was fehlt — und zwar
- * bevor jemand darüber stolpert. Bis hierher merkte ein neuer Verein einen
- * fehlenden Mailversand daran, dass die erste Einladung nicht ankam, und eine
- * fehlende Sicherung gar nicht.
- *
- * Jeder Schritt hat eine Signal, einen Satz in normaler Sprache und, wenn er
- * nicht grün ist, den nächsten Handgriff. Von Secrets stehen hier nur die
- * Namen; den Wert sieht diese Seite nie.
+ * Zeigt, was eingerichtet ist und was fehlt, bevor jemand darüber stolpert
+ * (etwa über einen fehlenden Mailversand). Jeder Schritt hat ein Signal,
+ * einen Satz in normaler Sprache und, wenn er nicht grün ist, den nächsten
+ * Handgriff. Von Secrets stehen hier nur die Namen, nie der Wert.
  */
 
 /**
@@ -63,13 +59,8 @@ export default function Einrichtungsassistent({ oeffne }: { oeffne?: (tab: strin
    *
    * Drei Zustände, nicht zwei: `null` heisst „noch nichts gesagt" — dann
    * entscheidet der Stand in der Datenbank. Erst ein Klick macht daraus ein
-   * ausdrückliches Auf oder Zu.
-   *
-   * Vorher war der Durchlauf schlicht nicht mehr erreichbar, sobald er als
-   * beendet galt: dieselbe Bedingung schaltete die Ansicht *und* den Knopf
-   * dorthin ab. Im Probelauf hatte die Migration ihn abgehakt, bevor ihn
-   * jemand gesehen hatte — und es gab keinen Weg zurück. Ein Knopf, der nur
-   * da ist, solange man ihn nicht braucht, ist keiner.
+   * ausdrückliches Auf oder Zu; so bleibt der Durchlauf auch erreichbar, wenn
+   * er schon als beendet gilt.
    */
   const [wunsch, setWunsch] = useState<Intent>(null);
   const durchlauf = data?.datenbank?.durchlauf;

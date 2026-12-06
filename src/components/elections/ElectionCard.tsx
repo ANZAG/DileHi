@@ -45,8 +45,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
   const { user, hasPermission } = useAuth();
   const isVorstand = hasPermission("elections.manage");
   const { data: module } = useModule();
-  // Aus einer geschlossenen Abstimmung einen Beschluss machen – nur, wenn es
-  // das Beschlussregister gibt und man dort erfassen darf.
+  // Einen Beschluss daraus machen geht nur mit Beschlussregister und Recht zum Erfassen.
   const kannBeschliessen = hasPermission("resolutions.manage") && moduleOn(module, "resolutions");
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -60,7 +59,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     candidates: election.candidates.map((c) => c.name).join("\n"),
   });
 
-  // Vote allocation state: { candidateId: count }
+  // Stimmen je Kandidat: { candidateId: Anzahl }
   const [voteAllocation, setVoteAllocation] = useState<Record<string, number>>({});
 
   const electionResults = useMemo(
@@ -73,18 +72,16 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
 
   const totalVotes = useMemo(() => electionResults.reduce((sum, r) => sum + r.vote_count, 0), [electionResults]);
 
-  // 1) usedVotes: Jede Stimme ist eine Zeile in votes -> COUNT(*) (election_id, voter_id)
+  // Jede abgegebene Stimme ist eine Zeile in votes.
   const { data: usedVotes = 0 } = useQuery({
     queryKey: wahlSchluessel.verbrauchteStimmen(election.id, user?.id),
     enabled: !!user?.id && election.status === "active",
     queryFn: () => zaehleVerbrauchteStimmen(election.id, user!.id),
   });
 
-  // 2) remainingVotes: neue Stimmen (z.B. durch Stellvertretung) = myVoteCount - usedVotes
+  // Durch Stellvertretung können nach der eigenen Abgabe neue Stimmen hinzukommen.
   const remainingVotes = Math.max(0, myVoteCount - usedVotes);
 
-  // ALT war: election.status==="active" && !hasVoted && myVoteCount>0
-  // NEU: solange remainingVotes > 0 darf weiter gewählt werden
   const canVote = election.status === "active" && remainingVotes > 0;
 
   const allocatedTotal = useMemo(
@@ -92,8 +89,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     [voteAllocation]
   );
 
-  // Wenn sich Election oder remainingVotes ändert, setze die aktuelle Auswahl zurück,
-  // damit keine "alte" Verteilung gegen ein neues Limit läuft.
+  // Auswahl zurücksetzen, damit keine alte Verteilung gegen ein neues Limit läuft.
   useEffect(() => {
     setVoteAllocation({});
   }, [election.id, remainingVotes]);
@@ -132,8 +128,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
 
   const deleteElection = useMutation({
     mutationFn: async () => {
-      // Löschprotokoll und Löschen an einer Stelle – dieselbe wie beim Löschen
-      // eines ganzen Themas.
+      // Derselbe Weg wie beim Löschen eines Themas, damit das Löschprotokoll stimmt.
       await loescheAbstimmungen([election], user!.id);
     },
     onSuccess: () => {
@@ -160,7 +155,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
   });
 
-  // Wasserdicht: Limitprüfung basierend auf prev + remainingVotes (kein stale allocatedTotal)
+  // Das Limit wird an prev geprüft, nicht am womöglich veralteten allocatedTotal.
   const adjustVote = (candidateId: string, delta: number) => {
     setVoteAllocation((prev) => {
       const current = prev[candidateId] || 0;
@@ -168,10 +163,8 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
 
       const prevTotal = Object.values(prev).reduce((s, v) => s + v, 0);
 
-      // Wenn wir erhöhen wollen, aber schon am Limit sind -> blocken
       if (delta > 0 && prevTotal >= remainingVotes) return prev;
 
-      // Wenn wir nichts ändern -> prev zurück
       if (newVal === current) return prev;
 
       return { ...prev, [candidateId]: newVal };
@@ -216,7 +209,6 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
 
   return (
     <div className="p-5 rounded-lg border bg-card">
-      {/* Header */}
       <div className="flex items-start justify-between mb-3 gap-2">
         <button
           type="button"
@@ -292,7 +284,6 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
         )}
       </div>
 
-      {/* Delete confirmation */}
       {showDeleteConfirm && (
         <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 mb-3 space-y-2">
           <p className="text-sm font-medium text-destructive">
@@ -316,7 +307,6 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
 
       {expanded && (
       <>
-      {/* Hinweis bei bereits abgegebenen Stimmen */}
       {election.status === "active" && hasVoted && (
         <div className="mt-4 p-3 rounded-md bg-muted text-sm text-muted-foreground flex items-center gap-2">
           <CheckCircle2 size={16} className="text-primary" />
@@ -326,14 +316,12 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
         </div>
       )}
 
-      {/* No votes (represented) */}
       {election.status === "active" && !hasVoted && myVoteCount === 0 && (
         <div className="mt-4 p-3 rounded-md bg-muted text-sm text-muted-foreground">
           Du wirst in dieser Abstimmung vertreten und kannst nicht selbst abstimmen.
         </div>
       )}
 
-      {/* Cumulative voting area (NEU: basiert auf remainingVotes) */}
       {canVote && (
         <div className="space-y-3 mt-4">
           <div className="flex items-center justify-between">
@@ -398,7 +386,6 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
         </div>
       )}
 
-      {/* Results */}
       {election.status === "closed" && electionResults.length > 0 && (
         <div className="mt-4 space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">

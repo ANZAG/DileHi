@@ -14,19 +14,15 @@ const DISMISSED_KEY = "install-hint-dismissed";
  * Hinweis, die Seite zum Startbildschirm hinzuzufügen.
  *
  * Nicht wegen der Optik: Auf dem iPhone gibt es Push-Meldungen ausschließlich
- * für Seiten, die tatsächlich hinzugefügt wurden – im Safari-Tab bleibt es
- * still. Ohne diesen Hinweis würde die Hälfte der Mitglieder nie erfahren,
- * warum bei ihnen nichts ankommt.
+ * für Seiten, die hinzugefügt wurden – im Safari-Tab bleibt es still.
  *
  * Android und Chrome bieten die Installation selbst an; dort wird der
  * eingebaute Dialog benutzt. Safari kann das nicht, dort steht die Anleitung.
  *
- * Nur für Angemeldete. Die Benachrichtigungen gibt es nur im
- * Mitgliederbereich; einem Veranstalter, der sich die öffentliche Seite
- * ansieht, nützt der Hinweis nichts, und auf dem Handy verdeckte er beim
- * ersten Besuch die Überschriften. Gehört wird das Angebot des Browsers
- * trotzdem von Anfang an: Es kommt nur einmal, beim Laden der Seite – wer
- * sich danach anmeldet, bekommt den Hinweis dann ohne Neuladen.
+ * Nur für Angemeldete, denn Benachrichtigungen gibt es nur im
+ * Mitgliederbereich. Gehört wird das Angebot des Browsers trotzdem von Anfang
+ * an: Es kommt nur einmal, beim Laden der Seite – wer sich danach anmeldet,
+ * bekommt den Hinweis ohne Neuladen.
  */
 export default function InstallHint() {
   const { user } = useAuth();
@@ -65,7 +61,7 @@ export default function InstallHint() {
     try {
       localStorage.setItem(DISMISSED_KEY, "1");
     } catch {
-      // ignorieren
+      // Ohne Speicher erscheint der Hinweis beim nächsten Mal wieder.
     }
     setPromptEvent(null);
     setShowIosHint(false);

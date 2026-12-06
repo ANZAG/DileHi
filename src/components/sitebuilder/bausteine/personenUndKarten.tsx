@@ -5,33 +5,15 @@ import { SpeicherBild } from "@/components/SpeicherBild";
 import { abstandKlasse, breitenKlasse, flaechenKlasse, type Breite, type Hintergrund } from "../gestaltung";
 import { type Gemeinsam, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
 
-/** Personen mit Bild und Karten mit Verweis. */
+/* Personen mit Bild und Karten mit Verweis. */
 
-// ── Personen mit Bild ───────────────────────────────────────────────────────
-
-/**
- * Ein Raster aus Porträts: Bild, Name, darunter eine Zeile dazu.
- *
- * Es gibt schon „Darstellungen" – das hängt aber an der Personenverwaltung und
- * zeigt, wer im Verein welche Figur spielt. Eine Mitgliederseite ist etwas
- * anderes: eine von Hand gepflegte Liste, die auch Plätze enthalten darf, für
- * die es (noch) kein Foto gibt. Genau die sind hier keine Lücke, sondern ein
- * leerer Rahmen – so steht es auch auf den Vorlagen.
- *
- * Vorher hatte ich dafür „Karten" genommen. Das sind Textkacheln mit Rahmen
- * und runden Ecken; Namen standen linksbündig, Bilder gab es keine. Mit der
- * Vorlage hatte das nichts zu tun.
- */
 type Person = {
   name: string; rolle?: string; bildSchluessel?: string;
   /** Nur in der Form der Vorlage: Grösse des Bildes in Pixeln. */
   breite?: number; hoehe?: number;
   /** Nur in der Form der Vorlage: eine Spalte, die frei bleibt. */
   leer?: boolean;
-  /**
-   * Nur in der Form der Vorlage: Bild ohne Schatten. In der Vorlage haben
-   * fünf der Portraits keinen.
-   */
+  /** Nur in der Form der Vorlage: Bild ohne Schatten. */
   schlicht?: boolean;
   /** Nur in der Form der Vorlage: Abstand zwischen Bild und Name in px (Vorgabe 20). */
   abstand?: number;
@@ -39,6 +21,12 @@ type Person = {
   links?: boolean;
 };
 
+/**
+ * Ein Raster aus Porträts: Bild, Name, darunter eine Zeile dazu.
+ *
+ * Anders als „Darstellungen" eine von Hand gepflegte Liste, unabhängig von der
+ * Personenverwaltung; Plätze ohne Foto erscheinen als leerer Rahmen.
+ */
 export function Personenbilder({
   personen, spalten, breite, abstandOben, abstandUnten, abstand,
   stil, jeSpalte, grund, luftOben, luftUnten, luftObenSchmal, luftUntenSchmal,
@@ -78,12 +66,8 @@ export function Personenbilder({
               verhaeltnis="aspect-square"
               beschriftung={person.name}
             />
-            {/* Name und Taetigkeit an der Vorlage gemessen (1440 px): der Name
-                als h3 in 25 px, Gewicht 500; die Taetigkeit als Absatz in
-                14 px. Vorher stand beides als <span> in 18 und 12 px da --
-                die Kachel wirkte dadurch deutlich kleinteiliger. Der Name ist
-                eine Ueberschrift, kein Beschriftungstext: er gliedert die
-                Seite, und die Vorlage setzt ihn auch so. */}
+            {/* Der Name ist eine Ueberschrift, kein Beschriftungstext: Er
+                gliedert die Seite. */}
             <figcaption className="mt-3">
               <h3 className="font-serif text-[25px] font-medium leading-tight">{person.name}</h3>
               {person.rolle && (
@@ -98,22 +82,13 @@ export function Personenbilder({
 }
 
 /**
- * Portraits in der Anordnung der nachgebauten Vorlage.
+ * Portraits in der Anordnung und den Massen der nachgebauten Vorlage.
  *
- * Dort steht jedes Bild in seiner eigenen Grösse – meist 236 × 236 px, manche
- * schmaler oder höher, eines quer über die ganze Spalte –, mittig in einer von
- * drei Spalten (29,666 % der Zeile, 5,5 % dazwischen). Rahmen und Schatten
- * stecken in den Bilddateien selbst. Darunter 20 px Luft, der Name in der
- * Serifenschrift (25 px, 20 auf dem Tablet, 18 auf dem Telefon), die
- * Tätigkeit in 14 px.
- *
- * Die Vorlage baut mit Zeilen aus drei Spalten, nicht mit einem Raster: In
- * einer Spalte können mehrere Personen untereinander stehen (`jeSpalte`), und
- * die Spalten einer Zeile sind nicht auf gleiche Höhe gebracht. Auf schmalen
- * Schirmen stehen die Spalten untereinander – Spalte für Spalte, also in
- * derselben Reihenfolge wie dort. 54 px zwischen den Zeilen, auf dem Telefon
- * 30 px zwischen Personen und 60 zwischen Zeilen. Gemessen bei 390, 768 und
- * 1440 px.
+ * Jedes Bild steht in seiner eigenen Grösse mittig in einer von drei Spalten.
+ * Gebaut wird mit Zeilen aus drei Spalten, nicht mit einem Raster: In einer
+ * Spalte können mehrere Personen untereinander stehen (`jeSpalte`), und die
+ * Spalten einer Zeile sind nicht auf gleiche Höhe gebracht. Auf schmalen
+ * Schirmen folgen die Spalten aufeinander, in derselben Reihenfolge.
  */
 function PersonenVorlage({
   personen, jeSpalte, grund, breite, luftOben, luftUnten, luftObenSchmal, luftUntenSchmal,
@@ -205,8 +180,6 @@ function BildInGroesse({ person }: { person: Person }) {
     </div>
   );
 }
-
-// ── Karten ──────────────────────────────────────────────────────────────────
 
 export function Karten({
   karten, spalten, ...rest

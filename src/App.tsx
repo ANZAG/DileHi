@@ -83,15 +83,10 @@ const queryClient = new QueryClient({
  * Platzhalter, während eine Seite nachgeladen wird – gleiche Optik wie
  * ProtectedRoute.
  *
- * Mit einer Frist. Ein Ladekreis, der sich ewig dreht, ist der unfreundlichste
- * Zustand, den eine Seite haben kann: Er sagt nicht, was fehlt, er geht nicht
- * weg, und von innen kommt niemand heraus – das Aufräumen in `recovery.ts`
- * greift erst nach drei Neuladeversuchen, und die macht niemand freiwillig.
- *
- * Genau das ist am 18. September passiert, als `ding.dilehi.de` hinter den
- * Verzeichnisschutz kam: Der Browser bekam auf eine Skriptdatei die
- * Anmeldeseite, verweigerte die Ausführung, und sichtbar war nur der Kreis.
- * Nach zwölf Sekunden steht jetzt dort, was zu tun ist.
+ * Mit einer Frist: Lädt ein Skript nie (etwa weil ein Verzeichnisschutz statt
+ * der Datei eine Anmeldeseite liefert), drehte sich der Kreis sonst ewig, und
+ * das Aufräumen in `recovery.ts` greift erst nach drei Neuladeversuchen. Nach
+ * Ablauf steht dort, was zu tun ist.
  */
 const GEDULD_MS = 12_000;
 
@@ -177,8 +172,7 @@ const App = () => (
                 <Route path="/intern/forum/thema/:threadId" element={<ModuleRoute k="forum"><ProtectedRoute><ForumThread /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/forum/:slug" element={<ModuleRoute k="forum"><ProtectedRoute><ForumCategory /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/versammlungen" element={<ModuleRoute k="announcements"><ProtectedRoute><Announcements /></ProtectedRoute></ModuleRoute>} />
-                {/* Die Seite hiess frueher Pinnwand. Wer den alten Link
-                    gespeichert hat, landet weiterhin richtig. */}
+                {/* Alte Adresse der Versammlungsseite; gespeicherte Links bleiben gueltig. */}
                 <Route path="/intern/pinnwand" element={<Navigate to="/intern/versammlungen" replace />} />
                 <Route path="/intern/veranstaltungen" element={<ModuleRoute k="events"><ProtectedRoute><EventsPage /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/abstimmungen" element={<ModuleRoute k="elections"><ProtectedRoute><Elections /></ProtectedRoute></ModuleRoute>} />

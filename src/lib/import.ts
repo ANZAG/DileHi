@@ -1,9 +1,6 @@
 /**
- * Mitgliederlisten einlesen – aus Excel, CSV und anderer Vereinssoftware.
- *
- * Kaum ein Verein fängt bei null an. Die Liste liegt als Excel-Tabelle beim
- * Kassenwart oder als Export aus dem alten Programm. Beides soll ohne
- * Umformatieren hineinpassen:
+ * Mitgliederlisten einlesen – aus Excel, CSV und anderer Vereinssoftware,
+ * ohne Umformatieren:
  *
  *   * CSV mit Semikolon, Komma oder Tabulator, in UTF-8 oder – wie Excel
  *     unter Windows speichert – in Windows-1252
@@ -12,8 +9,8 @@
  *     „Mitglied seit"), werden erkannt und lassen sich von Hand ändern
  *   * Datumsangaben als 01.02.1990, 1.2.90, 1990-02-01 oder Excel-Datum
  *
- * Alles hier ist ohne Netz und ohne Datenbank – die Prüfung sieht man, bevor
- * ein einziges Konto entsteht.
+ * Alles hier läuft ohne Netz und Datenbank, damit die Prüfung zu sehen ist,
+ * bevor ein Konto entsteht.
  */
 
 export type Feld =
@@ -60,7 +57,7 @@ export function normalisieren(text: string): string {
     .replace(/[^a-z0-9]/g, "");
 }
 
-/** Welche Spalte welches Feld ist – geraten aus der Kopfzeile. Leer heisst: nicht übernehmen. */
+/** Rät aus der Kopfzeile, welche Spalte welches Feld ist; leer heisst: nicht übernehmen. */
 export function zuordnungRaten(kopf: string[]): (Feld | "")[] {
   const vergeben = new Set<Feld>();
   const passend = (spalte: string, genau: boolean): Feld | "" => {
@@ -94,8 +91,6 @@ export function zuordnungRaten(kopf: string[]): (Feld | "")[] {
   return zuordnung;
 }
 
-// ── Dateien lesen ───────────────────────────────────────────────────────────
-
 /** UTF-8, sonst Windows-1252 – so speichert Excel unter Windows „CSV (Trennzeichen-getrennt)". */
 export function dekodieren(bytes: Uint8Array): string {
   try {
@@ -105,7 +100,7 @@ export function dekodieren(bytes: Uint8Array): string {
   }
 }
 
-/** Das Trennzeichen, das in der ersten Zeile am häufigsten ausserhalb von Anführungszeichen steht. */
+/** Wählt das Trennzeichen, das in der ersten Zeile am häufigsten ausserhalb von Anführungszeichen steht. */
 export function trennzeichen(text: string): string {
   const zaehler: Record<string, number> = { ";": 0, ",": 0, "\t": 0 };
   let inAnfuehrung = false;
@@ -233,12 +228,12 @@ async function entpacken(bytes: Uint8Array): Promise<Map<string, () => Promise<s
 
 const EINGEBAUTE_DATUMSFORMATE = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 45, 46, 47, 50, 51, 52, 53, 54, 55, 56, 57, 58]);
 
-/** Excel zählt Tage seit dem 30.12.1899. */
+/** Wandelt ein Excel-Datum (Tage seit dem 30.12.1899) in JJJJ-MM-TT. */
 export function excelDatum(seriell: number): string {
   return new Date(Math.round((seriell - 25569) * 86_400_000)).toISOString().slice(0, 10);
 }
 
-/** Wie jede Zellformatierung angezeigt werden soll: als Datum, mit führenden Nullen oder normal. */
+/** Je Zellformatierung: als Datum, mit so vielen führenden Nullen oder normal (`null`). */
 function formatierungen(styles: string | null): ("datum" | number | null)[] {
   if (!styles) return [];
   const eigene = new Map<number, string>();
@@ -326,9 +321,7 @@ export async function dateiLesen(datei: Blob): Promise<string[][]> {
   return csvLesen(dekodieren(bytes));
 }
 
-// ── Prüfen ──────────────────────────────────────────────────────────────────
-
-/** Ein Datum als JJJJ-MM-TT – oder null, wenn es keins ist. */
+/** Liest ein Datum als JJJJ-MM-TT – oder null, wenn es keins ist. */
 export function datumLesen(wert: string, heute = new Date()): string | null {
   const w = wert.trim();
   let j: number, m: number, t: number;
@@ -372,7 +365,7 @@ export interface Pruefung {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** „Muster, Ida" oder „Ida Muster" – was vorn steht, entscheidet das Komma. */
+/** Teilt „Muster, Ida" oder „Ida Muster" in Vor- und Nachname; das Komma entscheidet, was vorn steht. */
 export function nameTeilen(voll: string): { first_name: string | null; last_name: string | null } {
   const v = voll.trim().replace(/\s+/g, " ");
   if (!v) return { first_name: null, last_name: null };
@@ -385,6 +378,7 @@ export function nameTeilen(voll: string): { first_name: string | null; last_name
   return { first_name: teile.slice(0, -1).join(" "), last_name: teile[teile.length - 1] };
 }
 
+/** Prüft jede Zeile und ordnet sie ein: neu, schon vorhanden, doppelt oder fehlerhaft. */
 export function zeilenPruefen(
   daten: string[][],
   zuordnung: (Feld | "")[],

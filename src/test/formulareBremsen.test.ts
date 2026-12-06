@@ -4,9 +4,8 @@ import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
 
 /**
- * Öffentliche Formulare nahmen Anfragen in beliebiger Zahl und Grösse an
- * (Sicherheitsprüfung vom 23.11.2026). Jetzt: Bremse je Absender, Grenzen
- * für den Umfang.
+ * Öffentliche Formulare: Bremse je Absender und Grenzen für den Umfang, damit
+ * niemand Anfragen in beliebiger Zahl und Grösse ablegt.
  */
 
 let db: PGlite;

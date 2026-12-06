@@ -34,7 +34,6 @@ export default function EventCalendar({
 
   return (
     <>
-      {/* Month Navigation */}
       <div className="flex items-center justify-between mb-4 gap-2">
         <Button variant="ghost" size="icon" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>
           <ChevronLeft size={20} />
@@ -47,7 +46,6 @@ export default function EventCalendar({
         </Button>
       </div>
 
-      {/* Visibility Filter */}
       <div className="flex items-center gap-1.5 mb-4 p-1 bg-muted rounded-lg w-fit">
         {(["all", "public", "internal"] as VisibilityFilter[]).map((f) => (
           <button
@@ -65,7 +63,6 @@ export default function EventCalendar({
         ))}
       </div>
 
-      {/* Calendar Grid */}
       <div className="border rounded-lg overflow-hidden bg-card">
         <div className="grid grid-cols-7">
           {WEEKDAYS.map(d => (
@@ -133,7 +130,7 @@ export default function EventCalendar({
                 })}
               </div>
 
-              {/* Spanning bars for multi-day events */}
+              {/* Balken für mehrtägige Termine */}
               {segments.length > 0 && (
                 <div className="grid grid-cols-7 -mt-6 mb-1 pointer-events-none relative z-10">
                   {(() => {

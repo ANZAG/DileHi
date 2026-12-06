@@ -6,12 +6,10 @@
  * Browser von sich aus holen. Sobald unter Erscheinungsbild ein Bild liegt,
  * gilt nur noch dieses.
  *
- * Wichtig ist das „nur noch": Vorher setzte die Anwendung bloss die Adresse
- * des ersten gefundenen Icon-Links um. Der war der SVG-Link, mitsamt seinem
- * `type="image/svg+xml"` — auf ein PNG gesetzt, und daneben stand weiter die
- * mitgelieferte .ico zur Auswahl. Welches Zeichen der Browser dann nahm, war
- * seine Sache. Deshalb hier eine vollständige Liste statt einer Änderung an
- * Ort und Stelle, und der Typ passend zur Datei.
+ * Wichtig ist das „nur noch": Bloss die Adresse eines vorhandenen Icon-Links
+ * umzusetzen, liesse dessen `type` stehen und die mitgelieferte .ico weiter
+ * zur Auswahl – welches Zeichen der Browser nimmt, wäre dann seine Sache.
+ * Deshalb eine vollständige Liste, mit dem Typ passend zur Datei.
  *
  * Als eigene Funktion, damit sich das prüfen lässt, ohne einen Browser zu
  * starten.

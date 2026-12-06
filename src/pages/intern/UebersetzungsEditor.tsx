@@ -23,18 +23,10 @@ import "@puckeditor/core/puck.css";
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
 
 /**
- * Eine Seite in einer anderen Sprache bearbeiten – mit demselben Baukasten
- * wie das Original.
- *
- * Die Sprachfassung ist eine übersetzte Kopie der deutschen Seite: dieselben
- * Bausteine, andere Worte. Gibt es noch keine, beginnt der Editor mit dem
- * Deutschen, und man überschreibt Text für Text – oder lässt die Maschine
- * vorarbeiten.
- *
- * Anders als beim Original gibt es keinen Entwurf: Was gesichert ist, ist
- * online. Dafür zwei Arten zu sichern – „Sichern" lässt die Fassung als
- * ungeprüft stehen, „Geprüft" sagt: Das hat jemand gelesen, der die Sprache
- * kann.
+ * Eine Seite in einer anderen Sprache bearbeiten, mit demselben Baukasten wie
+ * das Original: dieselben Bausteine, andere Worte. Es gibt keinen Entwurf –
+ * Gesichertes ist online; „Geprüft" vermerkt, dass jemand mit Sprachkenntnis
+ * die Fassung gelesen hat.
  */
 export default function UebersetzungsEditor() {
   const { pageId, sprache: roh } = useParams<{ pageId: string; sprache: string }>();
@@ -58,17 +50,15 @@ export default function UebersetzungsEditor() {
     enabled: !!pageId && !!sprache && darf,
   });
 
-  // Puck arbeitet unkontrolliert: Es bekommt den Stand einmal und führt ihn
-  // dann selbst. Nach einer maschinellen Übersetzung muss es neu beginnen –
-  // dafür der Zähler als `key`.
+  // Puck arbeitet unkontrolliert; nach einer maschinellen Übersetzung beginnt
+  // es über den Zähler als `key` neu.
   const [stand, setStand] = useState<Data | null>(null);
   const [lauf, setLauf] = useState(0);
   const [titel, setTitel] = useState("");
   const [suchtitel, setSuchtitel] = useState("");
   const [beschreibung, setBeschreibung] = useState("");
 
-  // Nach dem eigenen Sichern steht im Editor schon, was gesichert wurde. Ihn
-  // dann neu aufzubauen, nähme nur Auswahl und Schreibmarke weg.
+  // Nach dem eigenen Sichern nicht neu aufbauen – das nähme Auswahl und Schreibmarke weg.
   const selbstGesichert = useRef(false);
 
   useEffect(() => {
@@ -77,8 +67,7 @@ export default function UebersetzungsEditor() {
       selbstGesichert.current = false;
       return;
     }
-    // Ohne Fassung das Deutsche als Ausgangspunkt: Aufbau und Bilder stimmen
-    // dann schon, nur die Worte fehlen.
+    // Ohne Fassung ist das Deutsche der Ausgangspunkt.
     setStand(fassung?.content ?? page.content ?? page.draft_content ?? LEERE_SEITE);
     setTitel(fassung?.title ?? page.title);
     setSuchtitel(fassung?.seo_title ?? "");

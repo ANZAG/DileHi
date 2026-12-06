@@ -25,7 +25,6 @@ const Announcements = () => {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
   const [uploadingFile, setUploadingFile] = useState<string | null>(null);
-  // Ref for the create-form textarea so MarkdownToolbar can insert text at cursor position
   const newContentRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: announcements = [], isLoading } = useQuery({
@@ -38,8 +37,7 @@ const Announcements = () => {
     queryFn: ladeAntworten,
   });
 
-  // Collect unique author IDs from announcements + replies to fetch only what's needed.
-  // This avoids loading all member profiles when we only need a handful.
+  // Nur die Profile der Verfasser laden, nicht alle Mitglieder.
   const authorIds = [
     ...new Set([
       ...announcements.map((a) => a.created_by),
@@ -53,13 +51,11 @@ const Announcements = () => {
     enabled: authorIds.length > 0,
   });
 
-  // Map for O(1) name lookups
   const profileMap = new Map(profiles.map((p) => [p.id, p.display_name]));
   const getName = (userId: string) => profileMap.get(userId) || "Unbekannt";
 
-  // The newest announcement is auto-expanded unless the user has explicitly collapsed it.
-  // We track explicit collapses via a sentinel "__collapsed_<id>" key so that
-  // navigating away and back doesn't re-expand something the user already closed.
+  // Die neueste Ankündigung ist aufgeklappt, bis jemand sie ausdrücklich zuklappt;
+  // das merkt sich der Schlüssel "__collapsed_<id>", damit sie zugeklappt bleibt.
   const newestId = announcements[0]?.id;
 
   const isExpanded = (id: string) => {
@@ -204,7 +200,6 @@ const Announcements = () => {
 
               return (
                 <div key={a.id} className="rounded-lg border bg-card overflow-hidden">
-                  {/* Collapsible header */}
                   <button
                     onClick={() => toggleExpanded(a.id)}
                     className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left"
@@ -231,12 +226,10 @@ const Announcements = () => {
                     )}
                   </button>
 
-                  {/* Expanded content */}
                   {expanded && (
                     <div className="px-5 pb-5 space-y-4">
                       <MarkdownContent content={a.content} />
 
-                      {/* Files */}
                       {a.announcement_files && a.announcement_files.length > 0 && (
                         <div className="flex flex-wrap gap-2">
                           {a.announcement_files.map((f: { id: string; name: string; storage_path: string }) => (
@@ -251,7 +244,6 @@ const Announcements = () => {
                         </div>
                       )}
 
-                      {/* Upload file button */}
                       <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer">
                         <Upload size={14} />
                         {uploadingFile === a.id ? "Wird hochgeladen..." : "Datei anhängen"}
@@ -266,7 +258,6 @@ const Announcements = () => {
                         />
                       </label>
 
-                      {/* Replies */}
                       {announcementReplies.length > 0 && (
                         <div className="space-y-2 border-t pt-3">
                           {announcementReplies.map((reply) => (
@@ -283,7 +274,6 @@ const Announcements = () => {
                         </div>
                       )}
 
-                      {/* Reply form */}
                       <div className="flex gap-2 pt-1">
                         <input
                           placeholder="Antwort schreiben..."

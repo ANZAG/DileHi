@@ -3,55 +3,26 @@ import { Link } from "react-router-dom";
 import { abstandKlasse, breitenKlasse, flaechenKlasse, type Breite, type Hintergrund } from "../gestaltung";
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SCHRIFTGRAD } from "./gemeinsam";
 
-/** Text: Fließtext, Überschrift, Kennzahlen, Kästen und Knopf. */
-
-// ── Fließtext ───────────────────────────────────────────────────────────────
+/* Text: Fließtext, Überschrift, Kennzahlen, Kästen und Knopf. */
 
 /** Zusatzwuensche an den Fliesstext, alle abgeschaltet per Vorgabe. */
 export type Fliesstextstil = {
   /**
-   * Der Text steht auf einer farbigen Flaeche.
+   * Der Text steht auf einer farbigen Flaeche und erbt deren Farbe.
    *
-   * `flaechenKlasse("akzent")` setzt `text-primary-foreground` am Kasten, aber
-   * die `prose-*`-Farben hier sind spezifischer und gewinnen – der Text blieb
-   * dunkel auf kraeftigem Grund. Mit dieser Angabe erben Absaetze und
-   * Ueberschriften die Farbe der Flaeche.
+   * Noetig, weil die `prose-*`-Farben spezifischer sind als
+   * `text-primary-foreground` an der Flaeche.
    */
   aufFarbe?: boolean;
-  /**
-   * Die Ueberschriftengroessen der Vorlage statt der Vorgaben von `prose`.
-   *
-   * Gemessen an vuozvolc.de bei 1440 px: h2 48/57,6 in der Serifenschrift,
-   * h3 22 und h4 14 gesperrt und in Grossbuchstaben, beide serifenlos.
-   */
+  /** Die Ueberschriftengroessen der nachgebauten Vorlage statt der Vorgaben von `prose`. */
   vorlage?: boolean;
-  /**
-   * Die Schrift im Kasten der nachgebauten Vorlage.
-   *
-   * Dort ist der Kasten ein eigenes Blatt: 14 px Text bei 23,8 px Zeilenhöhe
-   * in #666, Zwischentitel serifenlos (h2 26, h3 22 px), Absätze ohne
-   * Aussenabstand und mit 1em Luft darunter, Tabellen mit feinen Linien in
-   * #eee. Alles gemessen, nicht geschätzt.
-   */
+  /** Die Schrift im Kasten der nachgebauten Vorlage, samt Tabellen und Listen. */
   karte?: boolean;
-  /**
-   * Nur mit `karte`: die grössere Schrift, mit der die Vorlage auf ihrer
-   * Startseite setzt – Text 16/28,8 px (auf dem Telefon 14 px), die
-   * Überschrift in der Serifenschrift mit 48 px.
-   */
+  /** Nur mit `karte`: die grössere Schrift der Startseite der Vorlage. */
   gross?: boolean;
-  /**
-   * Der Lesetext der Vorlage ausserhalb der Karten, gemessen auf „Ernährung"
-   * und „Naalbinding": „normal" 16 px bei 1,8 Zeilenhöhe (15 px bis 980, 14 px
-   * bis 767 px Breite), „klein" 14 px bei 1,6 wie im sandfarbenen Kasten.
-   * Zwischentitel in der Serifenschrift, fett, 25 px.
-   */
+  /** Der Lesetext der Vorlage ausserhalb der Karten; „klein" wie in ihren Kästen. */
   lesetext?: "normal" | "klein";
-  /**
-   * Zwischentitel auch auf schmalen Schirmen eingerückt, um `--einzug`. Die
-   * Vorlage rückt sie dort um feste 232 Pixel ein; auf einem Telefon stehen
-   * sie dadurch weit rechts.
-   */
+  /** Zwischentitel auch auf schmalen Schirmen um `--einzug` eingerückt, wie in der Vorlage. */
   titelEinzugSchmal?: boolean;
 };
 
@@ -61,31 +32,22 @@ export type Fliesstextstil = {
  * Bild in beiden an derselben Stelle sitzt.
  */
 const EINGEBETTET =
-  // Bilder, die der Text umfliesst: ein halbes Geviert darüber und
-  // darunter, ein ganzes zum Text – wie bei WordPress, also in `em`. Bei
-  // 14 px Text sind das 7 und 14 px, bei 16 px 8 und 16.
+  // Abstände in `em` wie bei WordPress, damit sie mit der Schrift wachsen.
   "[&_.alignleft]:float-left [&_.alignleft]:mt-[.5em] [&_.alignleft]:mr-[1em] [&_.alignleft]:mb-[.5em] " +
   "[&_.alignright]:float-right [&_.alignright]:mt-[.5em] [&_.alignright]:ml-[1em] [&_.alignright]:mb-[.5em] " +
   // Wo die Vorlage eine leere Überschrift stehen hat, bleibt deren Platz
   // frei – ohne eine leere Überschrift in die Gliederung zu setzen.
   "[&_.leerzeile]:h-[30px] " +
-  // Der Rahmen um ein umflossenes Bild hat selbst keine Höhe, aber 1em
-  // Abstand – der Text darunter beginnt dadurch 14 px unter der Bildkante.
+  // Der Rahmen um ein umflossenes Bild hat selbst keine Höhe, nur Abstand.
   "[&_.wp-block-image]:mb-[1em] " +
   "[&_.has-text-align-center]:text-center " +
-  // Spalten im Text, etwa Logo neben Text oder ein Zitat neben seinem Bild.
-  // Wie in der Vorlage erst ab 981 px nebeneinander, darunter gestapelt.
-  // Der Abstand ist der der Vorlage (5,5 % der Zeile); wo sie anders setzt,
-  // steht es als `style` am Element.
+  // Spalten im Text erst ab 981 px nebeneinander; abweichende Abstände stehen
+  // als `style` am Element.
   "[&_.spalten]:grid [&_.spalten]:gap-y-[30px] min-[981px]:[&_.spalten]:grid-cols-2 " +
   "min-[981px]:[&_.spalten]:gap-x-[5.5%] [&_.spalten>*]:min-w-0 " +
-  // Text neben einem Bild, das seine halbe Zeile ganz ausfüllt: so hoch wie
-  // der Text daneben, auf dem Telefon 40 % der Breite hoch. Die beiden
-  // Spalten teilen sich die ganze Zeile, auch wenn der Text darum herum
-  // eingerückt ist – der negative Rand holt die Einrückung zurück. Der Text
-  // steht dann wie in der Vorlage rechtsbündig mit 60,4 % der Spaltenbreite
-  // und 30 px Innenabstand, beginnt also bei 39,6 % + 30 px; bei 1440 px sind
-  // das dieselben 232 px wie der Einzug. Auf dem Telefon 30 px.
+  // Text neben einem Bild, das seine halbe Zeile ganz ausfüllt. Die Spalten
+  // teilen sich die ganze Zeile, auch wenn der Text darum herum eingerückt
+  // ist – der negative Rand holt die Einrückung zurück.
   "min-[981px]:[&_.spalten.bild-halb]:-ml-[var(--einzug,0px)] " +
   "min-[981px]:[&_.spalten.bild-halb>div:first-child]:pl-[calc(39.6%+30px)] " +
   "max-[980px]:[&_.spalten.bild-halb>div:first-child]:pl-[30px] " +
@@ -97,23 +59,17 @@ const EINGEBETTET =
   "after:clear-both after:table after:content-['']";
 
 /**
- * Wie Fliesstext in den Bausteinen aussieht.
- *
- * Als eigene Funktion, weil inzwischen mehrere Bausteine Fliesstext zeigen –
- * und ein Absatz im Textabschnitt und derselbe Absatz in einem Kasten dürfen
- * nicht verschieden aussehen.
+ * Die Klassen für Fliesstext in den Bausteinen – an einer Stelle, damit ein
+ * Absatz im Textabschnitt und in einem Kasten gleich aussieht.
  */
 export function fliesstextKlassen(
   ausrichtung?: "links" | "mitte",
   aufzaehlung?: "punkte" | "schlicht",
   stil?: Fliesstextstil,
 ): string {
-  // Auf farbigem Grund erbt alles die Schriftfarbe der Flaeche; sonst bleibt es
-  // bei gedaempftem Fliesstext und kraeftigen Ueberschriften wie bisher.
   // `prose` faerbt ueber eigene Variablen und setzt am Wurzelelement selbst
-  // eine Farbe. Einzelne `prose-p:text-current` greifen dort deshalb nicht --
-  // die Variablen umzustellen ist der vorgesehene Weg und faerbt alles mit,
-  // auch Aufzaehlungspunkte und Trennlinien.
+  // eine Farbe; einzelne `prose-p:text-current` greifen deshalb nicht. Die
+  // Variablen umzustellen faerbt alles mit, auch Aufzaehlungspunkte und Linien.
   const farben = stil?.aufFarbe
     ? "[--tw-prose-body:currentColor] [--tw-prose-headings:currentColor] " +
       "[--tw-prose-bold:currentColor] [--tw-prose-links:currentColor] " +
@@ -131,29 +87,23 @@ export function fliesstextKlassen(
       "prose-h3:font-sans prose-h3:text-[22px] prose-h3:font-medium prose-h3:leading-snug " +
       "prose-h4:font-sans prose-h4:text-sm prose-h4:font-bold prose-h4:uppercase " +
       "prose-h4:tracking-[0.08em] prose-h4:leading-[1.4] prose-h4:mb-2 " +
-      // Die Linie neben der Oberzeile -- dieselbe Geste wie am Seitenkopf.
-      // Die Vorlage setzt sie dort als eigenen Divi-Baustein; im Fliesstext
-      // waere das ein Strich quer ueber den Text, also macht es die
-      // Gestaltung des <h4> selbst.
+      // Die Linie neben der Oberzeile zeichnet das <h4> selbst; ein eigenes
+      // Element waere im Fliesstext ein Strich quer ueber den Text.
       "prose-h4:flex prose-h4:items-center prose-h4:gap-4 " +
       "prose-h4:after:content-[''] prose-h4:after:h-px prose-h4:after:flex-1 " +
       "prose-h4:after:bg-current prose-h4:after:opacity-40 " +
-      // Die waagerechten Linien, die den Kasteninhalt oben und unten
-      // einklammern. Sie folgen der Schriftfarbe, damit sie auf hellem wie
-      // auf farbigem Grund sitzen.
+      // Die Linien folgen der Schriftfarbe, damit sie auf hellem wie auf
+      // farbigem Grund sitzen.
       "prose-hr:border-current prose-hr:opacity-30 prose-hr:my-8 "
     : "";
 
   if (stil?.lesetext) {
-    // Wie die Karte, nur ohne Karte: Text #666, Überschriften dunkel, Links
-    // blau und fett. Die Grössen sind die der Vorlage für Text, der frei auf
-    // der Seite steht.
+    // Farben wie in der Karte, Grössen wie beim freien Text der Vorlage.
     const klein = stil.lesetext === "klein";
     return (
       "prose max-w-none " +
-      // Wie `word-wrap: break-word` bei Divi: Ein Wort, das zwischen zwei
-      // umflossenen Bildern keinen Platz hat, wird dort umbrochen, statt unter
-      // die Bilder zu rutschen. So steht es auf „Naalbinding" in der Vorlage.
+      // Ein Wort, das zwischen zwei umflossenen Bildern keinen Platz hat, wird
+      // umbrochen, statt unter die Bilder zu rutschen.
       "break-words " +
       "[--tw-prose-body:#666] [--tw-prose-bold:#666] [--tw-prose-headings:hsl(var(--foreground))] " +
       "[--tw-prose-bullets:#666] [--tw-prose-counters:#666] [--tw-prose-quotes:#666] " +
@@ -164,19 +114,14 @@ export function fliesstextKlassen(
       "prose-p:my-0 prose-p:pb-[1em] [&_p:last-child]:pb-0 " +
       "prose-ul:my-0 prose-ul:pb-[1em] prose-li:my-0 [&_li>p]:my-0 [&_li>p]:pb-0 [&_li>p]:leading-[inherit] " +
       "prose-headings:mt-0 prose-headings:mb-0 " +
-      // Zwischentitel: 25 px ab 981, 20 px darunter, 18 px auf dem Telefon.
-      // Nach einem Absatz 23 px Luft – so weit stehen in der Vorlage zwei
-      // Textbausteine auseinander; 1em davon bringt der Absatz schon mit.
+      // Nach einem Absatz bringt der Absatz 1em der Luft schon mit.
       "prose-h3:font-serif prose-h3:font-bold prose-h3:text-[18px] md:prose-h3:text-[20px] " +
       "min-[981px]:prose-h3:text-[25px] prose-h3:leading-[1.4] prose-h3:pb-[10px] " +
       (klein ? "[&_p+h3]:mt-[9px] " : "[&_p+h3]:mt-[7px] ") +
-      // Die Vorlage rückt die Zwischentitel mit festen Pixeln ein, auch auf
-      // schmalen Schirmen. So weit wie möglich dasselbe – aber nie so weit,
-      // dass für den Titel weniger als 9em bleiben; ein langes Wort ragte
-      // sonst über den Rand.
+      // Nie so weit eingerückt, dass für den Titel weniger als 9em bleiben;
+      // ein langes Wort ragte sonst über den Rand.
       (stil.titelEinzugSchmal ? "max-[980px]:prose-h3:pl-[min(var(--einzug,0px),max(0px,calc(100%-9em)))] " : "") +
-      // Im Kasten liegen zwischen Text und Zitatspalten die Nahtstellen dreier
-      // Divi-Zeilen: 31 px davor, 20 px danach (gemessen bei 1440 px).
+      // Abstände um Zitatspalten im Kasten wie in der Vorlage.
       (klein ? "[&_p+.spalten]:mt-[17px] [&_.spalten+p]:mt-[20px] " : "") +
       "prose-em:text-inherit prose-strong:font-bold " +
       "prose-figure:my-0 prose-img:m-0 prose-img:inline-block " +
@@ -186,7 +131,7 @@ export function fliesstextKlassen(
 
   if (stil?.karte) {
     // Auf farbigem Grund folgen Text und Linien der Farbe der Fläche, sonst
-    // die Werte der Vorlage: Text #666, Überschriften und Linien dunkel.
+    // den Farben der Vorlage.
     const kartenFarben = stil.aufFarbe
       ? "[--tw-prose-body:currentColor] [--tw-prose-bold:currentColor] [--tw-prose-headings:currentColor] " +
         "[--tw-prose-bullets:currentColor] [--tw-prose-counters:currentColor] " +
@@ -194,58 +139,40 @@ export function fliesstextKlassen(
       : "[--tw-prose-body:#666] [--tw-prose-bold:#666] [--tw-prose-headings:hsl(var(--foreground))] " +
         "[--tw-prose-bullets:#666] [--tw-prose-counters:#666] [--linie:#000] " +
         "prose-a:text-[#2ea3f2] prose-h4:text-primary ";
-    // Die grosse Fassung steht nur auf der Startseite der Vorlage: Text wie
-    // der Lesetext, die Überschrift in der Serifenschrift – 20 px auf dem
-    // Telefon, 48 px ab 981 px, mit 30 bzw. 22 px Luft zum Text.
     const schrift = stil.gross
       ? "text-[14px] md:text-[15px] min-[981px]:text-[16px] prose-p:leading-[1.8] " +
         "prose-h2:font-serif prose-h2:text-[20px] md:prose-h2:text-[32px] min-[981px]:prose-h2:text-[48px] " +
         "prose-h2:leading-[1.2] prose-h2:pb-[10px] [&_h2+*]:mt-[30px] min-[981px]:[&_h2+*]:mt-[22px] " +
-        // Divi nimmt dem letzten Absatz eines Textbausteins den Abstand nach
-        // unten, auch wenn danach noch eine Überschrift steht (`p:last-of-type`).
-        // Die Karte ist dort ein einziger Baustein.
+        // Wie in der Vorlage verliert der letzte Absatz seinen Abstand nach
+        // unten, auch wenn danach noch eine Überschrift steht.
         "[&_p:last-of-type]:pb-0 "
       : "prose-p:leading-[1.7] prose-h2:text-[26px] prose-h2:leading-none prose-h2:pb-[10px] ";
     return (
       "prose prose-sm max-w-none " + kartenFarben + schrift +
       "prose-a:font-bold prose-a:no-underline " +
       "prose-p:my-0 prose-p:pb-[1em] " +
-      // Listen wie gemessen: 14 px Einzug, Punkte aussen, 26 px Zeilenhöhe.
       "prose-li:my-0 prose-li:pl-0 prose-li:leading-[26px] prose-ul:my-0 prose-ul:pl-[14px] prose-ul:pb-[1em] " +
       // Der Editor legt in jeden Listenpunkt einen Absatz; der darf dort
       // keinen eigenen Abstand mitbringen.
       "[&_li>p]:my-0 [&_li>p]:pb-0 [&_li>p]:leading-[inherit] " +
       "prose-headings:font-sans prose-headings:font-normal prose-headings:mt-0 prose-headings:mb-0 " +
       "prose-h3:text-[22px] prose-h3:leading-none prose-h3:pb-[10px] " +
-      // Das Schlagwort im Kasten sitzt auf der Linie – dieselbe Geste wie im
-      // Seitenkopf: Wort, 32 px Luft, Linie bis zum Rand.
+      // Das Schlagwort im Kasten sitzt auf der Linie wie im Seitenkopf.
       "prose-h4:text-sm prose-h4:font-bold prose-h4:uppercase prose-h4:tracking-[1px] prose-h4:leading-[1.4] " +
-      // Darunter 30 px, ab 981 px 23 – wie am Seitenkopf.
       "prose-h4:flex prose-h4:items-center prose-h4:gap-8 prose-h4:min-h-[23px] prose-h4:mb-[30px] min-[981px]:prose-h4:mb-[23px] " +
       "prose-h4:after:content-[''] prose-h4:after:h-px prose-h4:after:flex-1 prose-h4:after:bg-[var(--linie)] " +
-      // Die Linien oben und unten im Kasten: 1 px, mit je 11 px Luft – so
-      // liegen sie 72 px innerhalb des Rahmens wie in der Vorlage.
       "prose-hr:border-[var(--linie)] prose-hr:my-[11px] " +
-      // Nach einer Linie 36 px Luft (die 11 px der Linie fallen mit ihnen
-      // zusammen, es bleiben 25 px mehr), und der letzte Absatz vor einer
-      // Linie oder am Ende ohne Abstand darunter. Gemessen: So stehen alle
-      // Zwischentitel und die untere Linie auf den Pixel wie in der Vorlage.
+      // Der letzte Absatz vor einer Linie oder am Ende ohne Abstand darunter.
       "[&_hr+*]:mt-[36px] [&_p:has(+hr)]:pb-0 [&_ul:has(+hr)]:pb-0 [&_p:last-child]:pb-0 " +
-      // Eine Abbildung mit Tabelle: Die Tabelle hat unten 14 px Luft, die
-      // Abbildung darum noch einmal 14 px. Mit nur einem davon rückte der
-      // Text nach jeder Tabelle 15 px höher – nach fünf Tabellen 115 px.
-      // `overflow-x-auto` wie bei WordPress-Tabellen: Die Abbildung wird damit
-      // eine eigene Fläche, und die beiden Abstände fallen nicht zu einem
-      // zusammen. Nebenbei lässt sich eine zu breite Tabelle auf dem Telefon
-      // seitlich schieben, statt die Seite aufzudrücken.
+      // Tabelle und Abbildung haben je eigenen Abstand nach unten. Erst
+      // `overflow-x-auto` macht die Abbildung zu einer eigenen Fläche, sodass
+      // die beiden Abstände nicht zusammenfallen; nebenbei lässt sich eine zu
+      // breite Tabelle auf dem Telefon seitlich schieben.
       "prose-figure:my-0 prose-figure:mb-[14px] prose-figure:overflow-x-auto prose-img:m-0 prose-img:inline-block " +
       "prose-table:mt-0 prose-table:mb-[14px] prose-table:w-full prose-table:border-collapse " +
       "prose-thead:border-0 prose-tr:border-0 " +
-      // Tabellen wie gemessen: aussen #eee, die Zellen rechts, unten und
-      // links #666, oben #eee – zusammengefallen ergibt das das sichtbare
-      // Raster der Vorlage.
-      // `prose` setzt Tabellen eine Stufe kleiner (12/18 px); die Vorlage
-      // bleibt dort bei 14/23,8 px wie im übrigen Text.
+      // Die Zellränder ergeben zusammengefallen das Raster der Vorlage.
+      // `prose` setzt Tabellen eine Stufe kleiner; die Vorlage nicht.
       "prose-table:border prose-table:border-[#eee] prose-table:text-[14px] prose-td:leading-[1.7] " +
       "prose-td:border prose-td:border-[#666] prose-td:border-t-[#eee] prose-td:px-6 prose-td:py-1.5 prose-td:align-middle " +
       EINGEBETTET
@@ -253,22 +180,14 @@ export function fliesstextKlassen(
   }
 
   return (
-    // Fliesstext war im Original gedämpft (grau), Überschriften nicht. Ohne das
-    // wirkte die neue Seite dunkler als die alte.
-    //
-    // `sm:prose` war wirkungslos: `prose` ist die Grundklasse, kein Groessen-
-    // schalter, der sich vor `prose-sm` schiebt. Der Fliesstext blieb deshalb
-    // auch auf dem Schirm bei 14 px statt der gemeinten 16. `sm:prose-base`
-    // ist der Schalter, der das tut.
+    // `sm:prose-base`, nicht `sm:prose`: `prose` ist die Grundklasse und
+    // schiebt sich nicht vor `prose-sm`.
     "prose prose-sm sm:prose-base dark:prose-invert max-w-none " +
     "prose-headings:font-serif " + farben + koepfe +
-    // Kursives war im Original nicht grau, sondern in Textfarbe und leicht
-    // fetter – der Schlusssatz auf „Über uns" ist genau so gesetzt. Ohne das
-    // ging die Hervorhebung im Fliesstext unter. Die Farbe steckt oben in
-    // `farben`, hier bleibt nur das Gewicht.
+    // Kursives leicht fetter, sonst geht die Hervorhebung im gedämpften
+    // Fliesstext unter; die Farbe steckt in `farben`.
     "prose-em:font-medium " +
-    // Aufzählungen standen im Original mit den Punkten INNERHALB des Textes
-    // (`list-inside`) und enger beieinander; `prose` haengt sie stattdessen
+    // Punkte innerhalb des Textes und enger gesetzt; `prose` haengt sie
     // links aus und setzt sie weiter auseinander.
     (aufzaehlung === "schlicht"
       ? "prose-ul:list-none prose-ul:pl-0 prose-ul:space-y-3 prose-li:my-0 prose-li:pl-0"
@@ -284,16 +203,13 @@ export function Textabschnitt({
 }: Gemeinsam & {
   inhalt: unknown;
   ausrichtung?: "links" | "mitte";
-  /** „punkte" = Aufzählungszeichen, „schlicht" = Liste ohne Punkte. Beides
-   *  kommt im Original vor: die Vorführungen auf „Über uns" mit Punkten, die
-   *  Epochenliste auf „Für Veranstalter" ohne. */
+  /** „punkte" = Aufzählungszeichen, „schlicht" = Liste ohne Punkte. */
   aufzaehlung?: "punkte" | "schlicht";
 }) {
   const klassen = fliesstextKlassen(ausrichtung, aufzaehlung);
 
-  // Puck reicht den Text entweder als HTML-Zeichenkette durch (so liegt er in
-  // der Datenbank) oder im Editor bereits als React-Baum. Beides muss hier
-  // ankommen, sonst steht im Editor etwas anderes als später auf der Seite.
+  // Im Editor reicht Puck den Text als React-Baum durch, aus der Datenbank
+  // kommt er als HTML-Zeichenkette.
   if (typeof inhalt !== "string") {
     return (
       <Rahmen {...rest}>
@@ -306,10 +222,9 @@ export function Textabschnitt({
     <Rahmen {...rest}>
       <div
         className={klassen}
-        // Geschrieben wird das nur von Leuten mit Bearbeitungsrecht – anders
-        // als Forenbeiträge, die jedes Mitglied verfassen kann. Gesäubert wird
-        // trotzdem: Ein übernommenes Konto soll nicht auf jeder öffentlichen
-        // Seite Code ausführen können.
+        // Gesäubert, obwohl nur Leute mit Bearbeitungsrecht schreiben: Ein
+        // übernommenes Konto soll nicht auf jeder öffentlichen Seite Code
+        // ausführen können.
         dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(inhalt) }}
       />
     </Rahmen>
@@ -325,18 +240,13 @@ export function Ueberschrift({
   groesse: Schriftgrad; ausrichtung: "links" | "mitte";
   /** Linie neben dem Schlagwort, wie auf vielen Vorlagen-Seiten. */
   oberzeileStrich?: boolean;
-  /**
-   * „vorlage": das Schlagwort allein in der Form der nachgebauten Vorlage –
-   * schwarze Linien, eine 700 px breite Zeile, Abstände wie dort gemessen.
-   */
+  /** „vorlage": das Schlagwort allein in der Form der nachgebauten Vorlage. */
   stil?: "standard" | "vorlage";
 }) {
   const Tag = groesse === "riesig" || groesse === "gross" ? "h1" : groesse === "klein" ? "h3" : "h2";
 
-  // Das Schlagwort zwischen zwei Linien, wie über den Portraits der Vorlage:
-  // eine Zeile von 80 % der Breite, höchstens 700 px, 27 px Luft darüber
-  // (30 auf schmalen Schirmen), darunter so viel, dass der folgende Baustein
-  // mit seinem eigenen Abstand dort beginnt, wo er in der Vorlage steht.
+  // Unten nur so viel Luft, dass der folgende Baustein mit seinem eigenen
+  // Abstand dort beginnt, wo er in der Vorlage steht.
   if (stil === "vorlage" && !text?.trim()) {
     const grund = rest.hintergrund && rest.hintergrund !== "keine" ? rest.hintergrund : "karte";
     return (
@@ -348,11 +258,8 @@ export function Ueberschrift({
     );
   }
 
-  // Ein Schlagwort ohne Überschrift darunter.
-  //
-  // Vorlagen setzen so eine Marke mitten auf die Seite: ein kurzes Wort in
-  // Kapitälchen zwischen zwei Linien, sonst nichts. Ohne diesen Fall stünde
-  // darunter eine leere Überschrift – unsichtbar, aber mit ihrem Abstand.
+  // Ein Schlagwort ohne Überschrift; sonst stünde darunter eine leere
+  // Überschrift – unsichtbar, aber mit ihrem Abstand.
   if (!text?.trim()) {
     return (
       <Rahmen {...rest}>
@@ -375,17 +282,14 @@ export function Ueberschrift({
   );
 }
 
-// ── Kennzahlen ──────────────────────────────────────────────────────────────
-
 export function Kennzahlen({
   eintraege, hintergrund, ...rest
 }: Gemeinsam & { eintraege: { titel: string; wert: string }[] }) {
   const liste = eintraege ?? [];
   if (liste.length === 0) return null;
 
-  // Feste Klassen statt errechneter: Tailwind erzeugt nur, was im Quelltext
-  // steht – ein zusammengesetzter Klassenname wie `sm:grid-cols-${n}` landet
-  // gar nicht erst im Stylesheet.
+  // Feste Klassen statt errechneter: Tailwind erzeugt nur, was wörtlich im
+  // Quelltext steht.
   const raster =
     liste.length >= 4 ? "sm:grid-cols-4"
     : liste.length === 3 ? "sm:grid-cols-3"
@@ -406,19 +310,11 @@ export function Kennzahlen({
   );
 }
 
-// ── Text mit Einzug ─────────────────────────────────────────────────────────
-
 /**
  * Lesetext, der links eingerückt beginnt – frei oder in einem Kasten.
  *
- * Auf „Ernährung" läuft der Text der Vorlage nach dem Seitenanfang nicht an
- * der Kante der Zeile, sondern gut 230 px weiter rechts; der sandfarbene
- * Kasten beginnt 30 px davor. Die Vorlage setzt das mit festen Pixelwerten,
- * deshalb auch hier eine Zahl. Unter 981 px gibt es keinen Einzug.
- *
- * Die Luft oben und unten ist ebenfalls eine Zahl, getrennt für breite und
- * schmale Schirme: Die Vorlage schiebt ihre Abschnitte mit festen Werten
- * übereinander, und die lassen sich nicht aus einer Stufe ablesen.
+ * Einzug und Luft sind Pixelzahlen statt Stufen, weil die nachgebaute Vorlage
+ * mit festen Werten arbeitet. Unter 981 px gibt es keinen Einzug.
  */
 export function TextMitEinzug({
   inhalt, einzug, grund, kasten, schrift, titelEinzugSchmal,
@@ -465,9 +361,7 @@ export function TextMitEinzug({
     >
       <div className={breitenKlasse(breite ?? "sehr_breit")}>
         {mitKasten ? (
-          // Innen 30 px, auf dem Telefon 20 – und unten ab 981 px nur 19, so
-          // endet der Kasten der Vorlage. Er beginnt 27 px vor dem Einzug:
-          // Die Vorlage rückt ihn um 205 px ein, den Text daneben um 232.
+          // Der Kasten beginnt wie in der Vorlage 27 px vor dem Einzug des Textes.
           <div
             className={`${flaechenKlasse(kasten)} p-5 md:p-[30px] min-[981px]:pb-[19px] min-[981px]:ml-[max(0px,calc(var(--einzug)-27px))]`}
           >
@@ -481,16 +375,11 @@ export function TextMitEinzug({
   );
 }
 
-// ── Kasten mit Rahmen ───────────────────────────────────────────────────────
-
 /**
- * Ein abgesetzter Kasten um einen längeren Textteil.
+ * Ein abgesetzter Kasten um einen längeren Textteil, etwa ein ganzes Kapitel.
  *
- * Unterscheidet sich vom Hintergrund an einem gewöhnlichen Textabschnitt in
- * zwei Punkten, die zusammen das Aussehen ausmachen: keine runden Ecken, und
- * die Möglichkeit einer zweiten dünnen Linie innerhalb der Fläche. Vorlagen
- * setzen damit ganze Kapitel ab – bei uns sah dieselbe Stelle bisher aus wie
- * ein Hinweiskasten.
+ * Anders als der Hintergrund eines Textabschnitts ohne runde Ecken und
+ * wahlweise mit einer zweiten dünnen Linie innerhalb der Fläche.
  */
 export function Rahmenkasten({
   inhalt, grund, rahmen, ausrichtung, breite, abstandOben, abstandUnten, abstand, flaeche,
@@ -524,8 +413,6 @@ export function Rahmenkasten({
   );
 }
 
-// ── Knopf ───────────────────────────────────────────────────────────────────
-
 export function Knopf({
   beschriftung, ziel, art, ausrichtung, breite, abstandOben, abstandUnten, abstand,
 }: Gemeinsam & {
@@ -542,8 +429,7 @@ export function Knopf({
   };
   const lage = { links: "justify-start", mitte: "justify-center", rechts: "justify-end" };
   // „Verweis" ist ein Link im Fliesstext, kein Knopf: keine Polsterung, keine
-  // kleinere Schrift. Genau so steht „Zur Kontaktseite →" im Original – als
-  // Knopf gesetzt sah es aus wie eine zweite Schaltflaeche.
+  // kleinere Schrift.
   const klasse =
     art === "verweis"
       ? "inline-flex items-center font-medium transition-colors text-primary hover:underline"

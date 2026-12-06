@@ -6,15 +6,13 @@ import { leereDatenbank, einspielen } from "./hilfe/buehne";
 /**
  * Wann der geführte Durchlauf als erledigt gilt.
  *
- * Der Fund aus dem Probelauf: `20260916170000_einrichtungsprozess.sql` hakt
- * ihn für jede Installation ab, in der ein Vereinsname steht und eine Rolle
- * vergeben ist — damit DileHi nach einem Jahr Betrieb nicht plötzlich eine
- * Einrichtung vorgesetzt bekommt. Genau das trifft aber auch auf eine frische
- * Installation zu, sobald jemand den ersten Zugang angelegt und den Namen
- * eingetragen hat. Der Durchlauf war beendet, bevor er das erste Mal aufging.
+ * `20260916170000_einrichtungsprozess.sql` hakt ihn für laufende
+ * Installationen ab, damit DileHi nach einem Jahr Betrieb nicht plötzlich
+ * eine Einrichtung vorgesetzt bekommt. „Vereinsname steht, Rolle vergeben"
+ * trifft aber auch auf eine frische Installation nach dem ersten Zugang zu.
  *
- * Die bessere Frage ist nicht „steht schon etwas da?", sondern „sind hier
- * schon Leute?". Geprüft wird deshalb beides: dass die frische Installation
+ * Die Frage ist darum nicht „steht schon etwas da?", sondern „sind hier
+ * schon Leute?". Geprüft wird beides: dass die frische Installation
  * ihren Durchlauf zurückbekommt und dass die laufende ihn nicht aufgedrängt
  * bekommt.
  */
@@ -54,7 +52,7 @@ function konto(nr: number): string {
 
 describe("Der Stand des geführten Durchlaufs", () => {
   it("bleibt offen, wenn erst der Einrichter selbst da ist", async () => {
-    // Der Probelauf: ein Konto, ein Profil, der Vereinsname eingetragen.
+    // Frisch eingerichtet: ein Konto, ein Profil, der Vereinsname eingetragen.
     const db = await mitStand(`
       ${konto(1)}
       update public.app_settings set org_name = 'Probeverein e. V.';

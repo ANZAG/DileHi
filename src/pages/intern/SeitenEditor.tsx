@@ -16,29 +16,18 @@ import {
 } from "@/daten/seiten";
 import "@puckeditor/core/puck.css";
 
-/**
- * Der Seiteneditor.
- *
- * Bisher steckte jede öffentliche Seite als React-Datei im Code – wer etwas
- * ändern wollte, brauchte einen Entwickler. Im eigenen Verein konnte das
- * genau eine Person, und für eine Installation bei einem anderen Verein wäre
- * es ein Ausschlusskriterium gewesen.
- *
- * Wer nur Inhalte pflegen darf, kann Texte und Bilder ändern, aber nichts
- * verschieben, einfügen oder löschen – die Seite lässt sich damit nicht
- * versehentlich zerlegen. Das regelt Puck selbst über die Rechte, nicht wir
- * über ausgeblendete Knöpfe.
- */
-/** Zurück dorthin, wo man hergekommen ist: zu den Seiten, nicht zu den Mitgliedern. */
+// Zurück zur Seitenliste der Verwaltung, nicht zu den Mitgliedern.
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
 
-/**
- * In der Bausteinleiste zu jedem Baustein eine Skizze und ein Satz, wofür er
- * gut ist – der Name allein sagt das nicht. Als Konstante, damit Puck die
- * Leiste nicht bei jeder Eingabe neu aufbaut.
- */
+// In der Bausteinleiste zu jedem Baustein eine Skizze und ein Satz. Als
+// Konstante, damit Puck die Leiste nicht bei jeder Eingabe neu aufbaut.
 const UEBERSCHREIBUNGEN = { drawerItem: BausteinKarte };
 
+/**
+ * Der Seiteneditor für die öffentlichen Seiten. Wer nur Inhalte pflegen darf,
+ * kann Texte und Bilder ändern, aber nichts verschieben, einfügen oder löschen;
+ * das regelt Puck selbst über die Rechte.
+ */
 export default function SeitenEditor() {
   const { pageId } = useParams<{ pageId: string }>();
   const { hasPermission } = useAuth();
@@ -54,8 +43,7 @@ export default function SeitenEditor() {
     enabled: !!pageId,
   });
 
-  // Der aktuelle Stand im Editor. Puck arbeitet unkontrolliert weiter, deshalb
-  // halten wir ihn hier nur mit, um speichern zu können.
+  // Puck arbeitet unkontrolliert; der Stand wird hier nur zum Speichern mitgehalten.
   const [stand, setStand] = useState<Data | null>(null);
   useEffect(() => {
     if (page) setStand(page.draft_content ?? page.content ?? LEERE_SEITE);
@@ -105,8 +93,7 @@ export default function SeitenEditor() {
   }
 
   return (
-    // Streifen ueber dem Editor, Puck fuellt den Rest. Ohne die Spalte
-    // rutschte Puck unter den Bildschirmrand, sobald der Streifen da ist.
+    // Ohne die Spalte rutschte Puck unter den Bildschirmrand, sobald der Streifen da ist.
     <div className="h-[calc(100vh-4rem)] flex flex-col">
       <div className="px-4 pt-4 empty:hidden">
         <NeuHier
@@ -125,9 +112,8 @@ export default function SeitenEditor() {
         headerPath={`/${page.slug}`}
         onChange={setStand}
         onPublish={(daten) => veroeffentlichen.mutate(daten)}
-        // Der eigene Kopf: Puck bietet sonst nur „Publish". Ein Entwurf, der
-        // sich nicht sichern lässt, ohne gleich online zu gehen, ist genau die
-        // Falle, in die man einmal tappt und dann nie wieder etwas anfasst.
+        // Eigener Kopf, weil Puck sonst nur „Publish" bietet und sich kein
+        // Entwurf sichern ließe, ohne gleich online zu gehen.
         renderHeaderActions={({ state }) => (
           <div className="flex items-center gap-2">
             <Button variant="ghost" size="sm" asChild>
@@ -146,12 +132,7 @@ export default function SeitenEditor() {
               <Save size={15} className="mr-1" /> Entwurf sichern
             </Button>
 
-            {/*
-              Mit dem eigenen Kopf war Pucks Knopf „Publish" verschwunden –
-              bis zum 11.09.2026 liess sich eine Seite im Editor nur noch als
-              Entwurf sichern, nie mehr veröffentlichen. Auch nicht nach dem
-              Zurückziehen.
-            */}
+            {/* Der eigene Kopf ersetzt Pucks „Publish"; deshalb steht der Knopf hier. */}
             <Button
               data-tour="knopf-veroeffentlichen"
               size="sm"

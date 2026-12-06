@@ -20,24 +20,13 @@ const Login = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
 
-  /*
-   * An wen sich jemand wenden soll, dessen Zugang gesperrt ist.
-   *
-   * Hier stand „vorstand@dilehi.de" fest im Code – in einer Installation eines
-   * anderen Vereins wäre das eine fremde Adresse, an die sich niemand wenden
-   * kann. Ohne hinterlegte Adresse bleibt der allgemeine Hinweis stehen; ein
-   * ins Leere zeigender Verweis ist schlechter als keiner.
-   */
+  // An wen sich jemand wenden soll, dessen Zugang gesperrt ist; ohne
+  // hinterlegte Adresse bleibt der allgemeine Hinweis stehen.
   const { org_email } = useBranding();
   const woerter = useWoerter();
 
-  /*
-   * Eine frische Installation hat noch kein Konto – niemand kann sich hier
-   * anmelden, und niemand ahnt warum. Der Hinweis zeigt den Weg.
-   *
-   * Er verschwindet, sobald ein Konto eine Rolle hat. Bis dahin ist der
-   * Zustand ohnehin von aussen sichtbar: eine Website ohne Inhalt.
-   */
+  // Eine frische Installation hat noch kein Konto; der Hinweis zeigt den Weg
+  // zur Einrichtung und verschwindet, sobald ein Konto eine Rolle hat.
   const { data: einrichtungNoetig } = useQuery({
     // Bei einem Fehler bleibt der Hinweis weg – aber „nein" wird nicht
     // gemerkt: Unter demselben Schlüssel liest die Einrichtungsseite.

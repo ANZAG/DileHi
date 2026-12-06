@@ -237,8 +237,7 @@ export interface TextFuerSeite {
  * Einem vorhandenen PDF eine unsichtbare Textebene geben – nur auf den
  * genannten Seiten, die Bilder bleiben, wie sie sind. Für Schwarzweiss-Scans
  * (CCITT, JBIG2): Sie neu zu bauen, machte sie als JPEG um ein Vielfaches
- * grösser (IR87: 15 MB -> 208 MB). Gedrehte Seiten (/Rotate) bleiben ohne
- * Text, weil das Bild dann quer zur Seite liegt.
+ * grösser.
  */
 export async function textEbeneEinfuegen(
   original: Uint8Array,
@@ -263,8 +262,7 @@ export async function textEbeneEinfuegen(
     if (alteTextebeneEntfernen(pdf, page)) entfernt++;
     // Die Wörter liegen auf dem Bild, wie der Leser die Seite zeigt (mit
     // /Rotate gedreht). Die Ebene wird in dieser Ansicht gesetzt und mit
-    // einer Matrix in den Raum der ungedrehten Seite gebracht
-    // (Bekleidungsordnung Anhang III: 83 quer gestellte Seiten).
+    // einer Matrix in den Raum der ungedrehten Seite gebracht.
     const box = page.getCropBox();
     const quer = drehung === 90 || drehung === 270;
     const breite = quer ? box.height : box.width;
@@ -297,7 +295,10 @@ export function seitenFormat(seiten: { breite: number; hoehe: number; dpi?: numb
   return { breite, hoehe: breite * verhaeltnis };
 }
 
-/** Römische Zahl für die Seiten vor der Zählung (Umschlag, Vorsatz). */
+/**
+ * Setzt die Seitenbeschriftung (/PageLabels) wie im Buch; die Seiten vor der
+ * Zählung (Umschlag, Vorsatz) bekommen römische Zahlen.
+ */
 export function seitenBeschriftung(pdf: PDFDocument, zaehlung: { pdfSeite: number; buchSeite: number } | Bereich[]) {
   const bereiche: Bereich[] = Array.isArray(zaehlung) ? zaehlung : [
     ...(zaehlung.pdfSeite > 1 ? [{ pdfSeite: 1, art: "roemisch" as const, start: 1 }] : []),
@@ -364,9 +365,9 @@ export async function pdfBauen(seiten: PdfSeite[], angaben: PdfAngaben | string)
 
 /**
  * Verwaiste Objekte entfernen: pdf-lib schreibt beim Speichern alles, was
- * je geladen wurde – auch die Bilder herausgenommener Seiten. Ohne das
- * wuchs Stein mit jedem Seitenaustausch um gut 1 MB. Gibt die Zahl der
- * entfernten Objekte zurück.
+ * je geladen wurde – auch die Bilder herausgenommener Seiten; sonst wächst
+ * die Datei mit jedem Seitenaustausch. Gibt die Zahl der entfernten Objekte
+ * zurück.
  */
 export function verwaisteEntfernen(pdf: PDFDocument): number {
   const ctx = pdf.context;

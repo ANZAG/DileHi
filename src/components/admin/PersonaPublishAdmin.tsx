@@ -23,9 +23,8 @@ interface PersonaRow {
  * Freigabe von Darstellungen für die öffentliche Website.
  *
  * Öffentlich erscheinen nur Epoche, Darstellung, Kenntnisse und Bilder – nie
- * der Name. Für ein Museum ist ohnehin interessant, WAS der Verein darstellt,
- * nicht WER. Die Namen stehen hier trotzdem, damit man beim Freigeben weiß,
- * wen man fragt.
+ * der Name. Hier stehen die Namen, damit man beim Freigeben weiß, wen man
+ * fragt.
  *
  * Freigegeben wird je Steckbrief. Pauschal wäre bequemer, würde aber Angaben
  * veröffentlichen, die jemand nur intern gemeint hat.

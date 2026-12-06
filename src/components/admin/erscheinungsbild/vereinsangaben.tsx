@@ -14,11 +14,8 @@ export function Organisationsform({ e }: { e: Erscheinungsbild }) {
   const { marke } = e;
   return (
     <>
-      {/* ── Die Form ─────────────────────────────────────────────────────────
-          Ganz oben, weil alles Weitere daran hängt: was es in dieser
-          Installation überhaupt gibt und wie die Oberfläche darüber spricht.
-          Bis zum Probelauf stand diese Frage nur im geführten Durchlauf — wer
-          den nicht zu sehen bekam, konnte seine Form nirgends einstellen. */}
+      {/* Die Form ganz oben, weil alles Weitere daran hängt: was es in dieser
+          Installation gibt und wie die Oberfläche darüber spricht. */}
       <AufklappAbschnitt
         titel="Was seid ihr?"
         stand={FORMEN[(marke.org_form as OrgForm) ?? "club"]?.label ?? FORMEN.club.label}
@@ -35,7 +32,6 @@ export function Verein({ e }: { e: Erscheinungsbild }) {
   const { woerter, entwurf, setze } = e;
   return (
     <>
-      {/* ── Verein ───────────────────────────────────────────────────────── */}
       <Abschnitt titel={woerter.organisationBestimmt} hinweis="Name und Anschrift, wie sie auf der Seite und in Mails erscheinen.">
         <div className="grid sm:grid-cols-2 gap-3">
           <Feld label="Name (vollständig)" wert={entwurf.org_name} setze={(v) => setze({ org_name: v })} />
@@ -52,9 +48,8 @@ export function Verein({ e }: { e: Erscheinungsbild }) {
           <Feld label="E-Mail" wert={entwurf.org_email ?? ""} setze={(v) => setze({ org_email: v })} />
           <Feld label="Telefon" wert={entwurf.org_phone ?? ""} setze={(v) => setze({ org_phone: v })} />
         </div>
-        {/* Gespeichert wurde das Feld schon immer (FELDER), nur zeigte die
-            Maske es nicht. Ohne Eintrag baut die Seite einen Satz aus Name,
-            Ort und Untertitel (src/lib/auffindbarkeit.mjs). */}
+        {/* Ohne Eintrag baut die Seite einen Satz aus Name, Ort und Untertitel
+            (src/lib/auffindbarkeit.mjs). */}
         <div className="mt-3">
           <Label className="text-sm" htmlFor="seo-beschreibung">Beschreibung für Suchmaschinen</Label>
           <Textarea
@@ -80,13 +75,9 @@ export function Gemeinnuetzigkeit({ e }: { e: Erscheinungsbild }) {
   const { woerter, marke, entwurf, setze } = e;
   return (
     <>
-      {/* ── Gemeinnützigkeit ───────────────────────────────────────────────
-          Nur, wo sie überhaupt möglich ist: Die Anerkennung setzt eine
-          Körperschaft mit Satzung voraus. Ein Verein ohne Eintrag und eine
-          Interessengemeinschaft bekommen die Frage nicht gestellt — sie führt
-          nur zu Feldern, die niemand ausfüllen kann. Wer den Haken schon
-          gesetzt hat, behält ihn: Eine aktive Einstellung zu verstecken, wäre
-          schlimmer als eine überflüssige Frage. */}
+      {/* Gemeinnützigkeit nur, wo sie möglich ist: Die Anerkennung setzt eine
+          Körperschaft mit Satzung voraus. Ein schon gesetzter Haken bleibt
+          sichtbar, statt eine aktive Einstellung zu verstecken. */}
       {(form(marke.org_form).gemeinnuetzig || entwurf.is_nonprofit) && (
       <Abschnitt
         titel="Gemeinnützigkeit"

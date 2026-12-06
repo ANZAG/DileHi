@@ -5,11 +5,10 @@ import { uuid_ossp } from "@electric-sql/pglite/contrib/uuid_ossp";
 /**
  * Eine leere Datenbank, so wie Supabase sie einem neuen Projekt gibt.
  *
- * Warum es das gibt: Der erste Ausgangsstand scheiterte dreimal hintereinander
- * erst im Ausrollen-Knopf, also bei jemandem, der einen Verein führt und
- * keine Software baut. Jedes Mal an etwas, das eine leere Datenbank in
- * Sekunden gezeigt hätte — ein Fremdschlüssel vor seinem Schlüssel, Module in
- * der falschen Reihenfolge, Listen in JSON-Schreibweise.
+ * Warum es das gibt: Was eine leere Datenbank in Sekunden zeigt — ein
+ * Fremdschlüssel vor seinem Schlüssel, Module in der falschen Reihenfolge,
+ * Listen in JSON-Schreibweise —, fiele sonst erst im Ausrollen-Knopf auf,
+ * also bei jemandem, der einen Verein führt und keine Software baut.
  *
  * PGlite ist ein echtes Postgres, nur ohne Server. Was Supabase selbst
  * mitbringt, steht unten nachgebaut, und zwar nur so viel, wie der
@@ -172,20 +171,19 @@ export async function abzugErstellen(): Promise<{ daten: Uint8Array; stand: stri
  * Eine fertige Installation: leere Datenbank, darauf alle Migrationen.
  *
  * Für Prüfungen, die wissen wollen, was beim Aufsetzen in einer Tabelle steht
- * oder wie eine Funktion lautet. Bis September lasen sie das aus dem Text des
- * Ausgangsstands – und hätten nach jeder Migration, die etwas umbenennt, die
- * alten Namen gesucht. Die Datenbank sagt, was ist; eine Datei sagt, was
- * einmal war.
+ * oder wie eine Funktion lautet. Der Text des Ausgangsstands nennt nach jeder
+ * Migration, die etwas umbenennt, noch die alten Namen. Die Datenbank sagt,
+ * was ist; eine Datei sagt, was einmal war.
  *
  * Einmal je Testdatei aufgebaut, danach wiederverwendet. Nur lesen.
  *
  * Aufgebaut heißt: aus dem Abzug geladen, den `buehneAbzug.ts` einmal je Lauf
- * anlegt. Vorher spielte jede der gut zwanzig Testdateien alle Migrationen
- * selbst ein, und das war der größte Teil der Laufzeit. Jede Datei bekommt
- * weiterhin ihre eigene Datenbank; geteilt wird nur der Ausgangspunkt.
+ * anlegt – alle Migrationen in jeder Testdatei einzuspielen, wäre der größte
+ * Teil der Laufzeit. Jede Datei bekommt ihre eigene Datenbank; geteilt wird
+ * nur der Ausgangspunkt.
  *
- * Fehlt der Abzug oder passt er nicht mehr zu den Migrationen, wird wie
- * früher eingespielt – langsamer, aber nie am falschen Stand.
+ * Fehlt der Abzug oder passt er nicht mehr zu den Migrationen, wird
+ * eingespielt – langsamer, aber nie am falschen Stand.
  */
 export function installation(): Promise<PGlite> {
   installed ??= (async () => {

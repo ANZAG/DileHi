@@ -19,10 +19,6 @@ import {
  * public/.htaccess (Webspace mit Apache) und in public/_redirects (Netlify,
  * Cloudflare Pages). Passen sie nicht zusammen, merkt es niemand, bis ein
  * Mitglied fragt, warum sein Kalender leer ist.
- *
- * Die dritte Datei kam aus dem Probelauf: Die Anleitung empfiehlt Netlify,
- * ausgeliefert wurde aber nur eine .htaccess — dort hätte schon /einrichtung
- * einen 404 gegeben.
  */
 
 const read = (p: string) => readFileSync(p, "utf-8").replace(/\r\n/g, "\n");
@@ -122,15 +118,14 @@ describe("Adressen nach draußen", () => {
   });
 
   it("leitet Sitemap und llms.txt an ihre Funktion weiter", () => {
-    // Beide lagen einmal als feste Datei in public/ und beschrieben einen
-    // einzelnen Verein. Jetzt kommen sie aus der Datenbank – die Adresse
-    // draussen bleibt dieselbe.
+    // Sie kommen aus der Datenbank, damit sie den eigenen Verein beschreiben
+    // und nicht einen einzelnen – die Adresse draussen bleibt dieselbe.
     for (const [pfad, fn] of [[SITEMAP_PATH, "sitemap"], [LLMS_PATH, "llms"]]) {
       const ziel = rewrite(pfad);
       expect(ziel, pfad).toBe(`${FUNCTIONS_PLACEHOLDER}/${fn}`);
       expect(functionExists(ziel!), fn).toBe(true);
     }
-    // Und sie liegen nicht mehr als Datei daneben – sonst gewinnt die Datei.
+    // Und sie liegen nicht als Datei daneben – sonst gewinnt die Datei.
     expect(existsSync("public/llms.txt")).toBe(false);
     expect(existsSync("public/sitemap.xml")).toBe(false);
   });
@@ -164,9 +159,8 @@ describe("Adressen nach draußen", () => {
     }
 
     expect(netlify(SITEMAP_PATH)?.ziel).toBe(`${FUNCTIONS_PLACEHOLDER}/sitemap`);
-    // llms.txt sagt Sprachmodellen, worum es hier geht. Als feste Datei stand
-    // darin der Name eines einzelnen Vereins – jetzt kommt sie aus der
-    // Datenbank, wie die Sitemap.
+    // llms.txt sagt Sprachmodellen, worum es hier geht – darum kommt sie wie
+    // die Sitemap aus der Datenbank und nennt den eigenen Verein.
     expect(netlify(LLMS_PATH)?.ziel).toBe(`${FUNCTIONS_PLACEHOLDER}/llms`);
 
     // Und alles andere ist die Anwendung, ohne dass sich die Adresse ändert.
@@ -180,7 +174,6 @@ describe("Adressen nach draußen", () => {
     // Sie werden dort gelesen, wo niemand die Kodierung einstellt: im
     // FTP-Programm, im Dateimanager des Hosters. Was dort als Zeichensalat
     // ankommt, sieht kaputt aus — auch wenn der Server damit klarkommt.
-    // Aufgefallen im Probelauf, an der .htaccess auf dilehi.de.
     for (const datei of ["public/.htaccess", "public/_redirects", "public/_headers", "public/robots.txt"]) {
       const zeichen = [...read(datei)].filter((c) => c.charCodeAt(0) > 126);
       expect(zeichen, `${datei} enthält ${zeichen.join(" ")}`).toHaveLength(0);

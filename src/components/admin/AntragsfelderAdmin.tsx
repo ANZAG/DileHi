@@ -16,20 +16,14 @@ import { alsJson } from "@/lib/json";
 /**
  * Die Felder des Aufnahmeantrags.
  *
- * Derselbe Baukasten wie bei den Veranstaltungsformularen – bewusst, denn es
- * ist dieselbe Aufgabe: Fragen zusammenstellen, sortieren, ansehen. Zwei
- * Baukästen nebeneinander wären zwei Bedienungen zum Lernen und zwei Stellen
- * zum Pflegen.
+ * Derselbe Baukasten wie bei den Veranstaltungsformularen, mit zwei
+ * Unterschieden:
  *
- * Zwei Unterschiede gibt es doch:
- *
- *   * Angeboten wird nur, was in einen Aufnahmeantrag gehört. Zelte und
- *     Helferaufgaben stehen im Veranstaltungsformular zur Wahl und wären hier
- *     kein Fehler, den jemand absichtlich macht – sondern einer, der passiert,
- *     weil die Auswahl sie anbietet.
- *   * Tragende Felder lassen sich nicht löschen. Aus Vorname, Nachname und
+ *   * Angeboten wird nur, was in einen Aufnahmeantrag gehört (keine Zelte,
+ *     keine Helferaufgaben).
+ *   * Tragende Felder lassen sich nicht löschen: Aus Vorname, Nachname und
  *     E-Mail entsteht das Konto, Anschrift und Geburtsdatum wandern ins
- *     Profil. Umbenennen, umsortieren und mit einem Hilfetext versehen: ja.
+ *     Profil. Umbenennen, umsortieren und Hilfetexte gehen.
  */
 export default function AntragsfelderAdmin() {
   const { toast } = useToast();

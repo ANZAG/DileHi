@@ -1,15 +1,9 @@
 /**
  * Was Suchmaschinen und Sprachmodelle über eine Baukastenseite erfahren.
  *
- * Diese Datei gibt es zweimal in Gebrauch: in der Anwendung (SeiteAnzeigen,
- * SEO) und beim Bauen (scripts/vorabzug.mjs), das für jede Seite fertiges
- * HTML schreibt. Beide müssen dasselbe sagen – Titel, Beschreibung,
- * strukturierte Daten. Stünde es zweimal da, liefe es auseinander, und eine
- * Suchmaschine sähe vor und nach dem Laden zwei verschiedene Seiten.
- *
- * Deshalb schlichtes JavaScript ohne Abhängigkeiten: Node liest es beim Bauen
- * ohne Übersetzer, Vite in der Anwendung. Die Typen stehen in
- * auffindbarkeit.d.mts.
+ * Genutzt von der Anwendung und beim Bauen (scripts/vorabzug.mjs), damit eine
+ * Suchmaschine vor und nach dem Laden dieselbe Seite sieht. Deshalb schlichtes
+ * JavaScript ohne Abhängigkeiten; die Typen stehen in auffindbarkeit.d.mts.
  */
 
 import { seitentexte, sprachPfad } from "./sprachen.mjs";
@@ -27,11 +21,8 @@ export function basisVon(marke) {
 const leer = (t) => t == null || String(t).trim() === "";
 
 /**
- * Ein Satz über den Verein, wenn keiner hinterlegt ist.
- *
- * Vorher stand dann „Mitgliederbereich und Website eines Vereins." in jeder
- * Trefferliste – der Satz aus der index.html, der auf jeden Verein passt und
- * damit auf keinen.
+ * Die Beschreibung des Vereins; ist keine hinterlegt, ein Satz aus Name, Ort
+ * und Leitspruch statt eines allgemeinen, der auf jeden Verein passt.
  */
 export function vereinsBeschreibung(marke) {
   if (!leer(marke?.seo_description)) return String(marke.seo_description).trim();
@@ -42,17 +33,13 @@ export function vereinsBeschreibung(marke) {
   return `${name}${ort}${zeile}.`.replace(/([.!?])\.$/, "$1");
 }
 
-// ── Text aus den Bausteinen ─────────────────────────────────────────────────
-//
-// Die Bausteine liegen als JSON in der Datenbank: Typ und Eigenschaften. Was
-// davon Text ist, steht an den Namen der Felder (puckConfig.tsx). Gelesen
-// wird nur, was hier genannt ist – ein Bildschlüssel, eine Farbe oder eine
-// Zieladresse hat in einer Trefferliste nichts verloren.
-
-/** Felder, die als Überschrift gelten. */
 const UEBERSCHRIFTEN = ["ueberschrift", "titel"];
 
-/** Felder mit Text, in der Reihenfolge, in der sie gelesen werden. */
+/**
+ * Felder der Bausteine (puckConfig.tsx), die Text tragen, in Lesereihenfolge.
+ * Nur sie werden gelesen – Bildschlüssel, Farben oder Zieladressen haben in
+ * einer Trefferliste nichts verloren.
+ */
 const TEXTFELDER = [
   "oberzeile", "ueberschrift", "titel", "untertitel", "unterzeile",
   "einleitung", "inhalt", "text", "hinweis", "code",
@@ -70,13 +57,11 @@ const OHNE_ENDE = new Set(["br"]);
 const escHtml = (t) => String(t).replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
 
 /**
- * HTML aus dem Editor, auf das Nötigste gekürzt.
+ * Kürzt HTML aus dem Editor auf das Nötigste.
  *
- * Das Ergebnis steht vor dem Laden der Anwendung im Browser jedes Besuchers.
- * In der Anwendung säubert DOMPurify; beim Bauen gibt es kein DOM. Deshalb
- * der umgekehrte Weg: Nichts aus der Vorlage wird übernommen, jedes Tag hier
- * neu geschrieben – nur die Namen aus ERLAUBT und von den Attributen nur ein
- * href, das auf eine Webadresse zeigt. Alles andere wird Text.
+ * Das Ergebnis steht im Browser jedes Besuchers, und beim Bauen gibt es kein
+ * DOM für DOMPurify. Deshalb wird jedes Tag neu geschrieben: nur Namen aus
+ * ERLAUBT, als Attribut nur ein href auf eine Webadresse. Alles andere wird Text.
  */
 export function saeubern(html) {
   const ohneBallast = String(html ?? "")
@@ -92,12 +77,10 @@ export function saeubern(html) {
     aus += escText(ohneBallast.slice(rest, m.index));
     rest = tag.lastIndex;
     const zu = m[1] === "/";
-    // Eine Überschrift erster Ordnung hat die Seite schon; im Text wird sie
-    // zur zweiten.
+    // Die h1 hat die Seite schon.
     const name = m[2].toLowerCase() === "h1" ? "h2" : m[2].toLowerCase();
     if (!ERLAUBT.has(name)) {
-      // Blockgrenzen nicht verschlucken: aus <div>a</div><div>b</div> soll
-      // nicht „ab" werden.
+      // Blockgrenzen nicht verschlucken: aus <div>a</div><div>b</div> wird nicht „ab".
       if (/^(div|section|article|header|footer|figure|figcaption|dd|dt|dl|hr)$/.test(name)) aus += " ";
       continue;
     }
@@ -139,7 +122,7 @@ export function nurText(html) {
 
 const istHtml = (t) => /<[a-zA-Z/][^>]*>/.test(t);
 
-/** Ein Gegenstand aus einer Liste (Karte, Person, Eintrag) – ein Absatz. */
+/** Liest einen Gegenstand aus einer Liste (Karte, Person, Eintrag) als Absatz. */
 function eintrag(obj, ebene, teile) {
   const kopf = UEBERSCHRIFTEN.map((k) => obj[k]).find((v) => typeof v === "string" && v.trim());
   const koerper = TEXTFELDER
@@ -172,9 +155,8 @@ function absatz(t) {
 /**
  * Der Text einer Seite, wie ihn ein Leser ohne JavaScript bekommt.
  *
- * `html` ist für das Vorab-HTML, `auszug` der erste Absatz als Rückfall für
- * die Beschreibung, `ueberschrift` die erste Überschrift der Seite – sie
- * wird dort zur h1.
+ * @returns `html` für das Vorab-HTML, `auszug` als Rückfall für die
+ *          Beschreibung, `ueberschrift` – die erste Überschrift, dort die h1.
  */
 export function seitenInhalt(daten) {
   const bloecke = Array.isArray(daten?.content) ? daten.content : [];
@@ -207,7 +189,7 @@ export function seitenInhalt(daten) {
   return { html, auszug: kuerzen(absaetze[0] ?? ""), ueberschrift: erste?.text, hatH1: h1 };
 }
 
-/** Auf Trefferlistenlänge kürzen, an einer Wortgrenze. */
+/** Kürzt auf Trefferlistenlänge, an einer Wortgrenze. */
 export function kuerzen(text, hoechstens = 158) {
   const t = String(text ?? "").replace(/\s+/g, " ").trim();
   if (t.length <= hoechstens) return t || undefined;
@@ -216,12 +198,9 @@ export function kuerzen(text, hoechstens = 158) {
   return `${(wort > hoechstens * 0.6 ? schnitt.slice(0, wort) : schnitt).replace(/[\s,;:–-]+$/, "")}…`;
 }
 
-// ── Titel, Beschreibung, strukturierte Daten ────────────────────────────────
-
 /**
- * Der Titel in der Trefferliste. Der ausformulierte Titel schlägt das Schema:
- * Er steht dort, und ein Satz ist besser als ein Muster. Die Startseite ohne
- * eigenen Titel heisst wie der Verein – „Startseite – …" sucht niemand.
+ * Der Titel in der Trefferliste: der eigene SEO-Titel, sonst Seite und Verein.
+ * Die Startseite heisst wie der Verein – „Startseite – …" sucht niemand.
  */
 export function seitenTitel(seite, marke) {
   if (!leer(seite?.seo_title)) return String(seite.seo_title).trim();
@@ -232,10 +211,8 @@ export function seitenTitel(seite, marke) {
 }
 
 /**
- * Die Beschreibung: die eigene der Seite, sonst der erste Absatz ihres
- * Textes, sonst die des Vereins. Der Absatz kommt vor dem Verein, weil er
- * etwas über genau diese Seite sagt; der Vereinssatz stünde sonst unter
- * jedem Treffer gleich.
+ * Die Beschreibung: die eigene der Seite, sonst der erste Absatz ihres Textes,
+ * sonst die des Vereins – die stünde sonst unter jedem Treffer gleich.
  */
 export function seitenBeschreibung(seite, marke) {
   if (!leer(seite?.seo_description)) return String(seite.seo_description).trim();
@@ -243,15 +220,12 @@ export function seitenBeschreibung(seite, marke) {
 }
 
 /**
- * Der maschinenlesbare Block für Suchmaschinen.
+ * Der maschinenlesbare Block (JSON-LD) für Suchmaschinen.
  *
- * Bewusst kein Feld für rohes JSON-LD: Was darin steht – Name, Anschrift,
- * Web-Adresse des Vereins – weiss die Anwendung aus den Vereinsangaben besser
- * als der Mensch vor dem Formular. In der Seitenverwaltung wird nur gewählt,
- * um welche Art Seite es sich handelt.
+ * Bewusst kein Feld für rohes JSON-LD: Name, Anschrift und Web-Adresse kennt
+ * die Anwendung aus den Vereinsangaben; gewählt wird nur die Art der Seite.
  *
- * `seite` und `marke` kommen schon in der Sprache herein, in der die Seite
- * dasteht; `sprache` braucht es nur für ihre Adresse.
+ * @param sprache Nur für die Adresse; `seite` und `marke` kommen schon übersetzt.
  */
 export function strukturierteDaten(seite, marke, sprache = "de") {
   if (seite?.seo_type === "keine") return undefined;
@@ -272,14 +246,12 @@ export function strukturierteDaten(seite, marke, sprache = "de") {
       addressCountry: marke.org_country ?? "DE",
     }
     : undefined;
-  // Die Adresse der Sprachfassung, um die es geht – nicht die des Originals.
   const adresse = web ? `${web}${sprachPfad(pfadVon(seite?.slug), sprache)}` : undefined;
   const name = !leer(seite?.seo_title) ? seite.seo_title : seite?.title;
 
   switch (seite?.seo_type) {
-    // Genau eine Seite: Der Verein ist eine Sache, nicht drei. Mehrere
-    // Organisationsangaben geben Suchmaschinen mehrere Kandidaten für
-    // dieselbe Frage.
+    // Nur für genau eine Seite: Mehrere Organisationsangaben gäben
+    // Suchmaschinen mehrere Kandidaten für dieselbe Frage.
     case "organisation":
       return {
         "@context": "https://schema.org",
@@ -302,7 +274,6 @@ export function strukturierteDaten(seite, marke, sprache = "de") {
         about: verein,
       };
 
-    // Was der Verein anbietet.
     case "angebot":
       return {
         "@context": "https://schema.org",
@@ -327,12 +298,9 @@ export function strukturierteDaten(seite, marke, sprache = "de") {
   }
 }
 
-// ── Kontakt ─────────────────────────────────────────────────────────────────
-
 /**
- * Die Kontaktseite ist keine Baukastenseite, steht aber im Menü und in der
- * Sitemap. Ihre Worte stehen hier, damit das Vorab-HTML dasselbe sagt wie die
- * Anwendung (src/pages/Kontakt.tsx) – in jeder Sprache (sprachen.mjs).
+ * Titel und Texte der Kontaktseite, die keine Baukastenseite ist – hier, damit
+ * Vorab-HTML und Anwendung (src/pages/Kontakt.tsx) dasselbe sagen.
  */
 export function kontaktSeite(marke, sprache = "de") {
   const kurz = String(marke?.org_short_name || marke?.org_name || "").trim();

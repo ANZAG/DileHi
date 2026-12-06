@@ -77,7 +77,6 @@ const SourcesAdmin = () => {
     const [moved] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, moved);
     const reordered = items.map((item, idx) => ({ id: item.id, sort_order: idx + 1 }));
-    // Optimistic update
     queryClient.setQueryData(epochenSchluessel.quellen(selectedEpoch), items.map((item, idx) => ({ ...item, sort_order: idx + 1 })));
     reorderMutation.mutate(reordered);
   };
@@ -94,7 +93,6 @@ const SourcesAdmin = () => {
 
   return (
     <div className="space-y-4">
-      {/* Epoch selector */}
       <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 mb-6">
         {kategorien.map((ep) => (
           <button
@@ -111,7 +109,6 @@ const SourcesAdmin = () => {
         ))}
       </div>
 
-      {/* Add form */}
       <div className="flex flex-col gap-2 mb-6">
         <input
           type="text"
@@ -129,7 +126,6 @@ const SourcesAdmin = () => {
         </button>
       </div>
 
-      {/* List */}
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Laden…</p>
       ) : sources.length === 0 ? (

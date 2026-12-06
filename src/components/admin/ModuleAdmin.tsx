@@ -8,12 +8,8 @@ import { useModule, type ModuleState } from "@/hooks/useModule";
 
 
 /**
- * Kacheln oder Liste.
- *
- * Neunzehn Module untereinander sind eine Liste zum Durchgehen; in Kacheln
- * sieht man auf einen Blick, was an ist. Beides hat seinen Moment, deshalb
- * beides — wie in der Beitragsübersicht. Die Wahl bleibt im Browser, sie
- * gehört niemandem ausser dem, der gerade hinsieht.
+ * Kacheln oder Liste. Die Wahl bleibt im Browser, sie gilt nur für den, der
+ * gerade hinsieht.
  */
 type Ansicht = "liste" | "kacheln";
 
@@ -53,17 +49,11 @@ function AnsichtWahl({ ansicht, setze }: { ansicht: Ansicht; setze: (a: Ansicht)
 }
 
 /**
- * Was diese Installation anbietet.
+ * Schaltet die Module dieser Installation an und ab.
  *
- * Der Kern des Produktgedankens: Ein Schachverein braucht keine
- * Zeltflächenberechnung, eine lose Interessengemeinschaft keine
- * Mitgliederversammlung mit Abstimmungen. Abgeschaltet verschwindet ein Modul
- * überall – Menü, Kacheln, Verwaltungsreiter, Profilbereiche, Routen.
- *
- * Abschalten löscht nichts. Wer versehentlich das Forum abschaltet, findet die
- * Beiträge nach dem Wiedereinschalten unverändert vor. Das ist keine
- * Bequemlichkeit, sondern die Voraussetzung dafür, dass sich jemand traut,
- * etwas auszuprobieren.
+ * Abgeschaltet verschwindet ein Modul überall – Menü, Kacheln,
+ * Verwaltungsreiter, Profilbereiche, Routen. Abschalten löscht nichts: Nach
+ * dem Wiedereinschalten ist alles unverändert da.
  */
 export default function ModuleAdmin() {
   const [ansicht, setAnsichtRoh] = useState<Ansicht>(gemerkteAnsicht);

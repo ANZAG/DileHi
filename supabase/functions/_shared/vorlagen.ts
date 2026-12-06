@@ -2,14 +2,9 @@
 // aus dem Code.
 //
 // Die Vorlagen sind in Felder zerlegt (Betreff, Kennzeile, Ueberschrift, Text,
-// Knopf, Fussnote) und nicht als ein Feld voller HTML. Der Grund ist
-// praktisch: Eine Mail, die in Outlook, Gmail und Apple Mail gleich aussieht,
-// braucht Inline-Styles an jedem Absatz. Wer den Einladungstext umformulieren
-// will, soll das nicht pflegen muessen – die Gestaltung macht diese Datei, den
-// Text macht die Verwaltung.
-//
-// Im Text sind Absaetze, fett, kursiv, Listen und Links erlaubt. Diese bekommen
-// beim Versand ihre Formatierung angehaengt.
+// Knopf, Fussnote) statt ein Feld voller HTML: Mailprogramme brauchen
+// Inline-Styles an jedem Absatz, und die soll niemand beim Umformulieren
+// pflegen muessen. Die Gestaltung macht diese Datei, den Text die Verwaltung.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { marke, anschrift, type Marke } from "./einstellungen.ts";
@@ -17,8 +12,6 @@ import { escapeHtml } from "./ms-email.ts";
 
 export { escapeHtml };
 export type { Marke };
-
-// ── Vorlagen laden ──────────────────────────────────────────────────────────
 
 interface MailVorlage {
   subject: string;
@@ -68,6 +61,7 @@ async function mailVorlage(key: string): Promise<MailVorlage> {
   return stand;
 }
 
+/** Liest einen Text des Aufnahmeantrags und setzt die Werte ein. */
 export async function pdfText(key: string, werte: Record<string, string> = {}): Promise<PdfVorlage> {
   const gemerkt = pdfGemerkt.get(key);
   const roh = gemerkt && Date.now() < gemerkt.bis
@@ -82,7 +76,6 @@ export async function pdfText(key: string, werte: Record<string, string> = {}): 
         return stand;
       })();
 
-  // Vereinsname und Adresse sind ueberall verfuegbar – wie bei den Mails.
   const m = await marke();
   const alle = { verein: m.name, webseite: m.web, vereinsmail: m.mail, ...werte };
   return { title: fuelle(roh.title, alle), body: fuelle(roh.body, alle) };
@@ -92,8 +85,6 @@ export async function pdfText(key: string, werte: Record<string, string> = {}): 
 export function fuelle(text: string, werte: Record<string, string>): string {
   return (text ?? "").replace(/\{\{\s*(\w+)\s*\}\}/g, (_, name: string) => werte[name] ?? "");
 }
-
-// ── Gestaltung ──────────────────────────────────────────────────────────────
 
 const SERIF = "'Georgia', 'Times New Roman', serif";
 const SANS = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
@@ -278,8 +269,6 @@ export function rahmen(teile: MailTeile, m: Marke): string {
   `;
 }
 
-// ── Fertige Mail aus einer Vorlage ──────────────────────────────────────────
-
 export interface MailExtras {
   /** Wohin der Knopf fuehrt. Ohne Ziel wird kein Knopf gesetzt. */
   knopfZiel?: string;
@@ -292,9 +281,8 @@ export interface MailExtras {
 /**
  * Baut Betreff und HTML einer Mail aus ihrer Vorlage.
  *
- * `{{verein}}`, `{{webseite}}` und `{{vereinsmail}}` sind ueberall verfuegbar –
- * sie stehen in fast jeder Vorlage und niemand soll sie an jeder Aufrufstelle
- * einzeln mitgeben.
+ * `{{verein}}`, `{{webseite}}` und `{{vereinsmail}}` sind ueberall verfuegbar,
+ * damit sie nicht jede Aufrufstelle einzeln mitgeben muss.
  */
 export async function baueMail(
   key: string,
@@ -308,7 +296,6 @@ export async function baueMail(
     verein: m.name,
     vereinKurz: m.kurz,
     webseite: m.web,
-    // Die Adresse ohne „https://" – so stand sie im Original als Linktext.
     webseiteName: m.web.replace(/^https?:\/\//, ""),
     vereinsmail: m.mail,
     ...werte,
@@ -316,8 +303,7 @@ export async function baueMail(
     block: extras.block ?? "",
   };
 
-  // Im Text maskieren wir die eingesetzten Werte – ein Name mit spitzer
-  // Klammer soll die Mail nicht zerlegen. Der Block ist die Ausnahme.
+  // Maskiert, damit ein Name mit spitzer Klammer die Mail nicht zerlegt.
   const sicher: Record<string, string> = Object.fromEntries(
     Object.entries(alle).map(([k, v]) => [k, k === "block" ? v : escapeHtml(v)])
   );
@@ -326,8 +312,7 @@ export async function baueMail(
   const knopf =
     vorlage.button_label && extras.knopfZiel ? knopfHtml(extras.knopfZiel, vorlage.button_label, m) : "";
 
-  // Der Ersatzlink stand bisher in jeder zweiten Vorlage von Hand darin.
-  // Mailprogramme, die Knoepfe verschlucken, gibt es weiterhin.
+  // Manche Mailprogramme verschlucken Knoepfe.
   const ersatz = extras.knopfZiel && vorlage.button_label
     ? `<p style="margin: 0; font-size: 12px; color: ${STILL}; line-height: 1.6;">Falls der Button nicht funktioniert, kopiere diesen Link in deinen Browser:<br><a href="${extras.knopfZiel}" style="color: ${m.farbe}; word-break: break-all;">${escapeHtml(extras.knopfZiel)}</a></p>`
     : "";

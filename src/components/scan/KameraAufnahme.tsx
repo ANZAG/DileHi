@@ -270,7 +270,6 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     return () => cancelAnimationFrame(lauf);
   }, [vorschauDrehung]);
 
-  // Platz für die Vorschau im Vollbild messen.
   useLayoutEffect(() => {
     const el = buehne.current;
     if (!el || !vollbild) return;
@@ -281,7 +280,6 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     return () => ro.disconnect();
   }, [vollbild]);
 
-  // Im Vollbild die Seite dahinter nicht scrollen lassen.
   useEffect(() => {
     if (!vollbild) return;
     const vorher = document.body.style.overflow;
@@ -289,7 +287,6 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     return () => { document.body.style.overflow = vorher; };
   }, [vollbild]);
 
-  // Lage des Handys verfolgen.
   useEffect(() => {
     if (!roh || !lageBereit) return;
     const neu = (e: DeviceOrientationEvent) => {
@@ -362,7 +359,6 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     if (roh) onAufnahme(roh);
   }, [onAufnahme]);
 
-  // Den Haken nach einer Sekunde wieder ausblenden.
   useEffect(() => {
     if (!haken) return;
     const t = setTimeout(() => setHaken(0), 1100);
@@ -523,7 +519,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     </div>
   );
 
-  // ── Vollbild (Handy, oder am Rechner auf Wunsch) ──────────────────────────
+  // Vollbild: am Handy immer, am Rechner auf Wunsch.
   if (vollbild) {
     const symbol = (an: boolean | undefined, onClick: () => void, inhalt: ReactNode, titel: string) => (
       <button
@@ -683,7 +679,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     );
   }
 
-  // ── In der Seite (Rechner) ────────────────────────────────────────────────
+  // In der Seite (Rechner).
   const knopf = (an: boolean | undefined, onClick: () => void, inhalt: ReactNode, titel?: string) => (
     <button
       type="button"

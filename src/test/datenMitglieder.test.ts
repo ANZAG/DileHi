@@ -18,7 +18,7 @@ import { datenbank, filterVon } from "./hilfe/nachbau";
 /**
  * Die Datenschicht der Mitglieder: Verwaltung, Profil, Beiträge, Karte.
  *
- * Geprüft wird, was beim Umzug aus den Seiten leicht verloren geht: wer in
+ * Geprüft wird, was in der Datenschicht leicht verloren geht: wer in
  * der Mitgliederliste steht, wann aus „bezahlt" eine Teilzahlung wird, und
  * dass ein Fehler der Datenbank ankommt.
  */
@@ -93,7 +93,7 @@ describe("Die Mitgliederliste", () => {
   });
 
   it("bleibt nicht halb stehen, wenn die Profile nicht lesbar sind", async () => {
-    // Vorher: alle Mitglieder als „–", ohne Hinweis.
+    // Sonst stünden alle Mitglieder als „–" da, ohne Hinweis.
     datenbank({
       "select user_roles": { data: rollen },
       "select profiles": { data: null, error: { message: "weg" } },
@@ -161,7 +161,7 @@ describe("Ein Beitragssatz", () => {
   });
 
   it("wird nicht doppelt angelegt, wenn das Nachsehen scheitert", async () => {
-    // Vorher galt ein Fehler beim Nachsehen als „gibt es noch nicht".
+    // Ein Fehler beim Nachsehen heisst nicht „gibt es noch nicht".
     const aufrufe = datenbank({ "select contribution_rates": { data: null, error: { message: "mehrere Zeilen" } } });
     await expect(speichereBeitragssatz(eingabe)).rejects.toMatchObject({ message: "mehrere Zeilen" });
     expect(aufrufe).toHaveLength(1);

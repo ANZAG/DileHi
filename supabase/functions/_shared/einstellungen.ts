@@ -1,11 +1,5 @@
-// Die Vereinsangaben, wie sie E-Mails und der Aufnahmeantrag brauchen.
-//
-// Bisher standen Name, Anschrift, Website und die Farben fest im Code des
-// Mailmoduls – zehn Stellen allein in ms-email.ts. Eine fremde Installation
-// haette Einladungen mit unserem Namen und unserer Anschrift verschickt.
-//
-// Eine Abfrage, kurz gemerkt: Der Abendversand schickt eine Mail je Mitglied
-// und wuerde sonst dieselbe Zeile dutzendfach lesen.
+// Die Vereinsangaben, wie sie E-Mails und der Aufnahmeantrag brauchen –
+// aus app_settings, damit jede Installation ihre eigenen Angaben verschickt.
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
@@ -15,6 +9,12 @@ export interface Einstellungen {
 
 let gemerkt: { stand: Einstellungen; bis: number } | null = null;
 
+/**
+ * Liest die Zeile aus app_settings, eine Minute lang gemerkt.
+ *
+ * Gemerkt, weil der Abendversand eine Mail je Mitglied schickt und sonst
+ * dieselbe Zeile dutzendfach laese.
+ */
 export async function einstellungen(): Promise<Einstellungen> {
   if (gemerkt && Date.now() < gemerkt.bis) return gemerkt.stand;
 

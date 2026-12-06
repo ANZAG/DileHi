@@ -2,21 +2,15 @@
 //
 // Was an einer Baukastenseite Text ist – und was nicht.
 //
-// Eine Seite liegt als JSON in der Datenbank: eine Liste von Bausteinen, jeder
-// mit seinen Eigenschaften (src/components/sitebuilder/puckConfig.tsx). Zum
-// Übersetzen braucht es daraus genau die Sätze, die ein Besucher liest, und
-// nichts sonst: keine Bildschlüssel, keine Farben, keine Zieladressen, keine
-// Auswahlwerte wie „links" oder „breit". Wird davon etwas übersetzt, ist die
-// Seite kaputt, nicht nur falsch.
+// Übersetzt werden darf nur, was ein Besucher liest – keine Bildschlüssel,
+// Farben, Zieladressen oder Auswahlwerte wie „links"; sonst ist die Seite
+// kaputt, nicht nur falsch. Deshalb eine feste Liste der Feldnamen statt
+// Raten am Wert; src/test/seitentexte.test.ts gleicht sie mit dem Editor ab
+// (src/components/sitebuilder/puckConfig.tsx).
 //
-// Deshalb eine Liste der Feldnamen, die Text tragen, und kein Raten am Wert.
-// Ein Test (src/test/seitentexte.test.ts) vergleicht sie mit den Feldern im
-// Editor: Ein neues Textfeld, das hier fehlt, fällt dort auf.
-//
-// Schlichtes JavaScript ohne Abhängigkeiten, weil drei Stellen es brauchen:
-// der Editor (Vite), scripts/seiten-uebersetzen.mjs (Node) und die Edge
-// Function translate-page (Deno). Es liegt hier, weil Supabase beim Ausrollen
-// einer Funktion nur dieses Verzeichnis mitnimmt.
+// Schlichtes JavaScript ohne Abhängigkeiten für Vite, Node und Deno. Es liegt
+// hier, weil Supabase beim Ausrollen einer Funktion nur dieses Verzeichnis
+// mitnimmt.
 
 /** Felder, deren Wert ein Besucher als Text liest. */
 export const TEXTFELDER = [
@@ -44,9 +38,8 @@ export function istHtml(text) {
 }
 
 /**
- * Lohnt sich das Übersetzen? Nicht bei „1813–1815", „12" oder „—": Ohne
- * Buchstaben gibt es nichts zu übersetzen. Und nicht bei eigenem HTML mit
- * Programm oder Stilangaben darin – daran soll keine Maschine drehen.
+ * Nicht übersetzbar sind Werte ohne Buchstaben („1813–1815") und eigenes HTML
+ * mit Programm oder Stilangaben – daran soll keine Maschine drehen.
  */
 function uebersetzbar(feld, wert) {
   if (typeof wert !== "string" || !/\p{L}/u.test(wert.replace(/<[^>]*>/g, " "))) return false;
@@ -70,7 +63,7 @@ function durchlaufen(wert, pfad, besuch) {
 const bloecke = (daten) => (Array.isArray(daten?.content) ? daten.content : []);
 
 /**
- * Alle übersetzbaren Texte einer Seite, in der Reihenfolge der Seite.
+ * Sammelt alle übersetzbaren Texte einer Seite in ihrer Reihenfolge.
  *
  * `schluessel` sagt, wo der Text steht: Nummer des Bausteins, dann der Weg
  * durch seine Eigenschaften („3.karten.0.titel"). `art` ist „html", wenn der
@@ -90,7 +83,7 @@ export function texteSammeln(daten) {
 const kopie = (wert) => (wert === undefined ? wert : JSON.parse(JSON.stringify(wert)));
 
 /**
- * Eine Kopie der Seite mit eingesetzten Übersetzungen.
+ * Liefert eine Kopie der Seite mit eingesetzten Übersetzungen.
  *
  * `uebersetzt` ordnet Schlüsseln aus `texteSammeln` ihren neuen Text zu. Was
  * fehlt oder leer ist, bleibt deutsch. Eingesetzt wird nur, wo heute ein
@@ -126,12 +119,11 @@ export function texteEinsetzen(daten, uebersetzt, original) {
 }
 
 /**
- * Eine Kopie der Seite, in der jede Zieladresse durch `umrechnen` gegangen
- * ist: die Zielfelder der Bausteine und die Verweise im Fliesstext.
+ * Liefert eine Kopie der Seite, in der jede Zieladresse – Zielfelder und
+ * Verweise im Fliesstext – durch `umrechnen` gegangen ist.
  *
- * Damit bleiben die Verweise einer übersetzten Seite in ihrer Sprache
- * (/verein → /en/verein), ohne dass jeder Baustein davon wissen muss. Was
- * `umrechnen` nicht ändert – fremde Adressen, Anker –, bleibt, wie es ist.
+ * So bleiben die Verweise einer übersetzten Seite in ihrer Sprache
+ * (/verein → /en/verein), ohne dass jeder Baustein davon wissen muss.
  */
 export function zieleUmrechnen(daten, umrechnen) {
   const neu = kopie(daten);
@@ -151,13 +143,11 @@ export function zieleUmrechnen(daten, umrechnen) {
   return neu;
 }
 
-// ── Eine ganze Seite ────────────────────────────────────────────────────────
-
 /** Die Felder der Seite ausserhalb der Bausteine, die übersetzt werden. */
 export const SEITENFELDER = ["title", "seo_title", "seo_description"];
 
 /**
- * Alles Übersetzbare einer Seite als flache Liste: erst Titel und
+ * Zerlegt eine Seite in eine flache Liste alles Übersetzbaren: erst Titel und
  * Suchmaschinenangaben (Schlüssel „@title" …), dann die Bausteine.
  */
 export function seiteZerlegen(seite) {
@@ -168,9 +158,9 @@ export function seiteZerlegen(seite) {
 }
 
 /**
- * Aus einer deutschen Seite und übersetzten Texten die Zeile für
- * site_page_translations. Ohne übersetzten Titel bleibt der deutsche –
- * die Spalte darf nicht leer sein.
+ * Setzt aus einer deutschen Seite und übersetzten Texten die Zeile für
+ * site_page_translations zusammen. Ohne übersetzten Titel bleibt der
+ * deutsche – die Spalte darf nicht leer sein.
  */
 export function seiteZusammensetzen(seite, uebersetzt, original) {
   const { daten, eingesetzt, ausgelassen } = texteEinsetzen(

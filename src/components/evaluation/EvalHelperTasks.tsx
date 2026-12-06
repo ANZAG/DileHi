@@ -8,11 +8,8 @@ export interface HelperTaskResult extends HelperTask {
 }
 
 /**
- * Helferaufgaben mit Bedarfsabgleich.
- *
- * Eine reine Zahl ("Aufbau: 4") beantwortet die Frage nicht, die sich die Orga
- * stellt. Manche Zelte brauchen sechs Leute gleichzeitig, die meisten drei –
- * erst der Abgleich sagt, ob es reicht.
+ * Helferaufgaben mit Bedarfsabgleich: Eine reine Zahl ("Aufbau: 4") sagt nicht,
+ * ob es reicht – manche Zelte brauchen sechs Leute gleichzeitig, die meisten drei.
  */
 export default function EvalHelperTasks({ tasks }: { tasks: HelperTaskResult[] }) {
   if (tasks.length === 0) return null;

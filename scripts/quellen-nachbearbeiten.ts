@@ -68,7 +68,6 @@ const ANDERE: Partial<Record<Schrift, Schrift>> = { antiqua: "fraktur", fraktur:
 const UNLESBAR = 40;
 type Schrift = keyof typeof MODELL;
 
-// ── Edge Function ───────────────────────────────────────────────────────────
 async function werkstatt<T>(action: string, extra: Record<string, unknown> = {}): Promise<T> {
   const url = `${process.env.FUNCTIONS_URL}/quellen-werkstatt`;
   for (let versuch = 1; ; versuch++) {
@@ -94,7 +93,6 @@ interface Quelle {
   epoch?: string | null;
 }
 
-// ── PDF lesen ───────────────────────────────────────────────────────────────
 const lauf = (prog: string, args: string[]) => execFileSync(prog, args, { maxBuffer: 1 << 30, stdio: ["ignore", "pipe", "ignore"] });
 
 function seitenZahl(datei: string): number {
@@ -103,9 +101,9 @@ function seitenZahl(datei: string): number {
 }
 
 /**
- * Was die Werkzeuge über ein PDF wissen – je Dokument EINMAL erhoben: Jeder
- * Aufruf liest das ganze PDF ein, und bei Scans von mehreren hundert MB
- * kostete das je Seite und Werkzeug Sekunden.
+ * Was die Werkzeuge über ein PDF wissen – je Dokument EINMAL erhoben, weil
+ * jeder Aufruf das ganze PDF einliest und das bei grossen Scans je Seite und
+ * Werkzeug Sekunden kostet.
  */
 interface Dokument {
   groessen: { b: number; h: number }[];
@@ -199,8 +197,8 @@ function angabenFuer(datei: string, titel: string, epoche: string | null | undef
   const thema = teile ? teile[2].trim() : ohneEndung;
   const ep = epoche ? (epoche === "mittelalter" ? "Mittelalter" : epoche) : undefined;
   const stichwoerter = [ep, schrift ? SPRACHE_NAME[schrift] : undefined, "Quellensammlung"].filter((x): x is string => !!x);
-  // Sprache aus dem Text des ganzen Werks (nicht aus Ordner oder Modell).
-  // Über das ganze Werk verteilt: Canivez hat eine deutsche Einleitung, der Text ist Latein.
+  // Sprache aus dem Text des ganzen Werks (nicht aus Ordner oder Modell) –
+  // eine deutsche Einleitung macht ein lateinisches Werk nicht deutsch.
   const mitText = texte.filter((t) => t.trim());
   const schritt = Math.max(1, Math.floor(mitText.length / 60));
   const stichprobe = mitText.filter((_, i) => i % schritt === 0).join("\n");
@@ -243,9 +241,8 @@ function scanPpi(datei: string, i: number): number {
 /**
  * Eine Seite rendern (höchstens 300 dpi, höchstens 3300 Punkte lang) – als
  * Bild für die Aufbereitung. `nativ`: nicht über die Auflösung des
- * eingebetteten Fotos hinaus hochrechnen. Stein S. 26 aus der App (2400
- * Punkte lang) las Tesseract auf 3300 hochgerechnet mit Lücken („eine
- * breite Bor am (gen un len Auf“), in der echten Grösse fehlerfrei.
+ * eingebetteten Fotos hinaus hochrechnen – hochgerechnet liest Tesseract
+ * solche Fotos mit Lücken, in der echten Grösse fehlerfrei.
  */
 function rendern(datei: string, i: number, ordner: string, nativ = false): Pixel & { dpi: number } {
   const g = seitenGroesse(datei, i);
@@ -331,8 +328,8 @@ function zumLesenGerade(roh: Pixel): Pixel {
  * Wie wird das PDF verbessert? Handyfotos (JPEG, gross je Seite) neu bauen –
  * Aufbereitung und JPEG machen sie besser und kleiner. Alles andere, vor
  * allem Schwarzweiss-Scans (CCITT, JBIG2, wenige KB je Seite), bekommt nur
- * eine Textebene auf die Seiten ohne Text; die Bilder bleiben. Am Probelauf
- * gemessen: neu gebaut wurde IR87 von 15 auf 208 MB grösser.
+ * eine Textebene auf die Seiten ohne Text; die Bilder bleiben, denn neu
+ * gebaut würden sie ein Vielfaches grösser.
  */
 function wegFuer(datei: string, zahl: number, nurScans: boolean): "neu" | "textebene" {
   const d = dokument(datei);
@@ -382,7 +379,6 @@ function fuersPdf(bild: Pixel, woerter: Wort[], dpi: number, ppi: number): PdfSe
   };
 }
 
-// ── Texterkennung ───────────────────────────────────────────────────────────
 const planer = new Map<Schrift, Promise<Scheduler>>();
 function planerFuer(schrift: Schrift): Promise<Scheduler> {
   let p = planer.get(schrift);
@@ -440,8 +436,8 @@ async function seiteLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
   const r = await lesen(pgm(bild), schrift);
   if (r.sicherheit >= 45 || r.text.trim().length < 80) return r;
   const kopf = await lesen(pgm(vierteldrehen(vierteldrehen(bild))), schrift);
-  // Kopfstehend nur bei deutlich mehr echten Wörtern: Auf einer Bildtafel
-  // mit kurzer Unterschrift las Tesseract kopfüber „sicherer“ (Pivka S. 35).
+  // Kopfstehend nur bei deutlich mehr echten Wörtern: Auf Bildtafeln mit
+  // kurzer Unterschrift liest Tesseract kopfüber oft „sicherer“.
   const ew = echteWoerter(r.text), ek = echteWoerter(kopf.text);
   return kopf.sicherheit >= 50 && kopf.sicherheit >= r.sicherheit + 15 && ek >= 20 && ek >= ew * 1.5 + 5 ? { ...kopf, kopf: true } : r;
 }
@@ -450,8 +446,7 @@ async function seiteLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
  * Für einzeln ausgetauschte Seiten: Hat die Lesung unsichere Wörter, auch
  * etwas kleiner und grösser lesen; es gilt die Lesung mit den wenigsten
  * unsicheren Wörtern. Tesseract findet die Zeilen einer leicht gewölbten
- * Seite je nach Grösse verschieden gut – Stein S. 26 las es bei 1500, 1700
- * und 1900 Punkten Breite fehlerfrei, bei 1540 und 2118 mit Lücken.
+ * Seite je nach Grösse verschieden gut.
  */
 async function sorgfaeltigLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
   let beste = await seiteLesen(bild, schrift);
@@ -466,7 +461,6 @@ async function sorgfaeltigLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> 
   return beste;
 }
 
-// ── Eine Quelle ─────────────────────────────────────────────────────────────
 interface Bericht {
   titel: string;
   seiten: number;
@@ -514,11 +508,9 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       if (process.env.DATEI) console.log(`  S${i}: ${scan ? "Scan" : "kein Scan"}, ${echteWoerter(t)} echte Wörter im PDF`);
     }
     // Neu bauen nur Handyfotos (und nur, wenn jede Seite ein Scan ist);
-    // sonst eine Textebene auf die Seiten, die noch keinen Text haben.
-    // Schon von uns gebaut oder ergänzt (Stufe 2)? Dann nicht noch einmal:
-    // Neu bauen aus schon komprimierten Bildern verlöre bei jedem Lauf.
-    // Nur um eine Textebene ergänzt? Dann geht das noch einmal (die Bilder
-    // sind die alten), aber nie ein Neubau.
+    // sonst eine Textebene auf die Seiten ohne Text. Von uns gebaute PDFs nie
+    // noch einmal – Neubau aus schon komprimierten Bildern verlöre bei jedem
+    // Lauf. Nur um eine Textebene ergänzte dürfen erneut ergänzt werden.
     const erzeuger = dokument(datei).erzeuger;
     const ergaenzt = erzeuger.startsWith("DileHi Quellensammlung (Textebene");
     const schonBearbeitet = NEU_BAUEN && erzeuger.startsWith("DileHi Quellensammlung") && !ergaenzt;
@@ -530,8 +522,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       : null;
     const bauen = weg === "neu";
     // Textebene auf Seiten ohne Text – und auf Seiten, deren alte Erkennung
-    // fragwürdig ist (Becker 06, S. 11: „(Erad^t eines (5 eiid?tsboten“ galt
-    // als brauchbar). Dort gilt hinterher die bessere Lesung (siehe besserAlsAlt).
+    // fragwürdig ist; dort gilt hinterher die bessere Lesung (siehe besserAlsAlt).
     const ebene = new Set(weg === "textebene" ? zuLesen.filter((i) => !imPdf[i - 1] || fragwuerdig(imPdf[i - 1])) : []);
     if (weg) bericht.weg = weg === "neu" ? "neu gebaut" : `Textebene auf ${ebene.size} Seiten`;
     const pdfSeiten: (PdfSeite & { dpi: number })[] = new Array(zahl);
@@ -556,7 +547,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       // Hat das PDF schon auf vielen Seiten guten Text, ist es keine
       // Handschrift: Die wenigen Seiten, die noch gelesen werden (Tabellen,
       // Karten, Diagramme), wären eine schiefe Stichprobe für den
-      // Zeichensalat-Test (Schuhe aus Schleswig: 60 % wortartig – „nicht lesbar“).
+      // Zeichensalat-Test.
       const gutImPdf = bericht.ausPdf + imPdf.filter((t) => t && !fragwuerdig(t)).length;
       let salatGeprueft = gutImPdf >= zahl * 0.3;
       for (let k = 0; k < zuLesen.length; k += parallel) {
@@ -583,9 +574,8 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
         }
         // Nur, wenn das ganze Buch gelesen wird: Beim Ergänzen einer Textebene
         // sind die Seiten ohne Text oft Tafeln und Titelblätter – unsicher
-        // gelesen, ohne dass das Buch unlesbar wäre (Becker 02–06, Knötel).
-        // Schlechte Einzelseiten fallen dort ohnehin weg (siehe unten), und der
-        // Zeichensalat-Test bleibt.
+        // gelesen, ohne dass das Buch unlesbar wäre. Schlechte Einzelseiten
+        // fallen dort ohnehin weg (siehe unten), und der Zeichensalat-Test bleibt.
         if (!geprueft && weg !== "textebene" && sicherheiten.length >= 30) {
           geprueft = true;
           const mitte = [...sicherheiten].sort((a, b) => a - b)[Math.floor(sicherheiten.length / 2)];
@@ -611,10 +601,9 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           let r: Lesung;
           if (!wahl.schrift) {
             // Antiqua gegen Fraktur, bei Antiqua die Sprache aus dem Text und
-            // dann das passende Modell – entschieden pro Werk an den ersten
-            // drei Seiten mit Text (Mehrheit), nicht an einer einzelnen: Beim
-            // gewölbten Handyfoto „Klosterleben im Mittelalter“ gewann auf der
-            // ersten Seite Fraktur, gedruckt ist es in Antiqua.
+            // dann das passende Modell – entschieden pro Werk per Mehrheit der
+            // ersten drei Seiten mit Text, weil eine einzelne (etwa ein gewölbtes
+            // Handyfoto) täuschen kann.
             const [a, f] = await Promise.all((["antiqua", "fraktur"] as const).map(async (s) => ({ schrift: s as Schrift, ...(await seiteLesen(bild, s)) })));
             let beste = schriftWaehlen(a, f);
             if (beste.schrift === "antiqua") {
@@ -647,27 +636,25 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           if (seite.quer) {
             // Um 90° gedreht: Lange Formen (Messer in einer Zeichnung) sehen
             // aus wie Zeilen. Auch ungedreht lesen; das Bessere gilt, bei
-            // Gleichstand bleibt die Seite, wie sie war (Schleswig S. 30).
+            // Gleichstand bleibt die Seite, wie sie war.
             const g = zumLesen(seite.roh, true);
             const rg = await seiteLesen(g.bild, wahl.schrift ?? "antiqua");
             // Tesseract liest gedruckten Quertext auch ungedreht – dann aber
-            // Buchstabe für Buchstabe senkrecht (Stein S. 27). Ungedreht gilt
-            // nur, wenn seine Wörter waagrecht liegen.
+            // Buchstabe für Buchstabe senkrecht. Ungedreht gilt nur, wenn seine
+            // Wörter waagrecht liegen.
             if (process.env.DEBUG_QUER) console.log(`  S${i}: ungedreht ${echteWoerter(rg.text)} Wörter, waagrecht ${waagrecht(rg.woerter).toFixed(2)}; gedreht waagrecht ${waagrecht(r.woerter).toFixed(2)}`);
             if (echteWoerter(rg.text) >= echteWoerter(r.text) && waagrecht(rg.woerter) >= 0.6) { r = rg; bild = g.bild; pdfBild = g.pdfBild; }
           }
           let text = lesetext(seitentextAufraeumen(r.text));
-          // Nur Seiten, auf denen die Erkennung überhaupt etwas fand, zählen für die Prüfung.
           // Nur Seiten, auf denen die Erkennung überhaupt etwas fand, zählen für
-          // die Prüfung. (Mit „mindestens 200 Zeichen“ kam eine Handschrift –
-          // kurze Zeilen Salat je Seite – nie auf 30 Seiten und lief ganz durch:
-          // der Sachsenspiegel. Die 30 Seiten reichen, damit Titelei und
-          // Leerseiten am Anfang eines Bandes den Mittelwert nicht bestimmen.)
+          // die Prüfung. Die Schwelle ist niedrig, weil Handschrift je Seite oft
+          // nur kurze Zeilen Salat ergibt; die 30 Seiten verhindern, dass Titelei
+          // und Leerseiten am Anfang eines Bandes den Mittelwert bestimmen.
           if (r.text.trim().length >= 40) sicherheiten.push(r.sicherheit);
           // Sehr unsicher und kaum echte Wörter: kein Text (sonst Zeichenmüll in der Suche).
           if (r.sicherheit < UNLESBAR && echteWoerter(text) < 30) { text = ""; bericht.unlesbar = (bericht.unlesbar ?? 0) + 1; }
           // Kein Text, sondern Muster (marmoriertes Vorsatzpapier, Einband):
-          // Hunderte „Zeichen“, kaum etwas Wortartiges (Studien 1893, S. 3–4).
+          // Hunderte „Zeichen“, kaum etwas Wortartiges.
           else if (fuerSalatPruefung([text]).length === 0) { text = ""; bericht.unlesbar = (bericht.unlesbar ?? 0) + 1; }
           // War die alte Textebene besser, bleibt sie.
           if (imPdf[i - 1] && !besserAlsAlt(text, imPdf[i - 1])) { text = imPdf[i - 1]; bericht.ausPdf++; }
@@ -682,7 +669,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
         process.stdout.write(`  ${Math.min(k + parallel, zuLesen.length)}/${zuLesen.length} Seiten gelesen\r`);
       }
       // Am Ende noch einmal über alles Gelesene, falls es unterwegs nie genug
-      // für eine Entscheidung war (Sachsenspiegel: vorne nur Stempel).
+      // für eine Entscheidung war (etwa wenn vorne nur Stempel stehen).
       if (!salatGeprueft && !bericht.hinweis) {
         const gelesen = zuLesen.map((i) => texte[i - 1]);
         const sauber = fuerSalatPruefung(gelesen);
@@ -726,10 +713,9 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
         const neu = join(ordner, "neu.pdf");
         writeFileSync(neu, pdf);
         bericht.neueWoerter = echteWoerter(lauf("pdftotext", ["-enc", "UTF-8", neu, "-"]).toString());
-        // Besser: mindestens so viel echter Text (2 % Spielraum) und nicht grösser.
-        // Etwas grösser ist in Ordnung, wenn Text dazukommt (Vorgabe: nicht
-        // „unermesslich“) – bis zum 1,5-Fachen plus 2 MB. Sonst versucht der
-        // Aufrufer die Textebene (Bilder bleiben).
+        // Besser: mindestens so viel echter Text (2 % Spielraum) und höchstens
+        // das 1,5-Fache plus 2 MB. Sonst versucht der Aufrufer die Textebene
+        // (Bilder bleiben).
         const besser = bericht.neueWoerter >= bericht.alteWoerter * 0.98 && bericht.neuMegabyte <= bericht.megabyte * 1.5 + 2;
         bericht.ersetzen = besser ? "ja" : bericht.neueWoerter < bericht.alteWoerter * 0.98 ? "nein – weniger Text" : "nein – grösser";
       }
@@ -764,7 +750,6 @@ async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<void> {
   throw new Error("Hochladen: Die letzte Antwort fehlte.");
 }
 
-// ── Einzelne Seiten austauschen ─────────────────────────────────────────────
 /**
  * Neu fotografierte Seiten in ein vorhandenes PDF einsetzen (MODUS
  * austauschen / austauschen-probe). Die neuen Seiten kommen als PDF aus dem
@@ -848,7 +833,6 @@ async function austauschen(q: Quelle, ordner: string): Promise<void> {
   console.log(`  ersetzt; Seiten ${nummern.join(", ")} ausgetauscht. Das PDF im Posteingang („${neu.name}“) kann gelöscht werden.`);
 }
 
-// ── Bericht ─────────────────────────────────────────────────────────────────
 function berichtSchreiben(zeilen: Bericht[], zuLesen: Map<string, number>) {
   if (NEU_BAUEN) {
     const md = `## Quellen nachbearbeiten (${MODUS})\n\n| Quelle | Seiten | Weg | MB vorher | MB neu | Wörter vorher | Wörter neu | unsicher | Ersetzen |\n|---|---:|---|---:|---:|---:|---:|---:|---|\n${zeilen.map((b) =>
@@ -871,7 +855,6 @@ function berichtSchreiben(zeilen: Bericht[], zuLesen: Map<string, number>) {
   writeFileSync("bericht.json", JSON.stringify(zeilen, null, 2));
 }
 
-// ── Ablauf ──────────────────────────────────────────────────────────────────
 async function main() {
   if (process.env.DATEI) {
     const { bericht, texte, pdf } = await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE);

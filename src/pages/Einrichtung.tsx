@@ -11,21 +11,12 @@ import SEO from "@/components/SEO";
 import { invokeFunction } from "@/lib/functionError";
 
 /**
- * Der erste Bildschirm einer frischen Installation.
- *
- * Ohne diese Seite sieht eine neue Installation so aus: eine Website ohne
- * Inhalt und eine Anmeldung, an der sich niemand anmelden kann. Wer das zum
- * ersten Mal sieht, hält es für kaputt und ruft an.
- *
- * Die Alternative wäre gewesen, den ersten Zugang über die Kommandozeile
- * anzulegen – ein Befehl mit einem Geheimnis und einer JSON-Nutzlast. Das ist
- * für jemanden, der einen Verein führt und keine Software baut, keine
- * Alternative, sondern das Ende der Einrichtung.
+ * Der erste Bildschirm einer frischen Installation: legt den ersten Zugang an,
+ * ohne Kommandozeile und Geheimnisse.
  *
  * Sie schliesst sich von selbst: Sobald ein Konto eine Rolle hat, verweist sie
- * nur noch zur Anmeldung. Dahinter steckt keine zweite Prüfung, sondern
- * dieselbe, die auch die Edge Function macht – die Seite ist nur die
- * freundliche Fassade davor.
+ * nur noch zur Anmeldung. Die eigentliche Prüfung macht die Edge Function –
+ * die Seite ist nur die freundliche Fassade davor.
  */
 export default function Einrichtung() {
   const { toast } = useToast();

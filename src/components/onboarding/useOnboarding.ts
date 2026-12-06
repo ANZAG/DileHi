@@ -9,21 +9,16 @@ import {
 /**
  * Die Einführung im Mitgliederbereich.
  *
- * ── Zwei Ebenen ────────────────────────────────────────────────────────────
- *
  * Der Rundgang (`start`) zeigt einmal die Startseite: was liegt wo. Die
  * Bereichstouren erklären, wie man in einem Bereich arbeitet. Beides steht in
  * `onboarding_steps`, unterschieden durch die Spalte `tour`.
  *
- * ── Wer was sieht ──────────────────────────────────────────────────────────
+ * Wer was sieht, regeln `permission` und `module` an jedem Schritt, keine
+ * Rollenabfrage: Wer einer eigenen Rolle das passende Recht gibt, bekommt den
+ * Schritt.
  *
- * `permission` und `module` an jedem Schritt. Keine Rollenabfrage: Wer einer eigenen
- * Rolle das passende Recht gibt, bekommt den Schritt.
- *
- * ── Was gemerkt wird ───────────────────────────────────────────────────────
- *
- * Alles in `user_tours`, also in der Datenbank und nicht im Browser. Ein
- * Gerätewechsel soll weder die Einführung zurückholen noch sie verlieren.
+ * Gemerkt wird in `user_tours`, nicht im Browser, damit ein Gerätewechsel die
+ * Einführung weder zurückholt noch verliert:
  *
  *   <key>              Diesen Schritt hat die Person gesehen.
  *   aufgabe:<key>      Diese Aufgabe betrifft sie nicht.
@@ -111,8 +106,7 @@ export function useOnboarding() {
    * Bietet sich diese Tour gerade an?
    *
    * Nur, wenn es überhaupt etwas zu zeigen gibt, noch kein Schritt gesehen
-   * wurde und das Angebot nicht schon weggeklickt ist. Wer die Tour einmal
-   * begonnen hat, bekommt den Streifen nicht wieder – er hat sie gefunden.
+   * wurde und das Angebot nicht schon weggeklickt ist.
    */
   const streifenOffen = useCallback(
     (tour: string) => {

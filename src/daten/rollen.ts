@@ -59,8 +59,6 @@ export async function loescheRolle(key: string): Promise<void> {
   if (error) throw error;
 }
 
-// ── Standardrolle ───────────────────────────────────────────────────────────
-
 export async function setzeStandardrolle(key: string): Promise<void> {
   const { error } = await supabase.from("app_settings").update({ default_role: key }).eq("id", true);
   if (error) throw error;
@@ -83,8 +81,6 @@ export async function ladeStandardrolle(): Promise<string> {
   if (katalogFehler) throw katalogFehler;
   return katalog?.[0]?.key ?? "";
 }
-
-// ── Berechtigungen ──────────────────────────────────────────────────────────
 
 export async function ladeRollenrechte(): Promise<Tables<"role_permissions">[]> {
   const { data, error } = await supabase.from("role_permissions").select("*");

@@ -13,19 +13,6 @@ import { Switch } from "@/components/ui/switch";
 import { zeichen } from "@/components/onboarding/icons";
 import { Feld } from "@/components/ui/feld";
 
-/**
- * Die Einführung anpassen.
- *
- * Solange die Texte im Quelltext standen, war das Onboarding für jeden
- * anderen Verein schlicht falscher Inhalt: Es erzählte von unseren Bereichen
- * in unseren Worten. Hier stehen sie als Zeilen, mit einem Weg zurück auf den
- * Auslieferungszustand.
- *
- * Was nicht anpassbar ist, steht bewusst nicht hier: Recht, Modul, Anker und
- * Aufgabe. Das sind Verkabelungen zum Programm, keine Inhalte – ein Anker,
- * den jemand umbenennt, zeigt auf nichts mehr.
- */
-
 type Schritt = SchrittMitVorgabe;
 type Hilfetext = HilfetextMitVorgabe;
 
@@ -33,9 +20,8 @@ type Hilfetext = HilfetextMitVorgabe;
 /**
  * Die Touren mit Namen.
  *
- * Ein Schluessel, den diese Liste noch nicht kennt, wird trotzdem angezeigt –
- * unter seinem eigenen Namen. Sonst verschwaende eine neue Tour hier
- * stillschweigend.
+ * Ein Schluessel, den diese Liste nicht kennt, wird unter seinem eigenen
+ * Namen angezeigt, damit eine neue Tour nicht stillschweigend fehlt.
  */
 const TOUR_TITEL: Record<string, string> = {
   start: "Der Rundgang über die Startseite",
@@ -46,6 +32,13 @@ const TOUR_TITEL: Record<string, string> = {
   seiten: "Seiteneditor",
 };
 
+/**
+ * Passt die Texte der Einführung an, mit einem Weg zurück auf den
+ * Auslieferungszustand.
+ *
+ * Recht, Modul, Anker und Aufgabe sind nicht anpassbar: Das sind
+ * Verkabelungen zum Programm – ein umbenannter Anker zeigt auf nichts mehr.
+ */
 export default function OnboardingAdmin() {
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -132,10 +125,9 @@ export default function OnboardingAdmin() {
         </Button>
       </div>
 
-      {/* Zugeklappt statt ausgebreitet: Sechs Touren mit gut dreissig
-          Schritten waren untereinander eine Wand aus Eingabefeldern. Offen ist
-          nur, woran man gerade arbeitet; die Zeile verrät vorher schon, ob ein
-          Schritt ausgeblendet oder geändert ist. */}
+      {/* Zugeklappt, damit nicht alle Schritte als Wand aus Eingabefeldern
+          dastehen; die Zeile verrät schon, ob ein Schritt ausgeblendet oder
+          geändert ist. */}
       <div className="space-y-3">
         {touren.map(({ tour, schritte: liste }) => (
           <details key={tour} className="group/tour rounded-lg border">

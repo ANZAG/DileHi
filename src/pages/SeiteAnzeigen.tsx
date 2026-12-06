@@ -33,9 +33,8 @@ function ausVorabzug(slug: string, sprache: Sprache): SeiteInSprache | undefined
 /**
  * Eine im Editor gebaute Seite, öffentlich.
  *
- * Rendert dieselben Bausteine wie der Editor – es gibt keine zweite Fassung
- * fürs Anzeigen, die auseinanderlaufen könnte. Was im Editor steht, steht auch
- * hier.
+ * Rendert dieselben Bausteine wie der Editor, damit Anzeige und Editor nicht
+ * auseinanderlaufen.
  *
  * Unter /en/… und /fr/… erscheint die Übersetzung der Seite. Gibt es keine,
  * erscheint die deutsche Seite im Rahmen der gewählten Sprache: als deutsch

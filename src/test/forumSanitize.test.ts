@@ -4,11 +4,11 @@ import { sanitizePostHtml } from "@/components/forum/sanitize";
 /**
  * Die Säuberung der Forenbeiträge.
  *
- * Beide Richtungen sind wichtig und beide sind schon schiefgegangen: Wird zu
- * viel durchgelassen, ist es ein Sicherheitsloch – wird zu viel entfernt,
- * verschwindet die Formatierung beim Anzeigen spurlos, und niemand versteht
- * warum. Der zweite Fall war real: Ein eigenes ALLOWED_URI_REGEXP lässt
- * DOMPurify auch Attribute prüfen, die gar keine Adressen sind.
+ * Beide Richtungen sind wichtig: Wird zu viel durchgelassen, ist es ein
+ * Sicherheitsloch – wird zu viel entfernt, verschwindet die Formatierung beim
+ * Anzeigen spurlos, und niemand versteht warum. Ein eigenes
+ * ALLOWED_URI_REGEXP etwa lässt DOMPurify auch Attribute prüfen, die gar
+ * keine Adressen sind.
  */
 
 describe("Säuberung: was durchkommen muss", () => {

@@ -16,12 +16,9 @@ interface Props {
   onOpenChange: (open: boolean) => void;
   onSelect: (type: string) => void;
   /**
-   * Nur diese Typen anbieten. Ohne Angabe alle.
-   *
-   * Der Aufnahmeantrag braucht Text, Zahl und Auswahl – aber weder Zelte noch
-   * Helferaufgaben. Eine Frage nach dem Zeltdurchmesser im Aufnahmeantrag
-   * waere kein Fehler, den jemand absichtlich macht; sie waere einer, der
-   * passiert, weil die Auswahl sie anbietet.
+   * Nur diese Typen anbieten; ohne Angabe alle. Der Aufnahmeantrag etwa braucht
+   * weder Zelte noch Helferaufgaben – was nicht angeboten wird, wird nicht
+   * versehentlich gewaehlt.
    */
   nur?: string[];
 }

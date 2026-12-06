@@ -26,12 +26,9 @@ Deno.serve(async (req) => {
       throw new Error("Zu viele Nachrichten in kurzer Zeit – bitte später noch einmal versuchen");
     }
 
-    // Wohin die Anfrage geht: aus den Vereinsangaben, nicht aus einer
-    // Microsoft-Variablen – die ist bei SMTP gar nicht gesetzt.
     const recipientEmail = await vereinsAdresse();
 
-    // Die Nachricht selbst bleibt im Code: Sie ist ein gestalteter Block mit
-    // Adresszeile und Zitatkasten, kein Text, den man umformulieren wollte.
+    // Ein gestalteter Block, kein Text zum Umformulieren – daher im Code.
     const block = `
       <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom: 20px;">
         <tr>

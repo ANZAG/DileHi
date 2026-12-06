@@ -6,7 +6,7 @@ import { fuelleText } from "@/hooks/useAntragstexte";
  *
  * Dieselbe Regel gilt im Backend (supabase/functions/_shared/vorlagen.ts).
  * Laufen die beiden auseinander, steht im Formular etwas anderes als auf dem
- * PDF – und genau das war der Fehler, den diese Zusammenlegung behebt.
+ * PDF.
  */
 describe("Platzhalter im Antragstext", () => {
   it("setzt bekannte Werte ein", () => {

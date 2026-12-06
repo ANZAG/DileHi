@@ -10,8 +10,6 @@ import {
   zaehlen, zeitraumJahre, type BaumKnoten, type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
 
-// ── Zähltabelle ─────────────────────────────────────────────────────────────
-
 /**
  * „Was sich in der Realität findet", gezählt: Merkmal × Lage über alle Tafeln,
  * die auf diese Seite zeigen. Nur belastbar datierte Tafeln zählen – ein Foto,
@@ -91,8 +89,6 @@ export function Zaehltabelle({ thema, tafeln, darstellung }: { thema: string; ta
     </div>
   );
 }
-
-// ── Gliederungsbaum ─────────────────────────────────────────────────────────
 
 /**
  * Der Gliederungsbaum einer Themenseite (Kapitel 5): von oben nach unten,
@@ -179,8 +175,6 @@ function BaumZweig({ knoten, offen, umschalten }: { knoten: BaumKnoten; offen: S
     </li>
   );
 }
-
-// ── Kapitel und Themenseiten ────────────────────────────────────────────────
 
 /** Die Themenseiten eines Kapitels als eingerückte Liste. */
 export function ThemenListe({ knoten, rolle, kapitelMitRolle }: {
@@ -315,8 +309,6 @@ export function Unterseiten({ themen, id, rolle, mitRolle }: { themen: Thema[]; 
 
 export const datierungText = (t: Pick<Tafel, "year" | "dating_origin">) =>
   [t.year, t.dating_origin ? `aus ${DATIERUNG[t.dating_origin] ?? t.dating_origin}` : null].filter(Boolean).join(" ");
-
-// ── Darstellungsrahmen ─────────────────────────────────────────────────────
 
 const STATUS_ICON: Record<RahmenStatus, typeof Check> = {
   pflicht: CheckCheck,

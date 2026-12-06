@@ -38,7 +38,7 @@ describe("Beitragsmodell", () => {
 
   it("faellt bei unbekanntem Modell auf den festen Beitrag zurueck", () => {
     // Kommt vor, wenn eine aeltere Oberflaeche auf eine neuere Datenbank
-    // trifft. Der feste Beitrag ist der Zustand, den es vorher gab.
+    // trifft. Der feste Beitrag ist der Ausgangszustand.
     expect(beitragsTextSchluessel("gibtsnicht" as Beitragsmodell)).toBe("beitrag_fest");
   });
 });

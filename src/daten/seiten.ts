@@ -6,10 +6,8 @@ import type { Tables } from "@/integrations/supabase/types";
 /**
  * Datenzugriff für die Seiten des Baukastens.
  *
- * Stand bis zur dritten Runde der Datenschicht in
- * `components/sitebuilder/api.ts`. Die Schlüssel dazu stehen bei der Website
- * (`websiteSchluessel.seiten()`, `.seite(id)`); die Sprachfassungen in
- * `daten/sprachen.ts`.
+ * Die Schlüssel dazu stehen bei der Website (`websiteSchluessel.seiten()`,
+ * `.seite(id)`); die Sprachfassungen in `daten/sprachen.ts`.
  *
  * Der Inhalt einer Seite ist eine JSON-Spalte, deren Form der Editor vorgibt
  * (`Data`). Die Zusicherungen dafür stehen gebündelt hier, damit sie nicht
@@ -56,11 +54,8 @@ export async function ladeSeiteNachAdresse(slug: string): Promise<SitePage | nul
   if (error) throw error;
   if (data) return alsSeite(data);
 
-  // Uebergang: Die Seiten hiessen bis zur Umstellung „…-neu". Der Code wird
-  // beim Push veroeffentlicht, die Migration spielt jemand von Hand ein –
-  // dazwischen liegen Minuten, in denen die Seite sonst ins Leere liefe.
-  //
-  // Diese Zeilen koennen weg, sobald 20260909220000 ueberall eingespielt ist.
+  // Rueckfall auf die Adresse „…-neu", solange die Migration 20260909220000
+  // nicht ueberall eingespielt ist – sonst liefe die Seite ins Leere.
   const { data: alt, error: altFehler } = await supabase
     .from("site_pages")
     .select("*")

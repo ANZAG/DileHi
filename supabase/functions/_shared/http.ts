@@ -1,8 +1,5 @@
-// Was jede Edge Function zum Antworten braucht.
-//
-// Stand bis Dezember 2026 in jeder der 21 Funktionen wortgleich. Die zwei,
-// die einen eigenen Kopf für ihr Geheimnis brauchen (backup-export,
-// quellen-werkstatt), hängen ihn mit corsHeadersMit an.
+// CORS-Kopfzeilen für alle Edge Functions. Wer einen eigenen Kopf für ein
+// Geheimnis braucht, hängt ihn mit corsHeadersMit an.
 
 const ERLAUBTE_KOEPFE = "authorization, x-client-info, apikey, content-type";
 

@@ -25,8 +25,7 @@ interface Mitglied {
  * Arten es gibt.
  *
  * Die Übersicht beginnt mit dem, was Aufmerksamkeit braucht – abgelaufen oder
- * bald fällig. Eine Liste aller Nachweise ist bei dreissig Mitgliedern schnell
- * hundert Zeilen lang, und die drei, die handeln müssen, gehen darin unter.
+ * bald fällig –, damit es in der langen Liste nicht untergeht.
  */
 export default function NachweiseAdmin() {
   const { hasPermission } = useAuth();

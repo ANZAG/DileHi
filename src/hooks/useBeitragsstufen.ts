@@ -4,20 +4,17 @@ import { beitragsstufenSchluessel, ladeBeitragsstufen, ladeBeitragsstufenStatus 
 /**
  * Die Beitragsstufen: „Aktives Mitglied“, „Student“, „Rentner“.
  *
- * Zwei Sichten auf dieselbe Tabelle, weil zwei verschiedene Fragen dahinter
- * stehen:
+ * Zwei Sichten auf dieselbe Tabelle:
  *
- *   useBeitragsstufen()       Alle Stufen mit Namen. Für Anzeigezwecke, etwa
- *                             um zu einem gespeicherten Schlüssel den Namen zu
- *                             finden – auch wenn die Stufe nicht mehr
- *                             angeboten wird.
+ *   useBeitragsstufen()       Alle Stufen mit Namen, auch nicht mehr angebotene
+ *                             – um zu einem gespeicherten Schlüssel den Namen
+ *                             zu finden.
  *   useBeitragsstufenStatus() Was an jeder Stufe hängt: Mitglieder, letztes
  *                             Jahr mit einem Satz, Löschvermerk. Nur für die
- *                             Verwaltung, und die Datenbank prüft das Recht.
+ *                             Verwaltung; die Datenbank prüft das Recht.
  *
- * Welche Stufen im Aufnahmeantrag zur Auswahl stehen, beantwortet weiterhin
- * `useBeitragsmodell()`. Diese Frage gehört in die Datenbank, nicht hierher:
- * Sonst stünde die Regel, wann eine Stufe angeboten wird, an zwei Stellen.
+ * Welche Stufen der Aufnahmeantrag anbietet, sagt `useBeitragsmodell()` aus der
+ * Datenbank, damit die Regel nur an einer Stelle steht.
  */
 export interface Beitragsstufe {
   key: string;
@@ -62,10 +59,9 @@ export function useBeitragsstufenStatus(aktiv = true) {
 /**
  * Welche Stufen bei der Ansicht eines Jahres gezeigt werden.
  *
- * Zwei Gründe, eine Stufe zu zeigen: Sie gilt in diesem Jahr, oder es gibt für
- * dieses Jahr einen Satz. Ohne das Zweite verschwände beim Blick auf 2024 der
- * Satz einer inzwischen ausgelaufenen Stufe, obwohl die Zahlungen von damals
- * genau daran hängen.
+ * Gezeigt wird eine Stufe, wenn sie in diesem Jahr gilt oder es für das Jahr
+ * einen Satz gibt – an dem hängen die Zahlungen von damals, auch wenn die Stufe
+ * inzwischen ausgelaufen ist.
  */
 export function stufenFuerJahr<T extends { key: string; is_active: boolean; removed_from: number | null }>(
   stufen: T[],

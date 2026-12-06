@@ -1,7 +1,7 @@
 /**
- * Die Meldung eines abgefangenen Fehlers, ohne `catch (err: any)`.
+ * Liest die Meldung eines abgefangenen Fehlers, ohne `catch (err: any)`.
  *
- * Liest `message` aus jedem Objekt, nicht nur aus `Error`: Die Fehler von
+ * Nimmt `message` aus jedem Objekt, nicht nur aus `Error`: Die Fehler von
  * supabase-js (PostgrestError, StorageError) sind keine `Error`-Instanzen,
  * tragen ihre Meldung aber genauso.
  */

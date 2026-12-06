@@ -17,8 +17,7 @@ export interface MenuEintrag {
  * Der Punkt selbst steht mit darin – er zeigt auf eine eigene Seite, und die
  * soll erreichbar bleiben, obwohl ein Klick auf ihn nur aufklappt. Außer ein
  * Unterpunkt führt schon dorthin: Dann stünde dieselbe Seite zweimal in der
- * Liste, einmal unter falschem Namen. So ist es auf der nachgebauten
- * Vorlage, wo „Info" auf „Historie der Gruppe" zeigt.
+ * Liste, einmal unter falschem Namen.
  */
 export function aufgeklappt(eintrag: MenuEintrag): MenuEintrag[] {
   const kinder = eintrag.children ?? [];
@@ -47,14 +46,7 @@ interface Zeile {
 /**
  * Solange die Datenbank leer ist oder die Abfrage scheitert.
  *
- * Hier standen bis zum Probelauf DileHis sieben Menüpunkte — Spätmittelalter,
- * Napoleonik, Erster Weltkrieg, Für Veranstalter, Über uns, Kontakt. Eine
- * fremde Installation, deren Abfrage einmal scheitert, hätte damit das Menü
- * eines fremden Vereins angezeigt, mit Links auf Seiten, die es bei ihr nicht
- * gibt. „Eine Website ohne Menü ist schlimmer als eine mit dem falschen" war
- * der Gedanke; er stimmt nicht, sobald das falsche Menü einem anderen gehört.
- *
- * Geblieben ist die Startseite — die gibt es in jeder Installation.
+ * Nur die Startseite, denn nur die gibt es in jeder Installation.
  */
 const FALLBACK: Record<MenuBereich, MenuEintrag[]> = {
   header: [{ path: "/", label: "Startseite" }],
@@ -81,7 +73,7 @@ function menueBauen(zeilen: Zeile[], seiten: Map<string, string>): Record<MenuBe
 
   const bauen = (fuer: MenuBereich): MenuEintrag[] => {
     // Steht die Spalte noch nicht in der Datenbank (Migration nicht
-    // eingespielt), gilt alles als Kopfzeile – wie vorher.
+    // eingespielt), gilt alles als Kopfzeile.
     const eigene = zeilen.filter((z) => (z.area ?? "header") === fuer);
     return eigene
       .filter((z) => !z.parent_id)
@@ -103,17 +95,11 @@ function menueBauen(zeilen: Zeile[], seiten: Map<string, string>): Record<MenuBe
 /**
  * Das Menü aus der Datenbank.
  *
- * Bisher stand es als Array im Layout – für eine Installation, die ein anderer
- * Verein aufsetzt, hiess das: Er bekommt unsere Epochen ins Menü und braucht
- * einen Entwickler, um das zu ändern.
+ * Einträge zeigen entweder auf eine Seite aus site_pages (page_id) oder auf
+ * eine feste Adresse (href).
  *
- * Einträge zeigen entweder auf eine Seite aus site_pages oder auf eine feste
- * Adresse. Solange die alten Seiten noch im Code liegen, ist es die Adresse;
- * beim Umstellen einer Seite auf den Editor wandert der Eintrag auf page_id.
- *
- * Alle Bereiche kommen aus einer Abfrage. Das Layout ruft den Hook zweimal
- * auf – react-query fasst das über den gleichen Schlüssel zusammen, es bleibt
- * bei einer Anfrage.
+ * Alle Bereiche kommen aus einer Abfrage: Ruft das Layout den Hook zweimal
+ * auf, fasst react-query das über den gleichen Schlüssel zusammen.
  */
 export function useSiteMenu(bereich: MenuBereich = "header"): MenuEintrag[] {
   const { data } = useQuery({
@@ -122,7 +108,6 @@ export function useSiteMenu(bereich: MenuBereich = "header"): MenuEintrag[] {
       const data = await ladeMenuezeilen();
 
       const zeilen = data.filter((z) => z.is_visible);
-      // Verweise auf Seiten in Adressen auflösen.
       const seitenIds = zeilen.map((z) => z.page_id).filter((v): v is string => !!v);
       const seiten = await ladeSeitenadressen(seitenIds);
 

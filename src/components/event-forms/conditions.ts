@@ -3,7 +3,7 @@ import type { AnwesenheitsAntwort, Antworten, Antwortwert, FormField, ZeltAntwor
 /**
  * Bedingungs-Engine für Formularfelder.
  * Unterstützt mehrere Regeln mit UND/ODER-Verknüpfung und verschiedene Operatoren.
- * Bleibt rückwärtskompatibel zum alten Format (settings.conditional_on / conditional_value).
+ * Liest auch das ältere Format (settings.conditional_on / conditional_value).
  */
 
 export type ConditionOp =

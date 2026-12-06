@@ -117,8 +117,7 @@ describe("Standardvorlage", () => {
   });
 
   it("bündelt die Helferaufgaben in einem Feld statt in drei", () => {
-    // Frueher: Mehrfachauswahl "Auf-/Abbau" plus zwei einzelne Kaestchen fuer
-    // Kueche und Einkauf. Jetzt eine Frage mit Terminen je Aufgabe.
+    // Auf-/Abbau, Kueche und Einkauf sind eine Frage mit Terminen je Aufgabe.
     const helper = findFieldByRole(fields, "helper.tasks");
     expect(helper?.type).toBe("helper_tasks");
     const tasks = (helper?.settings as { tasks?: { key: string; label: string }[] })?.tasks ?? [];

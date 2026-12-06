@@ -10,28 +10,10 @@ import { useKategorien } from "@/hooks/useKategorien";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-/**
- * Das Anfrageformular für Veranstalter.
- *
- * Stand vorher fest in der Seite „Für Veranstalter". Herausgezogen aus
- * demselben Grund wie seinerzeit das Kontaktformular: Die Seite zieht in den
- * Editor um, und dort braucht es den Baustein. Die Seite selbst benutzt
- * weiterhin diese Komponente – sonst gäbe es zwei Formulare, die sich
- * auseinanderentwickeln.
- *
- * Die Anfrage landet in derselben Tabelle wie eine gewöhnliche
- * Kontaktnachricht. Das ist Absicht: Für den Vorstand ist beides Post, die im
- * Verwaltungsbereich beantwortet werden will, und eine zweite Tabelle hätte
- * eine zweite Oberfläche gebraucht.
- */
-
 const BESUCHERZAHLEN = ["bis 100", "100–500", "500–1000", "über 1000"];
 /**
- * Die Zeiten zur Auswahl, wenn ein Veranstalter anfragt.
- *
- * Hier standen unsere drei Epochen. Ein Verein, der etwas anderes darstellt,
- * bekam Anfragen mit „Napoleonik" darin. Jetzt sind es die gepflegten
- * Kategorien; dazu zwei Antworten, die immer passen.
+ * Zur Auswahl der Zeit stehen die gepflegten Kategorien des Vereins und diese
+ * zwei Antworten, die immer passen.
  */
 const IMMER_DABEI = ["Mehrere", "Offen"];
 
@@ -44,6 +26,14 @@ const LEER = {
   date: "", location: "", visitors: "", epoch: "", message: "",
 };
 
+/**
+ * Das Anfrageformular für Veranstalter – auf der Seite „Für Veranstalter" und
+ * als Baustein im Seiteneditor.
+ *
+ * Die Anfrage landet bewusst in derselben Tabelle wie eine Kontaktnachricht:
+ * Für den Vorstand ist beides Post, die im Verwaltungsbereich beantwortet
+ * werden will.
+ */
 export default function VeranstalterFelder() {
   const { toast } = useToast();
   const { t } = useSprache();

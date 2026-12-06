@@ -32,15 +32,7 @@ interface Props {
   setExpandedId: (id: string | null) => void;
 }
 
-/**
- * Die anstehenden Termine – und beim Aufklappen alles dazu.
- *
- * Vorher gab es zwischen Kalender und dieser Liste noch eine dritte Ansicht für
- * den ausgewählten Tag, die dasselbe noch einmal zeigte. Drei Blöcke
- * untereinander für dieselbe Sache; man musste erst im Kalender einen Tag
- * treffen, um zu den Knöpfen zu kommen. Jetzt klappt der Termin dort auf, wo
- * man ihn ohnehin sieht.
- */
+/** Die anstehenden Termine – und beim Aufklappen alles dazu. */
 export default function UpcomingEvents({
   filteredEvents, eventAttendees, isAttending, hasDeclined, canEdit, formatTimeDisplay,
   openEdit, deleteEvent, toggleRSVP, declineEvent, toggleRSVPPending,
@@ -55,14 +47,9 @@ export default function UpcomingEvents({
   );
   const showInitial = 5;
 
-  // Ein aufgeklappter Termin bleibt sichtbar, auch wenn er hinter der Grenze
-  // liegt – sonst verschwindet er beim Anklicken aus dem Kalender.
-  /*
-   * Die Einführung zeigt auf die Knopfleiste eines Termins – die gibt es aber
-   * nur aufgeklappt. Also sagt die Führung vorher an, worauf sie zielt, und
-   * hier wird der oberste Termin geöffnet. Dieselbe Verabredung wie bei den
-   * Kacheln der Verwaltung; die Führung braucht dafür keinen Sonderfall.
-   */
+  // Die Einführung zeigt auf die Knopfleiste eines Termins, die es nur
+  // aufgeklappt gibt. Sie sagt vorher an, worauf sie zielt, und hier wird der
+  // oberste Termin geöffnet – dieselbe Verabredung wie bei den Kacheln der Verwaltung.
   useEffect(() => {
     // `Event` ist in dieser Datei der Vereinstermin, deshalb ausdruecklich
     // das Browser-Ereignis.
@@ -76,6 +63,8 @@ export default function UpcomingEvents({
     return () => window.removeEventListener("tour-anker", hoeren);
   }, [upcoming, setExpandedId]);
 
+  // Ein aufgeklappter Termin bleibt sichtbar, auch wenn er hinter der Grenze
+  // liegt – sonst verschwindet er beim Anklicken aus dem Kalender.
   const expandedIndex = upcoming.findIndex((e) => e.id === expandedId);
   const grenze = showAllUpcoming ? upcoming.length : Math.max(showInitial, expandedIndex + 1);
   const displayed = upcoming.slice(0, grenze);
@@ -96,10 +85,8 @@ export default function UpcomingEvents({
                 <div
                   key={ev.id}
                   id={`termin-${ev.id}`}
-                  // Ziel der Einführung. Erklärt wird am obersten echten
-                  // Termin und nicht an einem Bild: Ein Bild veraltet, zeigt
-                  // fremde Farben und fremde Beispieldaten. Der Termin hier
-                  // ist immer aktuell und immer der des eigenen Vereins.
+                  // Ziel der Einführung: erklärt wird am obersten echten Termin
+                  // statt an einem Bild, das veraltet und fremde Daten zeigt.
                   data-tour={i === 0 ? "termin-erster" : undefined}
                   className={`border rounded-lg transition-colors ${offen ? "bg-card" : "hover:bg-accent/50"}`}
                 >
@@ -132,10 +119,8 @@ export default function UpcomingEvents({
                       <Badge variant="secondary" className="text-xs">
                         <Users size={12} className="mr-1" /> {att.length}
                       </Badge>
-                      {/* Fester Platz: Ohne ihn rutscht die Teilnehmerzahl bei
-                          jedem Termin, bei dem man selbst zugesagt hat, nach
-                          links – und die Zahlen stehen nicht mehr
-                          untereinander. */}
+                      {/* Fester Platz, damit die Teilnehmerzahlen untereinander
+                          stehen, ob man selbst zugesagt hat oder nicht. */}
                       <span className="w-4 shrink-0">
                         {attending && <Check size={14} className="text-primary" />}
                       </span>

@@ -22,11 +22,8 @@ describe("Betonung in Quellenangaben", () => {
   });
 
   /**
-   * Der eigentliche Grund für diese Datei.
-   *
-   * Vorher entstand das HTML aus einem schlichten replace, und alles andere im
-   * Text ging ungeprüft mit durch. Wer Quellen pflegen darf, konnte damit ein
-   * Skript auf jeder öffentlichen Themenseite unterbringen.
+   * Wer Quellen pflegen darf, darf damit kein Skript auf einer öffentlichen
+   * Themenseite unterbringen.
    */
   describe("kein fremdes HTML", () => {
     const angriffe = [
@@ -41,11 +38,10 @@ describe("Betonung in Quellenangaben", () => {
     for (const eingabe of angriffe) {
       it(`maskiert ${eingabe.slice(0, 30)}`, () => {
         const ergebnis = betonung(eingabe);
-        // Nicht auf einzelne Words pruefen: „onerror" als Text ist
+        // Nicht auf einzelne Woerter pruefen: „onerror" als Text ist
         // harmlos, sobald die spitzen Klammern maskiert sind. Massgeblich ist,
         // dass ausser den eigenen <em> ueberhaupt keine Auszeichnung uebrig
-        // bleibt – das schliesst auch Angriffe ein, an die hier niemand
-        // gedacht hat.
+        // bleibt – das deckt auch Angriffe ab, die hier nicht aufgezaehlt sind.
         expect(ergebnis.replace(/<\/?em>/g, "")).not.toContain("<");
         expect(ergebnis.replace(/<\/?em>/g, "")).not.toContain(">");
       });
@@ -73,7 +69,6 @@ describe("Verkabelung", () => {
       "src/components/epochs/EpochSources.tsx",
       "src/components/forum/PostBody.tsx",
       "src/components/admin/ContactMessages.tsx",
-      // Die Bausteine liegen seit Dezember 2026 in einem Ordner – alle lesen.
       ...readdirSync("src/components/sitebuilder/bausteine").map((d) => `src/components/sitebuilder/bausteine/${d}`),
       "src/components/sitebuilder/bausteineStartseite.tsx",
       "src/components/sitebuilder/Hinweiskasten.tsx",

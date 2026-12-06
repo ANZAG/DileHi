@@ -30,10 +30,8 @@ interface Props {
   /** Kompakte Leiste für Antworten, volle für neue Themen. */
   compact?: boolean;
   /**
-   * Wie viel Werkzeug angeboten wird. „knapp" ist die Fassung fürs
-   * Kontaktformular: Ein Gast, der eine Anfrage schreibt, braucht keine
-   * Tabellen und keine Aufgabenlisten – er braucht Absätze, eine Aufzählung
-   * und vielleicht eine Hervorhebung.
+   * Wie viel Werkzeug angeboten wird. „knapp" ist für das Kontaktformular:
+   * Absätze, Aufzählung, Hervorhebung – keine Tabellen, keine Aufgabenlisten.
    */
   umfang?: "voll" | "knapp";
   /** Namensliste für „@" – ohne sie bleibt die Erwähnung einfach aus. */
@@ -43,11 +41,9 @@ interface Props {
 }
 
 /**
- * Zitat mit Bezug: ein Blockquote, das sich merkt, von wem es stammt.
- *
- * Der Name steht nicht als Text im Zitat, sondern als Eigenschaft daran – so
- * lässt er sich beim Anzeigen einheitlich davorsetzen und niemand kann ihn
- * versehentlich mitlöschen oder überschreiben.
+ * Blockquote, das sich merkt, von wem es stammt. Der Name ist eine Eigenschaft,
+ * kein Text im Zitat – so wird er einheitlich davorgesetzt und nicht
+ * versehentlich mitgelöscht.
  */
 const QuoteWithSource = Blockquote.extend({
   addAttributes() {
@@ -82,12 +78,8 @@ const EDITOR_CLASS =
   "focus:outline-none prose-p:my-1.5 prose-headings:font-serif prose-a:text-primary";
 
 /**
- * Editor mit sichtbarem Ergebnis.
- *
- * Die alte Fassung war ein Textfeld mit Markdown-Knöpfen: Man tippte
- * `**fett**` und sah erst nach dem Absenden, ob es stimmt. Für Mitglieder, die
- * nicht täglich mit Technik zu tun haben, ist das die eigentliche Hürde – und
- * der Grund, warum Beiträge lieber in WhatsApp landen.
+ * Editor für Forumsbeiträge, der das Ergebnis gleich beim Schreiben zeigt –
+ * Markdown-Syntax wäre für viele Mitglieder eine Hürde.
  */
 export default function ForumEditor({
   value,
@@ -117,7 +109,7 @@ export default function ForumEditor({
         heading: { levels: [1, 2, 3] },
         codeBlock: false,
         horizontalRule: false,
-        // Eigene Fassung mit Herkunftsangabe.
+        // Ersetzt durch QuoteWithSource.
         blockquote: false,
         link: { openOnClick: false, autolink: true, protocols: ["http", "https", "mailto"] },
       }),
@@ -127,10 +119,8 @@ export default function ForumEditor({
       TaskItem.configure({ nested: false }),
       ForumImage.configure({ inline: false, allowBase64: false }),
       TableKit.configure({ table: { resizable: false } }),
-      // „Clever Editor": „--" wird zum Gedankenstrich, „..." zu
-      // Auslassungspunkten, Anführungszeichen werden typografisch – dazu
-      // Farbwörter und Smileys. Nichts davon muss man lernen, es passiert
-      // beim Tippen.
+      // Wirkt beim Tippen: „--" wird Gedankenstrich, „..." Auslassungspunkte,
+      // Anführungszeichen werden typografisch; dazu Farbwörter und Smileys.
       Typography,
       Textfarbe,
       Smileys,
@@ -161,9 +151,8 @@ export default function ForumEditor({
     editorProps: { attributes: { class: EDITOR_CLASS } },
   });
 
-  // In Tiptap 3 wird die Komponente nicht mehr bei jeder Änderung neu gezeichnet.
-  // Ohne das hier bliebe die Werkzeugleiste stumm – ein „Fett"-Knopf, der nie
-  // aufleuchtet, wirkt kaputt.
+  // Tiptap 3 zeichnet die Komponente nicht bei jeder Änderung neu; ohne
+  // useEditorState zeigte die Werkzeugleiste den aktiven Zustand nie an.
   const state = useEditorState({
     editor,
     selector: ({ editor }) => {
@@ -193,12 +182,9 @@ export default function ForumEditor({
     },
   });
 
-  // Ein schon abgebauter Editor kommt hier tatsächlich an: Tiptap baut einen
-  // neuen Editor nach einer Millisekunde wieder ab, wenn die Komponente bis
-  // dahin nicht eingehängt ist. Auf der Themenseite dauert der erste Aufbau mit
-  // allen Beiträgen länger; useEditor legt dann im selben Durchgang einen
-  // frischen Editor an, die Effekte hier sehen aber noch den alten. Sein Schema
-  // ist weg, getHTML() wirft, und die ganze Seite fällt in die Fehlerseite.
+  // Die Effekte prüfen `isDestroyed`: Tiptap baut einen Editor, der nach einer
+  // Millisekunde noch nicht eingehängt ist, wieder ab, und die Effekte sehen ihn
+  // bei langsamem Seitenaufbau noch. getHTML() würfe dann und risse die Seite mit.
   // Mit dem frischen Editor laufen die Effekte gleich danach noch einmal.
 
   // Von außen geleerter Inhalt (nach dem Absenden) muss ankommen.
@@ -207,7 +193,6 @@ export default function ForumEditor({
     if (value === "" && editor.getHTML() !== "<p></p>") editor.commands.clearContent();
   }, [value, editor]);
 
-  // Zitat aus einem Beitrag übernehmen.
   useEffect(() => {
     if (!editor || editor.isDestroyed || !insert) return;
     editor.chain().focus("end").insertContent(insert.html).run();
@@ -331,9 +316,7 @@ export default function ForumEditor({
           </>
         ) : (
         <>
-        {/* Auch in Antworten sichtbar: Wer eine Zwischenüberschrift braucht,
-            braucht sie auch dort – und was man nicht sieht, gibt es nicht.
-            Die Beschriftung nennt die Größe statt „H1", weil kaum jemand
+        {/* Die Beschriftung nennt die Größe statt „H1", weil kaum jemand
             außerhalb der Technik weiß, was H1 bedeutet. */}
         <select
           aria-label="Schriftgröße"
@@ -374,9 +357,8 @@ export default function ForumEditor({
           editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()
         )}
 
-        {/* Farbe für beliebigen Text. Die Automatik beim Tippen bleibt – aber
-            sie erwischt nur Farbwörter, und „rot" färben zu wollen ist nicht
-            dasselbe wie „Achtung" färben zu wollen. */}
+        {/* Farbe für beliebigen Text – die Automatik beim Tippen erwischt nur
+            Farbwörter. */}
         <Popover>
           <PopoverTrigger asChild>
             <Button
@@ -428,9 +410,8 @@ export default function ForumEditor({
         )}
       </div>
 
-      {/* Tabellenwerkzeuge erscheinen nur, wenn der Cursor in einer Tabelle
-          steht – sonst stehen sieben Knöpfe herum, die fast nie gebraucht
-          werden. */}
+      {/* Nur in einer Tabelle, sonst stünden sieben selten gebrauchte Knöpfe
+          herum. */}
       {!knapp && state.inTable && (
         <div className="flex flex-wrap items-center gap-1 border-b bg-muted/30 px-1.5 py-1">
           <span className="text-xs text-muted-foreground px-1">Tabelle:</span>

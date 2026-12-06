@@ -5,8 +5,6 @@ import { alsJson, ausJson } from "@/lib/json";
 /**
  * Datenzugriff fürs Forum: Rubriken, Themen, Beiträge, Lesestand, Umfragen.
  *
- * Stand bis zur dritten Runde der Datenschicht in `components/forum/api.ts`
- * – schon damals die eine Stelle, an der das Forum mit der Datenbank spricht.
  * Bilder der Beiträge liegen im Speicher (`components/forum/forumImages.ts`).
  */
 
@@ -36,8 +34,6 @@ export const forumSchluessel = {
   /** Kurz gültige Adressen der Bilder eines Beitrags. */
   bilder: (pfade: string[]) => ["forum", "bilder", pfade] as const,
 };
-
-// ── Umfragen und Mitbringlisten ─────────────────────────────────────────────
 
 export async function ladeUmfragestand(beitragId: string): Promise<Umfragestand[]> {
   const { data, error } = await supabase.rpc("forum_poll_results", { _post_id: beitragId });
@@ -90,8 +86,6 @@ export async function schalteStimme(eingabe: {
     .insert({ post_id: beitragId, user_id: userId, option_key: option });
   if (error) throw error;
 }
-
-// ── Rubriken, Themen, Beiträge ──────────────────────────────────────────────
 
 export type CategoryStatus = "vorgeschlagen" | "aktiv" | "archiviert";
 
@@ -174,8 +168,8 @@ export async function ladeLesestand(userId: string): Promise<Record<string, stri
  * Ist ein Thema für diese Person neu?
  *
  * Nie geöffnet zählt als neu – sonst ist ein frisches Thema unsichtbar.
- * Archiviertes nie: Dort passiert nichts mehr, und wer ein altes Archiv zum
- * ersten Mal sah, bekam es bisher als Dutzend „neue" Themen gemeldet.
+ * Archiviertes nie: Dort passiert nichts mehr, und ein altes Archiv erschiene
+ * beim ersten Besuch als Dutzend „neue" Themen.
  */
 export function istUngelesen(
   thema: Pick<ForumThread, "last_post_at" | "is_archived">,
@@ -278,10 +272,9 @@ export async function legeBeitragAn(input: { threadId: string; body: string; use
   }).select("id").single();
   if (error) throw error;
 
-  // Push anstossen. Bewusst ohne await und ohne Fehlerbehandlung: Die
-  // Benachrichtigung steht bereits in der Datenbank, die Glocke zeigt sie und
-  // die Abendmail nimmt sie mit. Push ist die Zugabe - schlaegt sie fehl, darf
-  // der Beitrag trotzdem als gespeichert gelten.
+  // Bewusst ohne await und Fehlerbehandlung: Die Benachrichtigung steht schon
+  // in der Datenbank, Glocke und Abendmail zeigen sie. Schlaegt Push fehl, gilt
+  // der Beitrag trotzdem als gespeichert.
   void supabase.functions
     .invoke("push-notify", { body: { postId: data.id } })
     .catch(() => undefined);
@@ -369,11 +362,6 @@ export async function legeUmfrageAn(input: {
   });
   if (error) throw error;
 }
-
-// ══ Moderation ═══════════════════════════════════════════════════════════════
-//
-// Die Rechte dafuer gab es in der Datenbank von Anfang an – nur keinen Knopf.
-// Wer moderieren durfte, konnte es faktisch nicht.
 
 export interface ThreadPatch {
   title?: string;

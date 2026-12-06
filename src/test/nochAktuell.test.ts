@@ -5,7 +5,7 @@ const ort = (j: number, m: number, t: number, h = 0, min = 0, s = 0) =>
   new Date(j, m - 1, t, h, min, s).toISOString();
 
 describe("istNochAktuell", () => {
-  // Nienover: öffentlich, 25.–27.09.2026 – verschwand bisher am ersten Tag.
+  // Nienover: öffentlich, 25.–27.09.2026.
   const lager = { start_date: ort(2026, 9, 25), end_date: ort(2026, 9, 27, 23, 59, 59) };
 
   it("zeigt einen laufenden mehrtägigen Termin bis zum letzten Tag", () => {

@@ -7,8 +7,8 @@ import type { ModuleState } from "@/hooks/useModule";
 /**
  * Das Profil und die abgeschalteten Bereiche.
  *
- * Aus dem Probelauf: Bei einer Interessengemeinschaft ist „Beiträge" ab Werk
- * aus — im Profil stand trotzdem „Beitragseinzug: jährlich/halbjährlich".
+ * Bei einer Interessengemeinschaft ist „Beiträge" ab Werk aus — dann darf im
+ * Profil auch kein „Beitragseinzug: jährlich/halbjährlich" stehen.
  * Ein Feld, das nach etwas fragt, das es nicht gibt, ist schlimmer als
  * keines: Wer es ausfüllt, glaubt, es passiere etwas damit.
  */
@@ -18,8 +18,7 @@ import type { ModuleState } from "@/hooks/useModule";
  *
  * `active` ist das Ergebnis samt Abhängigkeiten – danach richtet sich die
  * Anzeige. `enabled` ist nur der Schalter selbst; wer den prüft, übersieht
- * ein Modul, dessen Voraussetzung fehlt. (Dieser Test hat genau diesen
- * Fehler beim ersten Versuch gefunden – in sich selbst.)
+ * ein Modul, dessen Voraussetzung fehlt.
  */
 const modul = (key: string, active: boolean): ModuleState =>
   ({ key, active, enabled: active } as ModuleState);
@@ -53,8 +52,7 @@ describe("Die Maske fragt auch wirklich", () => {
   const profil = readFileSync("src/pages/intern/Profile.tsx", "utf-8");
 
   it("hängt beide Felder an diese Entscheidung", () => {
-    // Sonst stehen die Funktionen da und niemand ruft sie auf – genau der
-    // Zustand, aus dem der Fehler kam.
+    // Sonst stehen die Funktionen da und niemand ruft sie auf.
     expect(profil).toContain("beitragseinzugZeigen(module, modell)");
     expect(profil).toContain("mitgliedsartZeigen(mitgliedsarten.length)");
 

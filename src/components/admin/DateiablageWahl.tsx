@@ -20,15 +20,10 @@ interface Status {
 /**
  * Wohin die Dateien der Quellensammlung gehen – ein Abschnitt im Erscheinungsbild.
  *
- * Stand bis zum 14. September als eigene Kachel im Mitgliederbereich. Die
- * Einrichtung gehört aber neben den Mailversand: Beides verbindet DING mit
- * Microsoft 365, beides braucht dieselbe Verzeichnis-ID, und wer das eine
- * einrichtet, hat das andere gleich vor Augen. Im Mitgliederbereich bleibt nur
- * der Eingangskorb, den man im Alltag braucht.
- *
- * Gespeichert wird mit dem Knopf des Erscheinungsbilds. Schaltet jemand auf
- * SharePoint um, prüft die Edge Function dabei die Verbindung – sonst scheiterte
- * erst das nächste Hochladen.
+ * Steht neben dem Mailversand, weil beides DING mit Microsoft 365 verbindet
+ * und dieselbe Verzeichnis-ID braucht. Gespeichert wird mit dem Knopf des
+ * Erscheinungsbilds; beim Umschalten auf SharePoint prüft die Edge Function
+ * die Verbindung.
  */
 export default function DateiablageWahl({ storage, siteUrl, setze }: {
   storage: Storage;

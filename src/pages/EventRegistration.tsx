@@ -56,13 +56,13 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   const [existingResponseId, setExistingResponseId] = useState<string | null>(null);
   const [guestEditToken, setGuestEditToken] = useState<string | null>(editToken);
 
-  // Load form by guest edit token
+  // Formular über den Bearbeitungsschlüssel eines Gasts laden.
   useEffect(() => {
     if (!editToken) return;
     (async () => {
       const data = await ladeAnmeldungZumAendern(editToken).catch(() => null);
       if (!data) {
-        // Fall back to normal token load
+        // Weiter mit dem öffentlichen Schlüssel.
         setGuestEditToken(null);
         return;
       }
@@ -82,7 +82,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
       setExistingResponseId(d.response.id);
       setIsEditMode(true);
 
-      // Load answers
       const answerMap: Antworten = {};
       (d.answers || []).forEach((a) => {
         answerMap[a.field_id] = a.value;
@@ -92,7 +91,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
     })();
   }, [editToken]);
 
-  // Load form by public token (normal flow)
+  // Formular über den öffentlichen Schlüssel laden.
   useEffect(() => {
     if (!token || editToken) return;
     // Ohne Formular – auch bei einem Fehler – zeigt die Seite „nicht gefunden".
@@ -105,8 +104,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   }, [token, editToken]);
 
   // Vorbefuellung fuer angemeldete Mitglieder. Ernaehrung und Allergien werden
-  // ueber die Feldrolle zugeordnet, nicht mehr ueber den Beschriftungstext –
-  // sonst bleibt die Vorbefuellung aus, sobald ein Feld anders heisst.
+  // ueber die Feldrolle zugeordnet, nicht ueber den Beschriftungstext – sonst
+  // bliebe die Vorbefuellung aus, sobald ein Feld anders heisst.
   useEffect(() => {
     if (user && !editToken) {
       // Vorbefüllen ist eine Hilfe, keine Voraussetzung: Ohne Profil bleibt das Formular leer.
@@ -115,7 +114,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         .then((data) => {
           if (!data) return;
           if (data.display_name) setName(data.display_name);
-          // Pre-fill dynamic form fields by matching their label
           if (data.diet || data.allergies) {
             setAnswers((prev) => {
               const updated = { ...prev };
@@ -136,7 +134,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
     }
   }, [user, editToken, formData?.fields]);
 
-  // Load existing response if user already submitted (logged-in members only)
+  // Bestehende Anmeldung eines angemeldeten Mitglieds laden.
   useEffect(() => {
     if (!user || !formData?.form.id || editToken) return;
     (async () => {
@@ -174,14 +172,12 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   // `toast` ist die eine Funktion des Moduls und ändert sich nie.
   }, [user, formData?.form.id, editToken, toast]);
 
-  // Fetch member's saved tents
   const { data: memberTents = [] } = useQuery({
     queryKey: mitgliedSchluessel.zelteVon(user?.id),
     enabled: !!user,
     queryFn: () => ladeZelte(user!.id),
   });
 
-  // Auto-redirect after submission
   useEffect(() => {
     if (submitted && user) {
       const timer = setTimeout(() => {
@@ -213,7 +209,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
 
     setSubmitting(true);
     try {
-      // Guest edit via edit_token
+      // Gast ändert über den Bearbeitungsschlüssel.
       if (guestEditToken && !user) {
         const answerArray = visibleFields
           .filter((f) => answers[f.id] !== undefined)
@@ -228,7 +224,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         setSubmitted(true);
         toast({ title: "Anmeldung aktualisiert!" });
       } else if (isEditMode && existingResponseId) {
-        // Logged-in member edit
+        // Mitglied ändert seine Anmeldung.
         await aendereAnmeldungMitAntworten(
           existingResponseId,
           { name: name.trim(), email: email.trim() || null },
@@ -240,7 +236,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         setSubmitted(true);
         toast({ title: "Anmeldung aktualisiert!" });
       } else {
-        // New submission
         const answerArray = visibleFields
           .filter((f) => answers[f.id] !== undefined)
           .map((f) => ({
@@ -255,7 +250,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           antworten: answerArray,
         });
 
-        // Auto-RSVP for logged-in members
+        // Angemeldete Mitglieder sagen dem Termin zugleich zu.
         if (user && formData.form.event_id) {
           // Die Anmeldung steht schon. Scheitert die Zusage, ist das kein Grund,
           // „Fehler beim Absenden" zu melden – sonst sendet jemand ein zweites Mal.
@@ -264,7 +259,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           );
         }
 
-        // Send confirmation email (content is derived server-side from the edit token)
+        // Den Inhalt der Bestätigung baut der Server aus dem Bearbeitungsschlüssel.
         if (email.trim() && returnedEditToken) {
           supabase.functions.invoke("confirm-registration", {
             body: { editToken: returnedEditToken },
@@ -298,7 +293,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
     );
   }
 
-  // Check time window
   const now = new Date();
   const opensAt = formData?.form.settings?.opens_at ? new Date(formData.form.settings.opens_at) : null;
   const closesAt = formData?.form.settings?.closes_at ? new Date(formData.form.settings.closes_at) : null;
@@ -366,7 +360,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         </Link>
       )}
       <div className={EINBLENDEN_SEITE}>
-        {/* Event info */}
         <Card className="mb-6">
           <CardHeader>
             <h1 className="text-2xl font-serif font-semibold leading-none tracking-tight">
@@ -396,9 +389,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           </div>
         )}
 
-        {/* Form */}
         <div className="space-y-6">
-          {/* Name & Email */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <Label htmlFor="registration-name">Name *</Label>
@@ -410,7 +401,6 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
             </div>
           </div>
 
-          {/* Dynamic fields */}
           {visibleFields.map((field) => (
             <FormFieldRenderer
               key={field.id}

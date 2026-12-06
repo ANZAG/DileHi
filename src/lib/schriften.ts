@@ -3,15 +3,13 @@
  *
  * Alle unter der **SIL Open Font License** und alle **selbst ausgeliefert**.
  *
- * Der zweite Punkt ist der wichtigere. Vorher kamen die Schriften bei jedem
- * Seitenaufruf von `fonts.googleapis.com` – damit geht die IP-Adresse jedes
- * Besuchers an Google in die USA, ohne dass er zugestimmt hätte. Das LG
- * München hat genau das 2022 als DSGVO-Verstoß gewertet (Az. 3 O 17493/20).
- * Ausgeliefert vom eigenen Server entfällt die Frage vollständig – und die
- * Seite lädt schneller, weil eine fremde Verbindung wegfällt.
+ * Der zweite Punkt ist der wichtigere: Kämen die Schriften von
+ * `fonts.googleapis.com`, ginge die IP-Adresse jedes Besuchers ohne
+ * Zustimmung an Google in die USA. Das LG München hat genau das 2022 als
+ * DSGVO-Verstoß gewertet (Az. 3 O 17493/20). Vom eigenen Server entfällt die
+ * Frage – und die Seite lädt schneller, weil eine fremde Verbindung wegfällt.
  *
- * Bewusst eine kurze Liste. Zweiundzwanzig Schriften zur Auswahl führen nicht
- * zu einer besseren Website, sondern zu einer halben Stunde Unentschlossenheit.
+ * Bewusst eine kurze Liste: Mehr Auswahl macht die Website nicht besser.
  */
 
 export interface Schriftart {

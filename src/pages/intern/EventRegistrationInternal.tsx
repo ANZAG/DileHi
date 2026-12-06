@@ -4,16 +4,8 @@ import { ladeFormularZugang, veranstaltungSchluessel } from "@/daten/veranstaltu
 import EventRegistration from "@/pages/EventRegistration";
 
 /**
- * Anmeldung innerhalb des Mitgliederbereichs.
- *
- * Bisher führte „Anmelden“ auf /anmeldung/<token> – eine öffentliche Seite mit
- * anderer Optik, ohne die gewohnte Navigation, aus der man nur über den
- * Browser-Zurück-Button herausfand. Für dieselbe Handlung gab es damit zwei
- * völlig verschiedene Erlebnisse, je nachdem ob ein Formular hinterlegt war.
- *
- * Der öffentliche Link bleibt unverändert bestehen: Gäste brauchen ihn, und
- * Mitglieder, die ihn trotzdem benutzen, werden beim Absenden weiterhin über
- * ihre Anmeldung mit dem Konto verknüpft.
+ * Anmeldung innerhalb des Mitgliederbereichs, mit der gewohnten Navigation.
+ * Der öffentliche Link /anmeldung/<token> bleibt für Gäste bestehen.
  */
 export default function EventRegistrationInternal() {
   const { eventId } = useParams<{ eventId: string }>();

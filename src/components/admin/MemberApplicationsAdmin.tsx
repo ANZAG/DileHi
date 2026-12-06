@@ -94,13 +94,12 @@ const MemberApplicationsAdmin = () => {
 
   const approveMutation = useMutation({
     mutationFn: async (app: Application) => {
-      // Invite the member; the edge function also generates the PDF,
-      // pre-fills the profile and attaches the application to the member.
+      // Die Edge Function erzeugt dabei auch das PDF, füllt das Profil vor und
+      // hängt den Antrag an das Mitglied.
       const antwort = await invokeFunction<EinladungsAntwort>("invite-member", {
         body: { email: app.email, role: defaultRole, applicationId: app.id },
       });
 
-      // Mark application as approved
       await entscheideAntrag(app.id, { status: "approved", von: user?.id });
       return antwort;
     },
@@ -146,7 +145,6 @@ const MemberApplicationsAdmin = () => {
 
   return (
     <div className="space-y-4">
-      {/* Link to public form */}
       <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border">
         <span className="text-sm text-muted-foreground">Öffentlicher Anmeldelink:</span>
         <a
@@ -173,7 +171,6 @@ const MemberApplicationsAdmin = () => {
         </div>
       )}
 
-      {/* Pending */}
       {pending.length > 0 && (
         <div>
           <button
@@ -209,7 +206,6 @@ const MemberApplicationsAdmin = () => {
         </div>
       )}
 
-      {/* Processed */}
       {processed.length > 0 && (
         <div>
           <button
@@ -244,7 +240,6 @@ const MemberApplicationsAdmin = () => {
         </div>
       )}
 
-      {/* Detail Dialog */}
       <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
@@ -259,7 +254,6 @@ const MemberApplicationsAdmin = () => {
 
           {selected && (
             <div className="space-y-4 text-sm">
-              {/* Personal data */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h4>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
@@ -276,9 +270,7 @@ const MemberApplicationsAdmin = () => {
                 </div>
               </div>
 
-              {/* Zusatzfragen – nur wenn welche gestellt und beantwortet wurden.
-                  Sie stehen sonst erst im gedruckten Antrag, und wer hier
-                  entscheidet, sieht sie gar nicht. */}
+              {/* Die Zusatzfragen stehen sonst erst im gedruckten Antrag. */}
               {zusatzAngaben(selected.extra).length > 0 && (
                 <div>
                   <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">
@@ -301,7 +293,6 @@ const MemberApplicationsAdmin = () => {
                 </div>
               )}
 
-              {/* Membership */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft</h4>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
@@ -310,7 +301,6 @@ const MemberApplicationsAdmin = () => {
                 </div>
               </div>
 
-              {/* Consents */}
               <div>
                 <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Einverständnis</h4>
                 <div className="space-y-1">
@@ -328,7 +318,6 @@ const MemberApplicationsAdmin = () => {
                 </div>
               </div>
 
-              {/* Rejection notes */}
               {selected.review_notes && (
                 <div className="p-3 rounded bg-muted/50">
                   <span className="text-xs font-semibold text-muted-foreground block mb-1">Ablehnungsnotiz</span>
@@ -336,7 +325,6 @@ const MemberApplicationsAdmin = () => {
                 </div>
               )}
 
-              {/* Reject form */}
               {showReject && selected.status === "pending" && (
                 <div className="space-y-2 border rounded-lg p-3">
                   <label htmlFor="ablehnung-notiz" className="text-xs font-medium">Notiz (optional)</label>

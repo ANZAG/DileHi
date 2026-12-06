@@ -10,8 +10,8 @@ import type { FormField } from "@/components/event-forms/types";
  * aus ihnen entstehen Konto und Profil. Zusatzfelder haben keinen; ihre
  * Antworten landen gesammelt in `extra`.
  *
- * Die Form ist absichtlich dieselbe wie bei den Veranstaltungsformularen
- * (`FormField`): Damit rendern und bearbeiten dieselben Bausteine beides.
+ * Die Form ist dieselbe wie bei den Veranstaltungsformularen (`FormField`),
+ * damit dieselben Bausteine beides rendern und bearbeiten.
  */
 export interface Antragsfeld extends FormField {
   column_name: string | null;

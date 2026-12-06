@@ -124,7 +124,7 @@ describe("Download-Adresse", () => {
    * Die Adresse zum Herunterladen ist keine Eigenschaft der Datei, sondern
    * eine Anmerkung an der Antwort. Wer sie in eine Auswahlliste schreibt,
    * bekommt sie nicht – ohne Fehler, ohne Hinweis, einfach ohne Adresse.
-   * Genau daran scheiterten Vorschau und Herunterladen.
+   * Daran hängen Vorschau und Herunterladen.
    */
   it("wird ohne Auswahlliste abgefragt", async () => {
     const adressen: string[] = [];
@@ -157,8 +157,9 @@ describe("Download-Adresse", () => {
 describe("Eingangskorb und Wissensbibliothek", () => {
   /*
    * Liegt der Ordner der Wissensbibliothek auf derselben Website wie die
-   * Quellensammlung, erschienen seine Karten und Bilder im Eingangskorb –
-   * und liessen sich mit einem Klick in die Quellensammlung verschieben.
+   * Quellensammlung, dürfen seine Karten und Bilder nicht im Eingangskorb
+   * erscheinen – sonst liessen sie sich mit einem Klick in die
+   * Quellensammlung verschieben.
    */
   const ZIEL = { siteId: "s", siteName: "Vereinsablage", driveId: "b!abc", driveName: "Dokumente" };
   const ordner: Record<string, unknown[]> = {

@@ -141,10 +141,8 @@ const ContactMessages = () => {
                     )}
                   </div>
                 ) : (
-                  // Nachrichten aus dem Kontaktformular kommen jetzt als HTML
-                  // – Absätze und Aufzählungen bleiben erhalten. Ältere
-                  // Nachrichten sind reiner Text; der wird hier unverändert
-                  // angezeigt, Zeilenumbrüche eingeschlossen.
+                  // Nachrichten kommen als HTML; ältere sind reiner Text und
+                  // werden mit ihren Zeilenumbrüchen unverändert angezeigt.
                   <div
                     className="text-sm mt-2 prose prose-sm dark:prose-invert max-w-none
                       prose-p:my-1 whitespace-pre-wrap"
@@ -152,7 +150,6 @@ const ContactMessages = () => {
                   />
                 )}
 
-                {/* Reply history */}
                 {replies.length > 0 && (
                   <Collapsible>
                     <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline mt-2">

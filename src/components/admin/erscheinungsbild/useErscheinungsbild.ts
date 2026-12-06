@@ -13,13 +13,9 @@ import { type Einstellungen } from "./typen";
 /**
  * Die Felder, die diese Maske pflegt — und nur die.
  *
- * Vorher ging der ganze Entwurf in das `update`. Der kommt aus `select("*")`
- * und enthält damit jede Spalte der Zeile, auch die, die hier niemand sieht:
- * die Organisationsform und den Stand des Einrichtungsdurchlaufs. Wer die Form
- * woanders umstellte und danach hier auf „Speichern" drückte, schrieb den
- * alten Wert zurück — ohne dass irgendwo etwas davon stand.
- *
- * Eine Maske speichert, was sie zeigt. Alles andere gehört ihr nicht.
+ * Der Entwurf kommt aus `select("*")` und enthält auch Spalten, die anderswo
+ * gepflegt werden (Organisationsform, Einrichtungsstand); ganz gespeichert,
+ * schriebe er dort veraltete Werte zurück.
  */
 const FELDER: (keyof Einstellungen)[] = [
   "org_name", "org_short_name", "org_tagline",
@@ -71,11 +67,9 @@ export function useErscheinungsbild() {
   const speichern = useMutation({
     mutationFn: async (werte: Einstellungen) => {
       const { file_storage, sharepoint_site_url, ...rest } = werte;
-      // Die Dateiablage nicht direkt in die Tabelle schreiben: Die Edge
-      // Function prüft beim Umschalten auf SharePoint erst die Verbindung.
-      // Sonst stünde „SharePoint" in den Einstellungen, und erst das nächste
-      // Hochladen würde merken, dass es nicht geht. Zuerst, damit bei einem
-      // Fehler auch der Rest nicht halb gespeichert ist.
+      // Die Dateiablage geht über die Edge Function, die beim Umschalten auf
+      // SharePoint erst die Verbindung prüft. Zuerst, damit bei einem Fehler
+      // der Rest nicht halb gespeichert ist.
       const ablageGeaendert =
         !!data &&
         (file_storage !== data.file_storage || (sharepoint_site_url ?? "") !== (data.sharepoint_site_url ?? ""));
@@ -84,8 +78,6 @@ export function useErscheinungsbild() {
           body: { action: "settings", fileStorage: file_storage, siteUrl: sharepoint_site_url ?? "" },
         });
       }
-      // Aus dem Entwurf nur die eigenen Felder – siehe FELDER oben. Die
-      // Dateiablage ist schon oben durch die Edge Function gegangen.
       // Feld für Feld statt Object.fromEntries: So bleibt je Spalte ihr Typ
       // erhalten, und der Compiler prüft das Ganze gegen die Tabelle.
       const patch: Partial<Einstellungen> = {};
@@ -97,10 +89,8 @@ export function useErscheinungsbild() {
     },
     onSuccess: () => {
       toast({ title: "Gespeichert" });
-      // Das Erscheinungsbild hängt an einer eigenen Abfrage – ohne das bleibt
-      // die alte Farbe stehen, bis jemand neu lädt.
-      // Vereinsangaben, Erscheinungsbild, Dateiablage und Module: Die
-      // Gemeinnützigkeit schaltet Bereiche frei oder ab.
+      // Alle Einstellungsabfragen: Erscheinungsbild und Module hängen daran,
+      // und die Gemeinnützigkeit schaltet Bereiche frei oder ab.
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.alle });
       // Die Aufbewahrungsfrist bestimmt, ab wann eine Beitragsstufe endgueltig
       // weg darf – die Verwaltung zeigt diese Jahreszahl an.
@@ -115,14 +105,9 @@ export function useErscheinungsbild() {
     if (!datei || !entwurf) return;
     setLaedtBild(art);
     try {
-      // Weder Logo noch Favicon werden umgewandelt.
-      //
-      // Beim Favicon war das immer schon so: Ein .ico oder ein SVG verliert
-      // dabei genau das, was es zum Favicon macht. Beim Logo lag hier ein
-      // convertToWebP – mit zwei Folgen. Erstens braucht ein Logo die
-      // Ersparnis nicht, es ist keine Fotostrecke. Zweitens kann pdf-lib nur
-      // PNG und JPEG einbetten: Ein hochgeladenes PNG landete als WebP im
-      // Speicher und stand damit auf dem Aufnahmeantrag nicht zur Verfügung.
+      // Nicht nach WebP umwandeln: Ein .ico oder SVG verliert dabei, was es
+      // zum Favicon macht, und pdf-lib bettet für den Aufnahmeantrag nur PNG
+      // und JPEG ein.
       const pfad = `branding/${art}-${Date.now()}_${datei.name}`;
       const { error } = await supabase.storage
         .from("gallery")
@@ -132,13 +117,9 @@ export function useErscheinungsbild() {
       const spalte = art === "logo" ? "logo_path" : "favicon_path";
       setEntwurf({ ...entwurf, [spalte]: pfad });
 
-      // Sofort sichern und nicht auf „Speichern" warten.
-      //
-      // Ein Hochladen fühlt sich an wie ein abgeschlossener Vorgang – das Bild
-      // steht ja da. Wer die Seite danach verließ, ohne unten zu speichern,
-      // fand die Datei im Speicher, den Verweis darauf aber nirgends. Genau
-      // eine Spalte wird geschrieben, damit andere offene Änderungen im
-      // Formular davon unberührt bleiben.
+      // Sofort sichern: Ein Hochladen wirkt abgeschlossen, und ohne
+      // „Speichern" läge die Datei sonst verweislos im Speicher. Nur diese
+      // eine Spalte, damit andere offene Änderungen unberührt bleiben.
       await aendereEinstellungen(art === "logo" ? { logo_path: pfad } : { favicon_path: pfad });
 
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });

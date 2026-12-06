@@ -16,9 +16,7 @@ const Auswertungen = () => {
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [archiveYear, setArchiveYear] = useState<number>(new Date().getFullYear());
 
-  // Auch Termine OHNE Formular gehoeren hierher. Vorher fehlten sie schlicht -
-  // wer sich fragte "wo sehe ich, wer kommt?", fand den Termin nicht und
-  // erfuhr auch nicht, warum.
+  // Auch Termine ohne Formular gehoeren hierher: Hier sucht man, wer kommt.
   const { data: eventsWithForms = [], isLoading } = useQuery({
     queryKey: veranstaltungSchluessel.auswertungen(user?.id, isVorstand),
     queryFn: () => ladeAuswertungsTermine(user!.id, isVorstand),
@@ -111,7 +109,6 @@ const Auswertungen = () => {
           </div>
         ) : (
           <div className="space-y-6">
-            {/* Aktuell / Bevorstehend */}
             {currentEvents.length > 0 ? (
               <div className="space-y-2">
                 {currentEvents.map((event, i) => (
@@ -127,7 +124,6 @@ const Auswertungen = () => {
               )
             )}
 
-            {/* Archiv */}
             {pastEvents.length > 0 && (
               <div>
                 <button

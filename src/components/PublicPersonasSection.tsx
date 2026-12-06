@@ -5,31 +5,19 @@ import { darstellungSchluessel, ladeOeffentlicheSteckbriefe, type OeffentlicherS
 
 type PublicPersona = OeffentlicherSteckbrief;
 
-/**
- * Welche Darstellungen der Verein anbietet – ohne Personenbezug.
- *
- * Für ein Museum, das den Verein bucht, ist interessant, WAS gezeigt wird,
- * nicht WER es zeigt. Deshalb kommen hier weder Namen noch Nutzerkennungen an:
- * get_public_personas gibt sie gar nicht erst heraus.
- *
- * Freigegeben wird je Darstellung durch den Herold.
- *
- * Überschrift, Einleitung und Aussenabstand sind einstellbar, weil derselbe
- * Abschnitt auch als Baustein im Seiteneditor steht. Es gibt bewusst nur diese
- * eine Fassung: Der Baustein war zuerst eine zweite, eigene Umsetzung – anderes
- * Raster, andere Bildformate, keine Gruppierung nach Zeitstellung – und wäre
- * damit über kurz oder lang von dieser hier abgewichen.
- */
-/**
- * Der Einleitungssatz, wenn keiner eingetragen ist.
- *
- * Steht hier und nicht zusaetzlich im Baukasten: Er stand an beiden Stellen
- * wortgleich, und zwei Fassungen desselben Satzes laufen auseinander.
- */
+/** Der Einleitungssatz, wenn keiner eingetragen ist; der Baukasten nutzt denselben. */
 export const DARSTELLUNGEN_EINLEITUNG =
   "Welche Epochen und Handwerke wir zeigen können, nach Zeitstellung geordnet. " +
   "Sprechen Sie uns gern an, wenn Sie etwas Bestimmtes suchen.";
 
+/**
+ * Welche Darstellungen der Verein anbietet, nach Zeitstellung gruppiert.
+ * Nutzerkennungen gibt get_public_personas nicht heraus, Namen nur mit
+ * Zustimmung der Person. Freigegeben wird je Darstellung durch den Herold.
+ *
+ * Derselbe Abschnitt dient als Baustein im Seiteneditor; daher sind
+ * Überschrift, Einleitung und Rahmen einstellbar.
+ */
 export default function PublicPersonasSection({
   ueberschrift = "Unsere Darstellungen",
   einleitung = DARSTELLUNGEN_EINLEITUNG,
@@ -39,10 +27,9 @@ export default function PublicPersonasSection({
 }: {
   ueberschrift?: string;
   einleitung?: string;
-  /** Leer = alle Zeitstellungen. */
+  /** Leer heißt alle Zeitstellungen. */
   kategorie?: string;
-  /** Klassen für den umgebenden Abschnitt; der Baustein setzt hier Breite und
-   *  Abstand aus seinen eigenen Feldern ein. */
+  /** Klassen für den umgebenden Abschnitt, etwa Breite und Abstand aus dem Baustein. */
   rahmen?: string;
   /** Namen zeigen, sofern die jeweilige Person zugestimmt hat. */
   namenZeigen?: boolean;
@@ -58,7 +45,6 @@ export default function PublicPersonasSection({
   const [einblenden, einblendKlasse] = useEinblenden<HTMLDivElement>();
   const gefiltert = kategorie ? personas.filter((p) => p.period === kategorie) : personas;
 
-  // Nichts freigegeben, nichts anzeigen – kein leerer Abschnitt.
   if (gefiltert.length === 0) return null;
 
   const byPeriod = gefiltert.reduce<Record<string, PublicPersona[]>>((acc, p) => {
@@ -94,13 +80,8 @@ export default function PublicPersonasSection({
                       />
                     )}
                     <div className="p-4">
-                      {/*
-                        * Der Name steht nur da, wenn zwei Dinge zutreffen: Die
-                        * Person hat in ihrem Profil zugestimmt, und der Verein
-                        * hat es fuer diese Seite eingeschaltet. Ein Name im Netz
-                        * ist die Entscheidung der Person, nicht des Vereins –
-                        * deshalb reicht ein Schalter nicht.
-                        */}
+                      {/* Der Name braucht beides: die Zustimmung der Person und
+                          den Schalter des Vereins für diese Seite. */}
                       {namenZeigen && p.name && (
                         <p className="text-sm font-medium text-primary">{p.name}</p>
                       )}

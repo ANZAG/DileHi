@@ -58,12 +58,8 @@ interface ProgramItem {
 export default function EventFormEvaluation({ embedded = false }: { embedded?: boolean } = {}) {
   const { eventId } = useParams<{ eventId: string }>();
   const { user, hasPermission } = useAuth();
-  // Vorher wurde hier direkt auf officiatus_1/2 geprüft. Wer die Berechtigung
-  // über eine andere Rolle hat, bekam die erweiterte Ansicht nicht – und eine
-  // neue Rolle hätte hier grundsätzlich nie funktioniert.
   const canModerate = hasPermission("events.moderate");
-  // Die vier Bloecke unten stammen aus unserer eigenen Praxis. Ein Verein,
-  // der nicht auf Lagern uebernachtet, schaltet sie ab.
+  // Die Lager-Bloecke unten lassen sich als Modul abschalten.
   const { data: module } = useModule();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -71,9 +67,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
 
 
 
-  // Zurück-Navigation: woher kam der Nutzer?
-  // Mögliche Quellen: /intern/auswertungen (Liste) oder /intern/veranstaltungen/:id/formular (Formular-Builder)
-  // Fallback: Auswertungsliste
+  // Zurück dorthin, woher man kam (Auswertungsliste oder Formular-Baukasten);
+  // ohne Angabe zur Auswertungsliste.
   const handleBack = () => {
     const referrer = (location.state as { from?: string } | null)?.from;
     if (referrer) {
@@ -100,7 +95,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   const { data: event } = useVeranstaltung(eventId);
   const { data: form } = useFormular(eventId);
 
-  // Sync local state from form settings whenever form data is available (including from cache)
+  // Lokalen Zustand einmal je Formular aus den Einstellungen übernehmen, auch aus dem Cache.
   const formSettingsKey = form?.id;
   const settingsApplied = useRef<string | null>(null);
   useEffect(() => {
@@ -113,8 +108,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     setProgramItems(s.program_items ?? []);
     setPoolTentIds(s.pool_tent_ids ?? []);
     setEventLeadId(s.event_lead_id ?? "");
-    // whatsapp_link ist der alte Schluessel – weiterlesen, damit bestehende
-    // Links nicht verschwinden. Geschrieben wird nur noch group_link.
+    // whatsapp_link weiterlesen, damit bestehende Links bleiben; geschrieben
+    // wird nur group_link.
     setGroupLink(s.group_link ?? s.whatsapp_link ?? "");
   }, [formSettingsKey, form]);
 
@@ -133,8 +128,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
 
   const { data: members = [] } = useMitgliederverzeichnis();
 
-  // Gemeinsamer Schreibweg mit dem Formular-Baukasten: Es wird nur die
-  // Änderung gesendet, nicht der ganze settings-Blob aus dem Browser-Cache.
+  // Nur die Änderung senden, nicht den ganzen settings-Blob aus dem Browser-Cache.
   const saveSettings = useFormSettings(form?.id, eventId);
 
   const doSaveSettings = (patch: Record<string, unknown>) => saveSettings.mutate(patch);
@@ -146,9 +140,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   };
 
   const summary = useMemo(() => {
-    // Felder werden ueber ihre Rolle gefunden, nicht ueber den Beschriftungstext.
-    // findFieldByRole faellt bei Formularen ohne Rollen auf die alte Erkennung
-    // zurueck, damit sich vor der Migration nichts aendert.
+    // Felder werden ueber ihre Rolle gefunden, nicht ueber den Beschriftungstext;
+    // Formulare ohne Rollen erkennt findFieldByRole weiterhin am Text.
     const tentField = findFieldByRole(fields, "lodging.tent");
     const attendanceField = findFieldByRole(fields, "attendance.days");
     const carField = findFieldsByRole(fields, "transport.own_car");
@@ -328,9 +321,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
 
     autoLayout(tentItems);
 
-    // Gesamtfläche = Bounding-Box aller platzierten Zelte (inkl. Abspannseile + Abstand)
-    // Das ist die tatsächlich benötigte Grundfläche auf dem Gelände.
-    // Die Summe der Einzelflächen würde durch Kreiszelte und Lücken verfälscht.
+    // Benötigte Grundfläche ist das umschließende Rechteck aller platzierten Zelte
+    // samt Abspannung; die Summe der Einzelflächen verfälschten Kreiszelte und Lücken.
     let boundingArea = 0;
     if (tentItems.length > 0) {
       const minX = Math.min(...tentItems.map((t) => t.x));
@@ -349,17 +341,15 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
         return { ...t, count: names.length, names };
       });
 
-    // Blöcke, deren Felder das Formular gar nicht erhebt, werden nicht als
-    // Reihe von Nullen angezeigt – sonst weiß niemand, ob niemand mitfährt oder
-    // ob die Frage fehlt.
+    // Blöcke ohne erhobene Felder nicht als Nullen zeigen – sonst weiß niemand,
+    // ob niemand mitfährt oder ob die Frage fehlt.
     const hasTransportFields =
       carField.length + trailerField.length + canTowField.length + seatsField.length > 0;
     const hasKitchenFields = kitchenField.length + shoppingField.length > 0;
 
     const catering = aggregateCatering(responses, attendanceField, dietField, allergyField);
 
-    // Bedarfsabgleich: die Planungsfragen sind "reicht X fuer Y", nicht "wie
-    // viele X". Beide Zahlen lagen bisher an verschiedenen Stellen der Seite.
+    // Bedarfsabgleich: Die Planungsfrage ist "reicht X fuer Y", nicht "wie viele X".
     const peakDay = Math.max(0, ...Object.values(dayCount));
     // Ohne Anwesenheitstage ist der Bedarf die Zahl der Anmeldungen.
     const peopleAtPeak = attendanceField ? peakDay : responses.length;
@@ -403,10 +393,10 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     const dataFields = fields.filter((f) => f.type !== "section");
     const headers = ["Name", "E-Mail", ...dataFields.map((f) => f.label)];
 
-    // Excel-friendly: semicolon delimiter, CRLF line endings, RFC4180 quoting
+    // Für Excel: Semikolon, CRLF, Anführungszeichen nach RFC 4180.
     const escape = (s: string) => {
       const needsQuotes = /[";\r\n]/.test(s);
-      const cleaned = s.replace(/\r?\n/g, " "); // collapse line breaks within cells
+      const cleaned = s.replace(/\r?\n/g, " ");
       return needsQuotes ? `"${cleaned.replace(/"/g, '""')}"` : cleaned;
     };
 
@@ -429,7 +419,6 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     URL.revokeObjectURL(url);
   };
 
-  // Delete a single response (board / event organizer)
   const deleteResponse = useMutation({
     mutationFn: (responseId: string) => loescheAnmeldung(responseId),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.anmeldungen(form?.id) }),
@@ -502,9 +491,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           totalSeats={summary.totalSeats}
         />
 
-        {/* Event info row */}
         <div className="grid lg:grid-cols-2 gap-4 mb-6">
-          {/* Verantwortliche */}
           <div className="border rounded-lg p-4 space-y-3">
             <h3 className="font-semibold text-sm">Verantwortliche</h3>
             <div>
@@ -561,7 +548,6 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
             </div>
           </div>
 
-          {/* Links zum Weitergeben */}
           <div className="border rounded-lg p-4 space-y-4">
             <h3 className="font-semibold text-sm flex items-center gap-1.5">
               <LinkIcon size={14} /> Links
@@ -617,7 +603,6 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           hasKitchen={summary.hasKitchenFields}
         />}
 
-        {/* Member tent pool */}
         <div className="border rounded-lg p-4 mb-6 space-y-3">
           <h3 className="font-semibold flex items-center gap-2"><Tent size={16} /> Zelte aus dem Pool</h3>
           <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
@@ -661,10 +646,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           </div>
         </div>
 
-        {/* Der Lageplan hinter dem Zeltplan.
-            Der Rechner darunter zeigt ihn seit jeher an und rechnet mit dem
-            Massstab – nur konnte ihn niemand hinterlegen, weil dieser Editor
-            nirgends eingebunden war. Eine halb verkabelte Funktion. */}
+        {/* Der Lageplan hinter dem Zeltplan; der Rechner darunter rechnet mit seinem Massstab. */}
         {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
           <EventMapSettings
             eventId={eventId}

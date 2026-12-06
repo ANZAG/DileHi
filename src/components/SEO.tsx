@@ -29,10 +29,8 @@ interface SEOProps {
 /**
  * Die Angaben fuer Suchmaschinen und geteilte Links.
  *
- * Vereinsname, Adresse und Vorgabetexte standen frueher fest in dieser Datei –
- * eine fremde Installation haette unseren Namen in jedem geteilten Link
- * gehabt. Sie kommen jetzt aus den Vereinsangaben; die Werte hier sind nur
- * noch der Rueckfall, solange die Abfrage laeuft.
+ * Vereinsname, Adresse und Texte kommen aus den Vereinsangaben; die Werte hier
+ * sind nur der Rueckfall, solange die Abfrage laeuft.
  */
 const SEO = ({
   title,
@@ -63,9 +61,8 @@ const SEO = ({
   // derselbe, den der Bau in die index.html schreibt (scripts/vorabzug.mjs).
   description = description ?? vereinsBeschreibung(marke);
   const fullUrl = url ? `${baseUrl}${url}` : (typeof window !== "undefined" ? window.location.href : baseUrl);
-  // Kein Bild als Vorgabe: Hier stand DileHis Hero-Bild, und eine fremde
-  // Installation teilte damit ein Foto aus Wiesbaden. Wer eines will, hinterlegt
-  // es unter Erscheinungsbild; die Seite reicht es dann durch.
+  // Kein Bild als Vorgabe, sonst teilte jede Installation dasselbe fremde Foto.
+  // Wer eines will, hinterlegt es unter Erscheinungsbild.
   const bild = image ?? marke.seoImageUrl;
   const fullImageUrl = !bild ? undefined : bild.startsWith("http") ? bild : `${baseUrl}${bild}`;
 

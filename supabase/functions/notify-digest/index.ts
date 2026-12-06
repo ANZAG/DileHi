@@ -4,18 +4,14 @@ import { baueMail, escapeHtml } from "../_shared/vorlagen.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 /**
- * Tägliche Zusammenfassung ungelesener Benachrichtigungen.
+ * Tägliche Zusammenfassung ungelesener Benachrichtigungen für alle, die die
+ * Seite nicht offen haben.
  *
- * Die Glocke erreicht nur, wer die Seite ohnehin offen hat. Für alle anderen
- * ist die Mail am Abend der Grund, überhaupt vorbeizuschauen – und damit der
- * eigentliche Hebel gegen WhatsApp.
+ * Eine Sammelmail statt einer Mail je Ereignis: Zehn Einzelmails an einem
+ * Abend führen dazu, dass Leute alles abbestellen.
  *
- * Bewusst eine Sammelmail statt einer Mail je Ereignis: Zehn Einzelmails an
- * einem Abend führen dazu, dass Leute alles abbestellen.
- *
- * Wird von einer geplanten GitHub-Action aufgerufen und mit einem gemeinsamen
- * Geheimnis abgesichert – die Funktion ist ohne Anmeldung erreichbar, weil ein
- * Zeitplandienst keine Sitzung hat.
+ * Aufgerufen von einer geplanten GitHub-Action, abgesichert mit einem
+ * gemeinsamen Geheimnis, weil ein Zeitplandienst keine Sitzung hat.
  */
 
 interface DigestItem {
@@ -42,9 +38,8 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
 
-  // Erinnerungen an ablaufende Nachweise zuerst anlegen – dann stehen sie in
-  // derselben Abendmail. Scheitert das, etwa weil das Modul noch nicht
-  // eingespielt ist, geht die Zusammenfassung trotzdem raus.
+  // Erinnerungen zuerst anlegen, damit sie in derselben Abendmail stehen.
+  // Scheitert das, geht die Zusammenfassung trotzdem raus.
   const { error: erinnerungsFehler } = await admin.rpc("certificate_reminders");
   if (erinnerungsFehler) console.error("certificate_reminders:", erinnerungsFehler.message);
   const { error: inventarFehler } = await admin.rpc("inventory_reminders");
@@ -66,10 +61,7 @@ Deno.serve(async (req) => {
   let sent = 0;
   const failed: string[] = [];
 
-  // Eine Verbindung fuer alle Empfaenger. Ueber `sendeMail` waere es bei SMTP
-  // ein Verbindungsaufbau samt TLS-Handschlag je Mitglied – und viele Anbieter
-  // begrenzen die Zahl der Verbindungen je Stunde schaerfer als die Zahl der
-  // Nachrichten.
+  // Eine Verbindung fuer alle Empfaenger (siehe mitMailversand).
   await mitMailversand(async (sende) => {
     for (const row of rows) {
       // Die Adresse steht in auth.users, nicht im Profil.

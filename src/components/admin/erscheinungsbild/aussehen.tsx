@@ -10,7 +10,6 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
   const { entwurf, laedtBild, bildHochladen, bildEntfernen, setze, bildAdresse } = e;
   return (
     <>
-      {/* ── Aussehen ─────────────────────────────────────────────────────── */}
       <Abschnitt
         titel="Aussehen"
         hinweis="Logo, Farben und Schriften. Was hier steht, gilt auf der öffentlichen Seite und im Mitgliederbereich."
@@ -19,11 +18,9 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
           <h4 className="text-sm font-medium mb-1">Logo und Symbol</h4>
           <p className="text-sm text-muted-foreground mb-3">Das Logo steht in der Kopfzeile, das Symbol im Browsertab.</p>
         <div className="grid sm:grid-cols-2 gap-6">
-          {/* Beide zeigen, was gerade wirkt – nicht „leer". Das Favicon liegt
-              als Datei im Projekt und ist da, auch wenn in der Datenbank
-              nichts steht; ein Logo gibt es bisher gar nicht, die Kopfzeile
-              zeigt den Namen als Text. Ein leerer Kasten hätte den
-              Eindruck erweckt, etwas sei kaputt. */}
+          {/* Beide zeigen, was gerade wirkt, nicht „leer": Das Favicon liegt
+              auch ohne Eintrag als Datei im Projekt, und ohne Logo zeigt die
+              Kopfzeile den Namen als Text. */}
           <BildKasten
             titel="Logo"
             adresse={bildAdresse(entwurf.logo_path)}
@@ -47,10 +44,9 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
           />
         </div>
 
-        {/* Ein eigener Schalter statt „Logo entfernen": Das Logo bleibt
-            hinterlegt und wird weiterhin auf dem Aufnahmeantrag gedruckt. Ein
-            breites Wappen neben einem langen Namen lässt auf dem Handy sonst
-            nichts mehr übrig. */}
+        {/* Ein eigener Schalter statt „Logo entfernen": Das Logo bleibt für
+            den Aufnahmeantrag hinterlegt, auch wenn es im Kopf auf dem Handy
+            keinen Platz hat. */}
         <label className="flex items-start gap-2.5 mt-4 cursor-pointer">
           <input
             type="checkbox"

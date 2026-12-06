@@ -3,22 +3,14 @@ import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table
 import type { Node as PmNode } from "@tiptap/pm/model";
 import { NodeSelection, type Transaction } from "@tiptap/pm/state";
 
-/**
+/*
  * Was der Fliesstext-Editor im Seitenbaukasten zusätzlich verstehen muss.
  *
- * Pucks Editor kennt Absätze, Überschriften, Listen und Auszeichnungen – und
- * sonst nichts. Alles andere verwirft er beim Öffnen stillschweigend, und wer
- * danach speichert, hat es gelöscht: auf den nachgebauten Seiten die Bilder,
- * die Tabellen mit ihren Abbildungen, die Spalten und die Leerzeilen. Bis
- * hierher ging das nur über den Quelltext.
- *
- * Jede Erweiterung hier liest genau das HTML, das die Bausteine anzeigen, und
- * schreibt es unverändert zurück: Klassen und Stilangaben bleiben stehen, die
- * Verschachtelung auch. Ein Text, der geöffnet und ohne Änderung wieder
- * gespeichert wird, soll auf der Seite genau so aussehen wie vorher. Geprüft
- * an allen Seiten der nachgebauten Vorlage (Lage jedes Elements bei 390 und
- * 1440 px unverändert) und in `editorErweiterungen.test.ts` an jeder Form, die
- * dort vorkommt.
+ * Pucks Editor kennt nur Absätze, Überschriften, Listen und Auszeichnungen;
+ * alles andere verwirft er beim Öffnen stillschweigend, und wer danach
+ * speichert, hat es gelöscht. Jede Erweiterung hier liest genau das HTML, das
+ * die Bausteine anzeigen, und schreibt es unverändert zurück – samt Klassen,
+ * Stilangaben und Verschachtelung (geprüft in `editorErweiterungen.test.ts`).
  */
 
 /** Klasse und Stilangabe eines Elements als Attribute mitnehmen. */
@@ -38,14 +30,10 @@ const klasseUndStil = {
 /**
  * Ein Bild im Text.
  *
- * Im gespeicherten Text steht kein Bild, sondern ein Platz
- * (`<img data-bild="…">`), aufgelöst erst beim Anzeigen – siehe
- * `bildplaetze.ts`. So bleibt ein ausgetauschtes Bild überall ausgetauscht.
- * Bilder mit fester Adresse (etwa aus einem eingefügten Text) bleiben, wie
- * sie sind.
- *
- * Als Inline-Knoten, weil Bilder auch mitten in Absätzen und in
- * Tabellenzellen stehen.
+ * Gespeichert wird ein Platz (`<img data-bild="…">`), aufgelöst erst beim
+ * Anzeigen (`bildplaetze.ts`) – so bleibt ein ausgetauschtes Bild überall
+ * ausgetauscht. Bilder mit fester Adresse bleiben, wie sie sind. Inline, weil
+ * Bilder auch mitten in Absätzen und in Tabellenzellen stehen.
  */
 export const Bildplatz = Node.create({
   name: "bildplatz",
@@ -289,9 +277,8 @@ export const Leerraum = Node.create({
 /**
  * Jede andere Hülle (`<div>` mit Absätzen darin) bleibt stehen.
  *
- * Ohne sie löste der Editor sie auf. Das ist nicht nur Kosmetik: Der letzte
- * Absatz in einer Hülle hat keinen Abstand nach unten, ohne Hülle schon –
- * der Text darunter rückte 14 px tiefer.
+ * Sonst löste der Editor sie auf, und der letzte Absatz darin bekäme einen
+ * Abstand nach unten, den er in der Hülle nicht hat.
  */
 export const Huelle = Node.create({
   name: "huelle",
@@ -323,14 +310,12 @@ export const FLIESSTEXT_ERWEITERUNGEN: Extensions = [
   Spalten, Spalte, Leerraum, Huelle,
 ];
 
-// ── Befehle für die Werkzeugleiste ───────────────────────────────────────────
-//
-// Puck übernimmt eine Änderung nur, solange das Textfeld den Fokus hat – und
-// setzt eine Änderung ohne Fokus beim nächsten Abgleich wieder zurück. Jeder
-// Befehl holt sich deshalb zuerst den Fokus, auch wenn er aus einem Eingabefeld
-// oder einem Dialog heraus ausgelöst wird.
-
-/** Fokus in den Editor, ohne die Auswahl zu verändern. */
+/**
+ * Fokus in den Editor, ohne die Auswahl zu verändern.
+ *
+ * Puck setzt eine Änderung ohne Fokus im Textfeld beim nächsten Abgleich
+ * zurück; jeder Befehl der Werkzeugleiste holt sich deshalb zuerst den Fokus.
+ */
 function mitFokus(editor: Editor) {
   if (!editor.isFocused) editor.commands.focus();
 }

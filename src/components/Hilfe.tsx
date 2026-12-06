@@ -8,23 +8,15 @@ import { einsetzen } from "@/lib/organisationsform";
 /**
  * Zwei Sätze Erklärung, direkt neben dem Feld.
  *
- * Eine Einführung vorab beantwortet Fragen, die noch niemand hat. Wer den
- * Zeltabstand eintippt, fragt sich in diesem Moment, was gemeint ist – und
- * nicht drei Wochen vorher beim ersten Anmelden.
- *
  * Die Texte stehen in der Datenbank (`onboarding_help`) und lassen sich unter
- * Verwaltung → System anpassen. Ein Verein, der andere Worte für seine Dinge
- * benutzt, soll sie hier hinschreiben können.
- *
- * Gibt es zum Schlüssel keinen Text, erscheint gar nichts. Ein Fragezeichen,
- * das nichts erklärt, ist schlimmer als keines.
+ * Verwaltung → System anpassen. Gibt es zum Schlüssel keinen Text, erscheint
+ * gar nichts.
  *
  *   <Label>Zeltmasse <Hilfe k="zeltmasse" /></Label>
  */
 export function Hilfe({ k }: { k: string }) {
   // Hilfetexte dürfen Platzhalter tragen: „{leitung}" wird zu „Vorstand"
-  // oder „Ansprechpartner", je nach Form der Organisation. Sonst erklärt der
-  // Text neben einem Schalter etwas anderes, als auf dem Schalter steht.
+  // oder „Ansprechpartner", je nach Form der Organisation.
   const woerter = useWoerter();
   const { data } = useQuery({
     queryKey: einfuehrungSchluessel.hilfetexte(),

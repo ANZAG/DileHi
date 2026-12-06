@@ -1,11 +1,9 @@
 import type { BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 
 /**
- * Die Texte rund um das Entfernen einer Beitragsstufe.
- *
- * Getrennt von der Anzeige, weil sie der eigentliche Inhalt sind: Ob jemand
- * versteht, warum eine Stufe stehen bleibt, entscheidet sich an diesen Sätzen
- * und nicht am Rahmen darum. So lassen sie sich auch prüfen.
+ * Die Texte rund um das Entfernen einer Beitragsstufe – getrennt von der
+ * Anzeige, damit sie sich prüfen lassen: Ob jemand versteht, warum eine Stufe
+ * stehen bleibt, entscheidet sich an diesen Sätzen.
  */
 
 /** Was `remove_contribution_category` zurückgibt. */

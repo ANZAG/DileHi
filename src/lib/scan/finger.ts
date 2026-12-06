@@ -17,8 +17,7 @@ import type { Pixel } from "./geometrie";
  * um den Finger zeigt – samt Verlauf von Licht und Schatten (Push-Pull: Die
  * Umgebung wird stufenweise verkleinert, bis sie die Lücke überdeckt, und
  * beim Vergrössern in die Lücke gezogen). Der Rand der Füllung geht weich in
- * das Bild über; die erste Fassung setzte eine flache Farbe in groben
- * Kästchen ein, und das sah man.
+ * das Bild über; eine flache Farbe in Kästchen sähe man.
  *
  * Gearbeitet wird auf einem Raster von etwa 800 Feldern Breite – fein genug
  * für eine glatte Kante, schnell genug für 4K.
@@ -132,7 +131,7 @@ export function luekenFuellen(farbe: Float32Array, gewicht: Float32Array, w: num
   }
 }
 
-/** Ändert das Bild (RGBA) selbst. */
+/** Entfernt Finger am Seitenrand; ändert das Bild (RGBA) selbst. */
 export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   const { breite: w, hoehe: h, daten: d } = bild;
   const schritt = Math.max(1, Math.round(Math.max(w, h) / RASTER));
@@ -158,15 +157,11 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
     farbe[k * 3] /= anzahl[k]; farbe[k * 3 + 1] /= anzahl[k]; farbe[k * 3 + 2] /= anzahl[k];
   }
 
-  // Wie rot ist die Seite selbst? Im warmen Licht einer Lampe oder im
-  // Schatten ist Papier bräunlich und hat die Farbe von Haut (gemessen an
-  // einer Schattenseite vom Handy: Cr 149) – ebenso ein Einband mit einem
-  // Gemälde. Vorher wurde einer solchen Seite der ganze Rand übermalt.
-  // Deshalb wird erst der Farbstich des Lichts abgezogen (aufbereitung.ts,
-  // `farbstich`): Das Papier wird überall farblos, ein Finger bleibt rot –
-  // auch im Schatten. Dazu muss ein Finger deutlich röter sein als die
-  // Seite; und ist die Seite im Inneren selbst weithin hautfarben (Einband),
-  // taugt die Farbe nicht zum Unterscheiden – dann bleibt alles, wie es ist.
+  // Im warmen Lampenlicht oder im Schatten hat Papier die Farbe von Haut
+  // (Cr um 149), sonst würde der ganze Rand übermalt. Deshalb erst den
+  // Farbstich des Lichts abziehen: Papier wird farblos, ein Finger bleibt rot.
+  // Zudem muss ein Finger deutlich röter sein als die Seite; ist die Seite
+  // innen selbst weithin hautfarben (Einband), bleibt alles, wie es ist.
   const stich = farbstich(bild);
   // Viel Farbe auf der Seite (Einband, ganzseitige Tafel): Dort ist ein
   // Stück Haut am Rand von der Abbildung nicht zu unterscheiden.
@@ -244,8 +239,8 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   const auslauf = Math.max(2, r >> 1);
   const deckung = weich(wachsen(maske, gw, gh, auslauf), gw, gh, auslauf);
 
-  // Nur dort rechnen, wo die Füllung hinreicht: Ein Daumen bedeckt ein paar
-  // Prozent der Seite, und vorher lief die Mischung über jeden Bildpunkt.
+  // Nur dort rechnen, wo die Füllung hinreicht: Ein Daumen bedeckt nur ein
+  // paar Prozent der Seite.
   let gx0 = gw, gx1 = -1, gy0 = gh, gy1 = -1;
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
     if (deckung[gy * gw + gx] <= 0.001) continue;

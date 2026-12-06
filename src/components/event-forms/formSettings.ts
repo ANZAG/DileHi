@@ -8,27 +8,21 @@ import { toast } from "@/hooks/use-toast";
 /**
  * Einziger Schreibweg für event_forms.settings.
  *
- * Vorher schrieben Formular-Baukasten und Auswertungsseite unabhängig
- * voneinander den kompletten JSONB-Blob zurück, zusammengeführt aus dem
- * zwischengespeicherten Stand im Browser. Wer die eine Seite offen hatte,
- * während auf der anderen etwas geändert wurde, überschrieb die fremde
- * Änderung stillschweigend – der Query-Cache hält zwei Minuten.
- *
- * Jetzt wird nur noch die tatsächliche Änderung gesendet und in der Datenbank
- * zusammengeführt – in `speichereFormularEinstellungen` (src/daten).
+ * Gesendet wird nur die tatsächliche Änderung; zusammengeführt wird in der
+ * Datenbank (`speichereFormularEinstellungen` in src/daten). Schrieben
+ * Baukasten und Auswertung den ganzen JSONB-Blob aus ihrem Cache zurück,
+ * überschrieben sie gegenseitig ihre Änderungen.
  */
 
 /**
- * Mutation für beide Seiten. Meldet Fehler sichtbar – bisher schluckte die
- * Auswertungsseite sie stillschweigend, sodass eine nicht gespeicherte
- * Einstellung wie eine gespeicherte aussah.
+ * Mutation für Formular-Baukasten und Auswertung. Meldet Fehler sichtbar,
+ * damit eine nicht gespeicherte Einstellung nicht wie eine gespeicherte aussieht.
  */
 export function useFormSettings(formId: string | undefined, eventId: string | undefined) {
   const queryClient = useQueryClient();
 
-  // Beim Speichern springt die Seite sonst an den Anfang – etwa beim Ankreuzen
-  // eines Zelts aus dem Pool. Auslöser ist das Neuladen des Formulars, das die
-  // Auswertung samt Lageplan neu aufbaut. Die Position wird deshalb vor dem
+  // Das Neuladen des Formulars baut die Auswertung samt Lageplan neu auf, und
+  // die Seite spränge an den Anfang. Die Position wird deshalb vor dem
   // Speichern gemerkt und danach wiederhergestellt.
   const scrollY = useRef(0);
 
