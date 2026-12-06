@@ -32,7 +32,7 @@ export type KartenTermin = Pick<
 >;
 
 /**
- * Schlüssel für den Zwischenspeicher. Alle beginnen mit „veranstaltungen" und
+ * Schlüssel für den Zwischenspeicher. Alle beginnen mit „veranstaltungen“ und
  * stehen nur hier.
  *
  * `eine` und `kopf` sind mit Absicht zwei Schlüssel: Lägen die ganze Zeile
@@ -180,7 +180,7 @@ export async function ladeKalenderToken(userId: string): Promise<string> {
 
 // ── Zu- und Absagen ─────────────────────────────────────────────────────────
 
-/** Alle Zu- und Absagen mit dem Namen des Mitglieds; ohne Profil steht „Mitglied" da. */
+/** Alle Zu- und Absagen mit dem Namen des Mitglieds; ohne Profil steht „Mitglied“ da. */
 export async function ladeTeilnahmen(): Promise<Attendee[]> {
   const { data: teilnahmen, error } = await supabase.from("event_attendees").select("*");
   if (error) throw error;

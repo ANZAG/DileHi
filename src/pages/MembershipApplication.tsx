@@ -11,8 +11,24 @@ import { useBranding } from "@/hooks/useBranding";
 import { useAntragstexte, fuelleText } from "@/hooks/useAntragstexte";
 import { useBeitragsmodell, beitragsTextSchluessel } from "@/hooks/useBeitragsmodell";
 import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
-import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
+import FormFieldRenderer, { type Feldzweck } from "@/components/event-forms/FormFieldRenderer";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+
+/**
+ * Was der Browser in ein Kernfeld selbst eintragen darf. Wer sein Adressbuch
+ * im Browser hat, füllt den Antrag so mit einem Tipp; auf dem Handy erscheint
+ * bei E-Mail und Telefon die passende Tastatur.
+ */
+const ZWECK: Record<string, Feldzweck> = {
+  first_name: { autoComplete: "given-name" },
+  last_name: { autoComplete: "family-name" },
+  email: { autoComplete: "email", type: "email" },
+  phone: { autoComplete: "tel", type: "tel" },
+  birthdate: { autoComplete: "bday" },
+  street: { autoComplete: "street-address" },
+  zip: { autoComplete: "postal-code" },
+  city: { autoComplete: "address-level2" },
+};
 
 const SATZUNG_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-statutes-link`;
 const FALLBACK_RATE = 36;
@@ -85,7 +101,7 @@ function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean
         className="text-primary underline inline-flex items-center gap-1"
         onClick={(e) => e.stopPropagation()}
       >
-        <FileText size={12} /> Satzung
+        <FileText size={12} aria-hidden="true" /> Satzung<span className="sr-only"> (öffnet in neuem Fenster)</span>
       </a>
       {teile.slice(1).join(marke)}
     </>
@@ -120,6 +136,9 @@ const MembershipApplication = () => {
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState("");
+  // Erst nach dem ersten Versuch zeigen, was fehlt – vorher wäre es eine
+  // Liste von Vorwürfen an ein leeres Formular.
+  const [fehlendeZeigen, setFehlendeZeigen] = useState(false);
   const [rate, setRate] = useState<number>(FALLBACK_RATE);
   const { org_name, org_short_name, statutes_link } = useBranding();
   const texte = useAntragstexte();
@@ -140,7 +159,7 @@ const MembershipApplication = () => {
   };
 
 
-  // „aktiv" ist die mitgelieferte Vorgabe. Benennt ein Verein seine
+  // „aktiv“ ist die mitgelieferte Vorgabe. Benennt ein Verein seine
   // Mitgliedsarten um oder schaltet sie ab, zeigt das Formular sonst eine
   // Auswahl an, in der nichts markiert ist – und schickt einen Schlüssel mit,
   // den es nicht mehr gibt.
@@ -173,7 +192,7 @@ const MembershipApplication = () => {
       .map((z) => z.trim())
       .filter(Boolean);
   // Der Satz zum Beitrag haengt am Modell und steht deshalb in einer eigenen
-  // Vorlage: „Derzeit betraegt der jaehrliche Beitragssatz …" ist falsch, wenn
+  // Vorlage: „Derzeit betraegt der jaehrliche Beitragssatz …“ ist falsch, wenn
   // es gar keinen gibt.
   const erklaerung = [...zeilen("erklaerung"), ...zeilen(beitragsTextSchluessel(modell))];
   const zustimmungen = zeilen("zustimmungen");
@@ -197,8 +216,25 @@ const MembershipApplication = () => {
     form.statutes_accepted &&
     form.data_processing_accepted;
 
+  const fehlende = [
+    ...felder.filter(fehlt).map((f) => ({ schluessel: f.id, label: f.label })),
+    ...(form.statutes_accepted ? [] : [{ schluessel: "satzung", label: "Zustimmung zur Satzung" }]),
+    ...(form.data_processing_accepted ? [] : [{ schluessel: "datenverarbeitung", label: "Einwilligung in die Datenverarbeitung" }]),
+  ];
+
   const handleSubmit = async () => {
-    if (!isValid) return;
+    if (!isValid) {
+      setFehlendeZeigen(true);
+      const erstes = fehlende[0];
+      if (erstes) {
+        const ziel = document.querySelector<HTMLElement>(
+          `[data-feld="${erstes.schluessel}"] :is(input, textarea, button, [role="combobox"])`,
+        );
+        ziel?.focus();
+        ziel?.scrollIntoView({ block: "center", behavior: "smooth" });
+      }
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -296,12 +332,15 @@ const MembershipApplication = () => {
                 // So zeigt die Vorschau in der Verwaltung wirklich das, was hier
                 // steht. Beschriftung, Sternchen und Hilfetext setzt er selbst.
                 felder.map((feld) => (
-                  <FormFieldRenderer
-                    key={feld.id}
-                    field={feld}
-                    value={feldWert(feld)}
-                    onChange={(v) => setzeFeld(feld, v)}
-                  />
+                  <div key={feld.id} data-feld={feld.id}>
+                    <FormFieldRenderer
+                      field={feld}
+                      value={feldWert(feld)}
+                      onChange={(v) => setzeFeld(feld, v)}
+                      abschnittEbene={2}
+                      zweck={feld.column_name ? ZWECK[feld.column_name] : undefined}
+                    />
+                  </div>
                 ))
               )}
             </section>
@@ -311,8 +350,8 @@ const MembershipApplication = () => {
                 Mitgliedschaft
               </h2>
 
-              {/* Die Mitgliedsarten kommen aus der Verwaltung. „Student" und
-                  „Rentner" sind dort einfach zwei weitere Einträge; die
+              {/* Die Mitgliedsarten kommen aus der Verwaltung. „Student“ und
+                  „Rentner“ sind dort einfach zwei weitere Einträge; die
                   Beträge stehen nur beim festen Beitrag dabei. Ankreuzen darf
                   der Antragstellende selbst – ob die Kategorie noch passt,
                   prüft der Verein ohnehin regelmäßig. */}
@@ -365,7 +404,7 @@ const MembershipApplication = () => {
 
               {/* Bei der Umlage gibt es keinen Betrag zu nennen – nur die
                   Verpflichtung, und die steht in der Erklärung weiter unten.
-                  Ein leerer Kasten „Jahresbeitrag 0,00 €" wäre irreführend. */}
+                  Ein leerer Kasten „Jahresbeitrag 0,00 €“ wäre irreführend. */}
               {modell === "umlage" && (
                 <p className="text-sm text-muted-foreground">
                   Ein fester Beitrag wird nicht erhoben. Die Mitglieder beteiligen sich
@@ -397,9 +436,10 @@ const MembershipApplication = () => {
                 </div>
               )}
 
-              <label className="flex items-start gap-3 cursor-pointer">
+              <label data-feld="satzung" className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
+                  aria-required="true"
                   checked={form.statutes_accepted}
                   onChange={(e) => set("statutes_accepted", e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
@@ -409,9 +449,10 @@ const MembershipApplication = () => {
                 </span>
               </label>
 
-              <label className="flex items-start gap-3 cursor-pointer">
+              <label data-feld="datenverarbeitung" className="flex items-start gap-3 cursor-pointer">
                 <input
                   type="checkbox"
+                  aria-required="true"
                   checked={form.data_processing_accepted}
                   onChange={(e) => set("data_processing_accepted", e.target.checked)}
                   className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
@@ -444,15 +485,24 @@ const MembershipApplication = () => {
             </div>
 
             {error && (
-              <p className="text-sm text-destructive bg-destructive/10 px-4 py-2 rounded-md">
+              <p role="alert" className="text-sm text-destructive bg-destructive/10 px-4 py-2 rounded-md">
                 {error}
               </p>
             )}
 
 
+            {fehlendeZeigen && fehlende.length > 0 && (
+              <div role="alert" className="text-sm text-destructive bg-destructive/10 px-4 py-3 rounded-md">
+                <p className="font-medium">Damit der Antrag abgeschickt werden kann, fehlt noch:</p>
+                <ul className="mt-1 list-disc pl-5">
+                  {fehlende.map((f) => <li key={f.schluessel}>{f.label}</li>)}
+                </ul>
+              </div>
+            )}
+
             <Button
               onClick={handleSubmit}
-              disabled={!isValid || submitting}
+              disabled={submitting}
               className="w-full h-11"
             >
               {submitting ? <Loader2 size={16} className="animate-spin mr-2" /> : null}

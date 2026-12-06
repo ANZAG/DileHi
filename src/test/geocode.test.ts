@@ -25,7 +25,7 @@ const antwort = (rumpf: unknown, status = 200) =>
 
 const MANNHEIM = [{ lat: "49.4875", lon: "8.4660" }];
 
-/** Die Suchtexte der Anfragen, die hinausgegangen sind – mit „|de" für die auf Deutschland beschränkten. */
+/** Die Suchtexte der Anfragen, die hinausgegangen sind – mit „|de“ für die auf Deutschland beschränkten. */
 const gefragt = (nachbau: ReturnType<typeof vi.fn>) =>
   nachbau.mock.calls.map(([url]) => {
     const p = new URL(String(url)).searchParams;
@@ -179,7 +179,7 @@ describe("Nachschlagen", () => {
     await expect(fertig(geocodeOrt("68159", "Mannheim"))).rejects.toThrow("429");
     expect(nachbau).toHaveBeenCalledTimes(1);
 
-    // Eine Störung wird nicht als „nicht gefunden" gemerkt.
+    // Eine Störung wird nicht als „nicht gefunden“ gemerkt.
     nachbau.mockImplementation(async () => antwort(MANNHEIM));
     expect(await fertig(geocodeOrt("68159", "Mannheim"))).not.toBeNull();
   });

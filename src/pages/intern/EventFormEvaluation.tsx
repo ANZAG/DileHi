@@ -49,6 +49,8 @@ import { SEITE } from "@/lib/layout";
 import { SeitenTitel } from "@/components/onboarding/NeuHier";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
 import { Feld } from "@/components/ui/feld";
+import AuswertungAbschnitt from "@/components/evaluation/AuswertungAbschnitt";
+import { useOffeneAbschnitte } from "@/components/evaluation/abschnitte";
 
 interface ProgramItem {
   point: string;
@@ -93,7 +95,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   const [layoutVersion, setLayoutVersion] = useState(0);
 
   const { data: event } = useVeranstaltung(eventId);
-  const { data: form } = useFormular(eventId);
+  const { data: form, isLoading: formularLaedt } = useFormular(eventId);
 
   // Lokalen Zustand einmal je Formular aus den Einstellungen übernehmen, auch aus dem Cache.
   const formSettingsKey = form?.id;
@@ -115,7 +117,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
 
   const { data: fields = [] } = useFormularFelder(form?.id);
 
-  const { data: responses = [] } = useQuery({
+  const { data: responses = [], isLoading: anmeldungenLaden } = useQuery({
     queryKey: veranstaltungSchluessel.anmeldungen(form?.id),
     queryFn: () => ladeAnmeldungen(form!.id),
     enabled: !!form?.id,
@@ -127,6 +129,8 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   });
 
   const { data: members = [] } = useMitgliederverzeichnis();
+  const laedt = formularLaedt || anmeldungenLaden;
+  const [offeneAbschnitte, setAbschnittOffen] = useOffeneAbschnitte(user?.id);
 
   // Nur die Änderung senden, nicht den ganzen settings-Blob aus dem Browser-Cache.
   const saveSettings = useFormSettings(form?.id, eventId);
@@ -369,14 +373,17 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
         hint: `Bedarf am stärksten Tag (${peopleAtPeak} Personen)`,
       });
     }
-    if (carField.length > 0 && seatsField.length > 0) {
+    // Ohne Anmeldungen stünde hier "0 von 0 – reicht", und das stimmt nicht.
+    if (carField.length > 0 && seatsField.length > 0 && responses.length > 0) {
       coverage.push({
         key: "seats",
         label: "Mitfahrgelegenheiten",
         have: freeSeats,
         need: needRide,
         unit: "freie Plätze in angebotenen Fahrzeugen",
-        hint: `${carsCount} Person(en) reisen selbst an, ${needRide} brauchen eine Mitfahrgelegenheit`,
+        hint:
+          `${carsCount === 1 ? "eine Person reist" : `${carsCount} Personen reisen`} selbst an, ` +
+          `${needRide === 1 ? "eine braucht" : `${needRide} brauchen`} eine Mitfahrgelegenheit`,
       });
     }
 
@@ -414,7 +421,10 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `anmeldungen-${event?.title || "export"}.csv`;
+    // Schrägstriche und Doppelpunkte im Titel ergäben einen Dateinamen, den
+    // Windows zurückweist.
+    const dateiname = (event?.title || "export").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
+    a.download = `anmeldungen-${dateiname || "export"}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -453,158 +463,210 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     ? members.find((m) => m.id === event.created_by)?.display_name
     : null;
 
-  // Eingebettet als Reiter in EventFormPage: Rahmen und Kopfzeile kommen von dort.
-  const Shell = ({ children }: { children: React.ReactNode }) =>
-    embedded ? (
-      <>{children}</>
-    ) : (
-      <div className={SEITE}>
-        <div className={EINBLENDEN_SEITE}>
-          <div className="flex items-center gap-3 mb-6">
-            <Button variant="ghost" size="icon" onClick={handleBack}><ArrowLeft size={20} /></Button>
-            <div className="flex-1 min-w-0">
-              <SeitenTitel tour="auswertung">Anmeldungen</SeitenTitel>
-              {event && <p className="text-sm text-muted-foreground truncate">{event.title}</p>}
-            </div>
-          </div>
-          {children}
+  const verantwortlicheUndLinks = (
+    <div className="grid lg:grid-cols-2 gap-4 mb-6">
+      <div className="border rounded-lg p-4 space-y-3">
+        <h3 className="font-semibold text-sm">Verantwortliche</h3>
+        <div>
+          <Label htmlFor="event-verantwortlich" className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
+          {canModerate ? (
+            <Select
+              value={eventLeadId || event?.created_by || ""}
+              onValueChange={(v) => {
+                setEventLeadId(v);
+                doSaveSettings({ event_lead_id: v });
+              }}
+            >
+              <SelectTrigger id="event-verantwortlich" className="h-8 text-sm">
+                <SelectValue placeholder="Ersteller" />
+              </SelectTrigger>
+              <SelectContent>
+                {members.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p className="text-sm">{eventLeadName || creatorName || "–"}</p>
+          )}
         </div>
-      </div>
-    );
-
-  return (
-    <Shell>
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3 mb-6">
-          <div className="flex gap-2 flex-wrap">
-            <Button data-tour="knopf-csv" variant="outline" size="sm" onClick={exportCSV}>
-              <Download size={14} className="mr-1" /> CSV
+        <div>
+          <Feld label="Küche" labelClassName="text-xs text-muted-foreground">
+            <Input
+              value={kitchenLead}
+              onChange={(e) => setKitchenLead(e.target.value)}
+              onBlur={() => doSaveSettings({ kitchen_lead: kitchenLead })}
+              placeholder="Name eingeben…"
+              className="h-8 text-sm"
+            />
+          </Feld>
+        </div>
+        <div>
+          <Gruppentitel className="text-xs text-muted-foreground">Programme</Gruppentitel>
+          {programItems.map((item, i) => (
+            <div key={i} className="flex items-center gap-2 mt-1">
+              <span className="text-xs flex-1">{item.point}: <strong>{item.person || "–"}</strong></span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-6 w-6 shrink-0"
+                aria-label={`Programmpunkt „${item.point}“ entfernen`}
+                onClick={() => removeProgramItem(i)}
+              >
+                <Trash2 size={12} className="text-destructive" />
+              </Button>
+            </div>
+          ))}
+          {/* Die Platzhalter verschwinden beim Tippen; der Name bleibt. */}
+          <div className="flex gap-1 mt-1.5">
+            <Input
+              aria-label="Programmpunkt"
+              value={newProgPoint}
+              onChange={(e) => setNewProgPoint(e.target.value)}
+              placeholder="Punkt"
+              className="flex-1 h-7 text-xs"
+            />
+            <Input
+              aria-label="Zuständige Person"
+              value={newProgPerson}
+              onChange={(e) => setNewProgPerson(e.target.value)}
+              placeholder="Person"
+              className="flex-1 h-7 text-xs"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={addProgramItem}
+              disabled={!newProgPoint.trim()}
+              aria-label="Programmpunkt hinzufügen"
+              className="h-7 px-2"
+            >
+              <Plus size={12} />
             </Button>
           </div>
-
         </div>
+      </div>
 
-        <EvalSummaryCards
-          responsesCount={responses.length}
-          tentsCount={summary.tents.length}
-          totalCapacity={summary.totalCapacity}
-          carsCount={summary.carsCount}
-          totalSeats={summary.totalSeats}
+      <div className="border rounded-lg p-4 space-y-4">
+        <h3 className="font-semibold text-sm flex items-center gap-1.5">
+          <LinkIcon size={14} aria-hidden /> Links
+        </h3>
+
+        {form?.public_token && (
+          <LinkWithQr
+            label="Anmeldelink für Gäste"
+            hint="Wird beim Anlegen des Formulars vergeben und lässt sich nicht ändern."
+            value={`${window.location.origin}/anmeldung/${form.public_token}`}
+            readOnly
+          />
+        )}
+
+        <LinkWithQr
+          icon={<MessageCircle size={13} />}
+          label="Gruppenlink zur Absprache"
+          hint="WhatsApp, Signal oder Matrix, ganz wie ihr wollt. Der Link steht in der Bestätigungsmail."
+          placeholder="https://…"
+          value={groupLink}
+          onChange={setGroupLink}
         />
+        {groupLink !== savedGroupLink && (
+          <Button
+            size="sm"
+            onClick={() => doSaveSettings({ group_link: groupLink.trim() })}
+          >
+            Gruppenlink speichern
+          </Button>
+        )}
+      </div>
+    </div>
+  );
 
-        <div className="grid lg:grid-cols-2 gap-4 mb-6">
-          <div className="border rounded-lg p-4 space-y-3">
-            <h3 className="font-semibold text-sm">Verantwortliche</h3>
-            <div>
-              <Label htmlFor="event-verantwortlich" className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
-              {canModerate ? (
-                <Select
-                  value={eventLeadId || event?.created_by || ""}
-                  onValueChange={(v) => {
-                    setEventLeadId(v);
-                    doSaveSettings({ event_lead_id: v });
-                  }}
-                >
-                  <SelectTrigger id="event-verantwortlich" className="h-8 text-sm">
-                    <SelectValue placeholder="Ersteller" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {members.map((m) => (
-                      <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <p className="text-sm">{eventLeadName || creatorName || "–"}</p>
-              )}
-            </div>
-            <div>
-              <Feld label="Küche" labelClassName="text-xs text-muted-foreground">
-                <Input
-                  value={kitchenLead}
-                  onChange={(e) => setKitchenLead(e.target.value)}
-                  onBlur={() => doSaveSettings({ kitchen_lead: kitchenLead })}
-                  placeholder="Name eingeben..."
-                  className="h-8 text-sm"
-                />
-              </Feld>
-            </div>
-            <div>
-              <Gruppentitel className="text-xs text-muted-foreground">Programme</Gruppentitel>
-              {programItems.map((item, i) => (
-                <div key={i} className="flex items-center gap-2 mt-1">
-                  <span className="text-xs flex-1">{item.point}: <strong>{item.person || "–"}</strong></span>
-                  <Button variant="ghost" size="icon" className="h-5 w-5" onClick={() => removeProgramItem(i)}>
-                    <Trash2 size={10} className="text-destructive" />
-                  </Button>
-                </div>
-              ))}
-              <div className="flex gap-1 mt-1.5">
-                <Input value={newProgPoint} onChange={(e) => setNewProgPoint(e.target.value)} placeholder="Punkt" className="flex-1 h-7 text-xs" />
-                <Input value={newProgPerson} onChange={(e) => setNewProgPerson(e.target.value)} placeholder="Person" className="flex-1 h-7 text-xs" />
-                <Button size="sm" variant="outline" onClick={addProgramItem} disabled={!newProgPoint.trim()} className="h-7 px-2">
-                  <Plus size={12} />
-                </Button>
-              </div>
-            </div>
-          </div>
+  if (laedt) {
+    return (
+      <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
+        <p className="text-sm text-muted-foreground py-12 text-center">Lade Anmeldungen…</p>
+      </Rahmen>
+    );
+  }
 
-          <div className="border rounded-lg p-4 space-y-4">
-            <h3 className="font-semibold text-sm flex items-center gap-1.5">
-              <LinkIcon size={14} /> Links
-            </h3>
+  // Bis zur ersten Anmeldung stünden darunter nur Nullen und leere Rechner.
+  if (responses.length === 0) {
+    return (
+      <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
+        {verantwortlicheUndLinks}
+        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+          Noch keine Anmeldungen. Sobald die ersten eingehen, erscheinen hier die Kennzahlen,
+          Bedarf und Verpflegung, Helfer und Fahrzeuge, die Zeltplanung und die Liste aller Anmeldungen.
+        </p>
+      </Rahmen>
+    );
+  }
 
-            {form?.public_token && (
-              <LinkWithQr
-                label="Anmeldelink für Gäste"
-                hint="Wird beim Anlegen des Formulars vergeben und lässt sich nicht ändern."
-                value={`${window.location.origin}/anmeldung/${form.public_token}`}
-                readOnly
-              />
-            )}
+  const zeigeVerpflegung = moduleOn(module, "catering") && summary.cateringDays.length > 0;
+  const zeigeHelfer = moduleOn(module, "helpers") && summary.helperResults.length > 0;
+  const zeigeFahrzeuge =
+    moduleOn(module, "carpools") && (summary.hasTransportFields || summary.hasKitchenFields);
+  const abschnitt = (id: string) => ({
+    id,
+    offen: offeneAbschnitte.has(id),
+    onOffenChange: (auf: boolean) => setAbschnittOffen(id, auf),
+  });
 
-            <LinkWithQr
-              icon={<MessageCircle size={13} />}
-              label="Gruppenlink zur Absprache"
-              hint="WhatsApp, Signal oder Matrix, ganz wie ihr wollt. Der Link steht in der Bestätigungsmail."
-              placeholder="https://…"
-              value={groupLink}
-              onChange={setGroupLink}
+  return (
+    <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
+      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <h2 className="font-semibold text-lg">Überblick</h2>
+        <Button data-tour="knopf-csv" variant="outline" size="sm" onClick={exportCSV}>
+          <Download size={14} className="mr-1" aria-hidden /> Als Tabelle herunterladen (CSV)
+        </Button>
+      </div>
+
+      <EvalSummaryCards
+        responsesCount={responses.length}
+        tentsCount={summary.tents.length}
+        totalCapacity={summary.totalCapacity}
+        carsCount={summary.carsCount}
+        totalSeats={summary.totalSeats}
+      />
+
+      <AuswertungAbschnitt titel="Verantwortliche und Links" {...abschnitt("verantwortliche")}>
+        {verantwortlicheUndLinks}
+      </AuswertungAbschnitt>
+
+      {(summary.coverage.length > 0 || zeigeVerpflegung) && (
+        <AuswertungAbschnitt titel="Bedarf und Verpflegung" {...abschnitt("bedarf")}>
+          <EvalCoverage items={summary.coverage} />
+          {zeigeVerpflegung && (
+            <EvalCatering
+              days={summary.cateringDays}
+              dietOptions={summary.dietOptions}
+              allergies={summary.allergyNotes}
+              hasDiet={summary.hasDiet}
             />
-            {groupLink !== savedGroupLink && (
-              <Button
-                size="sm"
-                onClick={() => doSaveSettings({ group_link: groupLink.trim() })}
-              >
-                Gruppenlink speichern
-              </Button>
-            )}
-          </div>
+          )}
+        </AuswertungAbschnitt>
+      )}
 
-        </div>
+      {(zeigeHelfer || zeigeFahrzeuge) && (
+        <AuswertungAbschnitt titel="Helfer und Fahrzeuge" {...abschnitt("helfer")}>
+          {zeigeHelfer && <EvalHelperTasks tasks={summary.helperResults} />}
+          {zeigeFahrzeuge && (
+            <EvalLogistics
+              carsCount={summary.carsCount}
+              canTowCount={summary.canTowCount}
+              trailerCount={summary.trailerCount}
+              shoppers={summary.shoppers}
+              kitchenHelpers={summary.kitchenHelpers}
+              hasTransport={summary.hasTransportFields}
+              hasKitchen={summary.hasKitchenFields}
+            />
+          )}
+        </AuswertungAbschnitt>
+      )}
 
-        <EvalCoverage items={summary.coverage} />
-
-        {moduleOn(module, "catering") && <EvalCatering
-          days={summary.cateringDays}
-          dietOptions={summary.dietOptions}
-          allergies={summary.allergyNotes}
-          hasDiet={summary.hasDiet}
-        />}
-
-        {moduleOn(module, "helpers") && <EvalHelperTasks tasks={summary.helperResults} />}
-
-        {moduleOn(module, "carpools") && <EvalLogistics
-          carsCount={summary.carsCount}
-          canTowCount={summary.canTowCount}
-          trailerCount={summary.trailerCount}
-          shoppers={summary.shoppers}
-          kitchenHelpers={summary.kitchenHelpers}
-          hasTransport={summary.hasTransportFields}
-          hasKitchen={summary.hasKitchenFields}
-        />}
-
+      <AuswertungAbschnitt titel="Zeltplatz" {...abschnitt("zeltplatz")}>
         <div className="border rounded-lg p-4 mb-6 space-y-3">
-          <h3 className="font-semibold flex items-center gap-2"><Tent size={16} /> Zelte aus dem Pool</h3>
+          <h3 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h3>
           <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
           <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
             {allMemberTents.map((mt) => {
@@ -623,6 +685,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
               return (
                 <div key={mt.id} className="flex items-center gap-2">
                   <Checkbox
+                    id={`pool-zelt-${mt.id}`}
                     checked={poolTentIds.includes(mt.id)}
                     disabled={selectedByRespondent}
                     onCheckedChange={(checked) => {
@@ -633,7 +696,10 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
                       doSaveSettings({ pool_tent_ids: next });
                     }}
                   />
-                  <Label className={`font-normal cursor-pointer text-sm ${selectedByRespondent ? "line-through text-muted-foreground" : ""}`}>
+                  <Label
+                    htmlFor={`pool-zelt-${mt.id}`}
+                    className={`font-normal cursor-pointer text-sm py-1 ${selectedByRespondent ? "line-through text-muted-foreground" : ""}`}
+                  >
                     {ownerName}: {typeLabel} {dimStr}
                     {selectedByRespondent && <span className="text-xs ml-1">(angemeldet)</span>}
                   </Label>
@@ -677,7 +743,9 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           mapImagePath={readFormSettings(form).map_image_path}
           mapScale={readFormSettings(form).map_scale}
         />}
+      </AuswertungAbschnitt>
 
+      <AuswertungAbschnitt titel="Alle Anmeldungen" zusatz={`(${responses.length})`} {...abschnitt("anmeldungen")}>
         <EvalResponsesTable
           fields={fields}
           responses={responses}
@@ -687,6 +755,35 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
           formId={form?.id}
           canAssign={canModerate || event?.created_by === user?.id}
         />
-    </Shell>
+      </AuswertungAbschnitt>
+    </Rahmen>
+  );
+}
+
+/**
+ * Rahmen der Seite. Eingebettet als Reiter in EventFormPage kommen Rahmen und
+ * Kopfzeile von dort.
+ *
+ * Eine eigene Komponente außerhalb der Seite: Innerhalb definiert wäre sie bei
+ * jedem Zeichnen eine neue, und React würde alles darin neu aufbauen – ein
+ * Eingabefeld verlöre nach jedem Buchstaben den Fokus.
+ */
+function Rahmen({
+  embedded, onBack, untertitel, children,
+}: { embedded: boolean; onBack: () => void; untertitel?: string; children: React.ReactNode }) {
+  if (embedded) return <>{children}</>;
+  return (
+    <div className={SEITE}>
+      <div className={EINBLENDEN_SEITE}>
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="icon" onClick={onBack} aria-label="Zurück"><ArrowLeft size={20} /></Button>
+          <div className="flex-1 min-w-0">
+            <SeitenTitel tour="auswertung">Anmeldungen</SeitenTitel>
+            {untertitel && <p className="text-sm text-muted-foreground truncate">{untertitel}</p>}
+          </div>
+        </div>
+        {children}
+      </div>
+    </div>
   );
 }

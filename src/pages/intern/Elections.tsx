@@ -3,8 +3,7 @@ import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Plus, FolderPlus, RefreshCw, Users, Lock, ChevronDown, ChevronRight } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Plus, FolderPlus, RefreshCw, Users, Lock, ChevronDown, ChevronRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import ElectionCard from "@/components/elections/ElectionCard";
 import ErgebnisBildKnopf from "@/components/elections/ErgebnisBildKnopf";
@@ -26,7 +25,23 @@ import {
   schliesseThema,
   wahlSchluessel,
 } from "@/daten/wahlen";
-import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
+import { NeuHier } from "@/components/onboarding/NeuHier";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
+
+/**
+ * Datum für die Themenzeile. Themen heißen oft gleich ("Antrag auf Aufnahme in
+ * den Verein"); erst das Datum sagt, welche Versammlung gemeint ist. Die Uhrzeit
+ * hilft beim Unterscheiden nicht und bleibt weg.
+ */
+const themenDatum = (iso: string) =>
+  new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 const Elections = () => {
   const { user, hasPermission } = useAuth();
@@ -204,61 +219,23 @@ const Elections = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
+        <Seitenkopf
+          titel="Abstimmungen"
+          tour="abstimmungen"
+          aktion={isVorstand && (
+            <Button size="sm" data-tour="knopf-neues-thema" onClick={() => setShowGroupForm(true)}>
+              <FolderPlus size={16} /> Neues Thema
+            </Button>
+          )}
+          weitere={[{ label: "Aktualisieren", icon: RefreshCw, onSelect: refreshAll }]}
+        />
         <NeuHier
           tour="abstimmungen"
           text="Neu hier? Kurz erklärt, wie Themen, Abstimmungen und Stellvertretungen zusammenhängen."
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between mb-6 gap-3">
-          <SeitenTitel tour="abstimmungen">Abstimmungen</SeitenTitel>
-          <div className="flex gap-2 flex-wrap">
-            <button
-              onClick={refreshAll}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border hover:bg-muted transition-colors"
-              title="Aktualisieren"
-            >
-              <RefreshCw size={16} />
-            </button>
-            {isVorstand && (
-              <button
-                data-tour="knopf-neues-thema"
-                onClick={() => setShowGroupForm(!showGroupForm)}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
-              >
-                <FolderPlus size={16} /> Neues Thema
-              </button>
-            )}
-          </div>
-        </div>
-
-        {showGroupForm && (
-          <div className="p-4 rounded-lg border bg-card mb-6 space-y-3">
-            <h3 className="text-sm font-semibold">Neues Thema erstellen</h3>
-            <input
-              placeholder="Titel (z.B. JHV 2026) *"
-              value={groupForm.title}
-              onChange={(e) => setGroupForm({ ...groupForm, title: e.target.value })}
-              className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-            />
-            <p className="text-xs text-muted-foreground">
-              Alle registrierten Mitglieder werden automatisch mit je einer Stimme hinzugefügt.
-              Stellvertretungen können danach eingerichtet werden.
-            </p>
-            <button
-              onClick={() => groupForm.title && createGroup.mutate()}
-              disabled={!groupForm.title || createGroup.isPending}
-              className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-            >
-              Erstellen
-            </button>
-          </div>
-        )}
-
         {isLoading ? (
-          <div className="text-center text-muted-foreground py-12">Laden...</div>
+          <div className="text-center text-muted-foreground py-12">Laden …</div>
         ) : groups.length === 0 && ungroupedElections.length === 0 ? (
           <div className="text-center text-muted-foreground py-12">Noch keine Abstimmungen.</div>
         ) : (
@@ -277,25 +254,37 @@ const Elections = () => {
               return (
                 <div key={group.id} className="space-y-3">
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <button
-                      onClick={() => toggleGroup(group.id, gIdx)}
-                      className="flex items-center gap-2 flex-wrap text-left group/btn"
-                    >
-                      {open ? (
-                        <ChevronDown size={20} className="text-muted-foreground shrink-0" />
-                      ) : (
-                        <ChevronRight size={20} className="text-muted-foreground shrink-0" />
-                      )}
-                      <h2 className="font-serif text-lg sm:text-xl font-bold group-hover/btn:text-primary transition-colors">{group.title}</h2>
-                      {isClosed && (
-                        <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground flex items-center gap-1">
-                          <Lock size={12} /> Geschlossen
-                        </span>
-                      )}
-                      {!open && groupElections.length > 0 && (
-                        <span className="text-xs text-muted-foreground">({groupElections.length})</span>
-                      )}
-                    </button>
+                    {/* Die Überschrift steht aussen: Ein `h2` im Knopf ist
+                        kein zulaessiger Inhalt und faellt in manchen
+                        Vorlesewerkzeugen aus der Gliederung. */}
+                    <h2 className="min-w-0 font-sans font-normal">
+                      <button
+                        onClick={() => toggleGroup(group.id, gIdx)}
+                        aria-expanded={open}
+                        aria-controls={`thema-${group.id}`}
+                        className="flex items-center gap-2 flex-wrap text-left group/btn"
+                      >
+                        {open ? (
+                          <ChevronDown size={20} className="text-muted-foreground shrink-0" />
+                        ) : (
+                          <ChevronRight size={20} className="text-muted-foreground shrink-0" />
+                        )}
+                        <span className="font-serif text-lg sm:text-xl font-bold group-hover/btn:text-primary transition-colors">{group.title}</span>
+                        {isClosed ? (
+                          <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground flex items-center gap-1">
+                            <Lock size={12} /> Geschlossen
+                            {group.closed_at && ` ${themenDatum(group.closed_at)}`}
+                          </span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground">
+                            angelegt {themenDatum(group.created_at)}
+                          </span>
+                        )}
+                        {!open && groupElections.length > 0 && (
+                          <span className="text-xs text-muted-foreground">({groupElections.length})</span>
+                        )}
+                      </button>
+                    </h2>
                     <div className="flex gap-2 flex-wrap">
                       <ErgebnisBildKnopf
                         thema={group.title}
@@ -315,7 +304,7 @@ const Elections = () => {
                           {!isClosed && (
                             <>
                               <button
-                                onClick={() => setShowElectionForm(showElectionForm === group.id ? null : group.id)}
+                                onClick={() => setShowElectionForm(group.id)}
                                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-md bg-primary text-primary-foreground hover:bg-primary/90"
                               >
                                 <Plus size={14} /> Abstimmung
@@ -341,37 +330,7 @@ const Elections = () => {
                     </div>
                   </div>
 
-                  {open && <>
-                  {showElectionForm === group.id && !isClosed && (
-                    <div className="p-4 rounded-lg border bg-card space-y-3">
-                      <input
-                        placeholder="Titel der Abstimmung *"
-                        value={electionForm.title}
-                        onChange={(e) => setElectionForm({ ...electionForm, title: e.target.value })}
-                        className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm"
-                      />
-                      <textarea
-                        placeholder="Beschreibung (optional)"
-                        value={electionForm.description}
-                        onChange={(e) => setElectionForm({ ...electionForm, description: e.target.value })}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[60px]"
-                      />
-                      <textarea
-                        placeholder="Kandidaten / Optionen (eine pro Zeile) *"
-                        value={electionForm.candidates}
-                        onChange={(e) => setElectionForm({ ...electionForm, candidates: e.target.value })}
-                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px]"
-                      />
-                      <button
-                        onClick={() => electionForm.title && electionForm.candidates && createElection.mutate(group.id)}
-                        disabled={!electionForm.title || !electionForm.candidates || createElection.isPending}
-                        className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-                      >
-                        Erstellen
-                      </button>
-                    </div>
-                  )}
-
+                  {open && <div id={`thema-${group.id}`} className="space-y-3">
                   {groupElections.length === 0 ? (
                     <p className="text-sm text-muted-foreground italic pl-1">Noch keine Abstimmungen in diesem Thema.</p>
                   ) : (
@@ -391,7 +350,7 @@ const Elections = () => {
                       ))}
                     </div>
                   )}
-                  </>}
+                  </div>}
                 </div>
               );
             })}
@@ -421,6 +380,91 @@ const Elections = () => {
           </div>
         )}
       </div>
+
+      <Dialog open={showGroupForm} onOpenChange={setShowGroupForm}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Neues Thema</DialogTitle>
+            <DialogDescription>
+              Alle registrierten Mitglieder kommen mit je einer Stimme hinzu.
+              Stellvertretungen lassen sich danach einrichten.
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => { e.preventDefault(); if (groupForm.title) createGroup.mutate(); }}
+            className="space-y-4"
+          >
+            <div className="space-y-1">
+              <Label htmlFor="thema-titel">Titel</Label>
+              <Input
+                id="thema-titel"
+                placeholder="z. B. JHV 2026"
+                value={groupForm.title}
+                onChange={(e) => setGroupForm({ ...groupForm, title: e.target.value })}
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={!groupForm.title || createGroup.isPending}>Erstellen</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!showElectionForm} onOpenChange={(o) => !o && setShowElectionForm(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Neue Abstimmung</DialogTitle>
+            <DialogDescription>
+              {groups.find((g) => g.id === showElectionForm)?.title ?? ""}
+            </DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (showElectionForm && electionForm.title && electionForm.candidates) createElection.mutate(showElectionForm);
+            }}
+            className="space-y-4"
+          >
+            <div className="space-y-1">
+              <Label htmlFor="abstimmung-titel">Titel</Label>
+              <Input
+                id="abstimmung-titel"
+                value={electionForm.title}
+                onChange={(e) => setElectionForm({ ...electionForm, title: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="abstimmung-beschreibung">Beschreibung (freiwillig)</Label>
+              <Textarea
+                id="abstimmung-beschreibung"
+                value={electionForm.description}
+                onChange={(e) => setElectionForm({ ...electionForm, description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="abstimmung-optionen">Kandidaten oder Optionen, eine je Zeile</Label>
+              <Textarea
+                id="abstimmung-optionen"
+                value={electionForm.candidates}
+                onChange={(e) => setElectionForm({ ...electionForm, candidates: e.target.value })}
+                className="min-h-[100px]"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button
+                type="submit"
+                disabled={!electionForm.title || !electionForm.candidates || createElection.isPending}
+              >
+                Erstellen
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       {representationGroupId && representationGroup && (
         <RepresentationDialog

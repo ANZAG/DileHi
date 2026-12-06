@@ -6,7 +6,7 @@
  * Browser von sich aus holen. Sobald unter Erscheinungsbild ein Bild liegt,
  * gilt nur noch dieses.
  *
- * Wichtig ist das „nur noch": Bloss die Adresse eines vorhandenen Icon-Links
+ * Wichtig ist das „nur noch“: Bloss die Adresse eines vorhandenen Icon-Links
  * umzusetzen, liesse dessen `type` stehen und die mitgelieferte .ico weiter
  * zur Auswahl – welches Zeichen der Browser nimmt, wäre dann seine Sache.
  * Deshalb eine vollständige Liste, mit dem Typ passend zur Datei.

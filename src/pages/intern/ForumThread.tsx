@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { ArrowLeft, Lock, Pin, Archive, Pencil, CalendarDays, BarChart3, Quote, Trash2, RotateCcw } from "lucide-react";
+import { Lock, Pin, Archive, Pencil, CalendarDays, BarChart3, Quote, Trash2, RotateCcw } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
@@ -21,7 +22,7 @@ import PollComposer, { type PollDraft } from "@/components/forum/PollComposer";
 import { buildQuote } from "@/components/forum/quote";
 import ThreadModeration from "@/components/forum/ThreadModeration";
 import { SEITE } from "@/lib/layout";
-import Brotkrumen from "@/components/forum/Brotkrumen";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 
 // Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
 // stehen schon da, während er kommt.
@@ -42,10 +43,11 @@ export default function ForumThread() {
   const queryClient = useQueryClient();
   const [reply, setReply] = useState("");
   const [composingPoll, setComposingPoll] = useState(false);
-  // Der Zähler sorgt dafür, dass zweimal „Zitieren" auch zweimal einfügt.
+  // Der Zähler sorgt dafür, dass zweimal „Zitieren“ auch zweimal einfügt.
   const [quote, setQuote] = useState<{ html: string; nonce: number }>();
   const [editing, setEditing] = useState<{ id: string; original: string } | null>(null);
   const [editBody, setEditBody] = useState("");
+  const [entfernenFragen, setEntfernenFragen] = useState<string | null>(null);
   const editorAnchor = useRef<HTMLDivElement>(null);
 
   const canModerate = hasPermission("forum.moderate");
@@ -163,21 +165,15 @@ export default function ForumThread() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Brotkrumen
-          teile={[
-            { label: "Mitgliederbereich", to: "/intern" },
+        <Seitenkopf
+          krumen={[
             { label: "Forum", to: "/intern/forum" },
             ...(rubrik ? [{ label: rubrik.name, to: zurueck }] : []),
             { label: thread?.title ?? "Thema" },
           ]}
-        />
-        <div className="flex items-start gap-3 mb-6">
-          <Button variant="ghost" size="icon" asChild aria-label="Zurück" className="shrink-0">
-            <Link to={zurueck}><ArrowLeft size={20} /></Link>
-          </Button>
-          <div className="min-w-0 flex-1">
-            <h1 className="font-serif text-xl sm:text-2xl font-bold break-words">{thread?.title}</h1>
-            <p className="flex items-center gap-2 flex-wrap text-xs text-muted-foreground mt-1">
+          titel={thread?.title}
+          untertitel={
+            <p className="flex items-center gap-2 flex-wrap text-xs">
               {thread?.is_pinned && <span className="inline-flex items-center gap-1"><Pin size={12} /> angeheftet</span>}
               {thread?.is_locked && <span className="inline-flex items-center gap-1"><Lock size={12} /> geschlossen</span>}
               {thread?.is_archived && <span className="inline-flex items-center gap-1"><Archive size={12} /> archiviert</span>}
@@ -195,8 +191,8 @@ export default function ForumThread() {
                 </span>
               ) : null}
             </p>
-          </div>
-        </div>
+          }
+        />
 
         {canModerate && thread && <ThreadModeration thread={thread} />}
 
@@ -279,11 +275,9 @@ export default function ForumThread() {
                       <Button
                         variant="ghost" size="sm"
                         className="h-7 px-2 text-xs text-muted-foreground"
-                        onClick={() => {
-                          if (confirm("Beitrag entfernen? Er bleibt als „entfernt“ sichtbar.")) {
-                            entfernen.mutate({ id: p.id, zurueck: false });
-                          }
-                        }}
+                        aria-label={`Beitrag von ${nameOf(p.created_by)} entfernen`}
+                        aria-expanded={entfernenFragen === p.id}
+                        onClick={() => setEntfernenFragen(entfernenFragen === p.id ? null : p.id)}
                       >
                         <Trash2 size={13} className="mr-1" /> Entfernen
                       </Button>
@@ -299,6 +293,19 @@ export default function ForumThread() {
                       </Button>
                     )}
                   </div>
+                  {entfernenFragen === p.id && (
+                    <Rueckfrage
+                      className="mt-2 border-t pt-3"
+                      frage={`Beitrag von ${nameOf(p.created_by)} entfernen?`}
+                      hinweis="Er bleibt als „entfernt“ sichtbar und lässt sich zurückholen."
+                      bestaetigen="Ja, entfernen"
+                      onBestaetigen={() => {
+                        setEntfernenFragen(null);
+                        entfernen.mutate({ id: p.id, zurueck: false });
+                      }}
+                      onAbbrechen={() => setEntfernenFragen(null)}
+                    />
+                  )}
                 </>
               )}
             </article>

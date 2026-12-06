@@ -8,14 +8,18 @@ import {
   loescheQuelle, quellenSchluessel, verschiebeQuelle,
 } from "@/daten/quellen";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine } from "lucide-react";
+import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine } from "lucide-react";
 import {
   attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
-import { Link } from "react-router-dom";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { Feld } from "@/components/ui/feld";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useKategorien } from "@/hooks/useKategorien";
 import { SEITE } from "@/lib/layout";
 import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
@@ -435,63 +439,115 @@ const Sources = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <h1 className="font-serif text-2xl font-bold">Quellensammlung</h1>
-          <div className="flex gap-2 flex-wrap">
-            <button onClick={() => setShowFolderForm(!showFolderForm)} className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border hover:bg-muted">
-              <FolderPlus size={16} /> Ordner
-            </button>
-            <button onClick={() => setShowForm(!showForm)} className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90">
-              <Plus size={16} /> Quelle
-            </button>
-            {fileStorage === "sharepoint" && (
-              <Link
-                to={`/intern/quellen/scannen?epoche=${encodeURIComponent(activeEpoch)}${currentFolderId ? `&ordner=${currentFolderId}` : ""}`}
-                className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border hover:bg-muted"
-              >
-                <ScanLine size={16} /> Scannen
-              </Link>
-            )}
-            <label className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md border hover:bg-muted cursor-pointer">
-              <Upload size={16} /> Dateien
-              <input type="file" className="hidden" multiple onChange={(e) => { if (e.target.files?.length) handleFilesSelected(e.target.files); e.target.value = ""; }} />
+        <Seitenkopf
+          titel="Quellensammlung"
+          aktion={
+            <Button size="sm" onClick={() => setShowForm(true)}>
+              <Plus size={16} /> Quelle hinzufügen
+            </Button>
+          }
+          weitere={[
+            { label: "Ordner anlegen", icon: FolderPlus, onSelect: () => setShowFolderForm(true) },
+            ...(fileStorage === "sharepoint"
+              ? [{
+                  label: "Buch scannen",
+                  icon: ScanLine,
+                  to: `/intern/quellen/scannen?epoche=${encodeURIComponent(activeEpoch)}${currentFolderId ? `&ordner=${currentFolderId}` : ""}`,
+                }]
+              : []),
+          ]}
+        />
+
+        <Dialog open={showFolderForm} onOpenChange={setShowFolderForm}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Ordner anlegen</DialogTitle>
+              <DialogDescription>
+                {parentFolder ? `Der Ordner entsteht in „${parentFolder.name}“.` : "Der Ordner entsteht auf der obersten Ebene dieser Kategorie."}
+              </DialogDescription>
+            </DialogHeader>
+            <form
+              onSubmit={(e) => { e.preventDefault(); if (folderName) createFolder.mutate(); }}
+              className="space-y-4"
+            >
+              <div className="space-y-1">
+                <Feld label="Name">
+                  <Input value={folderName} onChange={(e) => setFolderName(e.target.value)} required autoFocus />
+                </Feld>
+              </div>
+              <Button type="submit" disabled={!folderName || createFolder.isPending} className="w-full">
+                Ordner anlegen
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
+
+        {/* Ein Eintrag mit Text und Link ist ebenso eine Quelle wie eine
+            hochgeladene Datei – deshalb eine Handlung für beides. */}
+        <Dialog open={showForm} onOpenChange={setShowForm}>
+          <DialogContent className="max-w-md">
+            <DialogHeader>
+              <DialogTitle>Quelle hinzufügen</DialogTitle>
+              <DialogDescription>
+                Lade Dateien hoch oder beschreibe eine Quelle mit Text und Link.
+              </DialogDescription>
+            </DialogHeader>
+            <label className="flex items-center justify-center gap-2 rounded-md border border-dashed px-3 py-4 text-sm hover:bg-muted cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+              <Upload size={16} aria-hidden /> Dateien auswählen …
+              <input
+                type="file"
+                className="sr-only"
+                multiple
+                onChange={(e) => {
+                  if (e.target.files?.length) { setShowForm(false); handleFilesSelected(e.target.files); }
+                  e.target.value = "";
+                }}
+              />
             </label>
-          </div>
-        </div>
-
-        {showFolderForm && (
-          <div className="p-4 rounded-lg border bg-card mb-4 flex gap-2">
-            <input placeholder="Ordnername *" value={folderName} onChange={(e) => setFolderName(e.target.value)} className="flex-1 h-10 rounded-md border border-input bg-background px-3 text-sm" />
-            <button onClick={() => folderName && createFolder.mutate()} disabled={!folderName || createFolder.isPending} className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-              Erstellen
-            </button>
-          </div>
-        )}
-
-        {showForm && (
-          <div className="p-4 rounded-lg border bg-card mb-4 space-y-3">
-            <input placeholder="Titel *" value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
-            <textarea placeholder="Beschreibung / Inhalt" value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px]" />
-            <input placeholder="URL (optional)" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
-            <button onClick={() => form.title && addSource.mutate()} disabled={!form.title || addSource.isPending} className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50">
-              Speichern
-            </button>
-          </div>
-        )}
+            <p className="text-center text-xs text-muted-foreground">oder ohne Datei</p>
+            <form
+              onSubmit={(e) => { e.preventDefault(); if (form.title) addSource.mutate(); }}
+              className="space-y-3"
+            >
+              <div className="space-y-1">
+                <Feld label="Titel">
+                  <Input value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} required />
+                </Feld>
+              </div>
+              <div className="space-y-1">
+                <Feld label="Beschreibung oder Inhalt">
+                  <Textarea value={form.content} onChange={(e) => setForm({ ...form, content: e.target.value })} className="min-h-[80px]" />
+                </Feld>
+              </div>
+              <div className="space-y-1">
+                <Feld label="Link (freiwillig)">
+                  <Input type="url" value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" />
+                </Feld>
+              </div>
+              <Button type="submit" disabled={!form.title || addSource.isPending} className="w-full">
+                Quelle speichern
+              </Button>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         <div className="flex flex-col sm:flex-row gap-2 mb-6">
           <div className="relative flex-1 min-w-0">
             <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-            <input placeholder="Suchen..." value={search} onChange={(e) => setSearch(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background pl-9 pr-3 text-sm" />
+            <input
+              placeholder="Suchen…"
+              aria-label="Quellen durchsuchen"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full h-10 rounded-md border border-input bg-background pl-9 pr-3 text-sm"
+            />
           </div>
           <div className="grid grid-cols-3 sm:flex gap-1">
             {kategorien.map((e) => (
               <button
                 key={e.value}
                 onClick={() => { setEpochFilter(e.value); setCurrentFolderId(null); }}
+                aria-pressed={activeEpoch === e.value}
                 className={`px-3 py-2 text-xs rounded-md border text-center ${activeEpoch === e.value ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
                 {e.label}
@@ -548,7 +604,7 @@ const Sources = () => {
                     {folderDeleteConfirm === f.id ? (
                       <div className="space-y-2">
                         <p className="text-sm text-destructive font-medium">
-                          Ordner „{f.name}" und alle Inhalte wirklich löschen?
+                          Ordner „{f.name}“ und alle Inhalte wirklich löschen?
                         </p>
                         <div className="flex gap-2">
                           <button
@@ -565,7 +621,11 @@ const Sources = () => {
                       </div>
                     ) : (
                       <div className="flex items-center justify-between">
-                        <button onClick={() => setCurrentFolderId(f.id)} className="flex items-center gap-2 text-sm font-medium min-w-0">
+                        <button
+                          onClick={() => setCurrentFolderId(f.id)}
+                          aria-label={`Ordner „${f.name}“ öffnen`}
+                          className="flex items-center gap-2 text-sm font-medium min-w-0 flex-1 text-left py-1"
+                        >
                           <Folder size={18} className="text-primary shrink-0" /> <span className="truncate">{f.name}</span>
                         </button>
                         {(f.created_by === user?.id || isVorstand) && (
@@ -582,9 +642,10 @@ const Sources = () => {
                               }
                               setFolderDeleteConfirm(f.id);
                             }}
-                            className="text-muted-foreground hover:text-destructive p-1 shrink-0"
+                            aria-label={`Ordner „${f.name}“ löschen`}
+                            className="text-muted-foreground hover:text-destructive p-1.5 shrink-0"
                           >
-                             <Trash2 size={14} />
+                            <Trash2 size={16} />
                           </button>
                         )}
                       </div>
@@ -593,7 +654,9 @@ const Sources = () => {
                 ))}
 
                 {currentSources.length === 0 && currentFolders.length === 0 ? (
-                  <div className="text-center text-muted-foreground py-8">Keine Quellen in diesem Ordner.</div>
+                  <div className="text-center text-muted-foreground py-8">
+                    {currentFolderId ? "Keine Quellen in diesem Ordner." : "Noch keine Quellen angelegt."}
+                  </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
                     <SourceItem key={s.id} source={s} user={user} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
@@ -677,7 +740,32 @@ interface SourceItemProps {
 
 const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
+  const [loeschenOffen, setLoeschenOffen] = useState(false);
   const hasFile = !!(s.drive_item_id || s.file_path) && !s.file_missing;
+
+  // Ein Klick auf den Papierkorb löschte die Quelle samt Datei sofort. Die
+  // Rückfrage steht wie beim Ordner in der Zeile selbst.
+  if (loeschenOffen) {
+    return (
+      <div className="p-4 rounded-lg border bg-card space-y-2">
+        <p className="text-sm text-destructive font-medium">
+          Quelle „{s.title}“ wirklich löschen?
+          {hasFile && " Die hinterlegte Datei wird mitgelöscht."}
+        </p>
+        <div className="flex gap-2">
+          <button
+            onClick={() => { setLoeschenOffen(false); onDelete(s.id); }}
+            className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            Ja, löschen
+          </button>
+          <button onClick={() => setLoeschenOffen(false)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
+            Abbrechen
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="p-4 rounded-lg border bg-card flex items-start justify-between gap-3 overflow-hidden">
@@ -701,11 +789,22 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
             <h3 className="font-semibold truncate">{s.title}</h3>
             {s.created_by === user?.id && (
               <>
-                <button onClick={() => onEdit(s.id, s.title)} className="text-muted-foreground hover:text-foreground p-0.5 shrink-0">
-                  <Pencil size={12} />
+                <button
+                  onClick={() => onEdit(s.id, s.title)}
+                  title="Umbenennen"
+                  aria-label={`„${s.title}“ umbenennen`}
+                  className="text-muted-foreground hover:text-foreground p-1.5 shrink-0"
+                >
+                  <Pencil size={14} />
                 </button>
-                <button onClick={() => setShowMove(!showMove)} className="text-muted-foreground hover:text-foreground p-0.5 shrink-0" title="Verschieben">
-                  <FolderInput size={12} />
+                <button
+                  onClick={() => setShowMove(!showMove)}
+                  title="Verschieben"
+                  aria-label={`„${s.title}“ verschieben`}
+                  aria-expanded={showMove}
+                  className="text-muted-foreground hover:text-foreground p-1.5 shrink-0"
+                >
+                  <FolderInput size={14} />
                 </button>
               </>
             )}
@@ -716,6 +815,7 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
             <span className="text-xs text-muted-foreground">Verschieben nach:</span>
             <button
               onClick={() => { onMove(s.id, null); setShowMove(false); }}
+              aria-pressed={!s.folder_id}
               className={`text-xs px-2 py-1 rounded border ${!s.folder_id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               Hauptordner
@@ -724,6 +824,7 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
               <button
                 key={f.id}
                 onClick={() => { onMove(s.id, f.id); setShowMove(false); }}
+                aria-pressed={s.folder_id === f.id}
                 className={`text-xs px-2 py-1 rounded border ${s.folder_id === f.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
                 {f.name}
@@ -752,11 +853,11 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
             <span className="inline-flex items-center gap-1 text-xs text-amber-700">
               Die Datei fehlt.
               {onAttach && (
-                <label className="text-primary hover:underline cursor-pointer">
+                <label className="rounded-sm text-primary hover:underline cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                   Nachreichen
                   <input
                     type="file"
-                    className="hidden"
+                    className="sr-only"
                     onChange={(e) => {
                       const datei = e.target.files?.[0];
                       if (datei) onAttach(s, datei);
@@ -770,7 +871,12 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
         </div>
       </div>
       {s.created_by === user?.id && (
-        <button onClick={() => onDelete(s.id)} className="text-muted-foreground hover:text-destructive p-1 shrink-0">
+        <button
+          onClick={() => setLoeschenOffen(true)}
+          title="Löschen"
+          aria-label={`„${s.title}“ löschen`}
+          className="text-muted-foreground hover:text-destructive p-1.5 shrink-0"
+        >
           <Trash2 size={16} />
         </button>
       )}

@@ -19,7 +19,7 @@ describe("Beitragsmodell", () => {
   };
 
   for (const [modell, schluessel] of Object.entries(erwartet)) {
-    it(`nimmt für „${modell}" die Vorlage ${schluessel}`, () => {
+    it(`nimmt für „${modell}“ die Vorlage ${schluessel}`, () => {
       expect(beitragsTextSchluessel(modell as Beitragsmodell)).toBe(schluessel);
     });
   }

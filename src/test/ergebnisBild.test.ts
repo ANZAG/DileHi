@@ -59,7 +59,7 @@ describe("Ergebnis einer Abstimmung", () => {
   });
 
   it("verschweigt die möglichen Stimmen, wenn die Zahl nicht stimmen kann", () => {
-    // Abstimmungen ohne Thema kennen keine Zahl möglicher Stimmen. „11 von 1"
+    // Abstimmungen ohne Thema kennen keine Zahl möglicher Stimmen. „11 von 1“
     // wäre im Protokoll schlicht falsch.
     const e = ergebnisVon(wahl({ group_id: null }), [stimmen("ja", "Ja", 11)], 1)!;
     expect(e.moeglich).toBeNull();

@@ -22,7 +22,7 @@ export interface SitePage {
   draft_content: Data | null;
   seo_description: string | null;
   seo_image_path: string | null;
-  /** Titel in der Trefferliste. Leer = „Seitenname – Kurzname des Vereins". */
+  /** Titel in der Trefferliste. Leer = „Seitenname – Kurzname des Vereins“. */
   seo_title: string | null;
   /** Strukturierte Daten: keine | organisation | artikel. */
   seo_type: string;
@@ -54,7 +54,7 @@ export async function ladeSeiteNachAdresse(slug: string): Promise<SitePage | nul
   if (error) throw error;
   if (data) return alsSeite(data);
 
-  // Rueckfall auf die Adresse „…-neu", solange die Migration 20260909220000
+  // Rueckfall auf die Adresse „…-neu“, solange die Migration 20260909220000
   // nicht ueberall eingespielt ist – sonst liefe die Seite ins Leere.
   const { data: alt, error: altFehler } = await supabase
     .from("site_pages")

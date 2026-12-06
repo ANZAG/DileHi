@@ -58,7 +58,7 @@ export function bereichAn(
 ): boolean {
   const eintrag = felder.find((f) => f.block_key === key);
   if (!eintrag) return true;
-  // Auch das Modul dahinter muss an sein: „Meine Zelte" ohne Lagerlogistik
+  // Auch das Modul dahinter muss an sein: „Meine Zelte“ ohne Lagerlogistik
   // waere eine Liste, die nirgends ankommt.
   return eintrag.is_active && moduleOn(module, eintrag.module);
 }

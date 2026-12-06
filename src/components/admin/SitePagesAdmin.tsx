@@ -20,6 +20,7 @@ import { ladeSprachstaende, sprachSchluessel } from "@/daten/sprachen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
 import RahmentexteAdmin from "./RahmentexteAdmin";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 /**
  * Übersicht der selbst gebauten Seiten.
@@ -35,6 +36,7 @@ export default function SitePagesAdmin() {
   const [titel, setTitel] = useState("");
   const [adresse, setAdresse] = useState("");
   const [einstellungen, setEinstellungen] = useState<SitePage | null>(null);
+  const [loeschen, setLoeschen] = useState<string | null>(null);
 
   const darfLayout = hasPermission("site.layout_edit");
 
@@ -85,7 +87,7 @@ export default function SitePagesAdmin() {
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
-          <h2 className="font-serif text-lg font-semibold">Seiten</h2>
+          <h2 className="font-serif text-lg font-semibold">Seiten</h2><p className="text-sm text-muted-foreground max-w-prose">Neue Seiten bleiben Entwürfe, bis du sie im Editor veröffentlichst. Damit Besucher sie finden, trag sie danach unter „Menü“ ein.</p>
         </div>
         {darfLayout && !anlegen && (
           <Button data-tour="knopf-seite-anlegen" size="sm" onClick={() => setAnlegen(true)}>
@@ -122,7 +124,7 @@ export default function SitePagesAdmin() {
               />
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              So sieht später die Adresse aus. Kurz und ohne Umlaute ist am besten.
+              Unter dieser Adresse ist die Seite zu finden. Überleg sie dir gut: Wird sie später geändert, funktionieren alte Links nicht mehr.
             </p>
           </div>
           <div className="flex justify-end gap-2">
@@ -140,8 +142,7 @@ export default function SitePagesAdmin() {
         <div className="py-12 text-center border rounded-lg bg-card">
           <FileText className="mx-auto mb-3 text-muted-foreground" size={28} />
           <p className="text-sm text-muted-foreground">
-            Noch keine selbst gebaute Seite. Die bestehenden Seiten der Website liegen weiterhin im
-            Code und werden nach und nach hierher überführt.
+            Noch keine eigene Seite. Leg mit „Seite anlegen“ die erste an – Impressum und Datenschutzerklärung braucht jede Website.
           </p>
         </div>
       ) : (
@@ -153,7 +154,8 @@ export default function SitePagesAdmin() {
                 <span className="flex items-center gap-1.5 flex-wrap">
                   <span className="font-medium text-sm break-words">{s.title}</span>
                   {s.is_published ? (
-                    <Globe size={13} className="text-primary shrink-0" aria-label="Veröffentlicht" />
+                    // Ohne `role` liest die Vorlesesoftware das Schild nicht vor.
+                    <Globe size={13} role="img" className="text-primary shrink-0" aria-label="Veröffentlicht" />
                   ) : (
                     <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                       Entwurf
@@ -166,7 +168,12 @@ export default function SitePagesAdmin() {
 
               {s.is_published && (
                 <Button variant="ghost" size="icon" asChild title="Ansehen">
-                  <a href={`/${s.slug}`} target="_blank" rel="noreferrer">
+                  <a
+                    href={`/${s.slug}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    aria-label={`„${s.title}“ ansehen (neues Fenster)`}
+                  >
                     <ExternalLink size={15} />
                   </a>
                 </Button>
@@ -176,7 +183,7 @@ export default function SitePagesAdmin() {
                 <Button
                   variant="ghost" size="icon"
                   data-tour={i === 0 ? "seite-einstellungen" : undefined}
-                  aria-label={`Einstellungen von „${s.title}"`}
+                  aria-label={`Einstellungen von „${s.title}“`}
                   title="Adresse, Beschreibung, Sichtbarkeit"
                   onClick={() => setEinstellungen(einstellungen?.id === s.id ? null : s)}
                 >
@@ -196,16 +203,25 @@ export default function SitePagesAdmin() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    aria-label={`Seite „${s.title}" löschen`}
-                    onClick={() => {
-                      if (confirm(`Seite „${s.title}" mit allen Inhalten löschen?`)) entfernen.mutate(s.id);
-                    }}
+                    aria-label={`Seite „${s.title}“ löschen`}
+                    aria-expanded={loeschen === s.id}
+                    onClick={() => setLoeschen(loeschen === s.id ? null : s.id)}
                   >
                     <Trash2 size={15} className="text-destructive" />
                   </Button>
                 )}
                 </span>
               </div>
+
+              {loeschen === s.id && (
+                <Rueckfrage
+                  className="border-t px-3 py-3"
+                  frage={`Seite „${s.title}“ mit allen Inhalten löschen?`} hinweis="Sie verschwindet sofort von der Website. Menüpunkte und Links darauf führen danach ins Leere."
+                  beschaeftigt={entfernen.isPending}
+                  onBestaetigen={() => { entfernen.mutate(s.id); setLoeschen(null); }}
+                  onAbbrechen={() => setLoeschen(null)}
+                />
+              )}
 
               {einstellungen?.id === s.id && (
                 <SeitenEinstellungen
@@ -226,7 +242,7 @@ export default function SitePagesAdmin() {
 }
 
 /**
- * Warnt, wenn „Der Verein selbst" schon woanders steht.
+ * Warnt, wenn „Der Verein selbst“ schon woanders steht.
  *
  * Mehrere Seiten, die den Verein als eigenstaendige Organisation ausweisen,
  * geben Suchmaschinen konkurrierende Kandidaten fuer dieselbe Frage. Nur ein
@@ -244,10 +260,10 @@ function OrganisationHinweis({ eigeneId, gewaehlt }: { eigeneId: string; gewaehl
   if (andere.length === 0) return null;
 
   return (
-    <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
-      Steht bereits auf {andere.map((s) => `„${s.title}"`).join(", ")}. Für
+    <p className="text-xs text-zustand-warnung mt-1">
+      Steht bereits auf {andere.map((s) => `„${s.title}“`).join(", ")}. Für
       euch selbst sollte es genau eine Seite geben, meist die Startseite.
-      Für die übrigen passt „Eine Seite über uns".
+      Für die übrigen passt „Eine Seite über uns“.
     </p>
   );
 }
@@ -291,9 +307,8 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
             <Input id="seitenadresse" value={adresse} onChange={(e) => setAdresse(slugify(e.target.value))} />
           </div>
           {adresseGeaendert && (
-            <p className="text-xs text-amber-600 dark:text-amber-500 mt-1">
-              Die bisherige Adresse /{seite.slug} führt danach ins Leere. Menüpunkte, die auf die
-              Seite zeigen, ziehen automatisch mit; Links von aussen nicht.
+            <p className="text-xs text-zustand-warnung mt-1">
+              Wer die alte Adresse /{seite.slug} aufruft, landet danach im Leeren. Menüpunkte ziehen mit, Links auf anderen Websites, in Mails oder Lesezeichen nicht.
             </p>
           )}
         </div>
@@ -308,8 +323,7 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
           />
         </Feld>
         <p className="text-xs text-muted-foreground mt-1">
-          Leer lassen genügt meistens. Ein eigener Satz ist besser als ein
-          Muster. Er steht in der Trefferliste und entscheidet über den Klick.
+          Meist reicht es, das Feld leer zu lassen. Für wichtige Seiten lohnt ein eigener Titel: Er ist das Erste, was man in der Trefferliste von euch liest.
         </p>
       </div>
 
@@ -327,8 +341,7 @@ function SeitenEinstellungen({ seite, pending, onAbbrechen, onSpeichern }: {
           </Select>
         </Feld>
         <p className="text-xs text-muted-foreground mt-1">
-          Erzeugt einen maschinenlesbaren Block. Was darin steht, also Name,
-          Anschrift und Web-Adresse, kommt aus euren Angaben.
+          Hilft Suchmaschinen einzuordnen, worum es auf der Seite geht. Im Zweifel „Keine besonderen“ lassen; Name, Anschrift und Web-Adresse kommen aus euren Angaben im Erscheinungsbild.
         </p>
         <OrganisationHinweis eigeneId={seite.id} gewaehlt={datenart} />
       </div>

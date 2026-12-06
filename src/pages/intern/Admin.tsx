@@ -9,9 +9,10 @@ import {
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
   Menu as MenuIcon, ScrollText, Code2, MessagesSquare, PackageOpen, Compass,
   UserCog2, Inbox, Coins, ShieldCheck, CalendarClock, ShieldQuestion, ClipboardCheck,
-  FolderOpen,
+  FolderOpen, Library,
 } from "lucide-react";
-import { Link, Navigate, useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
+import { useRechteschranke } from "@/hooks/useRechteschranke";
 import { useModule, onlyActive } from "@/hooks/useModule";
 import { SEITE } from "@/lib/layout";
 import { lazyPage } from "@/lib/nachladen";
@@ -33,6 +34,7 @@ const PersonaPublishAdmin = lazyPage(() => import("@/components/admin/PersonaPub
 const EmbedAdmin = lazyPage(() => import("@/components/admin/EmbedAdmin"));
 const FileStorageAdmin = lazyPage(() => import("@/components/admin/FileStorageAdmin"));
 const NachweiseAdmin = lazyPage(() => import("@/components/admin/NachweiseAdmin"));
+const BibliothekPflege = lazyPage(() => import("@/pages/intern/bibliothek/Pflege"));
 const FristenAdmin = lazyPage(() => import("@/components/admin/FristenAdmin"));
 const EinwilligungenAdmin = lazyPage(() => import("@/components/admin/EinwilligungenAdmin"));
 const ForumCategoriesAdmin = lazyPage(() => import("@/components/admin/ForumCategoriesAdmin"));
@@ -60,7 +62,7 @@ const ReiterLaedt = () => (
   </div>
 );
 
-type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen";
+type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
 
 
 const Admin = () => {
@@ -69,6 +71,9 @@ const Admin = () => {
   const canMembers = hasPermission("members.manage");
   const canRoles = hasPermission("roles.manage");
   const canAudit = hasPermission("audit.view");
+  // Vereinssachen wie Aufnahmeantrag oder E-Mail-Texte: Vorstand mit
+  // club.settings, aber auch, wer die Technik betreut.
+  const canOrganisation = hasPermission("club.settings") || hasPermission("system.settings");
   // Hooks vor dem vorzeitigen return weiter unten, sonst liefen sie nicht bei jedem Aufbau.
   const { data: module } = useModule();
   const woerter = useWoerter();
@@ -77,17 +82,21 @@ const Admin = () => {
   // Den Eingangskorb gibt es nur, wenn die Dateien in SharePoint liegen.
   const { data: dateiablage } = useDateiablageVerbindung({ enabled: canAdmin });
 
-  const defaultTab: AdminTab = canMembers ? "members" : "gallery";
   // ?reiter=… öffnet einen bestimmten Reiter, etwa beim Zurück aus dem
   // Seiteneditor. Was der Reiter zeigt, schützen weiter unten die Rechte.
   const [params] = useSearchParams();
-  const [activeTab, setActiveTab] = useState<AdminTab>(
-    () => (params.get("reiter") as AdminTab | null) ?? defaultTab
+  // Die Rechte stehen erst nach dem ersten Aufbau fest. Als Anfangswert von
+  // `useState` bliebe `canMembers` für immer falsch und die Verwaltung öffnete
+  // sich stets bei der Galerie statt bei den Mitgliedern. Gewählt wird erst,
+  // wenn jemand eine Kachel anklickt.
+  const [gewaehlterTab, setActiveTab] = useState<AdminTab | null>(
+    () => params.get("reiter") as AdminTab | null
   );
-  // Welcher Reiter offen ist. null heisst „der, in dem das Geöffnete liegt".
+  const gewuenschterTab: AdminTab = gewaehlterTab ?? (canMembers ? "members" : "gallery");
+  // Welcher Reiter offen ist. null heisst „der, in dem das Geöffnete liegt“.
   const [offeneGruppeTitel, setOffeneGruppeTitel] = useState<string | null>(null);
 
-  // Die Führung meldet ihr Ziel mit „tour-anker". Liegt es hinter einem Reiter,
+  // Die Führung meldet ihr Ziel mit „tour-anker“. Liegt es hinter einem Reiter,
   // wird dieser geöffnet, sonst fände die Hervorhebung das Element nicht.
   useEffect(() => {
     const hoeren = (e: Event) => {
@@ -100,16 +109,17 @@ const Admin = () => {
     return () => window.removeEventListener("tour-anker", hoeren);
   }, []);
 
-  if (!canAdmin) return <Navigate to="/intern" replace />;
+  const schranke = useRechteschranke(canAdmin);
+  if (schranke) return schranke;
 
   // Die Gruppen entsprechen der Frage, mit der jemand herkommt: eine Person,
   // die öffentliche Seite, der Mitgliederbereich, die Technik.
   const alleTabs = [
     ...(canMembers ? [
-      { id: "members" as const, gruppe: "personen", label: "Mitglieder", icon: Users, desc: "Register, Einladungen und Rollen" },
+      { id: "members" as const, gruppe: "personen", label: "Mitglieder", icon: Users, desc: "Einladen, Rolle vergeben, Austritt eintragen" },
       { id: "applications" as const, gruppe: "personen", label: "Anträge", icon: ClipboardList, desc: "Mitgliedsanträge prüfen" , module: "applications"},
     ] : []),
-    { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Nachrichten vom Kontaktformular" , module: "contact"},
+    { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Anfragen von der Website beantworten" , module: "contact"},
     ...(hasPermission("site.content_edit") || hasPermission("site.layout_edit") ? [
       { id: "sitepages" as const, gruppe: "website", label: "Seiten", icon: FileText, desc: "Öffentliche Seiten zusammenstellen" },
     ] : []),
@@ -117,22 +127,22 @@ const Admin = () => {
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
     ] : []),
     ...(hasPermission("gallery.manage") ? [
-      { id: "gallery" as const, gruppe: "website", label: "Galerie", icon: Image, desc: "Bilder für den Galerie-Baustein" , module: "gallery"},
+      { id: "gallery" as const, gruppe: "website", label: "Galerie", icon: Image, desc: "Bilder für die Galerie auf der Website" , module: "gallery"},
     ] : []),
     ...(hasPermission("epoch_sources.manage") ? [
-      { id: "sources" as const, gruppe: "website", label: "Quellen", icon: BookOpen, desc: "Inhalt des Quellen-Bausteins" , module: "sources"},
+      { id: "sources" as const, gruppe: "website", label: "Quellen", icon: BookOpen, desc: "Literaturangaben je Thema" , module: "sources"},
     ] : []),
     ...(hasPermission("visitor_highlights.manage") ? [
-      { id: "visitor" as const, gruppe: "website", label: "Besucher-Highlights", icon: Eye, desc: "Inhalt des Highlight-Bausteins" , module: "visitor_highlights"},
+      { id: "visitor" as const, gruppe: "website", label: "Besucher-Highlights", icon: Eye, desc: "Stichpunkte „Was Besucher erwartet“" , module: "visitor_highlights"},
     ] : []),
     ...(hasPermission("personas.publish") ? [
-      { id: "personas" as const, gruppe: "website", label: "Darstellungen", icon: ScrollText, desc: "Inhalt des Darstellungs-Bausteins" , module: "personas"},
+      { id: "personas" as const, gruppe: "website", label: "Darstellungen", icon: ScrollText, desc: "Darstellungen ohne Namen freigeben" , module: "personas"},
     ] : []),
     ...(hasPermission("site.content_edit") || hasPermission("gallery.manage") ? [
-      { id: "kategorien" as const, gruppe: "website", label: "Kategorien", icon: Tags, desc: "Ordnen die Inhalte dieser Bausteine" },
+      { id: "kategorien" as const, gruppe: "website", label: "Kategorien", icon: Tags, desc: "Themen für Galerie, Quellen und Highlights" },
     ] : []),
     ...(hasPermission("system.integrations") ? [
-      { id: "embed" as const, gruppe: "website", label: "Einbindung", icon: Code2, desc: "Inhalte auf fremden Seiten zeigen" , module: "embedding"},
+      { id: "embed" as const, gruppe: "technik", label: "Einbindung", icon: Code2, desc: "Inhalte auf fremden Seiten zeigen" , module: "embedding"},
     ] : []),
     ...(hasPermission("system.integrations") && dateiablage?.file_storage === "sharepoint" ? [
       { id: "ablage" as const, gruppe: "intern", label: "Eingangskorb", icon: Inbox, desc: "Dateien aus SharePoint zuordnen", module: "sources" },
@@ -143,16 +153,21 @@ const Admin = () => {
     ...(hasPermission("deadlines.manage") ? [
       { id: "fristen" as const, gruppe: "verein", label: "Fristen", icon: CalendarClock, desc: "Finanzamt, Register, Versammlung, Versicherung", module: "club_deadlines" },
     ] : []),
+    ...(hasPermission("library.manage") ? [
+      { id: "bibliothek" as const, gruppe: "intern", label: "Wissensbibliothek", icon: Library, desc: "Aus SharePoint einlesen, Stand prüfen", module: "library" },
+    ] : []),
     ...(hasPermission("certificates.manage") || hasPermission("certificates.view") ? [
       { id: "nachweise" as const, gruppe: "intern", label: "Nachweise", icon: ShieldCheck, desc: "Qualifikationen mit Ablaufdatum", module: "certificates" },
     ] : []),
     // Nach beendetem Durchlauf faellt die Kachel weg; `?reiter=einrichtung`
     // oeffnet die Einrichtung weiterhin, weil der Inhalt am Reiter haengt.
     ...(hasPermission("system.settings") && einrichtungOffen ? [
-      { id: "einrichtung" as const, gruppe: "system", label: "Einrichtung", icon: ClipboardCheck, desc: "Was steht, was noch fehlt" },
+      { id: "einrichtung" as const, gruppe: "technik", label: "Einrichtung", icon: ClipboardCheck, desc: "Was steht, was noch fehlt" },
     ] : []),
     ...(hasPermission("system.settings") ? [
-      { id: "erscheinungsbild" as const, gruppe: "system", label: "Erscheinungsbild", icon: Palette, desc: "Name, Logo, Farben, E-Mail, Dateiablage" },
+      { id: "erscheinungsbild" as const, gruppe: "technik", label: "Erscheinungsbild", icon: Palette, desc: "Name, Logo, Farben, E-Mail, Dateiablage" },
+    ] : []),
+    ...(canOrganisation ? [
       { id: "vorlagen" as const, gruppe: "system", label: "E-Mail-Vorlagen", icon: MailPlus, desc: "Texte der versendeten Mails" },
       { id: "aufnahmeantrag" as const, gruppe: "system", label: "Aufnahmeantrag", icon: FileSignature, desc: `Felder, Texte und Verweis auf ${woerter.satzung}` , module: "applications"},
       { id: "profilfelder" as const, gruppe: "intern", label: "Mitgliederprofil", icon: UserCog, desc: "Welche Angaben Mitglieder pflegen" },
@@ -169,14 +184,14 @@ const Admin = () => {
       { id: "formtemplate" as const, gruppe: "system", label: "Umfrage-Vorlage", icon: ListChecks, desc: "Standardfragen für neue Anmeldungen" , module: "event_forms"},
     ] : []),
     ...(hasPermission("system.modules") ? [
-      { id: "module" as const, gruppe: "system", label: "Module", icon: PackageOpen, desc: "Welche Bereiche ihr nutzt" },
+      { id: "module" as const, gruppe: "technik", label: "Module", icon: PackageOpen, desc: "Welche Bereiche ihr nutzt" },
     ] : []),
     ...(canRoles ? [
       { id: "rollen" as const, gruppe: "system", label: "Rollen", icon: UserCog2, desc: "Welche Rollen es bei euch gibt" },
       { id: "permissions" as const, gruppe: "system", label: "Berechtigungen", icon: Shield, desc: "Was eine Rolle darf" },
     ] : []),
     ...(canAudit ? [
-      { id: "audit" as const, gruppe: "intern", label: "Audit-Log", icon: History, desc: "Wer hat was geändert" },
+      { id: "audit" as const, gruppe: "intern", label: "Löschprotokoll", icon: History, desc: "Gelöschte Abstimmungen mit ihrem Ergebnis" },
     ] : []),
   ];
 
@@ -184,6 +199,13 @@ const Admin = () => {
   const EIGENE_KARTEN = new Set<AdminTab>(["erscheinungsbild", "beitraege"]);
 
   const sichtbareTabs = onlyActive(alleTabs, module);
+
+  // Ein abgeschaltetes Modul hat keine Kachel mehr. Ohne diesen Rückfall
+  // zeigte ?reiter=fristen trotzdem dessen Inhalt – unter den Kacheln einer
+  // ganz anderen Gruppe, weil zum Reiter keine passte.
+  const activeTab: AdminTab = sichtbareTabs.some((t) => t.id === gewuenschterTab)
+    ? gewuenschterTab
+    : sichtbareTabs[0]?.id ?? gewuenschterTab;
 
   const gruppen: { titel: string; tabs: typeof alleTabs }[] = [];
   for (const [schluessel, titel] of [
@@ -193,6 +215,8 @@ const Admin = () => {
     // Nur für gemeinnützige Vereine; ohne Kacheln erscheint die Gruppe nicht.
     ["verein", woerter.leitungsgruppe],
     ["system", "Allgemeine Einstellungen"],
+    // Nur mit der Zusatzrolle Websiteadmin; sonst erscheint die Gruppe nicht.
+    ["technik", "Technik"],
   ] as const) {
     const tabs = sichtbareTabs.filter((t) => t.gruppe === schluessel);
     if (tabs.length > 0) gruppen.push({ titel, tabs });
@@ -238,7 +262,7 @@ const Admin = () => {
                 aria-current={aktiv ? "true" : undefined}
                 className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
                   aktiv
-                    ? "border-primary text-primary"
+                    ? "border-primary text-foreground font-semibold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
@@ -266,9 +290,9 @@ const Admin = () => {
                     }`}
                   >
                     <tab.icon size={20} className={activeTab === tab.id ? "text-primary" : "text-muted-foreground"} />
-                    <span className={`text-sm font-semibold mt-2 ${activeTab === tab.id ? "text-primary" : ""}`}>
-                      {tab.label}
-                    </span>
+                    {/* Die gewählte Kachel ist am Rahmen und am Grund zu
+                        erkennen; die Beschriftung bleibt dunkel. */}
+                    <span className="text-sm font-semibold mt-2">{tab.label}</span>
                     <span className="text-xs text-muted-foreground mt-0.5 hidden sm:block">{tab.desc}</span>
                   </button>
                 ))}
@@ -290,15 +314,16 @@ const Admin = () => {
             <Einrichtungsassistent oeffne={(ziel) => setActiveTab(ziel as AdminTab)} />
           )}
           {activeTab === "erscheinungsbild" && hasPermission("system.settings") && <ErscheinungsbildAdmin />}
-          {activeTab === "vorlagen" && hasPermission("system.settings") && <VorlagenAdmin />}
-          {activeTab === "aufnahmeantrag" && hasPermission("system.settings") && <AufnahmeantragAdmin />}
-          {activeTab === "profilfelder" && hasPermission("system.settings") && <ProfilfelderAdmin />}
-          {activeTab === "beitraege" && hasPermission("system.settings") && <ErscheinungsbildAdmin teil="beitraege" />}
+          {activeTab === "vorlagen" && canOrganisation && <VorlagenAdmin />}
+          {activeTab === "aufnahmeantrag" && canOrganisation && <AufnahmeantragAdmin />}
+          {activeTab === "profilfelder" && canOrganisation && <ProfilfelderAdmin />}
+          {activeTab === "beitraege" && canOrganisation && <ErscheinungsbildAdmin teil="beitraege" />}
+          {activeTab === "bibliothek" && hasPermission("library.manage") && <BibliothekPflege eingebettet />}
           {activeTab === "nachweise" && (hasPermission("certificates.manage") || hasPermission("certificates.view")) && <NachweiseAdmin />}
           {activeTab === "fristen" && hasPermission("deadlines.manage") && <FristenAdmin />}
           {activeTab === "einwilligungen" && hasPermission("consents.manage") && <EinwilligungenAdmin />}
           {activeTab === "module" && hasPermission("system.modules") && <ModuleAdmin />}
-          {activeTab === "erstesschritte" && hasPermission("system.settings") && <OnboardingAdmin />}
+          {activeTab === "erstesschritte" && canOrganisation && <OnboardingAdmin />}
           {activeTab === "gallery" && hasPermission("gallery.manage") && (
             <><GalleryAdmin /><RahmentexteAdmin arten={["gallery"]} titel="Bildbeschreibungen in anderen Sprachen" /></>
           )}

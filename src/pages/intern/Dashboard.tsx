@@ -13,6 +13,7 @@ import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
 import { useModule, onlyActive, moduleOn } from "@/hooks/useModule";
 import { SEITE } from "@/lib/layout";
+import { DasIstNeu } from "@/components/intern/DasIstNeu";
 
 // `module` ordnet eine Kachel ihrem Modul zu; gefiltert wird unten an einer Stelle.
 const baseCards = [
@@ -132,12 +133,17 @@ const Dashboard = () => {
 
         <BirthdayBanner />
 
+        <DasIstNeu />
+
         <div className="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-6 mt-6">
           {cards.map((card, i) => (
+            // Der Versatz läuft nur über die ersten beiden Reihen. Bei zwölf
+            // Modulen erschien die letzte Kachel sonst erst nach 1,7 s – auf
+            // der Seite, die man am häufigsten öffnet.
             <div
               key={card.path + card.title}
               className={EINBLENDEN}
-              style={{ animationDelay: `${i * 100}ms` }}
+              style={{ animationDelay: `${Math.min(i, 5) * 60}ms` }}
             >
               <Link
                 to={card.path}

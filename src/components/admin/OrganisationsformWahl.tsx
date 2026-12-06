@@ -20,7 +20,7 @@ import { FORM_REIHENFOLGE } from "@/lib/einrichtungsprozess";
  * zweite Fassung derselben Frage liefe auseinander.
  *
  * Die Module werden nicht heimlich umgestellt: Was passieren würde, steht
- * daneben, bevor jemand auf „Übernehmen" drückt — und wer nur die Wörter
+ * daneben, bevor jemand auf „Übernehmen“ drückt — und wer nur die Wörter
  * ändern will, nimmt das Häkchen weg.
  */
 
@@ -108,7 +108,7 @@ export default function OrganisationsformWahl({
       <div className="rounded-lg border bg-muted/30 p-3 text-sm">
         <p className="font-medium">Was das ändert</p>
         <p className="mt-1 text-muted-foreground">
-          Die Leitung heisst bei euch <strong>{FORMEN[wahl].leitung}</strong>, wer dabei
+          Die Leitung heißt bei euch <strong>{FORMEN[wahl].leitung}</strong>, wer dabei
           ist, sind <strong>{FORMEN[wahl].mitglieder}</strong>.
           {wirkung.aus.length > 0 ? (
             <>

@@ -15,8 +15,8 @@ import { einsetzen } from "@/lib/organisationsform";
  *   <Label>Zeltmasse <Hilfe k="zeltmasse" /></Label>
  */
 export function Hilfe({ k }: { k: string }) {
-  // Hilfetexte dürfen Platzhalter tragen: „{leitung}" wird zu „Vorstand"
-  // oder „Ansprechpartner", je nach Form der Organisation.
+  // Hilfetexte dürfen Platzhalter tragen: „{leitung}“ wird zu „Vorstand“
+  // oder „Ansprechpartner“, je nach Form der Organisation.
   const woerter = useWoerter();
   const { data } = useQuery({
     queryKey: einfuehrungSchluessel.hilfetexte(),

@@ -84,7 +84,7 @@ export default function FormTemplateAdmin() {
         <div>
           <h2 className="font-serif text-lg font-bold">Standardvorlage für Anmeldungen</h2>
           <p className="text-sm text-muted-foreground">
-            Diese Vorlage wird geladen, wenn im Veranstaltungsformular „Vorlage laden" gewählt wird.
+            Die Fragen, die bei einer Veranstaltung mit „Vorlage laden“ ins Anmeldeformular kommen, etwa zu Anreise oder Übernachtung. Schon angelegte Formulare ändern sich dadurch nicht.
           </p>
         </div>
         <div className="flex gap-2">

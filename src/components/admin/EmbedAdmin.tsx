@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Gruppentitel, Label } from "@/components/ui/label";
 import { embedUrl } from "@/lib/publicAddresses";
@@ -8,7 +9,7 @@ type Resource = "events" | "personas" | "gallery";
 
 const RESOURCES: { key: Resource; label: string; desc: string }[] = [
   { key: "events", label: "Nächste Veranstaltungen", desc: "Alle öffentlich freigegebenen Termine ab heute." },
-  { key: "personas", label: "Unsere Darstellungen", desc: "Vom Herold freigegebene Darstellungen, ohne Namen." },
+  { key: "personas", label: "Unsere Darstellungen", desc: "Freigegebene Darstellungen, ohne Namen." },
   { key: "gallery", label: "Galerie", desc: "Die neuesten Bilder aus der Galerie." },
 ];
 
@@ -21,6 +22,7 @@ const RESOURCES: { key: Resource; label: string; desc: string }[] = [
  * dritte Variante.
  */
 export default function EmbedAdmin() {
+  const { toast } = useToast();
   const [resource, setResource] = useState<Resource>("events");
   const [limit, setLimit] = useState(3);
   const [copied, setCopied] = useState<string | null>(null);
@@ -39,19 +41,30 @@ export default function EmbedAdmin() {
     {
       id: "iframe",
       label: "Für Baukastensysteme",
-      hint: "Wenn nur ein iframe erlaubt ist, etwa bei Jimdo, Wix oder WordPress ohne Script-Rechte.",
+      hint: "Falls der erste Schnipsel dort nicht funktioniert, etwa bei Jimdo, Wix oder WordPress.com.",
       code: `<iframe src="${base}.html?limit=${limit}" style="width:100%;height:420px;border:0" loading="lazy" title="Einbindung"></iframe>`,
     },
     {
       id: "json",
       label: "Als Daten",
-      hint: "Für alle, die die Darstellung selbst übernehmen wollen.",
+      hint: "Nur für Programmierer, die die Anzeige selbst bauen.",
       code: `${base}?format=json&limit=${limit}`,
     },
   ];
 
   const copy = async (id: string, text: string) => {
-    await navigator.clipboard.writeText(text);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      // Ohne gesicherte Verbindung gibt der Browser die Zwischenablage nicht
+      // frei. Dann ist der Schnipsel von Hand zu markieren.
+      toast({
+        title: "Nicht kopiert",
+        description: "Der Browser gibt die Zwischenablage nicht frei. Bitte den Schnipsel von Hand markieren.",
+        variant: "destructive",
+      });
+      return;
+    }
     setCopied(id);
     setTimeout(() => setCopied(null), 1500);
   };
@@ -63,8 +76,7 @@ export default function EmbedAdmin() {
       <div>
         <h2 className="font-serif text-lg font-semibold">Einbindung auf anderen Websites</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Inhalte, die ohnehin öffentlich sind, lassen sich auf fremden Seiten anzeigen:
-          etwa bei einem Museum, das eine Veranstaltung mit euch ausrichtet.
+          Inhalte, die ohnehin öffentlich sind, könnt ihr auf anderen Websites zeigen – etwa bei einem Museum, mit dem ihr eine Veranstaltung ausrichtet. Wählt aus, was erscheinen soll, kopiert den Schnipsel und schickt ihn an die Person, die die andere Website pflegt.
         </p>
       </div>
 
@@ -74,6 +86,8 @@ export default function EmbedAdmin() {
           {RESOURCES.map((r) => (
             <button
               key={r.key}
+              type="button"
+              aria-pressed={resource === r.key}
               onClick={() => setResource(r.key)}
               className={`text-left p-3 rounded-lg border transition-colors ${
                 resource === r.key ? "border-primary bg-primary/5" : "hover:bg-muted/50"
@@ -102,7 +116,12 @@ export default function EmbedAdmin() {
           />
           <span className="text-sm tabular-nums w-8">{limit}</span>
           <Button variant="outline" size="sm" asChild className="ml-auto">
-            <a href={`${base}.html?limit=${limit}`} target="_blank" rel="noopener noreferrer">
+            <a
+              href={`${base}.html?limit=${limit}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Vorschau (neues Fenster)"
+            >
               <ExternalLink size={14} className="mr-1" /> Vorschau
             </a>
           </Button>
@@ -117,20 +136,26 @@ export default function EmbedAdmin() {
                 <p className="text-sm font-medium">{s.label}</p>
                 <p className="text-xs text-muted-foreground">{s.hint}</p>
               </div>
-              <Button variant="outline" size="sm" onClick={() => copy(s.id, s.code)} className="shrink-0">
-                {copied === s.id ? <Check size={14} className="mr-1 text-emerald-600" /> : <Copy size={14} className="mr-1" />}
-                Kopieren
+              {/* Drei gleich benannte Knöpfe untereinander: Der Name sagt, welcher
+                  Schnipsel gemeint ist, das Wort wechselt zur Rückmeldung. */}
+              <Button
+                variant="outline" size="sm" className="shrink-0"
+                aria-label={`${s.label} kopieren`}
+                onClick={() => copy(s.id, s.code)}
+              >
+                {copied === s.id ? <Check size={14} className="mr-1 text-zustand-gut" /> : <Copy size={14} className="mr-1" />}
+                {copied === s.id ? "Kopiert" : "Kopieren"}
               </Button>
             </div>
-            <pre className="mt-2 p-2.5 rounded bg-muted text-xs overflow-x-auto"><code>{s.code}</code></pre>
+            {/* Der Kasten scrollt waagerecht; ohne `tabIndex` käme man mit der
+                Tastatur nicht an sein rechtes Ende. */}
+            <pre tabIndex={0} className="mt-2 p-2.5 rounded bg-muted text-xs overflow-x-auto"><code>{s.code}</code></pre>
           </div>
         ))}
       </div>
 
       <p className="text-xs text-muted-foreground border-t pt-3">
-        Es wird nur ausgeliefert, was ohnehin öffentlich ist: für die Website freigegebene Termine,
-        vom Herold freigegebene Darstellungen (ohne Namen) und Galeriebilder. Die Antworten werden
-        15 Minuten zwischengespeichert. Änderungen erscheinen also mit kurzer Verzögerung.
+        Gezeigt wird nur, was ohnehin öffentlich ist: freigegebene Termine, freigegebene Darstellungen (ohne Namen) und Galeriebilder. Änderungen erscheinen dort mit bis zu 15 Minuten Verzögerung.
         Zurzeit ausgewählt: {active.label}.
       </p>
     </div>

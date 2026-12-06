@@ -78,13 +78,13 @@ export function standText(
 }
 
 export const STAND_FARBE: Record<Stand, string> = {
-  gueltig: "bg-green-100 text-green-800",
-  laeuft_ab: "bg-amber-100 text-amber-800",
-  abgelaufen: "bg-red-100 text-red-800",
+  gueltig: "bg-zustand-gut-flaeche text-zustand-gut",
+  laeuft_ab: "bg-zustand-warnung-flaeche text-zustand-warnung",
+  abgelaufen: "bg-zustand-fehler-flaeche text-zustand-fehler",
   unbefristet: "bg-muted text-muted-foreground",
 };
 
-/** Vorschlag für „gültig bis" aus Ausstellungsdatum und Gültigkeit der Art. */
+/** Vorschlag für „gültig bis“ aus Ausstellungsdatum und Gültigkeit der Art. */
 export function gueltigBisVorschlag(ausgestellt: string | null, monate: number | null): string | null {
   if (!ausgestellt || !monate) return null;
   return plusMonate(ausgestellt, monate);

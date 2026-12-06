@@ -26,7 +26,7 @@ export interface Ergebnis {
 
 export interface Ergebnisbild {
   verein: string;
-  /** Das Thema, etwa „JHV 2026". Bei einer einzelnen Abstimmung ohne Thema null. */
+  /** Das Thema, etwa „JHV 2026“. Bei einer einzelnen Abstimmung ohne Thema null. */
   thema: string | null;
   ergebnisse: Ergebnis[];
 }
@@ -88,7 +88,7 @@ export function dateiname(bild: Ergebnisbild): string {
   return `Ergebnis ${sauber || "Abstimmung"}.png`;
 }
 
-/** „1 Stimme", „0 Stimmen", „11 Stimmen". */
+/** „1 Stimme“, „0 Stimmen“, „11 Stimmen“. */
 export function stimmen(anzahl: number): string {
   return anzahl === 1 ? "1 Stimme" : `${anzahl} Stimmen`;
 }
@@ -226,6 +226,10 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
       absatz("Keine Optionen hinterlegt.", schrift(400, 20, stil.schriftText, false), FARBEN.leise, 28);
     }
 
+    // Wie auf der Seite: Der volle Farbton bleibt der stärksten Option, damit
+    // Zustimmung und Enthaltung nicht gleich aussehen.
+    const meiste = Math.max(0, ...e.zeilen.map((z) => z.stimmen));
+
     for (const z of e.zeilen) {
       const zahl = `${stimmen(z.stimmen)} · ${z.prozent} %`;
       const zahlFont = schrift(600, 22, stil.schriftText, false);
@@ -239,7 +243,9 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
         abgerundet(ctx, RAND, y, innen, 18, 9);
         if (z.prozent > 0) {
           ctx.fillStyle = farbe;
+          ctx.globalAlpha = z.stimmen === meiste ? 1 : 0.4;
           abgerundet(ctx, RAND, y, Math.max(18, (innen * z.prozent) / 100), 18, 9);
+          ctx.globalAlpha = 1;
         }
       }
       y += 18 + 22;

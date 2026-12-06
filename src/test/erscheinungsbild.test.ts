@@ -5,12 +5,12 @@ import { installation } from "./hilfe/buehne";
 import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
 
 /**
- * Was die Maske „Erscheinungsbild" speichert.
+ * Was die Maske „Erscheinungsbild“ speichert.
  *
  * Sie lädt ihre Zeile mit `select("*")`. Schriebe sie den ganzen Entwurf
  * zurück, ginge jede Spalte mit, auch die, die sie gar nicht zeigt – etwa die
  * Organisationsform: Wer die Form woanders umstellt und danach hier auf
- * „Speichern" drückt, schriebe still den alten Wert zurück.
+ * „Speichern“ drückt, schriebe still den alten Wert zurück.
  *
  * Darum gibt es eine Liste der eigenen Felder. Zwei Dinge müssen daran
  * stimmen, und beide merkt man sonst erst in der laufenden Installation:
@@ -46,9 +46,9 @@ describe("Die Felder des Erscheinungsbilds", () => {
   it("lässt die Spalten in Ruhe, die anderen gehören", () => {
     // Die Form stellt man nebenan ein (dieselbe Maske wie im Durchlauf), den
     // Stand des Durchlaufs schreibt der Durchlauf. Stünden sie hier, würde
-    // ein Klick auf „Speichern" beides zurückdrehen.
+    // ein Klick auf „Speichern“ beides zurückdrehen.
     // Ebenso statutes_link und statutes_document_id: Den Satzungsverweis
-    // stellt man im Reiter „Aufnahmeantrag" ein.
+    // stellt man im Reiter „Aufnahmeantrag“ ein.
     for (const fremd of [
       "org_form", "setup_step", "setup_done_at", "id", "created_at",
       "statutes_link", "statutes_document_id", "statutes_category",

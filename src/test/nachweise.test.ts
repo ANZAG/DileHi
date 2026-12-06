@@ -40,7 +40,7 @@ describe("Stand eines Nachweises", () => {
   });
 });
 
-describe("Vorschlag für „gültig bis\"", () => {
+describe("Vorschlag für „gültig bis“", () => {
   it("nimmt denselben Kalendertag n Monate später", () => {
     expect(gueltigBisVorschlag("2026-01-15", 24)).toBe("2028-01-15");
   });

@@ -23,7 +23,7 @@ type SiteImageData = GespeichertesBild;
 /** Alle Bilder auf einmal – die Bausteine fragen daraus einzeln ab. */
 export function useSiteImages() {
   // Auf /en/… und /fr/… die übersetzte Bildbeschreibung, wenn es eine gibt
-  // (site_text_translations, Art „image"). Das Bild selbst ist dasselbe.
+  // (site_text_translations, Art „image“). Das Bild selbst ist dasselbe.
   const uebersetzt = useRahmentexte();
   const inSprache = useCallback(
     (bilder: Record<string, SiteImageData>) => {

@@ -2,7 +2,7 @@
  * Die Oberfläche des Seiteneditors auf Deutsch; Puck liefert nur Englisch mit.
  *
  * Die Begriffe sind so gewählt, wie Vereinsmitglieder sie erwarten, nicht wie
- * die Bibliothek sie nennt („Baustein" statt „Component"). Die Platzhalter in
+ * die Bibliothek sie nennt („Baustein“ statt „Component“). Die Platzhalter in
  * geschweiften Klammern setzt Puck ein und müssen so stehen bleiben.
  */
 export const WOERTERBUCH: Record<string, string> = {
@@ -59,7 +59,7 @@ export const WOERTERBUCH: Record<string, string> = {
   "field-richtext-align-right": "Rechtsbündig",
   "field-richtext-align-justify": "Blocksatz",
   "field-richtext-select": "Auswählen",
-  // Wie im Forum die Grösse benennen statt „H1" – ausserhalb der Technik weiss
+  // Wie im Forum die Grösse benennen statt „H1“ – ausserhalb der Technik weiss
   // kaum jemand, was H1 bedeutet.
   "field-richtext-headingselect-1": "Überschrift groß",
   "field-richtext-headingselect-2": "Überschrift mittel",

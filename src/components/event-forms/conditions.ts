@@ -154,7 +154,7 @@ export function describeVisibility(field: Pick<FormField, "settings">): string |
   if (!vis) return null;
   const parts = vis.rules.map((r) => {
     const op = OPERATOR_LABELS[r.op] || r.op;
-    return VALUE_FREE_OPS.includes(r.op) ? `„${r.field}" ${op}` : `„${r.field}" ${op} „${r.value ?? ""}"`;
+    return VALUE_FREE_OPS.includes(r.op) ? `„${r.field}“ ${op}` : `„${r.field}“ ${op} „${r.value ?? ""}“`;
   });
   return `Sichtbar wenn ${parts.join(vis.logic === "or" ? " ODER " : " UND ")}`;
 }

@@ -108,7 +108,7 @@ describe("Vollständigkeit des Ausgangsstands", () => {
     // etwa on_auth_user_created an auth.users, ausserhalb von public: Ohne ihn
     // bekommt ein neues Konto kein Profil.
     //
-    // Der Abzug schreibt die Funktion im Trigger ohne „public." – das Muster
+    // Der Abzug schreibt die Funktion im Trigger ohne „public.“ – das Muster
     // muss beides lesen.
     const triggerfunktionen = [...AUSGANGSSTAND.matchAll(
       /CREATE OR REPLACE FUNCTION public\.(\w+)\(\)\s*RETURNS trigger/g

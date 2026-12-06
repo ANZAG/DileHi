@@ -2,74 +2,41 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowLeft, ChevronRight, ImageOff, Lock, Maximize2 } from "lucide-react";
+import { ChevronRight, ImageOff, Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SEITE } from "@/lib/layout";
+import { Seitenkopf, type Krume, type SeitenkopfProps } from "@/components/intern/Seitenkopf";
 import { RECHTE, STATUS, STUFE, kartenVerlinken, type KartenStatus, type Rechte, type Stufe } from "@/lib/bibliothek";
 import {
   useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useVerweise, type Bild,
 } from "@/hooks/useBibliothek";
 
-export interface Krume {
-  label: string;
-  to?: string;
-}
+export type { Krume };
 
 /**
- * Der Rahmen jeder Bibliotheksseite: Brotkrumen, Titel, und eine klare
+ * Der Rahmen jeder Bibliotheksseite: der gemeinsame Seitenkopf, und eine klare
  * Auskunft, wenn das Leserecht fehlt – statt einer leeren Liste, die aussieht,
  * als gäbe es nichts.
  */
 export function Rahmen({
-  krumen, titel, untertitel, aktion, children,
-}: {
-  krumen?: Krume[];
-  titel: React.ReactNode;
-  untertitel?: React.ReactNode;
-  aktion?: React.ReactNode;
+  krumen, titel, untertitel, aktion, weitere, children,
+}: Pick<SeitenkopfProps, "krumen" | "titel" | "untertitel" | "aktion" | "weitere"> & {
   children: React.ReactNode;
 }) {
   const { lesen } = useBibliotheksrechte();
-  const pfad: Krume[] = [{ label: "Mitgliederbereich", to: "/intern" }, ...(krumen ?? [])];
-  const zurueck = [...pfad].reverse().find((k) => k.to);
 
   return (
     <div className={SEITE}>
-      <nav aria-label="Pfad" className="mb-6 text-sm text-muted-foreground">
-        <Link to={zurueck?.to ?? "/intern"} className="inline-flex items-center gap-1 hover:text-foreground sm:hidden">
-          <ArrowLeft size={16} /> {zurueck?.label ?? "Zurück"}
-        </Link>
-        <ol className="hidden sm:flex flex-wrap items-center gap-1">
-          {pfad.map((k, i) => (
-            <li key={i} className="inline-flex items-center gap-1">
-              {i > 0 && <ChevronRight size={14} aria-hidden />}
-              {k.to ? <Link to={k.to} className="hover:text-foreground">{k.label}</Link> : <span>{k.label}</span>}
-            </li>
-          ))}
-        </ol>
-      </nav>
-
-      {!lesen ? (
-        <div className="max-w-lg rounded-lg border bg-card p-6">
-          <Lock size={20} className="mb-3 text-muted-foreground" />
-          <h1 className="font-serif text-2xl font-bold mb-2">Kein Zugang zur Wissensbibliothek</h1>
-          <p className="text-muted-foreground">
-            Dafür braucht es das Recht „Wissensbibliothek lesen“. Die Rollenverwaltung kann es vergeben.
-          </p>
-        </div>
-      ) : (
-        <>
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 mb-6">
-            <div className="min-w-0">
-              <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-tight py-1">{titel}</h1>
-              {untertitel && <div className="text-sm text-muted-foreground mt-1">{untertitel}</div>}
-            </div>
-            {aktion}
-          </div>
-          {children}
-        </>
-      )}
+      <Seitenkopf
+        krumen={krumen}
+        titel={titel}
+        untertitel={untertitel}
+        aktion={aktion}
+        weitere={weitere}
+        fehlendesRecht={lesen ? undefined : "library.read"}
+      />
+      {lesen && children}
     </div>
   );
 }
@@ -150,7 +117,7 @@ export function KartenLink({ id, children }: { id: string; children?: React.Reac
   return (
     <Popover open={offen} onOpenChange={setOffen}>
       {/* Ein Span statt eines Knopfs: Vor einem Knopf darf umbrochen werden,
-          und „(" stünde allein am Zeilenende. */}
+          und „(“ stünde allein am Zeilenende. */}
       <PopoverTrigger asChild>
         <span
           role="button"

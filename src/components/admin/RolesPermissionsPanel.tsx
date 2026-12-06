@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRollenkatalog } from "@/daten/mitglieder";
 import { ladeRechtekatalog, ladeRollenrechte, rollenSchluessel, setzeRollenrecht } from "@/daten/rollen";
@@ -67,11 +67,9 @@ const RolesPermissionsPanel = () => {
 
   return (
     <div>
+      <h2 className="font-serif text-lg font-semibold mb-1">Berechtigungen</h2>
       <p className="text-sm text-muted-foreground max-w-prose mb-6">
-        Eine Rolle ist ein Bündel von Rechten, und ein Recht erlaubt genau eine
-        Sache. Hier steht, welche Rolle was darf; wer welche Rolle hat, steht im
-        Mitgliederregister. Geh damit sparsam um: Wer Rechte vergeben darf, kann
-        sie auch sich selbst geben.
+        Ein Häkchen heißt: Alle mit dieser Rolle dürfen das ab sofort. Gib Rechte sparsam – wer Rechte vergeben darf, kann sie sich auch selbst geben.
       </p>
 
       <div className="mb-6 p-4 rounded-lg border bg-muted/30">
@@ -91,7 +89,7 @@ const RolesPermissionsPanel = () => {
           ))}
         </div>
         <p className="text-xs text-muted-foreground mt-2">
-          Du siehst dann die App aus Sicht dieser Rolle. Oben erscheint ein Banner zum Zurückwechseln.
+          So prüfst du, was ein Mitglied mit dieser Rolle sieht. Über den Hinweis oben auf der Seite kommst du zurück.
         </p>
       </div>
 
@@ -99,9 +97,9 @@ const RolesPermissionsPanel = () => {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b bg-muted/50">
-              <th className="text-left p-3 font-semibold min-w-[220px]">Berechtigung</th>
+              <th scope="col" className="text-left p-3 font-semibold min-w-[220px]">Berechtigung</th>
               {roleCatalog.map((role) => (
-                <th key={role.key} className="p-3 text-center font-semibold min-w-[100px]">
+                <th key={role.key} scope="col" className="p-3 text-center font-semibold min-w-[100px]">
                   {role.label}
                 </th>
               ))}
@@ -109,22 +107,25 @@ const RolesPermissionsPanel = () => {
           </thead>
           <tbody>
             {categories.map((cat) => (
-              <>
-                <tr key={`cat-${cat}`}>
+              <Fragment key={cat}>
+                <tr>
                   <td colSpan={roleCatalog.length + 1} className="px-3 pt-4 pb-1">
                     <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">{cat}</span>
                   </td>
                 </tr>
                 {permCatalog.filter((p) => p.category === cat).map((perm) => (
                   <tr key={perm.key} className="border-b last:border-0 hover:bg-muted/30 transition-colors">
-                    <td className="p-3 text-foreground">{perm.label}</td>
+                    <th scope="row" className="p-3 text-foreground text-left font-normal">{perm.label}</th>
                     {roleCatalog.map((role) => {
                       const toggleKey = `${role.key}:${perm.key}`;
                       const isPending = pendingToggles.has(toggleKey);
                       const granted = isGranted(role.key, perm.key);
                       return (
                         <td key={role.key} className="p-3 text-center">
+                          {/* Ohne Namen hiesse in dieser Tafel jeder der
+                              Hunderte Schalter gleich. */}
                           <Switch
+                            aria-label={`${perm.label} für ${role.label}`}
                             checked={granted}
                             disabled={isPending}
                             onCheckedChange={(checked) =>
@@ -136,14 +137,13 @@ const RolesPermissionsPanel = () => {
                     })}
                   </tr>
                 ))}
-              </>
+              </Fragment>
             ))}
           </tbody>
         </table>
       </div>
       <p className="text-xs text-muted-foreground mt-4">
-        Änderungen werden sofort wirksam. Die Sicherheitsrichtlinien in der Datenbank prüfen
-        Berechtigungen dynamisch bei jedem Zugriff.
+        Jedes Häkchen gilt sofort, ein Speichern gibt es hier nicht.
       </p>
     </div>
   );

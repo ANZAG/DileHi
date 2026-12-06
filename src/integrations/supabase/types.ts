@@ -3540,6 +3540,7 @@ export type Database = {
       role_catalog: {
         Row: {
           description: string | null
+          is_addon: boolean
           is_board: boolean
           is_leadership: boolean
           is_system: boolean
@@ -3551,6 +3552,7 @@ export type Database = {
         }
         Insert: {
           description?: string | null
+          is_addon?: boolean
           is_board?: boolean
           is_leadership?: boolean
           is_system?: boolean
@@ -3562,6 +3564,7 @@ export type Database = {
         }
         Update: {
           description?: string | null
+          is_addon?: boolean
           is_board?: boolean
           is_leadership?: boolean
           is_system?: boolean
@@ -4326,6 +4329,7 @@ export type Database = {
       get_role_catalog: {
         Args: never
         Returns: {
+          is_addon: boolean
           key: string
           label: string
         }[]
@@ -4478,6 +4482,7 @@ export type Database = {
         Args: never
         Returns: {
           description: string
+          is_addon: boolean
           is_board: boolean
           is_default: boolean
           is_leadership: boolean

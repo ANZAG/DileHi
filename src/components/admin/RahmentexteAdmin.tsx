@@ -17,7 +17,7 @@ const feld = (schluessel: string, sprache: Zusatzsprache) => `${schluessel}|${sp
  * Die kurzen öffentlichen Texte in den anderen Sprachen.
  *
  * Was auf den öffentlichen Seiten steht, aber zu keiner Seite gehört:
- * Menüpunkte, Untertitel und Fuss, Bildbeschreibungen, „Für Besucher",
+ * Menüpunkte, Untertitel und Fuss, Bildbeschreibungen, „Für Besucher“,
  * Quellen. Ein leeres Feld heisst: Hier bleibt das Deutsche stehen.
  *
  * Mit `arten` steht die Tabelle auch dort, wo das Deutsche gepflegt wird, damit
@@ -118,8 +118,10 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
       <table className="w-full text-sm">
         <thead>
           <tr className="text-left text-xs text-muted-foreground">
-            <th className="py-1 pr-3 font-medium">Deutsch</th>
-            {ZUSATZSPRACHEN.map((s) => <th key={s} className="py-1 pr-3 font-medium">{SPRACHNAMEN[s]}</th>)}
+            <th scope="col" className="py-1 pr-3 font-medium">Deutsch</th>
+            {ZUSATZSPRACHEN.map((s) => (
+              <th key={s} scope="col" className="py-1 pr-3 font-medium">{SPRACHNAMEN[s]}</th>
+            ))}
           </tr>
         </thead>
         <tbody>
@@ -145,7 +147,7 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
                       className="h-8"
                     />
                     {hinweis && (
-                      <span className={`block text-[11px] ${hinweis === "veraltet" ? "text-amber-600 dark:text-amber-500" : "text-muted-foreground"}`}>
+                      <span className={`block text-[11px] ${hinweis === "veraltet" ? "text-zustand-warnung" : "text-muted-foreground"}`}>
                         {hinweis === "veraltet" ? "veraltet – das Deutsche wurde geändert" : "maschinell, ungeprüft"}
                       </span>
                     )}
@@ -178,13 +180,12 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
       {offen && (
         <div className="border-t p-3 space-y-3">
           <p className="text-xs text-muted-foreground">
-            Kurze Texte der öffentlichen Seite, die zu keiner einzelnen Seite gehören.
-            Ein leeres Feld heisst: Dort bleibt das Deutsche stehen.
+            Was Besucher in anderen Sprachen sehen. Leere Felder zeigen den deutschen Text; maschinell Übersetztes liest am besten jemand gegen, der die Sprache kann.
           </p>
           {ladefehler ? (
             // Fehlt die Tabelle noch, ist das die Auskunft, die weiterhilft.
             <p className="text-sm text-destructive">
-              Die Übersetzungen sind nicht erreichbar ({ladefehler.message}). Ist die Migration „mehrsprachig“ eingespielt?
+              Die Übersetzungen lassen sich gerade nicht laden ({ladefehler.message}). Bleibt das so, gib der Person Bescheid, die eure Seite technisch betreut.
             </p>
           ) : !data ? (
             <p className="text-sm text-muted-foreground">Lade …</p>
@@ -203,7 +204,9 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
                     {g.titel}{" "}
                     <span className="font-normal text-muted-foreground">
                       – {g.zeilen.length} {g.zeilen.length === 1 ? "Text" : "Texte"}
-                      {fehlt > 0 ? `, ${fehlt} Felder leer oder veraltet` : ", alles übersetzt"}
+                      {fehlt > 0
+                        ? `, ${fehlt} ${fehlt === 1 ? "Feld" : "Felder"} leer oder veraltet`
+                        : ", alles übersetzt"}
                     </span>
                   </summary>
                   <div className="pt-2">{tabelle(g.zeilen)}</div>

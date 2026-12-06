@@ -10,6 +10,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useRollenkatalog } from "@/daten/mitglieder";
 import { Hilfe } from "@/components/Hilfe";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { InfoKnopf } from "@/components/ui/infoKnopf";
 import {
   loescheRubrik, ladeRubriken, ladeRubrikRechte, speichereRubrik, setzeRubrikRecht,
   type CategoryStatus, type ForumCategory,
@@ -42,6 +44,7 @@ export default function ForumCategoriesAdmin() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [loeschen, setLoeschen] = useState<string | null>(null);
   const [draft, setDraft] = useState<{ name: string; description: string } | null>(null);
 
   const { data: categories = [], isLoading } = useQuery({
@@ -89,8 +92,7 @@ export default function ForumCategoriesAdmin() {
       <div>
         <h2 className="font-serif text-lg font-semibold">Forum-Rubriken</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Mitglieder können Rubriken vorschlagen, freigegeben werden sie hier. Die Rechte gelten je
-          Rubrik und Rolle.
+          Von Mitgliedern vorgeschlagene Rubriken erscheinen erst im Forum, wenn du sie hier freigibst. Je Rubrik legst du fest, welche Rolle sie sehen, darin antworten oder Themen eröffnen darf.
         </p>
       </div>
 
@@ -102,7 +104,7 @@ export default function ForumCategoriesAdmin() {
                 {c.name}
                 {c.is_event_room && (
                   <span className="ml-2 text-xs font-normal text-muted-foreground">
-                    · Rubrik für Veranstaltungs-Threads
+                    · Rubrik für Gespräche zu Veranstaltungen
                   </span>
                 )}
               </p>
@@ -113,7 +115,9 @@ export default function ForumCategoriesAdmin() {
               value={c.status}
               onValueChange={(v) => save.mutate({ ...c, status: v as CategoryStatus })}
             >
-              <SelectTrigger className="h-8 w-full sm:w-40 text-xs"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-8 w-full sm:w-40 text-xs" aria-label={`Status von „${c.name}“`}>
+                <SelectValue />
+              </SelectTrigger>
               <SelectContent>
                 {(Object.keys(STATUS_LABEL) as CategoryStatus[]).map((s) => (
                   <SelectItem key={s} value={s}>{STATUS_LABEL[s]}</SelectItem>
@@ -121,12 +125,18 @@ export default function ForumCategoriesAdmin() {
               </SelectContent>
             </Select>
 
-            <Button
-              variant="outline" size="sm"
-              onClick={() => setExpanded(expanded === c.id ? null : c.id)}
-            >
-              Rechte<Hilfe k="forum_rechte" />
-            </Button>
+            {/* Die Hilfe ist ein eigener Knopf; im Knopf stünde ein Knopf. */}
+            <span className="inline-flex items-center">
+              <Button
+                variant="outline" size="sm"
+                aria-expanded={expanded === c.id}
+                aria-label={`Rechte für „${c.name}“`}
+                onClick={() => setExpanded(expanded === c.id ? null : c.id)}
+              >
+                Rechte
+              </Button>
+              <Hilfe k="forum_rechte" />
+            </span>
 
             {/* Der Platz für die Tonne bleibt auch ohne Tonne (Veranstaltungs-
                 Rubrik) stehen, damit die Spalten untereinander fluchten. */}
@@ -134,10 +144,9 @@ export default function ForumCategoriesAdmin() {
               {!c.is_event_room && (
                 <Button
                   variant="ghost" size="icon"
-                  aria-label={`Rubrik „${c.name}" löschen`}
-                  onClick={() => {
-                    if (confirm(`Rubrik „${c.name}" mit allen Themen und Beiträgen löschen?`)) remove.mutate(c.id);
-                  }}
+                  aria-label={`Rubrik „${c.name}“ löschen`}
+                  aria-expanded={loeschen === c.id}
+                  onClick={() => setLoeschen(loeschen === c.id ? null : c.id)}
                 >
                   <Trash2 size={15} className="text-destructive" />
                 </Button>
@@ -145,15 +154,27 @@ export default function ForumCategoriesAdmin() {
             </div>
           </div>
 
+          {loeschen === c.id && (
+            <Rueckfrage
+              className="border-t p-3"
+              frage={`Rubrik „${c.name}“ mit allen Themen und Beiträgen löschen?`} hinweis="Das lässt sich nicht rückgängig machen. Soll nur nichts Neues mehr dazukommen, archiviere die Rubrik lieber."
+              onBestaetigen={() => { remove.mutate(c.id); setLoeschen(null); }}
+              onAbbrechen={() => setLoeschen(null)}
+            />
+          )}
+
           {expanded === c.id && (
             <div className="border-t p-3 overflow-x-auto">
               <table className="w-full text-sm min-w-[520px]">
                 <thead>
                   <tr className="text-xs text-muted-foreground">
-                    <th className="text-left font-medium py-1.5 pr-3">Rolle</th>
+                    <th scope="col" className="text-left font-medium py-1.5 pr-3">Rolle</th>
                     {RIGHTS.map((r) => (
-                      <th key={r.key} className="font-medium py-1.5 px-2" title={r.hint}>
-                        <span className="inline-flex items-center gap-1"><r.icon size={12} /> {r.label}</span>
+                      <th key={r.key} scope="col" className="font-medium py-1.5 px-2">
+                        <span className="inline-flex items-center gap-1">
+                          <r.icon size={12} /> {r.label}
+                          <InfoKnopf thema={r.label}>{r.hint}</InfoKnopf>
+                        </span>
                       </th>
                     ))}
                   </tr>
@@ -163,7 +184,7 @@ export default function ForumCategoriesAdmin() {
                     const current = rightFor(c.id, role.key);
                     return (
                       <tr key={role.key} className="border-t">
-                        <td className="py-1.5 pr-3">{role.label}</td>
+                        <th scope="row" className="py-1.5 pr-3 text-left font-normal">{role.label}</th>
                         {RIGHTS.map((r) => (
                           <td key={r.key} className="py-1.5 px-2 text-center">
                             <Checkbox
@@ -191,8 +212,7 @@ export default function ForumCategoriesAdmin() {
                 </tbody>
               </table>
               <p className="text-xs text-muted-foreground mt-2">
-                „Moderieren" gilt nur für diese Rubrik. Wer überall moderieren soll, bekommt das
-                Recht <code>forum.moderate</code> in der Rechteverwaltung.
+                „Moderieren“ gilt nur für diese Rubrik. Wer im ganzen Forum moderieren soll, bekommt unter „Berechtigungen“ das Recht „Forum moderieren“.
               </p>
             </div>
           )}

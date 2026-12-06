@@ -166,7 +166,7 @@ export function loadFonts(namen: string[]): void {
  * Der Wert für `--schrift-ueberschrift` und `--schrift-text`.
  *
  * Eine geladene Schrift steht als ein Name in Anführungszeichen da – Namen wie
- * „Source Sans 3" brauchen sie, sonst versteht CSS die Zahl als eigenen Wert.
+ * „Source Sans 3“ brauchen sie, sonst versteht CSS die Zahl als eigenen Wert.
  * Eine Systemschrift bringt ihre Ausweichkette mit.
  */
 export function schriftStapel(name: string): string {

@@ -60,9 +60,7 @@ export function Verein({ e }: { e: Erscheinungsbild }) {
             placeholder="Ein bis zwei Sätze: wer ihr seid, wo, und was ihr macht."
           />
           <p className="text-xs text-muted-foreground mt-1">
-            {(entwurf.seo_description ?? "").trim().length} Zeichen, gut sind bis etwa 155. Steht in
-            Trefferlisten, in der llms.txt für Sprachmodelle und überall dort, wo eine Seite keine
-            eigene Beschreibung hat. Im fertigen HTML der Seiten erst nach dem nächsten Bauen.
+            {(entwurf.seo_description ?? "").trim().length} Zeichen, gut sind bis etwa 155. So erscheint ihr in Suchergebnissen, wenn eine Seite keine eigene Beschreibung hat. Bis Suchmaschinen die Änderung zeigen, können einige Tage vergehen.
           </p>
         </div>
       </Abschnitt>

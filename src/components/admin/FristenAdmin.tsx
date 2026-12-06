@@ -12,6 +12,7 @@ import { useRollenkatalog } from "@/daten/mitglieder";
 import { useToast } from "@/hooks/use-toast";
 import { datumDe, heuteIso, plusMonate, tageBis } from "@/lib/datum";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 
 type Kategorie = Fristkategorie;
@@ -97,7 +98,7 @@ const VORSCHLAEGE: Vorschlag[] = [
 /**
  * Fristen des Vereins.
  *
- * Sichtbar nur mit dem Recht „Fristen verwalten" und nur für gemeinnützige
+ * Sichtbar nur mit dem Recht „Fristen verwalten“ und nur für gemeinnützige
  * Vereine. Erledigt eine Frist, die sich wiederholt, legt die Datenbank die
  * nächste von selbst an.
  */
@@ -106,6 +107,7 @@ export default function FristenAdmin() {
   const qc = useQueryClient();
   const [neu, setNeu] = useState<Partial<Frist> | null>(null);
   const [zeigeVorschlaege, setZeigeVorschlaege] = useState(false);
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
 
   const { data: fristen = [], isLoading } = useQuery({
     queryKey: fristSchluessel.liste(),
@@ -228,7 +230,7 @@ export default function FristenAdmin() {
         <ul className="divide-y rounded-lg border">
           {offen.map((f) => {
             const tage = tageBis(f.due_date);
-            const farbe = tage < 0 ? "bg-red-100 text-red-800" : tage <= f.remind_days ? "bg-amber-100 text-amber-800" : "bg-muted text-muted-foreground";
+            const farbe = tage < 0 ? "bg-zustand-fehler-flaeche text-zustand-fehler" : tage <= f.remind_days ? "bg-zustand-warnung-flaeche text-zustand-warnung" : "bg-muted text-muted-foreground";
             const stand = tage < 0 ? `Seit ${-tage} ${-tage === 1 ? "Tag" : "Tagen"} verstrichen` : tage === 0 ? "Heute fällig" : `In ${tage} ${tage === 1 ? "Tag" : "Tagen"}`;
             return (
               <li key={f.id} className="p-3 flex flex-wrap items-start justify-between gap-3">
@@ -256,12 +258,21 @@ export default function FristenAdmin() {
                     size="icon"
                     variant="ghost"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => confirm(`„${f.title}" löschen?`) && loeschen.mutate(f.id)}
-                    aria-label="Löschen"
+                    onClick={() => setLoeschenId(loeschenId === f.id ? null : f.id)}
+                    aria-expanded={loeschenId === f.id}
+                    aria-label={`„${f.title}“ löschen`}
                   >
                     <Trash2 size={14} />
                   </Button>
                 </div>
+                {loeschenId === f.id && (
+                  <Rueckfrage
+                    className="basis-full border-t pt-3"
+                    frage={`Frist „${f.title}“ löschen?`}
+                    onBestaetigen={() => { loeschen.mutate(f.id); setLoeschenId(null); }}
+                    onAbbrechen={() => setLoeschenId(null)}
+                  />
+                )}
               </li>
             );
           })}
@@ -352,7 +363,7 @@ function FristFormular({ frist, rollen, pending, onSpeichern, onAbbrechen }: {
             <Select value={f.responsible_role ?? ALLE} onValueChange={(v) => setze({ responsible_role: v === ALLE ? null : v })}>
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value={ALLE}>Alle mit dem Recht „Fristen verwalten"</SelectItem>
+                <SelectItem value={ALLE}>Alle mit dem Recht „Fristen verwalten“</SelectItem>
                 {rollen.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
               </SelectContent>
             </Select>

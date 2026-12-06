@@ -6,8 +6,8 @@ import { installation } from "./hilfe/buehne";
 /**
  * Der Text der Quellen in der Datenbank.
  *
- * Was nicht passieren darf: dass „Gehorsam" eine Fraktur-Seite mit
- * „Gehorſam" nicht findet, dass ein Mitglied den Text eines anderen
+ * Was nicht passieren darf: dass „Gehorsam“ eine Fraktur-Seite mit
+ * „Gehorſam“ nicht findet, dass ein Mitglied den Text eines anderen
  * überschreibt, und dass nach dem Löschen einer Quelle ihr Text in der Suche
  * stehen bleibt.
  *

@@ -21,6 +21,7 @@ const ContactMessages = () => {
   const { toast } = useToast();
   const [replyTo, setReplyTo] = useState<string | null>(null);
   const [replyText, setReplyText] = useState("");
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   const { data: contactMessages = [] } = useQuery({
@@ -177,20 +178,48 @@ const ContactMessages = () => {
                     onClick={() => {
                       setReplyTo(replyTo === msg.id ? null : msg.id);
                       setReplyText("");
+                      setLoeschenId(null);
                     }}
-                    className="text-muted-foreground hover:text-primary p-1"
+                    className="text-muted-foreground hover:text-primary p-1.5"
                     title="Antworten"
+                    aria-label={`Antwort an ${msg.name} schreiben`}
+                    aria-expanded={replyTo === msg.id}
                   >
                     <Reply size={14} />
                   </button>
                 )}
+                {/* Ein Klick auf den Papierkorb löschte die Anfrage sofort. */}
                 {canDelete && (
-                  <button onClick={() => deleteContactMessage.mutate(msg.id)} className="text-muted-foreground hover:text-destructive p-1">
+                  <button
+                    onClick={() => { setLoeschenId(msg.id); setReplyTo(null); }}
+                    className="text-muted-foreground hover:text-destructive p-1.5"
+                    title="Löschen"
+                    aria-label={`Nachricht von ${msg.name} löschen`}
+                  >
                     <Trash2 size={14} />
                   </button>
                 )}
               </div>
             </div>
+
+            {loeschenId === msg.id && (
+              <div className="mt-3 border-t pt-3 space-y-2">
+                <p className="text-sm text-destructive font-medium">
+                  Nachricht von {msg.name} wirklich löschen? Die Antworten dazu gehen mit.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { deleteContactMessage.mutate(msg.id); setLoeschenId(null); }}
+                    className="px-3 py-1.5 rounded-md bg-destructive text-destructive-foreground text-xs font-medium hover:bg-destructive/90"
+                  >
+                    Ja, löschen
+                  </button>
+                  <button onClick={() => setLoeschenId(null)} className="px-3 py-1.5 rounded-md border text-xs font-medium hover:bg-muted">
+                    Abbrechen
+                  </button>
+                </div>
+              </div>
+            )}
 
             {replyTo === msg.id && (
               <div className="mt-3 space-y-2 border-t pt-3">
@@ -198,7 +227,8 @@ const ContactMessages = () => {
                   value={replyText}
                   onChange={(e) => setReplyText(e.target.value)}
                   rows={3}
-                  placeholder={`Antwort an ${msg.name}...`}
+                  placeholder={`Antwort an ${msg.name} …`}
+                  aria-label={`Antwort an ${msg.name}`}
                   className="flex w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
                 />
                 <div className="flex gap-2">
@@ -207,7 +237,7 @@ const ContactMessages = () => {
                     disabled={sending || !replyText.trim()}
                     className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 disabled:opacity-50"
                   >
-                    {sending ? "Wird gesendet..." : "Senden"}
+                    {sending ? "Wird gesendet …" : "Senden"}
                   </button>
                   <button
                     onClick={() => { setReplyTo(null); setReplyText(""); }}

@@ -14,7 +14,7 @@ const Auswertungen = () => {
   const { user, hasPermission } = useAuth();
   const isVorstand = hasPermission("events.moderate");
   const [archiveOpen, setArchiveOpen] = useState(false);
-  const [archiveYear, setArchiveYear] = useState<number>(new Date().getFullYear());
+  const [archiveYear, setArchiveYear] = useState<number | null>(null);
 
   // Auch Termine ohne Formular gehoeren hierher: Hier sucht man, wer kommt.
   const { data: eventsWithForms = [], isLoading } = useQuery({
@@ -43,8 +43,12 @@ const Auswertungen = () => {
     new Set(pastEvents.map((e) => parseISO(e.start_date).getFullYear()))
   ).sort((a, b) => b - a);
 
+  // Ohne eigene Wahl das jüngste vorhandene Jahr: Das laufende Jahr kann im
+  // Archiv fehlen, und bei nur einem Jahr gibt es keine Knöpfe zum Umschalten.
+  const shownYear = archiveYear ?? archiveYears[0];
+
   const filteredPastEvents = pastEvents.filter(
-    (e) => parseISO(e.start_date).getFullYear() === archiveYear
+    (e) => parseISO(e.start_date).getFullYear() === shownYear
   );
 
 
@@ -62,7 +66,7 @@ const Auswertungen = () => {
       <Link
         to={`/intern/veranstaltungen/${event.id}/${event.hasForm ? "auswertung" : "formular"}`}
         state={{ from: "/intern/auswertungen" }}
-        className="flex items-center justify-between gap-4 p-4 rounded-lg border bg-card hover:shadow-sm hover:border-primary/40 transition-all group"
+        className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-4 p-4 rounded-lg border bg-card hover:shadow-sm hover:border-primary/40 transition-all group"
       >
         <div className="flex items-start gap-3 min-w-0">
           <CalendarDays size={18} className="text-primary shrink-0 mt-0.5" />
@@ -78,7 +82,7 @@ const Auswertungen = () => {
             </p>
           </div>
         </div>
-        <span className="text-xs shrink-0 text-muted-foreground group-hover:text-primary transition-colors">
+        <span className="text-xs pl-[30px] sm:pl-0 sm:shrink-0 text-muted-foreground group-hover:text-primary transition-colors">
           {event.hasForm ? "Anmeldungen ansehen →" : "Formular anlegen →"}
         </span>
       </Link>
@@ -90,7 +94,7 @@ const Auswertungen = () => {
       <div className={EINBLENDEN_SEITE}>
         <div className="flex items-center gap-3 mb-8">
           <Button variant="ghost" size="icon" asChild>
-            <Link to="/intern"><ArrowLeft size={20} /></Link>
+            <Link to="/intern" aria-label="Zurück zum Mitgliederbereich"><ArrowLeft size={20} /></Link>
           </Button>
           <div>
             <h1 className="font-serif text-2xl sm:text-3xl font-bold">Anmeldungen</h1>
@@ -128,6 +132,7 @@ const Auswertungen = () => {
               <div>
                 <button
                   onClick={() => setArchiveOpen((v) => !v)}
+                  aria-expanded={archiveOpen}
                   className="flex items-center gap-2 w-full text-left px-1 py-2 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors border-t pt-4"
                 >
                   <Archive size={16} />
@@ -144,8 +149,9 @@ const Auswertungen = () => {
                           <button
                             key={year}
                             onClick={() => setArchiveYear(year)}
+                            aria-pressed={shownYear === year}
                             className={`px-3 py-1 text-xs rounded-full border transition-colors ${
-                              archiveYear === year
+                              shownYear === year
                                 ? "bg-primary text-primary-foreground border-primary"
                                 : "hover:bg-muted text-muted-foreground"
                             }`}
@@ -163,7 +169,7 @@ const Auswertungen = () => {
                       </div>
                     ) : (
                       <p className="text-sm text-muted-foreground py-2">
-                        Keine Veranstaltungen aus {archiveYear}.
+                        Keine Veranstaltungen aus {shownYear}.
                       </p>
                     )}
                   </div>

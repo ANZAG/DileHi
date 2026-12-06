@@ -71,7 +71,7 @@ export default function AntragsfelderAdmin() {
   if (gespeichert.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Felder gefunden. Ist die Migration eingespielt?
+        Keine Felder gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
@@ -86,10 +86,7 @@ export default function AntragsfelderAdmin() {
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
         <div>
           <p className="text-sm text-muted-foreground max-w-prose">
-            Was im Antrag abgefragt wird. Felder mit dem Vermerk „fest“ sind das
-            Fundament. Sie lassen sich umbenennen und umsortieren, aber nicht
-            entfernen. Mitgliedsart, Beitrag und die Zustimmungen stehen nicht
-            hier: Sie hängen am Beitragsmodell und an den Textvorlagen.
+            Felder mit dem Vermerk „fest“ braucht jeder Antrag: Du kannst sie umbenennen und verschieben, aber nicht entfernen. Mitgliedsart und Beitrag stellst du unter „Beiträge“ ein, die Zustimmungstexte unter „Texte“.
           </p>
         </div>
         <Button

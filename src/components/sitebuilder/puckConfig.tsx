@@ -122,7 +122,7 @@ export type Bausteine = {
     text: string;
     groesse: "riesig" | "gross" | "mittel" | "klein";
     ausrichtung: "links" | "mitte";
-    /** „vorlage": Schlagwort allein in der Form einer nachgebauten Vorlage. */
+    /** „vorlage“: Schlagwort allein in der Form einer nachgebauten Vorlage. */
     stil?: "standard" | "vorlage";
   } & typeof gemeinsameVorgaben;
   Textabschnitt: {
@@ -137,11 +137,11 @@ export type Bausteine = {
     ueberschrift: string;
     text?: string;
     ausrichtung: "links" | "mitte";
-    /** Wie gross die Überschrift steht. Ohne Angabe „gross". */
+    /** Wie gross die Überschrift steht. Ohne Angabe „gross“. */
     groesse?: "riesig" | "gross" | "mittel" | "klein";
-    /** „vorlage": Masse einer nachgebauten Vorlage. */
+    /** „vorlage“: Masse einer nachgebauten Vorlage. */
     stil?: "standard" | "vorlage";
-    /** Nur mit „vorlage": Höhe der Schlagwortzeile in px (Vorgabe 23). */
+    /** Nur mit „vorlage“: Höhe der Schlagwortzeile in px (Vorgabe 23). */
     schlagwortHoehe?: number;
   } & typeof gemeinsameVorgaben;
   FotoMitKarte: {
@@ -216,7 +216,7 @@ export type Bausteine = {
     breite: Breite;
     abstandOben: Abstand;
     abstandUnten: Abstand;
-    /** „vorlage": Anordnung einer nachgebauten Vorlage. */
+    /** „vorlage“: Anordnung einer nachgebauten Vorlage. */
     stil?: "standard" | "vorlage";
     jeSpalte?: number;
     grund?: Hintergrund;

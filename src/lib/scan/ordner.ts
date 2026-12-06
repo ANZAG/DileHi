@@ -24,7 +24,7 @@ const endung = (name: string) => name.split(".").pop()?.toLowerCase() ?? "";
 export const istBild = (name: string) => BILD_ENDUNGEN.includes(endung(name));
 export const istTiff = (name: string) => ["tif", "tiff"].includes(endung(name));
 
-/** Reihenfolge wie im Explorer: „Seite 2" vor „Seite 10". */
+/** Reihenfolge wie im Explorer: „Seite 2“ vor „Seite 10“. */
 export const nachName = (a: string, b: string) => a.localeCompare(b, "de", { numeric: true, sensitivity: "base" });
 
 export class Ordnerwache {

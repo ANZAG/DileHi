@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import {
-  ArrowLeft, MessageSquare, Plus, Megaphone, CalendarDays, Wrench, BookOpen,
+  MessageSquare, Plus, Megaphone, CalendarDays, Wrench, BookOpen,
   Users, Lightbulb, Shield, Swords, Target, Hammer, Tent, Coins, CircleDot,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -15,7 +15,7 @@ import { formatDistanceToNow, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { forumSchluessel, ladeRubriken, ladeRubrikStaende, ladeUngeleseneThemen, speichereRubrik } from "@/daten/forum";
 import { SEITE } from "@/lib/layout";
-import Brotkrumen from "@/components/forum/Brotkrumen";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 
 /**
  * Auswählbare Symbole für Rubriken. Eine feste Liste statt `import * as Icons`,
@@ -49,8 +49,8 @@ export default function Forum() {
     enabled: !!user,
   });
 
-  // „Ungelesen" als eigene Ansicht über alle Rubriken. Sie steht in der
-  // Adresse, damit „Zurück" aus einem Thema wieder hier landet.
+  // „Ungelesen“ als eigene Ansicht über alle Rubriken. Sie steht in der
+  // Adresse, damit „Zurück“ aus einem Thema wieder hier landet.
   const [params, setParams] = useSearchParams();
   const nurUngelesen = params.get("ansicht") === "ungelesen";
   const { data: ungelesen = [] } = useQuery({
@@ -88,20 +88,13 @@ export default function Forum() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Brotkrumen
-          teile={nurUngelesen
-            ? [{ label: "Mitgliederbereich", to: "/intern" }, { label: "Forum", to: "/intern/forum" }, { label: "Ungelesen" }]
-            : [{ label: "Mitgliederbereich", to: "/intern" }, { label: "Forum" }]}
-        />
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" asChild aria-label="Zurück">
-            <Link to="/intern"><ArrowLeft size={20} /></Link>
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold">Forum</h1>
-            <p className="text-sm text-muted-foreground">Absprachen, Fragen und alles dazwischen</p>
-          </div>
-          <div className="flex flex-wrap gap-2">
+        {/* „Ungelesen“ wechselt die Ansicht und ist keine Handlung; es steht
+            deshalb neben der einen Hauptaktion statt im „Mehr“-Menü. */}
+        <Seitenkopf
+          krumen={nurUngelesen ? [{ label: "Forum", to: "/intern/forum" }, { label: "Ungelesen" }] : []}
+          titel="Forum"
+          untertitel="Absprachen, Fragen und alles dazwischen"
+          aktion={<>
             {(ungelesen.length > 0 || nurUngelesen) && (
               <Button
                 variant={nurUngelesen ? "default" : "outline"}
@@ -118,8 +111,8 @@ export default function Forum() {
                 <Plus size={15} className="mr-1" /> Rubrik vorschlagen
               </Button>
             )}
-          </div>
-        </div>
+          </>}
+        />
 
         {proposing && (
           <div className="rounded-lg border bg-card p-4 mb-4 space-y-3">

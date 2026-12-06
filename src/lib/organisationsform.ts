@@ -41,18 +41,18 @@ export interface FormBeschreibung {
   mitglieder: string;
   /**
    * Die Wörter, mit denen die Oberfläche über die Organisation spricht. Alle
-   * Beschriftungen, in denen „Verein" steckt, kommen von hier.
+   * Beschriftungen, in denen „Verein“ steckt, kommen von hier.
    */
   woerter: Grundwoerter;
 }
 
 export interface Grundwoerter {
-  /** Die Organisation selbst: „der Verein", „die Interessengemeinschaft". */
+  /** Die Organisation selbst: „der Verein“, „die Interessengemeinschaft“. */
   organisation: string;
-  /** Mit Artikel, für Sätze: „des Vereins", „der Interessengemeinschaft". */
+  /** Mit Artikel, für Sätze: „des Vereins“, „der Interessengemeinschaft“. */
   organisationGenitiv: string;
   /**
-   * Mit bestimmtem Artikel, für Überschriften: „Der Verein", „Die
+   * Mit bestimmtem Artikel, für Überschriften: „Der Verein“, „Die
    * Interessengemeinschaft". Der Artikel gehört dazu, weil er sich mit der Form ändert.
    */
   organisationBestimmt: string;
@@ -70,8 +70,8 @@ export interface Grundwoerter {
    */
   mitgliedschaft: string;
   /**
-   * Die Beschriftung des Feldes „Art der Mitgliedschaft" – ein eigenes Wort,
-   * denn aus `mitgliedschaft` zusammengesetzt ergäbe „Art der Dabei sein".
+   * Die Beschriftung des Feldes „Art der Mitgliedschaft“ – ein eigenes Wort,
+   * denn aus `mitgliedschaft` zusammengesetzt ergäbe „Art der Dabei sein“.
    */
   mitgliedsart: string;
 }
@@ -81,9 +81,9 @@ export interface Grundwoerter {
  * die nur in `FormBeschreibung` gepflegt und hier dazugelegt werden.
  */
 export interface Words extends Grundwoerter {
-  /** Wie die Leitung heisst: „Vorstand", „Ansprechpartner". */
+  /** Wie die Leitung heisst: „Vorstand“, „Ansprechpartner“. */
   leitung: string;
-  /** Wie die Leute heissen, die dabei sind: „Mitglieder", „Mitmachende". */
+  /** Wie die Leute heissen, die dabei sind: „Mitglieder“, „Mitmachende“. */
   mitglieder: string;
 }
 
@@ -185,7 +185,7 @@ export function woerter(wert: string | null | undefined): Words {
 
 /**
  * Setzt die Wörter der Organisation in einen gespeicherten Text ein, etwa
- * „{satzung}" → „Satzung" oder „Absprachen".
+ * „{satzung}“ → „Satzung“ oder „Absprachen“.
  *
  * Ein unbekannter Platzhalter bleibt stehen, damit er auffällt.
  */

@@ -8,10 +8,10 @@ import { leereDatenbank, einspielen } from "./hilfe/buehne";
  *
  * `20260916170000_einrichtungsprozess.sql` hakt ihn für laufende
  * Installationen ab, damit DileHi nach einem Jahr Betrieb nicht plötzlich
- * eine Einrichtung vorgesetzt bekommt. „Vereinsname steht, Rolle vergeben"
+ * eine Einrichtung vorgesetzt bekommt. „Vereinsname steht, Rolle vergeben“
  * trifft aber auch auf eine frische Installation nach dem ersten Zugang zu.
  *
- * Die Frage ist darum nicht „steht schon etwas da?", sondern „sind hier
+ * Die Frage ist darum nicht „steht schon etwas da?“, sondern „sind hier
  * schon Leute?". Geprüft wird beides: dass die frische Installation
  * ihren Durchlauf zurückbekommt und dass die laufende ihn nicht aufgedrängt
  * bekommt.

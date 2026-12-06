@@ -155,7 +155,7 @@ describe("Einrichtungsassistent", () => {
   });
 
   it("nimmt den Namen aus dem Ausgangsstand nicht für einen Namen", () => {
-    // setup_status() setzt „Mein Verein e. V." auf null, damit hier nichts
+    // setup_status() setzt „Mein Verein e. V.“ auf null, damit hier nichts
     // Grünes steht, wo niemand etwas eingetragen hat. Bleibt der Name doch
     // einmal stehen, ist der Schritt trotzdem nicht grün – es fehlen ja die
     // übrigen Angaben.

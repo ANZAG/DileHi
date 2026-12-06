@@ -5,6 +5,7 @@ import { Pin, Lock, LockOpen, Archive, ArchiveRestore, Pencil, Trash2, FolderInp
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useToast } from "@/hooks/use-toast";
 import { forumSchluessel, loescheThema, ladeRubriken, aendereThema, type ForumThread } from "@/daten/forum";
 
@@ -18,6 +19,7 @@ export default function ThreadModeration({ thread }: { thread: ForumThread }) {
   const queryClient = useQueryClient();
   const [umbenennen, setUmbenennen] = useState(false);
   const [titel, setTitel] = useState(thread.title);
+  const [loeschenFragen, setLoeschenFragen] = useState(false);
 
   const { data: categories = [] } = useQuery({
     queryKey: forumSchluessel.rubriken(),
@@ -143,15 +145,25 @@ export default function ThreadModeration({ thread }: { thread: ForumThread }) {
             className="h-8 text-xs text-destructive"
             disabled={!darfLoeschen || entfernen.isPending}
             title={darfLoeschen ? "Löschen" : "Verschwindet mit dem Termin."}
-            onClick={() => {
-              if (confirm(`Thema „${thread.title}" mit allen Beiträgen löschen?`)) entfernen.mutate();
-            }}
+            aria-label="Thema löschen"
+            aria-expanded={loeschenFragen}
+            onClick={() => setLoeschenFragen(!loeschenFragen)}
           >
             <Trash2 size={14} />
             <span className="ml-1 hidden sm:inline">Löschen</span>
           </Button>
         </span>
       </div>
+
+      {loeschenFragen && (
+        <Rueckfrage
+          className="mt-2 rounded-md border p-3"
+          frage={`Thema „${thread.title}“ mit allen Beiträgen löschen?`}
+          beschaeftigt={entfernen.isPending}
+          onBestaetigen={() => { setLoeschenFragen(false); entfernen.mutate(); }}
+          onAbbrechen={() => setLoeschenFragen(false)}
+        />
+      )}
 
       {umbenennen && (
         <div className="flex gap-2 mt-2">

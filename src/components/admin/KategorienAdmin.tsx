@@ -11,12 +11,13 @@ import {
 } from "@/daten/kategorien";
 import { useToast } from "@/hooks/use-toast";
 import { kategorienAktualisieren } from "@/hooks/useKategorien";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 
 /**
  * Kategorien für Galerien, Quellen und Besucher-Highlights.
  *
- * Bewusst nicht „Epoche": Die meisten Vereine stellen genau eine Zeit dar und
+ * Bewusst nicht „Epoche“: Die meisten Vereine stellen genau eine Zeit dar und
  * sortieren nach Themen – Kleidung, Handwerk, Lager.
  */
 export default function KategorienAdmin() {
@@ -26,6 +27,7 @@ export default function KategorienAdmin() {
   const [neuLabel, setNeuLabel] = useState("");
   const [bearbeitet, setBearbeitet] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState("");
+  const [loeschen, setLoeschen] = useState<string | null>(null);
 
   const { data: kategorien = [], isLoading } = useQuery({
     queryKey: kategorieSchluessel.liste(),
@@ -110,56 +112,67 @@ export default function KategorienAdmin() {
         <p className="py-8 text-center text-sm text-muted-foreground">Lade Kategorien …</p>
       ) : kategorien.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          Noch keine Kategorie. Solange keine da ist, werden die Schlüssel aus den vorhandenen
-          Bildern angeboten.
+          Noch keine Kategorie. Bis du eine anlegst, stehen die Kategorien zur Wahl, die schon an Bildern hängen.
         </p>
       ) : (
         <ul className="divide-y rounded-lg border bg-card overflow-hidden">
           {kategorien.map((k) => {
             const anzahl = verwendung[k.key] ?? 0;
             return (
-              <li key={k.key} className="flex flex-wrap items-center gap-2 p-3">
-                <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                  {bearbeitet === k.key ? (
-                    <UmbenennenFeld
-                      wert={entwurf}
-                      setWert={setEntwurf}
-                      uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
-                      abbrechen={() => setBearbeitet(null)}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="text-left"
-                      onClick={() => { setBearbeitet(k.key); setEntwurf(k.label); }}
-                    >
-                      <span className="font-medium text-sm">{k.label}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {k.key}
-                        {anzahl > 0 && ` · ${anzahl}× verwendet`}
-                      </span>
-                    </button>
-                  )}
-                </span>
+              <li key={k.key}>
+                <div className="flex flex-wrap items-center gap-2 p-3">
+                  <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+                    {bearbeitet === k.key ? (
+                      <UmbenennenFeld
+                        wert={entwurf}
+                        setWert={setEntwurf}
+                        uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
+                        abbrechen={() => setBearbeitet(null)}
+                      />
+                    ) : (
+                      // Der Name war anklickbar, sah aber nicht danach aus.
+                      <button
+                        type="button"
+                        className="text-left hover:underline"
+                        title="Umbenennen"
+                        aria-label={`Kategorie „${k.label}“ umbenennen`}
+                        onClick={() => { setBearbeitet(k.key); setEntwurf(k.label); }}
+                      >
+                        <span className="font-medium text-sm">{k.label}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {k.key}
+                          {anzahl > 0 && ` · ${anzahl}× verwendet`}
+                        </span>
+                      </button>
+                    )}
+                  </span>
 
-                {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
-                <span className="w-10 shrink-0 flex justify-center">
-                  {bearbeitet !== k.key && (
-                    <Button
-                      variant="ghost" size="icon"
-                      aria-label={`Kategorie „${k.label}" löschen`}
-                      title={anzahl > 0 ? `Wird noch ${anzahl}× verwendet` : "Löschen"}
-                      onClick={() => {
-                        const warnung = anzahl > 0
-                          ? `„${k.label}" wird noch ${anzahl}× verwendet. Die Bilder und Quellen bleiben erhalten, verlieren aber ihre Zuordnung. Trotzdem löschen?`
-                          : `Kategorie „${k.label}" löschen?`;
-                        if (confirm(warnung)) entfernen.mutate(k.key);
-                      }}
-                    >
-                      <Trash2 size={15} className="text-destructive" />
-                    </Button>
-                  )}
-                </span>
+                  {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
+                  <span className="w-10 shrink-0 flex justify-center">
+                    {bearbeitet !== k.key && (
+                      <Button
+                        variant="ghost" size="icon"
+                        aria-label={`Kategorie „${k.label}“ löschen`}
+                        title={anzahl > 0 ? `Wird noch ${anzahl}× verwendet` : "Löschen"}
+                        aria-expanded={loeschen === k.key}
+                        onClick={() => setLoeschen(loeschen === k.key ? null : k.key)}
+                      >
+                        <Trash2 size={15} className="text-destructive" />
+                      </Button>
+                    )}
+                  </span>
+                </div>
+                {loeschen === k.key && (
+                  <Rueckfrage
+                    className="border-t p-3"
+                    frage={anzahl > 0
+                      ? `„${k.label}“ wird noch ${anzahl}× verwendet. Trotzdem löschen?`
+                      : `Kategorie „${k.label}“ löschen?`}
+                    hinweis={anzahl > 0 ? "Die Bilder und Quellen bleiben erhalten, verlieren aber ihre Zuordnung." : undefined}
+                    onBestaetigen={() => { entfernen.mutate(k.key); setLoeschen(null); }}
+                    onAbbrechen={() => setLoeschen(null)}
+                  />
+                )}
               </li>
             );
           })}

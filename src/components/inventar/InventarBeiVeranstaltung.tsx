@@ -26,7 +26,7 @@ export default function InventarBeiVeranstaltung({ eventId }: { eventId: string 
   if (!an || zeilen.length === 0) return null;
 
   // Gleiche Gegenstände zusammenfassen: zwei Reservierungen über je ein Zelt
-  // sind im Termin „2× Speichenrad".
+  // sind im Termin „2× Speichenrad“.
   const summen = new Map<string, number>();
   for (const z of zeilen) {
     const name = z.inventory_items?.name ?? "Gegenstand";

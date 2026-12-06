@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, act } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { Editor } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
@@ -55,7 +56,7 @@ describe("ForumEditor mit abgebautem Editor", () => {
     window.addEventListener("error", fang);
     try {
       await act(async () => {
-        render(<ForumEditor value="" onChange={() => {}} insert={{ html: "<p>Zitat</p>", nonce: 1 }} compact />);
+        render(<MemoryRouter><ForumEditor value="" onChange={() => {}} insert={{ html: "<p>Zitat</p>", nonce: 1 }} compact /></MemoryRouter>);
       });
       await act(async () => {
         await new Promise((r) => setTimeout(r, 20));

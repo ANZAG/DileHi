@@ -2,14 +2,14 @@ import { moduleOn, type ModuleState } from "@/hooks/useModule";
 import type { Beitragsmodell } from "@/hooks/useBeitragsmodell";
 
 /**
- * Was im Profil unter „Mitgliedschaft" überhaupt zu entscheiden ist.
+ * Was im Profil unter „Mitgliedschaft“ überhaupt zu entscheiden ist.
  *
  * Ein Feld, das nach etwas fragt, das es nicht gibt, ist schlimmer als keines:
  * Wer es ausfüllt, glaubt, es passiere etwas damit. Als eigene Funktionen,
  * damit sich das ohne Browser prüfen lässt.
  */
 
-/** Ob nach dem Beitragseinzug gefragt wird: nur mit Modul „Beiträge" und erhobenem Beitrag. */
+/** Ob nach dem Beitragseinzug gefragt wird: nur mit Modul „Beiträge“ und erhobenem Beitrag. */
 export function beitragseinzugZeigen(
   module: ModuleState[] | undefined,
   modell: Beitragsmodell

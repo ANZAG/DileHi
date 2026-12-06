@@ -13,7 +13,7 @@ import { SPRACHNAMEN, STANDARDSPRACHE, nurDeutsch, sprachPfad, type Sprache } fr
  * Tippen mehr wäre.
  *
  * Echte Verweise mit `hreflang`, damit Vorleseprogramm und Suchmaschine
- * wissen, wohin sie führen. Jeder Name trägt `lang`, damit „Français" nicht
+ * wissen, wohin sie führen. Jeder Name trägt `lang`, damit „Français“ nicht
  * deutsch ausgesprochen wird.
  *
  * Erscheint nur, wo es etwas zu wählen gibt: nicht im Mitgliederbereich, und
@@ -92,7 +92,7 @@ export default function Sprachwahl({ className = "", art = "klappe", nachWahl }:
       <PopoverTrigger asChild>
         <button
           type="button"
-          // Der Name der Gruppe und die aktuelle Sprache, ausgeschrieben: „FR"
+          // Der Name der Gruppe und die aktuelle Sprache, ausgeschrieben: „FR“
           // allein sagt einem Vorleseprogramm nichts.
           aria-label={`${t.sprachwahl}: ${SPRACHNAMEN[sprache]}`}
           title={t.sprachwahl}

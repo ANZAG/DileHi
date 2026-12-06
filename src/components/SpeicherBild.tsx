@@ -16,7 +16,7 @@ export interface GespeichertesBild {
  *
  * `sizes="auto"` geht nur bei `loading="lazy"` und nur, wenn die Breite vom
  * Platz kommt und nicht vom Bild – sonst nimmt Chrome 300 px an und das Bild
- * wird unscharf. Die Angabe dahinter gilt für Browser ohne „auto".
+ * wird unscharf. Die Angabe dahinter gilt für Browser ohne „auto“.
  *
  * Breite und Höhe halten den Platz frei, damit der Text beim Laden nicht
  * springt. Fehlt eine Fassung, fällt das Bild auf das Original zurück.

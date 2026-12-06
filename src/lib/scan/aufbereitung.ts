@@ -38,7 +38,7 @@ export interface Befund {
   /**
    * Wie deutlich die Tinte in Zeilen steht (0 = gar nicht). Textseiten liegen
    * hoch, Karten und Abbildungen niedrig – so lässt sich „wenig Text
-   * erkannt" von „hier steht kein Text" unterscheiden.
+   * erkannt" von „hier steht kein Text“ unterscheiden.
    */
   zeilen: number;
   /**
@@ -800,7 +800,7 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
  * Schwarze Streifen am Rand einer Bildseite abschneiden: Unter einem Einband
  * liegt der Schatten des Buches oder die Unterlage als schwarzer Balken.
  * `randSaeubern` kann ihn dort nicht übermalen – auf einem dunklen Einband
- * hängt er mit dem Bild zusammen, und „Papierfarbe" gibt es keine. Also
+ * hängt er mit dem Bild zusammen, und „Papierfarbe“ gibt es keine. Also
  * wird abgeschnitten: Zeilen und Spalten vom Rand her, solange sie weit
  * überwiegend schwarz sind (80 % der Punkte unter 32), höchstens 8 % je Seite.
  */

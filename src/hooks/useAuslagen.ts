@@ -53,9 +53,9 @@ export const KATEGORIE: Record<Kategorie, string> = {
 
 export const STATUS: Record<AuslagenStatus, { label: string; farbe: string }> = {
   submitted: { label: "Eingereicht", farbe: "bg-muted text-muted-foreground" },
-  approved: { label: "Genehmigt", farbe: "bg-amber-100 text-amber-800" },
-  rejected: { label: "Abgelehnt", farbe: "bg-red-100 text-red-800" },
-  paid: { label: "Erstattet", farbe: "bg-green-100 text-green-800" },
+  approved: { label: "Genehmigt", farbe: "bg-zustand-warnung-flaeche text-zustand-warnung" },
+  rejected: { label: "Abgelehnt", farbe: "bg-zustand-fehler-flaeche text-zustand-fehler" },
+  paid: { label: "Erstattet", farbe: "bg-zustand-gut-flaeche text-zustand-gut" },
 };
 
 export const PAUSCHALE: Record<PauschalArt, { label: string; paragraf: string }> = {
@@ -95,7 +95,7 @@ export function pauschaleStand(
   };
 }
 
-/** Pfad im Bucket „receipts": immer im Ordner des Mitglieds – so verlangen es die Speicherregeln. */
+/** Pfad im Bucket „receipts“: immer im Ordner des Mitglieds – so verlangen es die Speicherregeln. */
 export function belegPfad(userId: string, dateiname: string, jetzt = Date.now()): string {
   const sauber = dateiname.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(-80) || "beleg";
   return `${userId}/${jetzt}_${sauber}`;

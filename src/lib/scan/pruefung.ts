@@ -1,7 +1,7 @@
 import { SCHAERFE_GRENZE, SCHAERFE_GRENZE_BILD, type Befund } from "./aufbereitung";
 
 /**
- * Qualitätsprüfung je Seite, vor dem PDF: gut, leer oder „prüfen" – mit
+ * Qualitätsprüfung je Seite, vor dem PDF: gut, leer oder „prüfen“ – mit
  * Gründen, damit man weiss, ob man neu aufnehmen sollte.
  *
  * - unscharf: Schärfe unter der Grenze – auf Textseiten am Text gemessen,

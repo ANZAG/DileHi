@@ -43,7 +43,7 @@ export default function BibliothekThema() {
   const [rolle] = useGewaehlteRolle(thema?.presentation_id);
   const { hash } = useLocation();
 
-  // Ein Sprung zu „#offen" (von der Startseite) kommt vor den Daten an.
+  // Ein Sprung zu „#offen“ (von der Startseite) kommt vor den Daten an.
   useEffect(() => {
     if (!hash || !thema) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);

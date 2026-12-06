@@ -1,6 +1,6 @@
 import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-import { anmeldung, requirePermission, requireValidRole } from "../_shared/authz.ts";
+import { anmeldung, requirePermission, requireValidRole, zusatzrollen } from "../_shared/authz.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 Deno.serve(async (req) => {
@@ -98,8 +98,33 @@ Deno.serve(async (req) => {
     if (action === "update_role") {
       if (!userId || !role) throw new Error("userId und role erforderlich");
       await requireValidRole(adminClient, role);
-      await adminClient.from("user_roles").delete().eq("user_id", userId);
+      // Nur die Hauptrolle wechselt; eine Zusatzrolle bleibt beim Mitglied.
+      const zusatz = await zusatzrollen(adminClient);
+      let alteRollen = adminClient.from("user_roles").delete().eq("user_id", userId);
+      if (zusatz.length > 0) alteRollen = alteRollen.not("role", "in", `(${zusatz.join(",")})`);
+      const { error: loeschFehler } = await alteRollen;
+      if (loeschFehler) throw loeschFehler;
       const { error } = await adminClient.from("user_roles").insert({ user_id: userId, role });
+      if (error) throw error;
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    if (action === "set_addon") {
+      // Technik zuschalten heisst Rechte vergeben – das darf nur, wer Rechte verwaltet.
+      await requirePermission(adminClient, user.id, "roles.manage", "Keine Berechtigung, Zusatzrollen zu vergeben");
+      const granted: unknown = body.granted;
+      if (!userId || !role || typeof granted !== "boolean") throw new Error("userId, role und granted erforderlich");
+      if (!(await zusatzrollen(adminClient)).includes(role)) throw new Error(`Keine Zusatzrolle: ${role}`);
+      const { data: hauptrolle } = await adminClient
+        .from("user_roles").select("role").eq("user_id", userId).neq("role", role).limit(1);
+      // Ohne Hauptrolle ist das Konto gesperrt; eine Zusatzrolle allein
+      // öffnete den Mitgliederbereich durch die Hintertür.
+      if (granted && (hauptrolle ?? []).length === 0) throw new Error("Das Mitglied hat keine Hauptrolle.");
+      const { error } = granted
+        ? await adminClient.from("user_roles").upsert({ user_id: userId, role }, { onConflict: "user_id,role", ignoreDuplicates: true })
+        : await adminClient.from("user_roles").delete().eq("user_id", userId).eq("role", role);
       if (error) throw error;
       return new Response(JSON.stringify({ success: true }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },

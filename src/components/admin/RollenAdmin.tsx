@@ -18,6 +18,7 @@ import {
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Hilfe } from "@/components/Hilfe";
+import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { Feld } from "@/components/ui/feld";
 
 type Role = RolleMitStand;
@@ -117,10 +118,14 @@ export default function RollenAdmin() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <p className="text-sm text-muted-foreground max-w-prose">
-          Welche Rollen es bei euch gibt. Was eine Rolle darf, stellst du unter
-          Berechtigungen ein; wer welche hat, steht im Mitgliederregister.
-        </p>
+        <div>
+          <h2 className="font-serif text-lg font-semibold">
+            Rollen <SofortGespeichert />
+          </h2>
+          <p className="text-sm text-muted-foreground max-w-prose">
+            Ämter und Gruppen bei euch, etwa Kasse oder Jugendleitung. Wer welche Rolle hat, legst du unter „Mitglieder“ fest; was sie darf, unter „Berechtigungen“.
+          </p>
+        </div>
         {!neuOffen && (
           <Button size="sm" onClick={() => setNeuOffen(true)}>
             <Plus size={15} className="mr-1" /> Rolle anlegen
@@ -134,6 +139,7 @@ export default function RollenAdmin() {
             autoFocus
             value={neuLabel}
             onChange={(e) => setNeuLabel(e.target.value)}
+            aria-label="Beschriftung der neuen Rolle"
             placeholder="z. B. Zeugwart"
             className="h-9 flex-1 min-w-40"
           />
@@ -153,6 +159,7 @@ export default function RollenAdmin() {
               <div className="min-w-0 flex-1">
                 <Input
                   className="h-9 font-medium"
+                  aria-label={`Beschriftung der Rolle ${r.key}`}
                   defaultValue={r.label}
                   onBlur={(e) => {
                     const wert = e.target.value.trim();
@@ -163,6 +170,7 @@ export default function RollenAdmin() {
                   <span className="font-mono">{r.key}</span>
                   {" · "}
                   {r.member_count === 1 ? "1 Mitglied" : `${r.member_count} Mitglieder`}
+                  {r.is_addon && " · Zusatzrolle, wird neben der Hauptrolle vergeben"}
                   {" · "}
                   {r.permission_count === 1 ? "1 Recht" : `${r.permission_count} Rechte`}
                   {r.is_default && " · Standard für neue Mitglieder"}
@@ -186,6 +194,7 @@ export default function RollenAdmin() {
 
             <Input
               className="h-9"
+              aria-label={`Wofür ist die Rolle ${r.label} da?`}
               placeholder="Wofür ist diese Rolle da? (optional)"
               defaultValue={r.description ?? ""}
               onBlur={(e) => {
@@ -195,43 +204,49 @@ export default function RollenAdmin() {
             />
 
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Switch
-                  checked={r.is_leadership}
-                  onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_leadership: v } })}
-                />
-                <span className="text-sm">
-                  {woerter.leitungsgruppe}<Hilfe k="rolle_leitung" />
-                </span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Switch
-                  checked={r.is_board}
-                  onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_board: v } })}
-                />
-                <span className="text-sm">
-                  {woerter.leitung}<Hilfe k="rolle_vorstand" />
-                </span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Switch
-                  checked={r.is_default}
-                  disabled={r.is_default}
-                  onCheckedChange={(v) => v && standardSetzen.mutate(r.key)}
-                />
-                <span className="text-sm">
-                  Standard für Neue<Hilfe k="rolle_standard" />
-                </span>
-              </label>
-              <label className="flex items-center gap-2 cursor-pointer">
-                <Switch
-                  checked={r.public_listed}
-                  onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { public_listed: v } })}
-                />
-                <span className="text-sm">
-                  Öffentlich nennen<Hilfe k="rolle_oeffentlich" />
-                </span>
-              </label>
+              {/* Die Hilfe steht neben dem Label, nicht darin: Im Label wäre sie
+                  ein zweiter Knopf, der zur selben Beschriftung gehört. */}
+              <div className="flex items-center gap-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch
+                    checked={r.is_leadership}
+                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_leadership: v } })}
+                  />
+                  <span className="text-sm">{woerter.leitungsgruppe}</span>
+                </label>
+                <Hilfe k="rolle_leitung" />
+              </div>
+              <div className="flex items-center gap-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch
+                    checked={r.is_board}
+                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_board: v } })}
+                  />
+                  <span className="text-sm">{woerter.leitung}</span>
+                </label>
+                <Hilfe k="rolle_vorstand" />
+              </div>
+              <div className="flex items-center gap-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch
+                    checked={r.is_default}
+                    disabled={r.is_default}
+                    onCheckedChange={(v) => v && standardSetzen.mutate(r.key)}
+                  />
+                  <span className="text-sm">Standard für Neue</span>
+                </label>
+                <Hilfe k="rolle_standard" />
+              </div>
+              <div className="flex items-center gap-1">
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <Switch
+                    checked={r.public_listed}
+                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { public_listed: v } })}
+                  />
+                  <span className="text-sm">Öffentlich nennen</span>
+                </label>
+                <Hilfe k="rolle_oeffentlich" />
+              </div>
             </div>
 
             <div className="max-w-[16rem]">
@@ -258,8 +273,8 @@ export default function RollenAdmin() {
             <AlertDialogTitle>{nachfrage?.label} entfernen?</AlertDialogTitle>
             <AlertDialogDescription>
               {nachfrage && nachfrage.member_count > 0
-                ? `An dieser Rolle hängen noch ${nachfrage.member_count} Mitglieder. Solange das so ist, lässt sie sich nicht entfernen – trage sie erst um.`
-                : "Die Rolle und ihre Rechtezuordnungen verschwinden. Mitglieder sind nicht betroffen."}
+                ? `An dieser Rolle ${nachfrage.member_count === 1 ? "hängt noch 1 Mitglied" : `hängen noch ${nachfrage.member_count} Mitglieder`}. Vergib unter „Mitglieder“ erst eine andere Rolle, dann lässt sie sich entfernen.`
+                : "Die Rolle verschwindet samt ihren Berechtigungen. Niemand hat sie gerade, kein Mitglied ist betroffen."}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

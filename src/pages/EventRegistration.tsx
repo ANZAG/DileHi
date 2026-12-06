@@ -49,6 +49,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  // Was beim Absenden noch fehlte; die Liste schrumpft, während man ausfüllt.
+  const [fehlendeZeigen, setFehlendeZeigen] = useState(false);
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [answers, setAnswers] = useState<Antworten>({});
@@ -94,7 +96,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   // Formular über den öffentlichen Schlüssel laden.
   useEffect(() => {
     if (!token || editToken) return;
-    // Ohne Formular – auch bei einem Fehler – zeigt die Seite „nicht gefunden".
+    // Ohne Formular – auch bei einem Fehler – zeigt die Seite „nicht gefunden“.
     ladeFormularMitSchluessel(token)
       .catch(() => null)
       .then((data) => {
@@ -187,24 +189,31 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
     }
   }, [submitted, user]);
 
-  const handleSubmit = async () => {
-    if (!formData || !name.trim()) return;
+  const fehlende = (): { schluessel: string; label: string }[] => {
+    if (!formData) return [];
+    const offen = formData.fields
+      .filter((f) => f.type !== "section" && f.required && isFieldVisible(f, formData.fields, answers))
+      .filter((f) => {
+        const val = answers[f.id];
+        if (val === undefined || val === null || val === "" || (Array.isArray(val) && val.length === 0)) return true;
+        return f.type === "attendance_days" && !alsAntwort<AnwesenheitsAntwort>(val)?.days?.length;
+      })
+      .map((f) => ({ schluessel: f.id, label: f.label }));
+    return name.trim() ? offen : [{ schluessel: "name", label: "Name" }, ...offen];
+  };
 
-    const visibleFields = formData.fields.filter(
-      (f) => f.type !== "section" && isFieldVisible(f, formData.fields, answers)
-    );
-    for (const field of visibleFields) {
-      if (field.required) {
-        const val = answers[field.id];
-        if (val === undefined || val === null || val === "" || (Array.isArray(val) && val.length === 0)) {
-          toast({ title: `"${field.label}" ist ein Pflichtfeld`, variant: "destructive" });
-          return;
-        }
-        if (field.type === "attendance_days" && !alsAntwort<AnwesenheitsAntwort>(val)?.days?.length) {
-          toast({ title: `"${field.label}" ist ein Pflichtfeld`, variant: "destructive" });
-          return;
-        }
-      }
+  const handleSubmit = async () => {
+    if (!formData) return;
+
+    const offen = fehlende();
+    if (offen.length > 0) {
+      setFehlendeZeigen(true);
+      const ziel = document.querySelector<HTMLElement>(
+        `[data-feld="${offen[0].schluessel}"] :is(input, textarea, button, [role="combobox"])`,
+      );
+      ziel?.focus();
+      ziel?.scrollIntoView({ block: "center", behavior: "smooth" });
+      return;
     }
 
     setSubmitting(true);
@@ -253,7 +262,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         // Angemeldete Mitglieder sagen dem Termin zugleich zu.
         if (user && formData.form.event_id) {
           // Die Anmeldung steht schon. Scheitert die Zusage, ist das kein Grund,
-          // „Fehler beim Absenden" zu melden – sonst sendet jemand ein zweites Mal.
+          // „Fehler beim Absenden“ zu melden – sonst sendet jemand ein zweites Mal.
           await sageZu(formData.form.event_id, user.id).catch((err) =>
             console.warn("Zusage zur Veranstaltung nicht eingetragen:", err),
           );
@@ -279,7 +288,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   if (loading) {
     return (
       <div className="container py-20 text-center">
-        <p className="text-muted-foreground">Formular wird geladen...</p>
+        <p className="text-muted-foreground">Formular wird geladen …</p>
       </div>
     );
   }
@@ -287,6 +296,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   if (!formData) {
     return (
       <div className="container py-20 text-center">
+        {!internal && <SEO title="Formular nicht gefunden" noindex />}
         <h1 className="text-xl font-bold mb-2">Formular nicht gefunden</h1>
         <p className="text-muted-foreground">Dieses Formular existiert nicht oder ist geschlossen.</p>
       </div>
@@ -301,6 +311,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   if (formData && !submitted && isOutsideWindow) {
     return (
       <div className="container py-20 text-center">
+        {!internal && <SEO title="Anmeldung nicht möglich" noindex />}
         <h1 className="text-xl font-bold mb-2">Anmeldung nicht möglich</h1>
         <p className="text-muted-foreground">
           {opensAt && now < opensAt
@@ -314,7 +325,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   if (submitted) {
     return (
       <div className="container py-20 max-w-lg text-center">
-        {!internal && <SEO title="Anmeldung erfolgreich" description="Deine Anmeldung wurde gespeichert." />}
+        {!internal && <SEO title="Anmeldung erfolgreich" description="Deine Anmeldung wurde gespeichert." noindex />}
         <div className={EINBLENDEN_KARTE}>
           <CheckCircle2 size={64} className="mx-auto text-primary mb-4" />
           <h1 className="text-2xl font-serif font-bold mb-2">
@@ -322,8 +333,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           </h1>
           <p className="text-muted-foreground">
             {isEditMode
-              ? `Deine Anmeldung für „${formData.event.title}" wurde aktualisiert.`
-              : `Deine Anmeldung für „${formData.event.title}" wurde gespeichert.`}
+              ? `Deine Anmeldung für „${formData.event.title}“ wurde aktualisiert.`
+              : `Deine Anmeldung für „${formData.event.title}“ wurde gespeichert.`}
           </p>
           {!isEditMode && email.trim() && (
             <p className="text-sm text-muted-foreground mt-2">Eine Bestätigung wurde an {email} gesendet.</p>
@@ -346,9 +357,12 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
   return (
     <div className="container py-8 max-w-2xl px-4">
       {!internal && (
+        // Der Verweis mit dem Kennwort in der Adresse geht an die Eingeladenen,
+        // nicht an Suchmaschinen.
         <SEO
           title={`Anmeldung – ${formData.event.title}`}
           description={formData.form.description || `Anmeldeformular für ${formData.event.title}`}
+          noindex
         />
       )}
       {internal && (
@@ -391,30 +405,47 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
 
         <div className="space-y-6">
           <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <Label htmlFor="registration-name">Name *</Label>
-              <Input id="registration-name" name="name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Dein Name" />
+            <div data-feld="name">
+              <Label htmlFor="registration-name">Name <span aria-hidden="true">*</span></Label>
+              <Input
+                id="registration-name" name="name" autoComplete="name" aria-required
+                value={name} onChange={(e) => setName(e.target.value)} placeholder="Dein Name"
+              />
             </div>
             <div>
               <Label htmlFor="registration-email">E-Mail</Label>
-              <Input id="registration-email" name="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Für Bestätigungsmail" />
+              <Input
+                id="registration-email" name="email" type="email" autoComplete="email"
+                value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Für Bestätigungsmail"
+              />
             </div>
           </div>
 
           {visibleFields.map((field) => (
-            <FormFieldRenderer
-              key={field.id}
-              field={field}
-              value={answers[field.id]}
-              onChange={(v) => setAnswers((prev) => ({ ...prev, [field.id]: v }))}
-              eventStartDate={formData.event.start_date}
-              eventEndDate={formData.event.end_date}
-              memberTents={memberTents}
-            />
+            <div key={field.id} data-feld={field.id}>
+              <FormFieldRenderer
+                field={field}
+                value={answers[field.id]}
+                onChange={(v) => setAnswers((prev) => ({ ...prev, [field.id]: v }))}
+                eventStartDate={formData.event.start_date}
+                eventEndDate={formData.event.end_date}
+                memberTents={memberTents}
+                abschnittEbene={2}
+              />
+            </div>
           ))}
 
-          <Button onClick={handleSubmit} disabled={submitting || !name.trim()} className="w-full" size="lg">
-            {submitting ? "Wird gespeichert..." : isEditMode ? "Änderungen speichern" : "Anmeldung absenden"}
+          {fehlendeZeigen && fehlende().length > 0 && (
+            <div role="alert" className="text-sm text-destructive bg-destructive/10 px-4 py-3 rounded-md">
+              <p className="font-medium">Damit die Anmeldung abgeschickt werden kann, fehlt noch:</p>
+              <ul className="mt-1 list-disc pl-5">
+                {fehlende().map((f) => <li key={f.schluessel}>{f.label}</li>)}
+              </ul>
+            </div>
+          )}
+
+          <Button onClick={handleSubmit} disabled={submitting} className="w-full" size="lg">
+            {submitting ? "Wird gespeichert …" : isEditMode ? "Änderungen speichern" : "Anmeldung absenden"}
           </Button>
         </div>
       </div>

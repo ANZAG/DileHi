@@ -4,7 +4,7 @@ import { alsDatum, heuteIso } from "@/lib/datum";
  * Einwilligungen und Notfallkontakte.
  *
  * Welche Einwilligungen ein Verein einholt, legt die Verwaltung fest. Zwei
- * kommen mit: Fotos und Videos (Kennung „photos" – daran erkennt die
+ * kommen mit: Fotos und Videos (Kennung „photos“ – daran erkennt die
  * Veranstaltung, wer nicht fotografiert werden will) und Name bei
  * Veröffentlichungen.
  *

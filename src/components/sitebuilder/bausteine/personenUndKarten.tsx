@@ -24,7 +24,7 @@ type Person = {
 /**
  * Ein Raster aus Porträts: Bild, Name, darunter eine Zeile dazu.
  *
- * Anders als „Darstellungen" eine von Hand gepflegte Liste, unabhängig von der
+ * Anders als „Darstellungen“ eine von Hand gepflegte Liste, unabhängig von der
  * Personenverwaltung; Plätze ohne Foto erscheinen als leerer Rahmen.
  */
 export function Personenbilder({
@@ -33,7 +33,7 @@ export function Personenbilder({
 }: Pick<Gemeinsam, "breite" | "abstandOben" | "abstandUnten" | "abstand"> & {
   personen: Person[];
   spalten: "drei" | "vier";
-  /** „vorlage": Anordnung und Masse der nachgebauten Vorlage, siehe `PersonenVorlage`. */
+  /** „vorlage“: Anordnung und Masse der nachgebauten Vorlage, siehe `PersonenVorlage`. */
   stil?: "standard" | "vorlage";
   jeSpalte?: number;
   grund?: Hintergrund;

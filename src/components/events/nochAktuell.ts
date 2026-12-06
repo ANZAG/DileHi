@@ -1,3 +1,4 @@
+import { parseISO } from "date-fns";
 import type { Event } from "./types";
 
 export function heuteBeginn(jetzt = new Date()): Date {
@@ -16,7 +17,9 @@ export function istNochAktuell(
   jetzt = new Date(),
 ): boolean {
   const grenze = heuteBeginn(jetzt).getTime();
-  return new Date(ev.end_date ?? ev.start_date).getTime() >= grenze;
+  // parseISO statt new Date: eine Zeitzone der Form "+00" statt "+00:00" würde
+  // new Date verwerfen, und die Liste bliebe ohne Fehlermeldung leer.
+  return parseISO(ev.end_date ?? ev.start_date).getTime() >= grenze;
 }
 
 /** Dieselbe Regel als PostgREST-Filter für `.or(...)`. */

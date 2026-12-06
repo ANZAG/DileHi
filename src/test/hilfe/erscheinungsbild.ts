@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 
 /**
- * Der Quelltext der Seite „Vereinsangaben und Erscheinungsbild" – die
+ * Der Quelltext der Seite „Vereinsangaben und Erscheinungsbild“ – die
  * Hauptdatei und der Ordner erscheinungsbild/. Tests, die nach einer Stelle
  * im Code suchen, lesen alles zusammen.
  */

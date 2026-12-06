@@ -13,14 +13,14 @@ import { describe, expect, it } from "vitest";
 const lies = (p: string) => readFileSync(p, "utf8");
 
 describe("Der Titel im Browserreiter", () => {
-  // Ohne die Kommentare: Dort darf „DileHi" oder „Vereinsprogramm" stehen,
+  // Ohne die Kommentare: Dort darf „DileHi“ oder „Vereinsprogramm“ stehen,
   // und genau danach wird unten gesucht. Ausgeliefert wird nur das Markup.
   const html = lies("index.html").replace(/<!--[\s\S]*?-->/g, "");
 
   /**
    * Vor der Anwendung gibt es keine Vereinsdaten, also auch keinen
    * Vereinsnamen. Was dann im Reiter steht, ist der Name des Programms —
-   * nicht „Vereinsprogramm", das ist der Name von nichts, und erst recht
+   * nicht „Vereinsprogramm“, das ist der Name von nichts, und erst recht
    * nicht der Name eines fremden Vereins.
    */
   it("heisst DING und nicht Vereinsprogramm", () => {
@@ -43,7 +43,7 @@ describe("Die Kachel „Einrichtung“", () => {
 
   /**
    * Sie hängt am Stand des Durchlaufs, nicht nur am Recht. Stünde sie im
-   * selben Block wie „Erscheinungsbild" und „E-Mail-Vorlagen", wäre sie
+   * selben Block wie „Erscheinungsbild“ und „E-Mail-Vorlagen“, wäre sie
    * dauerhaft da.
    */
   it("steht nur, solange die Einrichtung offen ist", () => {

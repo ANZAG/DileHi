@@ -2,7 +2,7 @@
  * Was beim Bauen schon über den Verein feststand.
  *
  * Ohne ihn kennt die Anwendung bis zur ersten Antwort weder Namen noch
- * Farben noch Menü des Vereins und zeigt die Vorgaben („Verein", Orange, nur
+ * Farben noch Menü des Vereins und zeigt die Vorgaben („Verein“, Orange, nur
  * die Startseite) – auf einer langsamen Leitung sekundenlang.
  *
  * `scripts/vorabzug.mjs` holt diese öffentlichen Angaben beim Bauen ab und

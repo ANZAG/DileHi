@@ -33,7 +33,7 @@ function Microsoft365() {
         <Liste>
           <li>
             Aus welchem Postfach sollen die Mails kommen, etwa <b>vorstand@verein.de</b>? Es muss ein echtes
-            Postfach in eurem Microsoft 365 sein – ein eigenes oder ein freigegebenes. Eine blosse
+            Postfach in eurem Microsoft 365 sein – ein eigenes oder ein freigegebenes. Eine bloße
             Weiterleitung reicht nicht.
           </li>
           <li>Trag diese Adresse unten als <b>Absenderadresse</b> ein.</li>
@@ -44,7 +44,7 @@ function Microsoft365() {
         <Liste>
           <li>Öffne <b>entra.microsoft.com</b> und melde dich an.</li>
           <li>Links <b>Anwendungen</b> → <b>App-Registrierungen</b> → oben <b>Neue Registrierung</b>.</li>
-          <li>Name: „DING Mailversand". Alles andere so lassen und <b>Registrieren</b> klicken.</li>
+          <li>Name: „DING Mailversand“. Alles andere so lassen und <b>Registrieren</b> klicken.</li>
           <li>
             Auf der Übersicht stehen die <b>Anwendungs-ID (Client)</b> und die <b>Verzeichnis-ID (Mandant)</b>.
             Beide brauchst du in Schritt 5.
@@ -55,10 +55,10 @@ function Microsoft365() {
       <Schritt nummer={3} titel="Ein Passwort für DING erzeugen">
         <Liste>
           <li>Links <b>Zertifikate &amp; Geheimnisse</b> → <b>Neuer geheimer Clientschlüssel</b>.</li>
-          <li>Beschreibung „DING", Ablauf <b>24 Monate</b>, dann <b>Hinzufügen</b>.</li>
+          <li>Beschreibung „DING“, Ablauf <b>24 Monate</b>, dann <b>Hinzufügen</b>.</li>
           <li>
             In der Spalte <b>Wert</b> steht jetzt ein langes Passwort. Sofort kopieren – Microsoft zeigt es nur
-            dieses eine Mal. Nicht verwechseln mit der „Geheimnis-ID" daneben.
+            dieses eine Mal. Nicht verwechseln mit der „Geheimnis-ID“ daneben.
           </li>
           <li>Den Ablauftag in den Kalender eintragen. Danach gehen keine Mails mehr raus, bis ein neues Passwort da ist.</li>
         </Liste>
@@ -67,8 +67,8 @@ function Microsoft365() {
       <Schritt nummer={4} titel="DING erlauben, Mails zu verschicken">
         <Liste>
           <li>Links <b>API-Berechtigungen</b> → <b>Berechtigung hinzufügen</b> → <b>Microsoft Graph</b>.</li>
-          <li>Wähle <b>Anwendungsberechtigungen</b> (nicht „Delegierte").</li>
-          <li>Ins Suchfeld „Mail.Send" tippen, Häkchen setzen, <b>Berechtigungen hinzufügen</b>.</li>
+          <li>Wähle <b>Anwendungsberechtigungen</b> (nicht „Delegierte“).</li>
+          <li>Ins Suchfeld „Mail.Send“ tippen, Häkchen setzen, <b>Berechtigungen hinzufügen</b>.</li>
           <li>
             Zurück in der Liste auf <b>Administratorzustimmung für … erteilen</b> und <b>Ja</b>. In der Spalte
             Status steht jetzt ein grüner Haken.
@@ -100,7 +100,7 @@ function Microsoft365() {
           <li>Dann <b>Probeversand an mich</b>. Die Mail geht an die Adresse, mit der du angemeldet bist.</li>
         </Liste>
         <div className="rounded-md border bg-background p-3 space-y-1">
-          <p><b className="text-green-700">Verschickt</b> – geschafft. Schau auch in den Spam-Ordner.</p>
+          <p><b className="text-zustand-gut">Verschickt</b> – geschafft. Schau auch in den Spam-Ordner.</p>
           <p><b className="text-destructive">Access denied</b> – In Schritt 4 fehlt die Zustimmung (der grüne Haken).</p>
           <p><b className="text-destructive">Mailbox / ResourceNotFound</b> – Die Absenderadresse ist kein Postfach.</p>
           <p><b className="text-destructive">invalid_client</b> – Passwort oder Anwendungs-ID in Schritt 5 vertippt.</p>
@@ -133,8 +133,8 @@ function Smtp() {
 
       <Schritt nummer={2} titel="Die Zugangsdaten beim Anbieter heraussuchen">
         <p className="text-muted-foreground">
-          Sie stehen in der Hilfe des Anbieters, meist unter „SMTP", „Postausgangsserver" oder „E-Mail-Programm
-          einrichten". Du brauchst vier Angaben:
+          Sie stehen in der Hilfe des Anbieters, meist unter „SMTP“, „Postausgangsserver“ oder „E-Mail-Programm
+          einrichten“. Du brauchst vier Angaben:
         </p>
         <Liste>
           <li>die Serveradresse für ausgehende Mails, etwa <code>smtp.anbieter.de</code></li>
@@ -164,7 +164,7 @@ function Smtp() {
           <li>Dann <b>Probeversand an mich</b>. Die Meldung des Mailservers steht danach im Klartext da.</li>
         </Liste>
         <div className="rounded-md border bg-background p-3 space-y-1">
-          <p><b className="text-green-700">Verschickt</b> – geschafft. Schau auch in den Spam-Ordner.</p>
+          <p><b className="text-zustand-gut">Verschickt</b> – geschafft. Schau auch in den Spam-Ordner.</p>
           <p><b className="text-destructive">535 Authentication</b> – Benutzername oder Passwort stimmen nicht.</p>
           <p><b className="text-destructive">Zeitüberschreitung</b> – Serveradresse oder Port stimmen nicht.</p>
           <p><b className="text-destructive">Sender rejected</b> – Der Anbieter erlaubt nur die Adresse des eigenen Postfachs.</p>

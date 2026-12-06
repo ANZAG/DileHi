@@ -40,7 +40,7 @@ export function ersetzenIn(aufnahmen: Aufnahme[], ziel: ErsetzenZiel, neu: Aufna
   return { aufnahmen: liste, weg: { seiten: [alt.seiten[k]] } };
 }
 
-/** „S. 7" oder „S. 7–8" für eine Aufnahme (oder eine ihrer Seiten). */
+/** „S. 7“ oder „S. 7–8“ für eine Aufnahme (oder eine ihrer Seiten). */
 export function seitenBezeichnung(aufnahmen: Aufnahme[], ziel: ErsetzenZiel): string {
   let n = 0;
   for (const a of aufnahmen) {

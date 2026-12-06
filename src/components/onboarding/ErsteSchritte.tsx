@@ -4,7 +4,7 @@ import { useOnboarding } from "./useOnboarding";
 import { zeichen } from "./icons";
 
 /**
- * „Erste Schritte" – die Liste im Profil.
+ * „Erste Schritte“ – die Liste im Profil.
  *
  * Was erledigt ist, weiss die Anwendung selbst (Name steht da, Zelt
  * eingetragen, Zusage gegeben) – deshalb gibt es kein Kästchen zum Anklicken.

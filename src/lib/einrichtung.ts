@@ -22,7 +22,7 @@ export interface Schritt {
   ziel?: string;
   /** Namen fehlender Secrets — nie Werte. */
   fehlendeSecrets?: string[];
-  /** Ohne diesen Schritt läuft nichts; gelb ist hier kein „später". */
+  /** Ohne diesen Schritt läuft nichts; gelb ist hier kein „später“. */
   pflicht: boolean;
 }
 
@@ -39,7 +39,7 @@ export interface ClubState {
   absender?: string | null;
   ablage?: string | null;
   sharepoint_site?: string | null;
-  /** Liegt ein Logo? Für den Schritt „Wie es aussehen soll". */
+  /** Liegt ein Logo? Für den Schritt „Wie es aussehen soll“. */
   logo?: boolean;
   /** Ist die Vereinsfarbe von der Vorgabe abgewichen? */
   farbe_gesetzt?: boolean;
@@ -111,13 +111,13 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
       zahl(db.module) === 0
         ? "Die Datenbank antwortet, aber es steht noch nichts darin."
         : fehlend.length === 0
-          ? `Alle ${eingespielt.length} Migrationen sind eingespielt.`
-          : `${fehlend.length} von ${erwartet.length} Migrationen fehlen noch.`,
+          ? `Die Datenbank ist auf dem neuesten Stand (${eingespielt.length} Aktualisierungen).`
+          : `${fehlend.length} von ${erwartet.length} Aktualisierungen der Datenbank fehlen noch.`,
     todo:
       zahl(db.module) === 0
-        ? `Actions → „Supabase ausrollen" starten: Der Ausgangsstand ist noch nicht eingespielt.`
+        ? `Actions → „Supabase ausrollen“ starten: Der Ausgangsstand ist noch nicht eingespielt.`
         : fehlend.length > 0
-          ? `Actions → „Supabase ausrollen" starten. Es fehlt: ${fehlend.slice(0, 3).join(", ")}${fehlend.length > 3 ? " und weitere" : ""}.`
+          ? `Actions → „Supabase ausrollen“ starten. Es fehlt: ${fehlend.slice(0, 3).join(", ")}${fehlend.length > 3 ? " und weitere" : ""}.`
           : undefined,
   });
 
@@ -129,7 +129,7 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     text:
       zahl(db.rollen_vergeben) > 0
         ? `${zahl(db.mitglieder)} Konten, ${zahl(db.rollen_vergeben)} mit einer Rolle.`
-        : "Es hat noch niemand eine Rolle — ohne die kommt niemand in die Verwaltung.",
+        : "Es hat noch niemand eine Rolle – ohne Rolle kommt niemand in die Verwaltung.",
     todo: zahl(db.rollen_vergeben) > 0 ? undefined : "Über /einrichtung den ersten Zugang anlegen.",
     fehlendeSecrets: zahl(db.rollen_vergeben) > 0 ? undefined : secrets.einrichtung,
   });
@@ -152,7 +152,7 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     ampel: vereinFehlt.length === 0 ? "gut" : vereinFehlt.length >= 3 ? "fehlt" : "teilweise",
     text:
       vereinFehlt.length === 0
-        ? `Eingetragen als „${verein.name}" — ${art.label}.`
+        ? `Eingetragen als „${verein.name}“ – ${art.label}.`
         : `Es fehlt: ${vereinFehlt.join(", ")}. Daraus bauen sich Impressum, Mails und der Aufnahmeantrag.`,
     todo: vereinFehlt.length === 0 ? undefined : "Verwaltung → Erscheinungsbild ausfüllen.",
     ziel: "erscheinungsbild",
@@ -173,7 +173,7 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
           : `${mailWeg} ist eingerichtet, es fehlt nur die Absenderadresse.`,
     todo:
       mailFehlt.length > 0
-        ? "Die Secrets in Supabase unter Edge Functions eintragen, dann hier den Probeversand starten."
+        ? "Die Zugangsdaten zum Mailkonto trägt eure technische Betreuung in Supabase ein (Edge Functions → Secrets). Danach hier den Probeversand starten."
         : "Probeversand unter Verwaltung → Erscheinungsbild.",
     fehlendeSecrets: mailFehlt,
     ziel: "erscheinungsbild",
@@ -187,7 +187,7 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     text:
       seiten.impressum && seiten.datenschutz
         ? "Startseite, Impressum und Datenschutz sind veröffentlicht."
-        : "Impressum oder Datenschutz fehlt — ohne die beiden ist die Seite abmahnfähig.",
+        : "Impressum oder Datenschutzerklärung fehlt. Ohne beide drohen Abmahnungen – veröffentlicht sie, bevor ihr die Seite bekannt macht.",
     todo:
       seiten.impressum && seiten.datenschutz && seiten.startseite
         ? undefined
@@ -203,7 +203,7 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     pflicht: false,
     ampel: !ablageSharePoint ? "gut" : ablageFehlt.length === 0 && verein.sharepoint_site ? "gut" : "teilweise",
     text: !ablageSharePoint
-      ? "Dateien liegen bei Supabase. Das reicht, solange keine Datei grösser als 50 MB ist."
+      ? "Dateien liegen im eingebauten Speicher. Das reicht, solange keine Datei größer als 50 MB ist."
       : ablageFehlt.length === 0 && verein.sharepoint_site
         ? "Dateien liegen in SharePoint."
         : "SharePoint ist gewählt, die Einrichtung ist aber noch nicht fertig.",
@@ -223,8 +223,8 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     ampel: pushFehlt.length === 0 ? "gut" : "teilweise",
     text:
       pushFehlt.length === 0
-        ? "Die Schlüssel für Push-Nachrichten sind hinterlegt."
-        : "Ohne Push-Schlüssel gibt es Benachrichtigungen nur per Mail. Das ist keine Bremse für den Start.",
+        ? "Mitglieder können sich Benachrichtigungen aufs Handy schicken lassen."
+        : "Benachrichtigungen gehen bis dahin nur per Mail raus. Für den Start reicht das.",
     todo: pushFehlt.length === 0 ? undefined : "Schlüssel mit `node scripts/vapid-keys.mjs` erzeugen und als Secrets eintragen.",
     fehlendeSecrets: pushFehlt,
   });
@@ -237,8 +237,8 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     ampel: sicherungFehlt.length === 0 ? "gut" : "fehlt",
     text:
       sicherungFehlt.length === 0
-        ? "Die Sicherung kann laufen — ob sie es tut, steht bei Actions."
-        : "Ohne Token läuft keine Sicherung. Das merkt man erst, wenn man sie braucht.",
+        ? "Die Sicherung ist eingerichtet. Ob sie täglich durchläuft, sieht eure technische Betreuung bei GitHub unter „Actions“."
+        : "Es läuft keine tägliche Sicherung. Geht etwas schief, sind eure Daten verloren – lasst das bald einrichten.",
     todo: sicherungFehlt.length === 0 ? undefined : "BACKUP_TOKEN erzeugen und in Supabase und GitHub hinterlegen.",
     fehlendeSecrets: sicherungFehlt,
   });
@@ -251,11 +251,11 @@ export function schritte(befund: Findings, erwartet: string[] = []): Schritt[] {
     text:
       befund.seitenadresse || verein.web
         ? `Links in Mails zeigen auf ${befund.seitenadresse || verein.web}.`
-        : "Es ist keine Adresse hinterlegt. Einladungslinks zeigen dann ins Leere.",
+        : "Die Adresse eurer Website fehlt. Links in Einladungen funktionieren dann nicht.",
     todo:
       befund.seitenadresse || verein.web
         ? undefined
-        : "Verwaltung → Erscheinungsbild: Website eintragen, oder SITE_URL setzen.",
+        : "Verwaltung → Erscheinungsbild: die Adresse eurer Website eintragen.",
     ziel: "erscheinungsbild",
   });
 

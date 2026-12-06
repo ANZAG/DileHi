@@ -1,4 +1,5 @@
 import DOMPurify from "dompurify";
+import { useSprache } from "@/hooks/useSprache";
 import { Link } from "react-router-dom";
 import { BookOpen, Info, Lightbulb, Users, Star, ShieldCheck } from "lucide-react";
 import { abstandKlasse, breitenKlasse, type Abstand, type Breite } from "./gestaltung";
@@ -43,18 +44,19 @@ export function Hinweiskasten({
   abstandUnten?: Abstand;
   abstand?: Abstand;
 }) {
+  const { t } = useSprache();
   const Symbol = SYMBOLE[symbol] ?? null;
 
-  // „hinweis"   – der grosse Kasten mit Symbol
-  // „notiz"     – die schmale Randbemerkung ohne Symbol, Überschrift in der Vereinsfarbe
-  // „abschnitt" – nimmt einen ganzen Seitenabschnitt mit mehreren Untertiteln auf
+  // „hinweis“   – der grosse Kasten mit Symbol
+  // „notiz“     – die schmale Randbemerkung ohne Symbol, Überschrift in der Vereinsfarbe
+  // „abschnitt“ – nimmt einen ganzen Seitenabschnitt mit mehreren Untertiteln auf
   const notiz = stil === "notiz";
   const abschnitt = stil === "abschnitt";
   const Titel = ebene === "h3" ? "h3" : "h2";
 
-  // Die Abstände brauchen „!": Der Reihenabstand von `space-y-3` heisst bei
+  // Die Abstände brauchen „!“: Der Reihenabstand von `space-y-3` heisst bei
   // Tailwind `> :not([hidden]) ~ :not([hidden])` und wiegt schwerer als ein
-  // schlichtes `.klasse h3`. Ohne „!" bliebe es bei 12 px.
+  // schlichtes `.klasse h3`. Ohne „!“ bliebe es bei 12 px.
   const untertitel =
     "[&_h3]:font-semibold [&_h3]:text-foreground [&_h3]:text-base [&_h3]:!mt-6 [&_h3]:mb-2 " +
     "[&_h3:first-child]:!mt-0 [&_h3+*]:!mt-0";
@@ -104,7 +106,7 @@ export function Hinweiskasten({
                     href={ziel} target="_blank" rel="noreferrer"
                     className="inline-flex items-center gap-2 bg-primary text-primary-foreground px-5 py-2.5 rounded-lg font-medium hover:opacity-90 transition-opacity text-sm"
                   >
-                    {knopf}
+                    {knopf}<span className="sr-only"> {t.neuesFenster}</span>
                   </a>
                 ) : (
                   <Link

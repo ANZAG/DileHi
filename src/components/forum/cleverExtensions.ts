@@ -130,10 +130,10 @@ export const Textfarbe = Mark.create({
     const type = this.type;
     return [
       new InputRule({
-        // Das Wort muss abgeschlossen sein – sonst faerbt sich „rot", waehrend
-        // gerade „rotieren" entsteht. Das Satzzeichen dahinter bleibt stehen;
+        // Das Wort muss abgeschlossen sein – sonst faerbt sich „rot“, waehrend
+        // gerade „rotieren“ entsteht. Das Satzzeichen dahinter bleibt stehen;
         // die fertigen Hilfsfunktionen von Tiptap wuerden es mitloeschen.
-        find: /(^|[\s("„'])([A-Za-zÄÖÜäöüß]+)([\s.,;:!?)"“'-])$/,
+        find: /(^|[\s("„'])([A-Za-zÄÖÜäöüß]+)([\s.,;:!?)““'-])$/,
         handler: ({ state, range, match }) => {
           const wort = match[2];
           const farbe = FARBWOERTER[wort.toLowerCase()];
@@ -157,8 +157,8 @@ export const Textfarbe = Mark.create({
 });
 
 /**
- * Zeichenfolgen, die beim Tippen zum Smiley werden – nur eindeutige. „:/" fehlt
- * wegen „https://", „8)" wegen „siehe Punkt 8)".
+ * Zeichenfolgen, die beim Tippen zum Smiley werden – nur eindeutige. „:/“ fehlt
+ * wegen „https://“, „8)“ wegen „siehe Punkt 8)“.
  */
 export const SMILEYS: Record<string, string> = {
   ":)": "🙂",

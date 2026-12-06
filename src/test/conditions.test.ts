@@ -92,9 +92,9 @@ describe("evaluateVisibility", () => {
 describe("describeVisibility", () => {
   it("beschreibt wertfreie Operatoren ohne Wertangabe", () => {
     const text = describeVisibility(field("Zelt", { conditional_on: "Übernachtung" }));
-    expect(text).toBe("Sichtbar wenn „Übernachtung\" ist angekreuzt (Ja)");
+    expect(text).toBe("Sichtbar wenn „Übernachtung“ ist angekreuzt (Ja)");
     // Kein Wert am Ende: "angekreuzt" ist ein wertfreier Operator.
-    expect(text).not.toContain("„\"");
+    expect(text).not.toContain("„“");
   });
 
   it("gibt null zurück, wenn keine Bedingung gesetzt ist", () => {

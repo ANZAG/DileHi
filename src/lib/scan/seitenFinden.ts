@@ -15,7 +15,7 @@ import type { Pixel, Viereck } from "./geometrie";
  *
  * Nicht alles am Buch ist helles Papier: ein farbiger Einband, eine Seite
  * im Schatten oder im warmen Licht einer Lampe. Dafür gibt es einen zweiten
- * Weg – der „Gegenstand": alles in der Bildmitte, was nicht die Farbe der
+ * Weg – der „Gegenstand“: alles in der Bildmitte, was nicht die Farbe der
  * Unterlage hat (die steht am Bildrand). Er gilt bei einer Einzelseite, wenn
  * kein Papier zu finden ist (Einband), und bei einer Doppelseite, wenn er
  * die Papierfläche enthält – dann ist er das ganze Buch.

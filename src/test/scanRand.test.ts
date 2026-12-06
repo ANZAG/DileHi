@@ -72,7 +72,7 @@ describe("Rand des Buches finden", () => {
   });
 
   it("findet einen farbigen Einband ohne Papier (Gegenstand auf der Unterlage)", () => {
-    // Einband auf dunklem Stoff – darf nicht „Kein Buch erkannt" melden.
+    // Einband auf dunklem Stoff – darf nicht „Kein Buch erkannt“ melden.
     const STOFF: Farbe = [34, 38, 62];
     const buch = { x0: 0.12, y0: 0.2, x1: 0.8, y1: 0.85 };
     const bild = szene(STOFF, buch, 600, 800, { r: buch, farbe: [150, 105, 70] });

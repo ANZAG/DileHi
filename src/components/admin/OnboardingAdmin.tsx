@@ -27,6 +27,8 @@ const TOUR_TITEL: Record<string, string> = {
   start: "Der Rundgang über die Startseite",
   profil: "Aufgaben im Profil",
   veranstaltungen: "Veranstaltungen",
+  anmeldeformular: "Das Anmeldeformular zu einer Veranstaltung",
+  auswertung: "Die Auswertung der Anmeldungen",
   abstimmungen: "Abstimmungen",
   verwaltung: "Verwaltung",
   seiten: "Seiteneditor",
@@ -111,12 +113,12 @@ export default function OnboardingAdmin() {
   return (
     <div>
       <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <p className="text-sm text-muted-foreground max-w-prose">
-          Was neue Mitglieder als Erstes sehen. Schritte mit dem Vermerk „Aufgabe"
-          haken sich selbst ab, sobald die Sache erledigt ist; die übrigen sind
-          reine Erklärungen. Wohin ein Schritt zeigt und wer ihn sieht, hängt am
-          Programm und lässt sich hier nicht ändern.
-        </p>
+        <div>
+          <h2 className="font-serif text-lg font-semibold">Erste Schritte</h2>
+          <p className="text-sm text-muted-foreground max-w-prose">
+            Die kurze Einführung, die neue Mitglieder nach der ersten Anmeldung sehen. Du änderst hier die Texte; Schritte mit „Aufgabe“ haken sich von selbst ab, sobald das Mitglied sie erledigt hat.
+          </p>
+        </div>
         <Button size="sm" disabled={!geaendert || speichern.isPending} onClick={() => speichern.mutate()}>
           {speichern.isPending
             ? <Loader2 size={15} className="mr-1 animate-spin" />
@@ -230,8 +232,7 @@ export default function OnboardingAdmin() {
 
           <div className="px-4 pb-4">
             <p className="text-sm text-muted-foreground max-w-prose mb-3">
-              Erscheint hinter dem Fragezeichen neben schwierigen Feldern. Wer den Text
-              leert, blendet das Fragezeichen aus.
+              Der Text hinter dem kleinen Fragezeichen neben einem Feld. Leerst du ihn, verschwindet das Fragezeichen.
             </p>
             <div className="space-y-4">
               {hilfen.map((h) => (

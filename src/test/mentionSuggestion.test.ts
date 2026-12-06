@@ -2,7 +2,7 @@ import { describe, it, expect, afterEach } from "vitest";
 import { createMentionSuggestion, type MentionMember } from "@/components/forum/mentionSuggestion";
 
 /**
- * Die Namensliste hinter dem „@".
+ * Die Namensliste hinter dem „@“.
  *
  * Wird sie beim Überfahren mit der Maus neu gezeichnet, entsteht der Knopf
  * unter dem Zeiger neu und löst sofort wieder ein mouseenter aus – danach

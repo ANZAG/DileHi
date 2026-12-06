@@ -9,11 +9,12 @@ import {
   loescheAnkuendigung, trageAnhangEin,
 } from "@/daten/ankuendigungen";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, Plus, Trash2, Paperclip, ChevronDown, ChevronRight, Send, Upload } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Plus, Paperclip, ChevronDown, ChevronRight, Send, Upload } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
+import { Button } from "@/components/ui/button";
 
 const Announcements = () => {
   const { user, hasPermission } = useAuth();
@@ -25,6 +26,7 @@ const Announcements = () => {
   const [expandedIds, setExpandedIds] = useState<Set<string>>(new Set());
   const [replyTexts, setReplyTexts] = useState<Record<string, string>>({});
   const [uploadingFile, setUploadingFile] = useState<string | null>(null);
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const newContentRef = useRef<HTMLTextAreaElement>(null);
 
   const { data: announcements = [], isLoading } = useQuery({
@@ -145,20 +147,14 @@ const Announcements = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <h1 className="font-serif text-2xl font-bold">Versammlungen</h1>
-          {isVorstand && (
-            <button
-              onClick={() => setShowForm(!showForm)}
-              className="inline-flex items-center gap-2 px-3 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 self-start sm:self-auto"
-            >
+        <Seitenkopf
+          titel="Versammlungen"
+          aktion={isVorstand && (
+            <Button size="sm" onClick={() => setShowForm(!showForm)} aria-expanded={showForm}>
               <Plus size={16} /> Neue Ankündigung
-            </button>
+            </Button>
           )}
-        </div>
+        />
 
         {showForm && (
           <div className="p-4 rounded-lg border bg-card mb-6 space-y-3">
@@ -189,7 +185,7 @@ const Announcements = () => {
         )}
 
         {isLoading ? (
-          <div className="text-center text-muted-foreground py-12">Laden...</div>
+          <div className="text-center text-muted-foreground py-12">Laden …</div>
         ) : announcements.length === 0 ? (
           <div className="text-center text-muted-foreground py-12">Noch keine Ankündigungen.</div>
         ) : (
@@ -200,34 +196,36 @@ const Announcements = () => {
 
               return (
                 <div key={a.id} className="rounded-lg border bg-card overflow-hidden">
-                  <button
-                    onClick={() => toggleExpanded(a.id)}
-                    className="w-full flex items-center justify-between p-4 hover:bg-muted/50 transition-colors text-left"
-                  >
-                    <div className="flex-1 min-w-0">
-                      {expanded ? <ChevronDown size={16} className="shrink-0 inline mr-1" /> : <ChevronRight size={16} className="shrink-0 inline mr-1" />}
-                      <span className="font-serif text-base sm:text-lg font-semibold">{a.title}</span>
-                      <span className="text-xs text-muted-foreground ml-2 hidden sm:inline">
-                        {new Date(a.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })}
+                  {/* Die Überschrift steht außen um den Knopf: Ein `h2` im
+                      Knopf ist kein zulässiger Inhalt. Das Löschen lag als
+                      `span` mit `onClick` im selben Knopf und war mit der
+                      Tastatur nicht zu erreichen; es steht jetzt am Fuß. */}
+                  <h2 className="font-sans font-normal">
+                    <button
+                      onClick={() => toggleExpanded(a.id)}
+                      aria-expanded={expanded}
+                      aria-controls={`ankuendigung-${a.id}`}
+                      className="w-full flex items-start gap-1 p-4 hover:bg-muted/50 transition-colors text-left"
+                    >
+                      {expanded
+                        ? <ChevronDown size={16} className="shrink-0 mt-1.5" />
+                        : <ChevronRight size={16} className="shrink-0 mt-1.5" />}
+                      <span className="min-w-0 flex-1">
+                        <span className="font-serif text-base sm:text-lg font-semibold">{a.title}</span>{" "}
+                        <span className="text-xs text-muted-foreground ml-2">
+                          {new Date(a.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })}
+                        </span>{" "}
+                        {announcementReplies.length > 0 && (
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground ml-2">
+                            {announcementReplies.length} {announcementReplies.length === 1 ? "Antwort" : "Antworten"}
+                          </span>
+                        )}
                       </span>
-                      {announcementReplies.length > 0 && (
-                        <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground ml-2">
-                          {announcementReplies.length}
-                        </span>
-                      )}
-                    </div>
-                    {isVorstand && (
-                      <span
-                        onClick={(e) => { e.stopPropagation(); deleteAnnouncement.mutate(a.id); }}
-                        className="text-muted-foreground hover:text-destructive p-1"
-                      >
-                        <Trash2 size={16} />
-                      </span>
-                    )}
-                  </button>
+                    </button>
+                  </h2>
 
                   {expanded && (
-                    <div className="px-5 pb-5 space-y-4">
+                    <div id={`ankuendigung-${a.id}`} className="px-5 pb-5 space-y-4">
                       <MarkdownContent content={a.content} />
 
                       {a.announcement_files && a.announcement_files.length > 0 && (
@@ -244,12 +242,12 @@ const Announcements = () => {
                         </div>
                       )}
 
-                      <label className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer">
+                      <label className="inline-flex items-center gap-1.5 rounded-sm text-xs text-muted-foreground hover:text-foreground cursor-pointer focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                         <Upload size={14} />
-                        {uploadingFile === a.id ? "Wird hochgeladen..." : "Datei anhängen"}
+                        {uploadingFile === a.id ? "Wird hochgeladen…" : "Datei anhängen"}
                         <input
                           type="file"
-                          className="hidden"
+                          className="sr-only"
                           onChange={(e) => {
                             const file = e.target.files?.[0];
                             if (file) uploadFile(a.id, file);
@@ -276,7 +274,8 @@ const Announcements = () => {
 
                       <div className="flex gap-2 pt-1">
                         <input
-                          placeholder="Antwort schreiben..."
+                          placeholder="Antwort schreiben…"
+                          aria-label={`Auf „${a.title}“ antworten`}
                           value={replyTexts[a.id] || ""}
                           onChange={(e) => setReplyTexts((prev) => ({ ...prev, [a.id]: e.target.value }))}
                           onKeyDown={(e) => {
@@ -287,11 +286,44 @@ const Announcements = () => {
                         <button
                           onClick={() => replyTexts[a.id]?.trim() && addReply.mutate(a.id)}
                           disabled={!replyTexts[a.id]?.trim() || addReply.isPending}
+                          aria-label="Antwort absenden"
                           className="p-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
                         >
                           <Send size={14} />
                         </button>
                       </div>
+
+                      {isVorstand && (
+                        <div className="pt-3 border-t">
+                          {loeschenId === a.id ? (
+                            <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-2">
+                              <p className="text-sm font-medium text-destructive">
+                                Ankündigung „{a.title}“ wirklich löschen? Antworten und Anhänge gehen mit.
+                              </p>
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => { setLoeschenId(null); deleteAnnouncement.mutate(a.id); }}
+                                  className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                                >
+                                  Ja, löschen
+                                </button>
+                                <button onClick={() => setLoeschenId(null)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
+                                  Abbrechen
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <div className="flex justify-end">
+                              <button
+                                onClick={() => setLoeschenId(a.id)}
+                                className="px-3 py-1.5 text-xs rounded-md border text-destructive hover:bg-destructive/10"
+                              >
+                                Ankündigung löschen
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>

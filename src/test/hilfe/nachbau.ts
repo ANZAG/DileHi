@@ -14,7 +14,7 @@ import { supabase } from "@/integrations/supabase/client";
 export type Antwort = { data?: unknown; error?: { message: string; code?: string } | null; count?: number | null };
 
 export type Aufruf = {
-  /** „select votes", „insert group_members", „rpc cast_votes" */
+  /** „select votes“, „insert group_members“, „rpc cast_votes“ */
   was: string;
   /** Was dem ersten Schritt übergeben wurde: die Zeilen, die Änderung, die Spalten, die Argumente. */
   wert?: unknown;
@@ -75,7 +75,7 @@ export function datenbank(antworten: Record<string, Antwort | Antwort[]> = {}) {
   return aufrufe;
 }
 
-/** Die Filter eines Aufrufs als „spalte=wert", damit ein Test sie knapp prüfen kann. */
+/** Die Filter eines Aufrufs als „spalte=wert“, damit ein Test sie knapp prüfen kann. */
 export const filterVon = (aufruf: Aufruf): string[] =>
   aufruf.schritte
     .filter(([schritt]) => ["eq", "neq", "in", "is", "gte", "lte", "gt", "lt"].includes(String(schritt)))

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
  * Sanftes Einblenden per CSS (tailwindcss-animate) statt framer-motion, das
  * allein dafür rund 120 kB ins Hauptpaket brächte.
  *
- * Wer „weniger Bewegung" eingestellt hat, sieht alles sofort.
+ * Wer „weniger Bewegung“ eingestellt hat, sieht alles sofort.
  */
 export const EINBLENDEN =
   "animate-in fade-in slide-in-from-bottom-5 [animation-duration:600ms] fill-mode-both motion-reduce:animate-none";
@@ -12,7 +12,7 @@ export const EINBLENDEN =
 /**
  * Einblenden für den Rahmen einer ganzen Seite im Mitgliederbereich.
  *
- * Ohne „fill-mode-both": Sonst bliebe die Verschiebung nach dem Ende in Kraft,
+ * Ohne „fill-mode-both“: Sonst bliebe die Verschiebung nach dem Ende in Kraft,
  * und Kinder mit `position: fixed` richteten sich nach dem Rahmen statt nach
  * dem Fenster.
  */

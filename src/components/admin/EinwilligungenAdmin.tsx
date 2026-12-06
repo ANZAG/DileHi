@@ -18,7 +18,7 @@ import { Feld } from "@/components/ui/feld";
  * Einwilligungen in der Verwaltung.
  *
  * Die häufigste Frage kommt von der Person mit der Kamera: Wen darf ich nicht
- * zeigen? Deshalb beginnt die Übersicht mit „ohne Fotofreigabe". Wer noch
+ * zeigen? Deshalb beginnt die Übersicht mit „ohne Fotofreigabe“. Wer noch
  * gar nicht entschieden hat, zählt dazu – ohne Einwilligung keine Freigabe.
  */
 export default function EinwilligungenAdmin() {
@@ -105,7 +105,7 @@ export default function EinwilligungenAdmin() {
                       <td className="px-3 py-2 whitespace-nowrap">
                         {m.display_name}
                         {istMinderjaehrig(m.birthdate) && (
-                          <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">minderjährig</span>
+                          <span className="ml-1.5 text-xs px-1.5 py-0.5 rounded bg-zustand-warnung-flaeche text-zustand-warnung">minderjährig</span>
                         )}
                       </td>
                       {aktiv.map((a) => {
@@ -117,7 +117,7 @@ export default function EinwilligungenAdmin() {
                             title={e ? `${e.granted ? "Ja" : "Nein"} am ${datumDe(e.decided_at.slice(0, 10))}${e.guardian_name ? `, durch ${e.guardian_name}` : ""}` : "Noch nicht entschieden"}
                           >
                             {e?.granted === true ? (
-                              <Check size={16} className="text-green-700" aria-label="ja" />
+                              <Check size={16} className="text-zustand-gut" aria-label="ja" />
                             ) : e?.granted === false ? (
                               <X size={16} className="text-destructive" aria-label="nein" />
                             ) : (

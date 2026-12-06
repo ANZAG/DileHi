@@ -22,6 +22,7 @@ import {
 } from "@/hooks/useAuslagen";
 import { supabase } from "@/integrations/supabase/client";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
 
 type Termin = AuslagenTermin;
 
@@ -65,7 +66,8 @@ export default function Auslagen() {
                 key={id}
                 type="button"
                 onClick={() => setAnsicht(id)}
-                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+                aria-current={ansicht === id ? "true" : undefined}
+                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}
               >
                 {label}
               </button>
@@ -111,6 +113,7 @@ function MeineAuslagen() {
   const qc = useQueryClient();
   const { data: termine = [] } = useTermine();
   const [formular, setFormular] = useState(false);
+  const [zurueckziehenId, setZurueckziehenId] = useState<string | null>(null);
 
   const { data: meine = [], isLoading } = useQuery({
     queryKey: auslagenSchluessel.meine(user?.id),
@@ -166,18 +169,29 @@ function MeineAuslagen() {
               <div className="flex items-center gap-1 shrink-0">
                 <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
                 {a.receipt_path && (
-                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label="Beleg ansehen"
+                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
                     onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
                     <FileImage size={14} />
                   </Button>
                 )}
                 {a.status === "submitted" && (
-                  <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Zurückziehen"
-                    onClick={() => confirm("Diese Auslage zurückziehen?") && zurueckziehen.mutate(a)}>
+                  <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`„${a.title}“ zurückziehen`}
+                    aria-expanded={zurueckziehenId === a.id}
+                    onClick={() => setZurueckziehenId(zurueckziehenId === a.id ? null : a.id)}>
                     <Trash2 size={14} />
                   </Button>
                 )}
               </div>
+              {zurueckziehenId === a.id && (
+                <Rueckfrage
+                  className="basis-full border-t pt-3"
+                  frage={`Auslage „${a.title}“ über ${euro(a.amount)} zurückziehen?`}
+                  hinweis={a.receipt_path ? "Der Beleg wird mitgelöscht." : undefined}
+                  bestaetigen="Ja, zurückziehen"
+                  onBestaetigen={() => { setZurueckziehenId(null); zurueckziehen.mutate(a); }}
+                  onAbbrechen={() => setZurueckziehenId(null)}
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -308,6 +322,7 @@ function Pruefen() {
   const qc = useQueryClient();
   const { data: mitglieder = [] } = useMitglieder();
   const { data: termine = [] } = useTermine();
+  const [ablehnenId, setAblehnenId] = useState<string | null>(null);
 
   const { data: auslagen = [], isLoading } = useQuery({
     queryKey: auslagenSchluessel.liste(),
@@ -326,27 +341,15 @@ function Pruefen() {
   const zuErstatten = auslagen.filter((a) => a.status === "approved");
   const erledigt = auslagen.filter((a) => a.status === "paid" || a.status === "rejected").reverse().slice(0, 20);
 
-  const Zeile = ({ a, knoepfe }: { a: Auslage; knoepfe: React.ReactNode }) => (
-    <li className="p-3 flex flex-wrap items-start justify-between gap-3">
-      <div className="min-w-0">
-        <p className="text-sm font-medium break-words">{nameVon(a.user_id)}: {a.title}</p>
-        <p className="text-xs text-muted-foreground">
-          {euro(a.amount)} · {KATEGORIE[a.category]} · {datumDe(a.spent_on)}
-          {a.event_id && termine.find((t) => t.id === a.event_id) && ` · ${termine.find((t) => t.id === a.event_id)!.title}`}
-        </p>
-        {a.note && <p className="text-xs mt-1 break-words">{a.note}</p>}
-        {a.decision_note && <p className="text-xs mt-1 text-muted-foreground break-words">Vermerk: {a.decision_note}</p>}
-      </div>
-      <div className="flex flex-wrap items-center gap-1 shrink-0">
-        {a.receipt_path && (
-          <Button size="sm" variant="ghost" className="h-8"
-            onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
-            <FileImage size={14} className="mr-1" /> Beleg
-          </Button>
-        )}
-        {knoepfe}
-      </div>
-    </li>
+  const zeile = (a: Auslage, knoepfe: React.ReactNode, darunter?: React.ReactNode) => (
+    <PruefZeile
+      key={a.id}
+      a={a}
+      name={nameVon(a.user_id)}
+      termin={termine.find((t) => t.id === a.event_id)?.title}
+      knoepfe={knoepfe}
+      darunter={darunter}
+    />
   );
 
   if (isLoading) return <p className="text-sm text-muted-foreground">Lade …</p>;
@@ -359,40 +362,52 @@ function Pruefen() {
           <p className="text-sm text-muted-foreground">Nichts zu prüfen.</p>
         ) : (
           <ul className="divide-y rounded-lg border bg-card">
-            {zuPruefen.map((a) => (
-              <Zeile key={a.id} a={a} knoepfe={
-                <>
-                  <Button size="sm" variant="outline" className="h-8" onClick={() => aendern.mutate({ id: a.id, status: "approved" })}>
-                    <Check size={14} className="mr-1" /> Genehmigen
-                  </Button>
-                  <Button size="sm" variant="ghost" className="h-8 text-destructive" onClick={() => {
-                    const grund = prompt("Warum abgelehnt? Das Mitglied sieht diesen Vermerk.");
-                    if (grund !== null) aendern.mutate({ id: a.id, status: "rejected", notiz: grund.trim() || null });
-                  }}>
-                    <X size={14} className="mr-1" /> Ablehnen
-                  </Button>
-                </>
-              } />
-            ))}
+            {zuPruefen.map((a) => zeile(a, (
+              <>
+                <Button size="sm" variant="outline" className="h-8" aria-label={`„${a.title}“ genehmigen`}
+                  onClick={() => aendern.mutate({ id: a.id, status: "approved" })}>
+                  <Check size={14} className="mr-1" /> Genehmigen
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 text-destructive" aria-label={`„${a.title}“ ablehnen`}
+                  aria-expanded={ablehnenId === a.id}
+                  onClick={() => setAblehnenId(ablehnenId === a.id ? null : a.id)}>
+                  <X size={14} className="mr-1" /> Ablehnen
+                </Button>
+              </>
+            ), ablehnenId === a.id && (
+              <RueckfrageMitGrund
+                frage={`Warum wird „${a.title}“ abgelehnt?`}
+                hinweis="Das Mitglied sieht diesen Vermerk."
+                bestaetigen="Ablehnen"
+                beschaeftigt={aendern.isPending}
+                onBestaetigen={(grund) => {
+                  setAblehnenId(null);
+                  aendern.mutate({ id: a.id, status: "rejected", notiz: grund || null });
+                }}
+                onAbbrechen={() => setAblehnenId(null)}
+              />
+            )))}
           </ul>
         )}
       </section>
 
       <section className="space-y-2">
+        {/* „Zu erstatten (1, 8,00 €)“ las sich wie eine Aufzählung: das Komma
+            der Zahl und das Komma des Betrags sahen gleich aus. */}
         <h2 className="font-medium">
-          Zu erstatten ({zuErstatten.length}{zuErstatten.length > 0 && `, ${euro(zuErstatten.reduce((s, a) => s + Number(a.amount), 0))}`})
+          Zu erstatten ({zuErstatten.length})
+          {zuErstatten.length > 0 && ` · zusammen ${euro(zuErstatten.reduce((s, a) => s + Number(a.amount), 0))}`}
         </h2>
         {zuErstatten.length === 0 ? (
           <p className="text-sm text-muted-foreground">Nichts zu überweisen.</p>
         ) : (
           <ul className="divide-y rounded-lg border bg-card">
-            {zuErstatten.map((a) => (
-              <Zeile key={a.id} a={a} knoepfe={
-                <Button size="sm" variant="outline" className="h-8" onClick={() => aendern.mutate({ id: a.id, status: "paid" })}>
-                  <Wallet size={14} className="mr-1" /> Erstattet
-                </Button>
-              } />
-            ))}
+            {zuErstatten.map((a) => zeile(a, (
+              <Button size="sm" variant="outline" className="h-8" aria-label={`„${a.title}“ als erstattet eintragen`}
+                onClick={() => aendern.mutate({ id: a.id, status: "paid" })}>
+                <Wallet size={14} className="mr-1" /> Erstattet
+              </Button>
+            )))}
           </ul>
         )}
       </section>
@@ -401,15 +416,48 @@ function Pruefen() {
         <details className="rounded-lg border">
           <summary className="cursor-pointer select-none p-3 text-sm font-medium">Zuletzt erledigt</summary>
           <ul className="divide-y border-t">
-            {erledigt.map((a) => (
-              <Zeile key={a.id} a={a} knoepfe={
-                <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
-              } />
-            ))}
+            {erledigt.map((a) => zeile(a, (
+              <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
+            )))}
           </ul>
         </details>
       )}
     </div>
+  );
+}
+
+/** Eine Auslage in der Prüfliste der Kasse, mit den Knöpfen, die gerade passen. */
+function PruefZeile({ a, name, termin, knoepfe, darunter }: {
+  a: Auslage;
+  name: string;
+  termin?: string;
+  knoepfe: React.ReactNode;
+  /** Platz für eine Rückfrage zur ganzen Zeile, etwa den Ablehnungsgrund. */
+  darunter?: React.ReactNode;
+}) {
+  const { toast } = useToast();
+  return (
+    <li className="p-3 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium break-words">{name}: {a.title}</p>
+        <p className="text-xs text-muted-foreground">
+          {euro(a.amount)} · {KATEGORIE[a.category]} · {datumDe(a.spent_on)}
+          {termin && ` · ${termin}`}
+        </p>
+        {a.note && <p className="text-xs mt-1 break-words">{a.note}</p>}
+        {a.decision_note && <p className="text-xs mt-1 text-muted-foreground break-words">Vermerk: {a.decision_note}</p>}
+      </div>
+      <div className="flex flex-wrap items-center gap-1 shrink-0">
+        {a.receipt_path && (
+          <Button size="sm" variant="ghost" className="h-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
+            onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
+            <FileImage size={14} className="mr-1" /> Beleg
+          </Button>
+        )}
+        {knoepfe}
+      </div>
+      {darunter && <div className="basis-full border-t pt-3">{darunter}</div>}
+    </li>
   );
 }
 
@@ -418,6 +466,7 @@ function Pauschalen() {
   const qc = useQueryClient();
   const { data: mitglieder = [] } = useMitglieder();
   const [jahr, setJahr] = useState(new Date().getFullYear());
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const [neu, setNeu] = useState<{ user_id: string; kind: PauschalArt; amount: string; paid_on: string; note: string } | null>(null);
 
   const { data: freibetrag = FREIBETRAG_VORGABE } = useQuery({
@@ -449,6 +498,7 @@ function Pauschalen() {
   const loeschen = useMutation({
     mutationFn: loeschePauschalzahlung,
     onSuccess: () => qc.invalidateQueries({ queryKey: auslagenSchluessel.pauschalen() }),
+    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
 
   const imJahr = zahlungen.filter((z) => z.paid_on.startsWith(String(jahr)));
@@ -470,7 +520,7 @@ function Pauschalen() {
 
       <div className="flex flex-wrap items-center gap-2">
         <Select value={String(jahr)} onValueChange={(v) => setJahr(Number(v))}>
-          <SelectTrigger className="h-9 w-28"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-28" aria-label="Jahr"><SelectValue /></SelectTrigger>
           <SelectContent>
             {[0, 1, 2, 3].map((d) => new Date().getFullYear() - d).map((j) => <SelectItem key={j} value={String(j)}>{j}</SelectItem>)}
           </SelectContent>
@@ -544,10 +594,10 @@ function Pauschalen() {
           <table className="w-full text-sm">
             <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
               <tr>
-                <th className="px-3 py-2 font-medium">Mitglied</th>
-                <th className="px-3 py-2 font-medium">{PAUSCHALE.volunteer.label}</th>
-                <th className="px-3 py-2 font-medium">{PAUSCHALE.trainer.label}</th>
-                <th className="px-3 py-2 font-medium">Zahlungen</th>
+                <th scope="col" className="px-3 py-2 font-medium">Mitglied</th>
+                <th scope="col" className="px-3 py-2 font-medium">{PAUSCHALE.volunteer.label}</th>
+                <th scope="col" className="px-3 py-2 font-medium">{PAUSCHALE.trainer.label}</th>
+                <th scope="col" className="px-3 py-2 font-medium">Zahlungen</th>
               </tr>
             </thead>
             <tbody className="divide-y">
@@ -565,13 +615,25 @@ function Pauschalen() {
                   })}
                   <td className="px-3 py-2 text-xs">
                     {imJahr.filter((z) => z.user_id === id).map((z) => (
-                      <span key={z.id} className="flex items-center gap-1 whitespace-nowrap">
-                        {datumDe(z.paid_on)}: {euro(z.amount)} ({PAUSCHALE[z.kind].label})
-                        <button type="button" className="text-muted-foreground hover:text-destructive" aria-label="Zahlung löschen"
-                          onClick={() => confirm("Diese Zahlung löschen?") && loeschen.mutate(z.id)}>
-                          <Trash2 size={12} />
-                        </button>
-                      </span>
+                      <div key={z.id}>
+                        <span className="flex items-center gap-1 whitespace-nowrap">
+                          {datumDe(z.paid_on)}: {euro(z.amount)} ({PAUSCHALE[z.kind].label})
+                          <button type="button" className="text-muted-foreground hover:text-destructive"
+                            aria-label={`Zahlung vom ${datumDe(z.paid_on)} über ${euro(z.amount)} löschen`}
+                            aria-expanded={loeschenId === z.id}
+                            onClick={() => setLoeschenId(loeschenId === z.id ? null : z.id)}>
+                            <Trash2 size={12} />
+                          </button>
+                        </span>
+                        {loeschenId === z.id && (
+                          <Rueckfrage
+                            className="my-2"
+                            frage={`Zahlung vom ${datumDe(z.paid_on)} über ${euro(z.amount)} an ${nameVon(id)} löschen?`}
+                            onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(z.id); }}
+                            onAbbrechen={() => setLoeschenId(null)}
+                          />
+                        )}
+                      </div>
                     ))}
                   </td>
                 </tr>

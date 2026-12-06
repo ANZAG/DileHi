@@ -13,7 +13,7 @@ export function Versand({ e }: { e: Erscheinungsbild }) {
     <>
       <Abschnitt
         titel="E-Mail-Versand"
-        hinweis={`Einladungen, Passwort-Zurücksetzen, Kontaktanfragen und die Abendzusammenfassung gehen über diesen Weg. Solange er nicht steht, legt die Mitgliederverwaltung bei jeder Einladung den Link zum Weitergeben hin — niemand bleibt deshalb ohne Zugang. Was sonst noch fehlt, sagt die Kachel „Einrichtung".`}
+        hinweis={`Über diesen Weg gehen Einladungen, Links zum neuen Passwort, Antworten auf Kontaktanfragen und die Abendzusammenfassung raus. Solange er nicht eingerichtet ist, zeigt die Mitgliederverwaltung bei jeder Einladung einen Link, den du selbst weitergibst.`}
       >
         <div className="grid sm:grid-cols-2 gap-3">
           <div>
@@ -21,8 +21,8 @@ export function Versand({ e }: { e: Erscheinungsbild }) {
               <Select value={entwurf.mail_transport} onValueChange={(v) => setze({ mail_transport: v })}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="microsoft_graph">Microsoft 365 (Graph)</SelectItem>
-                  <SelectItem value="smtp">SMTP (normaler Mailserver)</SelectItem>
+                  <SelectItem value="microsoft_graph">Microsoft 365</SelectItem>
+                  <SelectItem value="smtp">Anderer Mailanbieter (SMTP)</SelectItem>
                 </SelectContent>
               </Select>
             </Beschriftung>
@@ -42,7 +42,7 @@ export function Versand({ e }: { e: Erscheinungsbild }) {
       {hasPermission("system.integrations") && (
         <Abschnitt
           titel="Dateiablage"
-          hinweis="Wohin die Dateien der Quellensammlung gehen. Titel, Epoche und wer was sehen darf, bleiben immer in DING; nur die Datei selbst liegt woanders."
+          hinweis="Wo hochgeladene Dateien der Quellensammlung liegen. Titel, Epoche und wer sie sehen darf, verwaltet ihr in jedem Fall hier."
         >
           <DateiablageWahl
             storage={entwurf.file_storage}

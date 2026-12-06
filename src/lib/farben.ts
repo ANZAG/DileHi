@@ -1,8 +1,8 @@
 /**
  * Farben aus den Vereinsdaten in die CSS-Variablen der Oberfläche.
  *
- * Gespeichert wird Hex („#dd9933"), wie es jeder Farbwähler kennt. Tailwind
- * braucht HSL-Bestandteile ohne Funktionsnamen („36 72% 55%"), damit sich
+ * Gespeichert wird Hex („#dd9933“), wie es jeder Farbwähler kennt. Tailwind
+ * braucht HSL-Bestandteile ohne Funktionsnamen („36 72% 55%“), damit sich
  * Deckkraft über `hsl(var(--primary) / 0.1)` ergänzen lässt.
  */
 
@@ -12,7 +12,7 @@ export interface Hsl {
   l: number;
 }
 
-/** Rechnet „#dd9933", „dd9933" oder „#d93" in HSL um; Ungültiges ergibt null. */
+/** Rechnet „#dd9933“, „dd9933“ oder „#d93“ in HSL um; Ungültiges ergibt null. */
 export function hexToHsl(hex: string): Hsl | null {
   const roh = hex.trim().replace(/^#/, "");
   const voll =
@@ -46,7 +46,7 @@ export function hslToTokens({ h, s, l }: Hsl): string {
   return `${h} ${s}% ${l}%`;
 }
 
-/** Rechnet HSL in „#rrggbb" um – die Umkehrung von `hexToHsl`, bis auf dessen Rundung. */
+/** Rechnet HSL in „#rrggbb“ um – die Umkehrung von `hexToHsl`, bis auf dessen Rundung. */
 export function hslToHex({ h, s, l }: Hsl): string {
   const sa = s / 100;
   const li = l / 100;
@@ -142,4 +142,39 @@ export function kontrast(a: string, b: string): number | null {
   const yb = leuchtdichte(b);
   if (ya === null || yb === null) return null;
   return (Math.max(ya, yb) + 0.05) / (Math.min(ya, yb) + 0.05);
+}
+
+/**
+ * Dunkelt die Vereinsfarbe so weit ab, bis sie als Schrift auf der Fläche
+ * lesbar ist.
+ *
+ * Ein kräftiges Orange erreicht als Schrift auf hellem Grund rund 2 : 1;
+ * gefordert sind 4,5 : 1. Gemessen wird gegen den Kasten, nicht gegen den
+ * Seitengrund: Auf Kästen steht der größere Teil der Schrift, und sie sind
+ * zwei Stufen dunkler.
+ *
+ * Erreicht die Farbe das Maß schon, bleibt sie unverändert.
+ *
+ * @param vereinsfarbe Die Farbe als Hex.
+ * @param flaeche      Die Fläche, auf der die Schrift steht, als Hex.
+ * @param ziel         Gefordertes Kontrastverhältnis.
+ * @returns Hex des lesbaren Tons, oder `null` bei ungültiger Eingabe.
+ */
+export function lesbareSchriftfarbe(vereinsfarbe: string, flaeche: string, ziel = 4.5): string | null {
+  const basis = hexToHsl(vereinsfarbe);
+  const flaecheHsl = hexToHsl(flaeche);
+  if (!basis || !flaecheHsl) return null;
+
+  // Gegen die Fläche so, wie die Seite sie zeichnet: Die CSS-Variablen tragen
+  // ganze HSL-Werte, die Fläche ist also eine Spur anders als ihr Hex-Wert.
+  const gezeichnet = hslToHex(flaecheHsl);
+  if ((kontrast(vereinsfarbe, gezeichnet) ?? 0) >= ziel) return vereinsfarbe;
+
+  // In ganzen Stufen, aus demselben Grund: Ein Zwischenwert würde beim
+  // Schreiben in die Variable gerundet und verfehlte das Maß wieder.
+  for (let l = Math.round(basis.l); l >= 0; l--) {
+    const ton = hslToHex({ ...basis, l });
+    if ((kontrast(ton, gezeichnet) ?? 0) >= ziel) return ton;
+  }
+  return hslToHex({ ...basis, l: 0 });
 }

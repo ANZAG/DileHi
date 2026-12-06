@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hexToHsl, hslToTokens, isDark, kontrast, readableInk } from "@/lib/farben";
+import { hexToHsl, hslToHex, hslToTokens, isDark, kontrast, lesbareSchriftfarbe, readableInk } from "@/lib/farben";
 
 /**
  * Farbumrechnung für das Erscheinungsbild.
@@ -107,5 +107,38 @@ describe("kontrast – für die Anzeige im Erscheinungsbild", () => {
 
   it("gibt bei ungültiger Farbe nichts zurück", () => {
     expect(kontrast("#xyz", "#ffffff")).toBeNull();
+  });
+});
+
+describe("lesbareSchriftfarbe", () => {
+  // #f4f2ee ist die Flächenfarbe aus app_settings; daraus wird der Kasten,
+  // auf dem im Mitgliederbereich der größte Teil der Schrift steht.
+  const flaeche = "#f4f2ee";
+
+  it("macht die Vereinsfarbe als Schrift lesbar", () => {
+    const ton = lesbareSchriftfarbe("#dd9933", flaeche)!;
+    expect(kontrast(ton, flaeche)!).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("dunkelt nur so weit ab, wie nötig", () => {
+    const ton = lesbareSchriftfarbe("#dd9933", flaeche)!;
+    // Eine halbe Stufe heller würde das Maß schon verfehlen.
+    const hsl = hexToHsl(ton)!;
+    expect(hsl.l).toBeLessThan(hexToHsl("#dd9933")!.l);
+    expect(kontrast(hslToHex({ ...hsl, l: hsl.l + 1 }), flaeche)!).toBeLessThan(4.5);
+  });
+
+  it("behält den Farbton bei", () => {
+    const ton = lesbareSchriftfarbe("#dd9933", flaeche)!;
+    expect(hexToHsl(ton)!.h).toBe(hexToHsl("#dd9933")!.h);
+  });
+
+  it("lässt eine ohnehin dunkle Vereinsfarbe unverändert", () => {
+    expect(lesbareSchriftfarbe("#1c3f94", flaeche)).toBe("#1c3f94");
+  });
+
+  it("gibt bei ungültiger Farbe nichts zurück", () => {
+    expect(lesbareSchriftfarbe("#xyz", flaeche)).toBeNull();
+    expect(lesbareSchriftfarbe("#dd9933", "nicht-hex")).toBeNull();
   });
 });

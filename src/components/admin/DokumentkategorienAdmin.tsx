@@ -19,6 +19,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useWoerter } from "@/hooks/useBranding";
 import { useDokumentkategorien, type Dokumentkategorie } from "@/hooks/useDokumentkategorien";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 
 /**
@@ -83,6 +84,7 @@ export default function DokumentkategorienAdmin() {
   const [neuStufe, setNeuStufe] = useState("alle");
   const [bearbeitet, setBearbeitet] = useState<string | null>(null);
   const [entwurf, setEntwurf] = useState("");
+  const [loeschen, setLoeschen] = useState<string | null>(null);
 
   const { data: kategorien = [], isLoading } = useDokumentkategorien();
 
@@ -205,69 +207,81 @@ export default function DokumentkategorienAdmin() {
           {kategorien.map((k: Dokumentkategorie) => {
             const anzahl = verwendung[k.key] ?? 0;
             return (
-              <li key={k.key} className="flex flex-wrap items-center gap-2 p-3">
-                <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                  {bearbeitet === k.key ? (
-                    <UmbenennenFeld
-                      wert={entwurf}
-                      setWert={setEntwurf}
-                      uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
-                      abbrechen={() => setBearbeitet(null)}
-                    />
-                  ) : (
-                    <button
-                      type="button"
-                      className="text-left"
-                      // Beim Bearbeiten steht der gespeicherte Text da, mit
-                      // Platzhalter: Wer „{satzung}" sieht, versteht, warum
-                      // die Ablage bei ihm anders heisst.
-                      onClick={() => { setBearbeitet(k.key); setEntwurf(k.rohLabel); }}
-                    >
-                      <span className="font-medium text-sm">{k.label}</span>
-                      <span className="block text-xs text-muted-foreground">
-                        {anzahl === 0 ? "leer" : `${anzahl} Dokument${anzahl === 1 ? "" : "e"}`}
-                        {k.required_permission && (
-                          <>
-                            {" · "}
-                            <Lock size={11} className="inline -mt-0.5" />{" "}
-                            {STUFEN.find((s) => s.recht === k.required_permission)?.label}
-                          </>
-                        )}
-                      </span>
-                    </button>
-                  )}
-                </span>
+              <li key={k.key}>
+                <div className="flex flex-wrap items-center gap-2 p-3">
+                  <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+                    {bearbeitet === k.key ? (
+                      <UmbenennenFeld
+                        wert={entwurf}
+                        setWert={setEntwurf}
+                        uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
+                        abbrechen={() => setBearbeitet(null)}
+                      />
+                    ) : (
+                      // Der Name war anklickbar, sah aber nicht danach aus.
+                      <button
+                        type="button"
+                        className="text-left hover:underline"
+                        title="Umbenennen"
+                        aria-label={`Ablage ${k.label} umbenennen`}
+                        // Beim Bearbeiten steht der gespeicherte Text da, mit
+                        // Platzhalter: Wer „{satzung}“ sieht, versteht, warum
+                        // die Ablage bei ihm anders heisst.
+                        onClick={() => { setBearbeitet(k.key); setEntwurf(k.rohLabel); }}
+                      >
+                        <span className="font-medium text-sm">{k.label}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {anzahl === 0 ? "leer" : `${anzahl} Dokument${anzahl === 1 ? "" : "e"}`}
+                          {k.required_permission && (
+                            <>
+                              {" · "}
+                              <Lock size={11} className="inline -mt-0.5" />{" "}
+                              {STUFEN.find((s) => s.recht === k.required_permission)?.label}
+                            </>
+                          )}
+                        </span>
+                      </button>
+                    )}
+                  </span>
 
-                <span className="w-56 shrink-0">
-                  <Select
-                    value={stufeVon(k.required_permission)}
-                    onValueChange={(stufe) => stufeSetzen.mutate({ key: k.key, stufe })}
-                  >
-                    <SelectTrigger aria-label={`Wer sieht ${k.label}?`}><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {STUFEN.map((s) => (
-                        <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </span>
-
-                {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
-                <span className="w-10 shrink-0 flex justify-center">
-                  {bearbeitet !== k.key && (
-                    <Button
-                      variant="ghost" size="icon"
-                      aria-label={`Ablage ${k.label} löschen`}
-                      title={anzahl > 0 ? `Enthält noch ${anzahl} Dokumente` : "Löschen"}
-                      disabled={anzahl > 0}
-                      onClick={() => {
-                        if (confirm(`Ablage ${k.label} löschen?`)) entfernen.mutate(k.key);
-                      }}
+                  <span className="w-64 shrink-0">
+                    <Select
+                      value={stufeVon(k.required_permission)}
+                      onValueChange={(stufe) => stufeSetzen.mutate({ key: k.key, stufe })}
                     >
-                      <Trash2 size={15} className="text-destructive" />
-                    </Button>
-                  )}
-                </span>
+                      <SelectTrigger aria-label={`Wer sieht ${k.label}?`}><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {STUFEN.map((s) => (
+                          <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </span>
+
+                  {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
+                  <span className="w-10 shrink-0 flex justify-center">
+                    {bearbeitet !== k.key && (
+                      <Button
+                        variant="ghost" size="icon"
+                        aria-label={`Ablage ${k.label} löschen`}
+                        title={anzahl > 0 ? `Enthält noch ${anzahl} Dokument${anzahl === 1 ? "" : "e"}` : "Löschen"}
+                        disabled={anzahl > 0}
+                        aria-expanded={loeschen === k.key}
+                        onClick={() => setLoeschen(loeschen === k.key ? null : k.key)}
+                      >
+                        <Trash2 size={15} className="text-destructive" />
+                      </Button>
+                    )}
+                  </span>
+                </div>
+                {loeschen === k.key && (
+                  <Rueckfrage
+                    className="border-t p-3"
+                    frage={`Ablage „${k.label}“ löschen?`}
+                    onBestaetigen={() => { entfernen.mutate(k.key); setLoeschen(null); }}
+                    onAbbrechen={() => setLoeschen(null)}
+                  />
+                )}
               </li>
             );
           })}

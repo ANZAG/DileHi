@@ -6,7 +6,7 @@ import { installation } from "./hilfe/buehne";
 /**
  * Was im Forum als neu gilt, und was sich noch ändern lässt.
  *
- * Archivierte Themen stehen nicht als „neu" in der Rubrik, und eigene
+ * Archivierte Themen stehen nicht als „neu“ in der Rubrik, und eigene
  * Beiträge darin lassen sich nicht mehr bearbeiten.
  */
 

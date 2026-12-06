@@ -190,7 +190,7 @@ async function einmalLesen(bild: Blob, breite: number, schrift: Schrift, o: Lese
         for (const w of zeile.words) {
           if (!w.text.trim()) continue;
           // Sicher oder unsicher zählt nur, was Buchstaben oder Ziffern hat:
-          // Die Punktreihen eines Inhaltsverzeichnisses („. . . . . 15") liest
+          // Die Punktreihen eines Inhaltsverzeichnisses („. . . . . 15“) liest
           // die Erkennung immer unsicher, auch auf einer tadellosen Seite.
           if (/[\p{L}\p{N}]/u.test(w.text)) {
             gezaehlt++; summe += w.confidence;

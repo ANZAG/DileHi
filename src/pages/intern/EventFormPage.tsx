@@ -78,12 +78,14 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
           {tabs.map((t) => (
             <button
               key={t.id}
+              id={`reiter-${t.id}`}
               role="tab"
               aria-selected={tab === t.id}
+              aria-controls={`tafel-${t.id}`}
               onClick={() => setTab(t.id)}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
                 tab === t.id
-                  ? "border-primary text-primary"
+                  ? "border-primary text-foreground font-semibold"
                   : "border-transparent text-muted-foreground hover:text-foreground"
               }`}
             >
@@ -94,10 +96,10 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
 
         {/* Beide Reiter bleiben eingehängt: Der Baukasten hält ungespeicherte
             Änderungen im Zustand, die beim Wechseln sonst verloren gingen. */}
-        <div hidden={tab !== "formular"}>
+        <div id="tafel-formular" role="tabpanel" aria-labelledby="reiter-formular" hidden={tab !== "formular"}>
           <EventFormBuilder embedded />
         </div>
-        <div hidden={tab !== "anmeldungen"}>
+        <div id="tafel-anmeldungen" role="tabpanel" aria-labelledby="reiter-anmeldungen" hidden={tab !== "anmeldungen"}>
           <EventFormEvaluation embedded />
         </div>
       </div>

@@ -12,6 +12,8 @@ import {
 } from "@/daten/nachweise";
 import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachweis } from "@/hooks/useNachweise";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { SofortGespeichert } from "@/components/SofortGespeichert";
 
 interface Entwurf {
   id: string | null;
@@ -19,14 +21,14 @@ interface Entwurf {
   issued_on: string;
   valid_until: string;
   note: string;
-  /** Hat jemand „gültig bis" selbst geändert? Dann schlägt DING nichts mehr vor. */
+  /** Hat jemand „gültig bis“ selbst geändert? Dann schlägt DING nichts mehr vor. */
   bisVonHand: boolean;
 }
 
 const NEU: Entwurf = { id: null, type_id: "", issued_on: "", valid_until: "", note: "", bisVonHand: false };
 
 /**
- * „Meine Nachweise" im Profil.
+ * „Meine Nachweise“ im Profil.
  *
  * Jedes Mitglied trägt seine Nachweise selbst ein – wer den Schein in der
  * Hand hat, weiss das Datum. Die Verwaltung kann sie prüfen; ändert das
@@ -40,6 +42,7 @@ export default function MeineNachweise() {
   const { data: arten = [] } = useNachweisArten();
   const { data: nachweise = [], isLoading } = useMeineNachweise(user?.id);
   const [entwurf, setEntwurf] = useState<Entwurf | null>(null);
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
 
   const artVon = (id: string) => arten.find((a) => a.id === id);
   const waehlbar = arten.filter((a) => a.is_active);
@@ -94,9 +97,10 @@ export default function MeineNachweise() {
   return (
     <div data-tour="profil-nachweise" className="p-6 rounded-lg border bg-card space-y-4">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="font-serif text-lg font-semibold flex items-center gap-2">
+        <h3 className="font-serif text-lg font-semibold flex items-center gap-2">
           <ShieldCheck size={18} /> Meine Nachweise
-        </h2>
+        </h3>
+        <SofortGespeichert />
         {!entwurf && waehlbar.length > 0 && (
           <Button variant="outline" size="sm" onClick={() => setEntwurf(NEU)}>
             <Plus size={14} className="mr-1" /> Nachweis
@@ -122,7 +126,7 @@ export default function MeineNachweise() {
             const art = artVon(n.type_id);
             const { stand } = nachweisStand(n, art);
             return (
-              <li key={n.id} className="flex items-start justify-between gap-3 rounded-md border p-3">
+              <li key={n.id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border p-3">
                 <div className="min-w-0">
                   <p className="text-sm font-medium flex items-center gap-1.5 flex-wrap">
                     {art?.label ?? "Unbekannte Art"}
@@ -136,19 +140,28 @@ export default function MeineNachweise() {
                   {n.note && <p className="text-xs text-muted-foreground mt-1 break-words">{n.note}</p>}
                 </div>
                 <div className="flex gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bearbeiten(n)} aria-label="Bearbeiten">
+                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bearbeiten(n)} aria-label={`${art?.label ?? "Nachweis"} bearbeiten`}>
                     <Pencil size={14} />
                   </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => confirm(`${art?.label ?? "Nachweis"} löschen?`) && loeschen.mutate(n.id)}
-                    aria-label="Löschen"
+                    onClick={() => setLoeschenId(loeschenId === n.id ? null : n.id)}
+                    aria-expanded={loeschenId === n.id}
+                    aria-label={`${art?.label ?? "Nachweis"} löschen`}
                   >
                     <Trash2 size={14} />
                   </Button>
                 </div>
+                {loeschenId === n.id && (
+                  <Rueckfrage
+                    className="basis-full border-t pt-3"
+                    frage={`${art?.label ?? "Nachweis"} löschen?`}
+                    onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(n.id); }}
+                    onAbbrechen={() => setLoeschenId(null)}
+                  />
+                )}
               </li>
             );
           })}

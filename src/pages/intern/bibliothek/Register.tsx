@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Globe, Loader2 } from "lucide-react";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -11,13 +12,15 @@ import {
   useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen, useVerweise, type Bild,
 } from "@/hooks/useBibliothek";
 import { useBibliotheksrechte } from "@/hooks/useBibliothek";
-import { DATIERUNG, LAGE, RECHTE, type Rechte } from "@/lib/bibliothek";
+import { DATIERUNG, LAGE, RECHTE, kartenZahl, type Rechte } from "@/lib/bibliothek";
 import { bibliothekSchluessel, ladeQuellensammlungKurz, verknuepfeQuelle } from "@/daten/bibliothek";
 import { epochenSchluessel, ladeAlleEpochenquellen } from "@/daten/epochen";
 
 const KRUMEN = [{ label: "Wissensbibliothek", to: "/intern/bibliothek" }];
 const ALLE = "__alle__";
 const KEINE = "__keine__";
+
+const quellenZahl = (n: number) => `${n} ${n === 1 ? "Quelle" : "Quellen"}`;
 
 /** Eine Zeile „Bezeichnung: Wert“, nur wenn es einen Wert gibt. */
 function Angabe({ label, children }: { label: string; children: React.ReactNode }) {
@@ -42,6 +45,7 @@ export function BibliothekQuellen() {
   const { data: verweise = [] } = useVerweise();
   const [darstellung, setDarstellung] = useState(ALLE);
   const [rechte, setRechte] = useState(ALLE);
+  const [suche, setSuche] = useState("");
 
   const zitiert = useMemo(() => {
     const m = new Map<string, Set<string>>();
@@ -56,14 +60,27 @@ export function BibliothekQuellen() {
 
   const anzahl = (q: string, d?: string) =>
     [...(zitiert.get(q) ?? [])].filter((e) => !d || e.startsWith(`${d}|`)).length;
+  const begriff = suche.trim().toLowerCase();
   const liste = quellen.filter(
-    (q) => (darstellung === ALLE || anzahl(q.id, darstellung) > 0) && (rechte === ALLE || q.rights_status === rechte)
+    (q) =>
+      (darstellung === ALLE || anzahl(q.id, darstellung) > 0) &&
+      (rechte === ALLE || q.rights_status === rechte) &&
+      (!begriff || [q.id, q.title, q.kind, q.year, q.place_publisher, q.note].some((t) => (t ?? "").toLowerCase().includes(begriff)))
   );
+  const gefiltert = darstellung !== ALLE || rechte !== ALLE || !!begriff;
 
   return (
     <Rahmen krumen={[...KRUMEN, { label: "Quellenregister" }]} titel="Quellenregister"
       untertitel="Werke, Archivalien und Vorschriften, auf die sich die Karten stützen – für alle Darstellungen gemeinsam.">
       <div className="mb-4 flex flex-wrap gap-2">
+        <Input
+          type="search"
+          value={suche}
+          onChange={(e) => setSuche(e.target.value)}
+          placeholder="Titel, Kennung, Art, Jahr …"
+          aria-label="Quellen durchsuchen"
+          className="w-full sm:w-64"
+        />
         <Select value={darstellung} onValueChange={setDarstellung}>
           <SelectTrigger className="w-56" aria-label="Nach Darstellung filtern"><SelectValue /></SelectTrigger>
           <SelectContent>
@@ -80,6 +97,12 @@ export function BibliothekQuellen() {
         </Select>
       </div>
 
+      {!isLoading && (
+        <p className="mb-2 text-sm text-muted-foreground" aria-live="polite">
+          {gefiltert ? `${liste.length} von ${quellenZahl(quellen.length)}` : quellenZahl(liste.length)}
+        </p>
+      )}
+
       {isLoading ? <Loader2 className="animate-spin" /> : liste.length === 0 ? (
         <p className="text-muted-foreground">Keine Quelle in dieser Auswahl.</p>
       ) : (
@@ -92,7 +115,7 @@ export function BibliothekQuellen() {
                   {[q.kind, q.year].filter(Boolean).join(", ")}
                   <span className="font-mono">{q.id}</span>
                   <RechteAbzeichen rechte={q.rights_status} />
-                  <span>{anzahl(q.id, darstellung === ALLE ? undefined : darstellung)} Karten</span>
+                  <span>{kartenZahl(anzahl(q.id, darstellung === ALLE ? undefined : darstellung))}</span>
                 </span>
               </Link>
             </li>

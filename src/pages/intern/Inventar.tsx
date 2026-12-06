@@ -1,9 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, ArrowLeft, CalendarDays, Loader2, MapPin, Package, Pencil, Plus, Trash2, Undo2, User,
+  AlertTriangle, CalendarDays, Loader2, MapPin, Package, Pencil, Plus, Trash2, Undo2, User,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import {
   frei, heuteIso, istUeberfaellig, STATUS, zeitraumText, ZUSTAND,
   type Ausleihe, type Gegenstand, type Zustand,
@@ -21,6 +21,7 @@ import {
 } from "@/daten/inventar";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 interface Mitglied { id: string; display_name: string }
 type Termin = InventarTermin;
@@ -75,30 +76,24 @@ export default function Inventar() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-none py-1">Inventar</h1>
-            <p className="text-sm text-muted-foreground mt-1">Was uns gehört, wo es liegt und wer es gerade hat.</p>
-          </div>
-          {verwalter && (
+        <Seitenkopf
+          titel="Inventar"
+          untertitel="Was uns gehört, wo es liegt und wer es gerade hat."
+          aktion={verwalter && (
             <Button size="sm" onClick={() => setBearbeiten({ quantity: 1, condition: "good", category: kategorie ?? "" })}>
               <Plus size={15} className="mr-1" /> Gegenstand
             </Button>
           )}
-        </div>
+        />
 
         {verwalter && ueberfaellig.length > 0 && (
-          <section className="mb-6 rounded-lg border border-amber-300 bg-amber-50 p-4">
-            <h2 className="text-sm font-semibold flex items-center gap-2 text-amber-900">
+          <section className="mb-6 rounded-lg border border-zustand-warnung-rand bg-zustand-warnung-flaeche p-4">
+            <h2 className="text-sm font-semibold flex items-center gap-2 text-zustand-warnung">
               <AlertTriangle size={16} /> Überfällig ({ueberfaellig.length})
             </h2>
             <ul className="mt-2 space-y-1 text-sm">
               {ueberfaellig.map((a) => (
-                <li key={a.id} className="text-amber-900">
+                <li key={a.id} className="text-zustand-warnung">
                   {a.quantity > 1 && `${a.quantity}× `}{gegenstandVon(a.item_id)?.name ?? "Gegenstand"} bei {nameVon(a.user_id)} –
                   zurück bis {zeitraumText({ from_date: a.until_date, until_date: a.until_date })}
                 </li>
@@ -135,12 +130,19 @@ export default function Inventar() {
         )}
 
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <Input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Suchen …" className="h-9 w-56" />
+          <Input
+            value={suche}
+            onChange={(e) => setSuche(e.target.value)}
+            placeholder="Suchen …"
+            aria-label="Inventar durchsuchen"
+            className="h-9 w-56"
+          />
           {kategorien.length > 1 && (
             <>
               <button
                 type="button"
                 onClick={() => setKategorie(null)}
+                aria-pressed={!kategorie}
                 className={`text-xs px-2.5 py-1.5 rounded-md border ${!kategorie ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
                 Alle
@@ -150,6 +152,7 @@ export default function Inventar() {
                   key={k}
                   type="button"
                   onClick={() => setKategorie(k === kategorie ? null : k)}
+                  aria-pressed={kategorie === k}
                   className={`text-xs px-2.5 py-1.5 rounded-md border ${kategorie === k ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
                 >
                   {k}
@@ -196,10 +199,13 @@ export default function Inventar() {
                         </div>
                         {g.description && <p className="text-sm text-muted-foreground break-words">{g.description}</p>}
 
-                        {offen.length > 0 && (
+                        {/* Die Verwaltung bekommt dieselben Ausleihen weiter
+                            unten als Zeilen mit Knöpfen; hier standen sie sonst
+                            ein zweites Mal. */}
+                        {!verwalter && offen.length > 0 && (
                           <ul className="text-xs space-y-1 border-t pt-2">
                             {offen.map((a) => (
-                              <li key={a.id} className={istUeberfaellig(a) ? "text-amber-800" : "text-muted-foreground"}>
+                              <li key={a.id} className={istUeberfaellig(a) ? "text-zustand-warnung" : "text-muted-foreground"}>
                                 {STATUS[a.status]}{a.quantity > 1 && ` (${a.quantity}×)`}: {nameVon(a.user_id)}, {zeitraumText(a)}
                                 {a.event_id && terminVon(a.event_id) && ` · ${terminVon(a.event_id)!.title}`}
                                 {istUeberfaellig(a) && " · überfällig"}
@@ -210,12 +216,18 @@ export default function Inventar() {
 
                         <div className="flex flex-wrap items-center gap-2 pt-1">
                           {g.condition !== "retired" && (
-                            <Button size="sm" variant="outline" onClick={() => setReservieren(reservieren?.id === g.id ? null : g)}>
+                            <Button
+                              size="sm"
+                              variant="outline"
+                              onClick={() => setReservieren(reservieren?.id === g.id ? null : g)}
+                              aria-expanded={reservieren?.id === g.id}
+                              aria-label={`„${g.name}“ reservieren`}
+                            >
                               <CalendarDays size={14} className="mr-1" /> Reservieren
                             </Button>
                           )}
                           {verwalter && (
-                            <Button size="sm" variant="ghost" onClick={() => setBearbeiten(g)}>
+                            <Button size="sm" variant="ghost" onClick={() => setBearbeiten(g)} aria-label={`„${g.name}“ bearbeiten`}>
                               <Pencil size={14} className="mr-1" /> Bearbeiten
                             </Button>
                           )}
@@ -268,6 +280,7 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
 }) {
   const { toast } = useToast();
   const qc = useQueryClient();
+  const [loeschenFragen, setLoeschenFragen] = useState(false);
 
   const aendern = useMutation({
     mutationFn: (patch: Partial<Ausleihe> | "loeschen") =>
@@ -283,16 +296,18 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
         <span className="text-xs text-muted-foreground">
           {STATUS[ausleihe.status]} · {zeitraumText(ausleihe)}{termin && ` · ${termin}`}
         </span>
-        {istUeberfaellig(ausleihe) && <span className="ml-2 text-xs text-amber-800">überfällig</span>}
+        {istUeberfaellig(ausleihe) && <span className="ml-2 text-xs text-zustand-warnung">überfällig</span>}
       </span>
       <span className="flex gap-1 shrink-0">
         {verwalter && ausleihe.status === "reserved" && (
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => aendern.mutate({ status: "handed_out" })}>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => aendern.mutate({ status: "handed_out" })}
+            aria-label={`${titel}: ausgeben`}>
             Ausgeben
           </Button>
         )}
         {verwalter && ausleihe.status === "handed_out" && (
-          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => aendern.mutate({ status: "returned" })}>
+          <Button size="sm" variant="outline" className="h-7 text-xs" onClick={() => aendern.mutate({ status: "returned" })}
+            aria-label={`${titel}: zurückgegeben`}>
             <Undo2 size={13} className="mr-1" /> Zurück
           </Button>
         )}
@@ -301,13 +316,23 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
             size="icon"
             variant="ghost"
             className="h-7 w-7 text-muted-foreground hover:text-destructive"
-            onClick={() => confirm("Diese Reservierung löschen?") && aendern.mutate("loeschen")}
-            aria-label="Löschen"
+            onClick={() => setLoeschenFragen(!loeschenFragen)}
+            aria-expanded={loeschenFragen}
+            aria-label={`${titel}: Reservierung löschen`}
           >
             <Trash2 size={13} />
           </Button>
         )}
       </span>
+      {loeschenFragen && (
+        <Rueckfrage
+          className="basis-full border-t pt-2"
+          frage={`Reservierung von „${titel}“ (${zeitraumText(ausleihe)}) löschen?`}
+          beschaeftigt={aendern.isPending}
+          onBestaetigen={() => { setLoeschenFragen(false); aendern.mutate("loeschen"); }}
+          onAbbrechen={() => setLoeschenFragen(false)}
+        />
+      )}
     </li>
   );
 }
@@ -436,6 +461,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [werte, setWerte] = useState<Partial<Gegenstand>>(gegenstand);
+  const [loeschenFragen, setLoeschenFragen] = useState(false);
   const setze = (patch: Partial<Gegenstand>) => setWerte((w) => ({ ...w, ...patch }));
 
   const speichern = useMutation({
@@ -542,12 +568,23 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
             size="sm"
             variant="ghost"
             className="ml-auto text-destructive"
-            onClick={() => confirm(`„${werte.name}" samt allen Reservierungen löschen? Ausgesondert markieren behält den Verlauf.`) && loeschen.mutate()}
+            aria-expanded={loeschenFragen}
+            onClick={() => setLoeschenFragen(!loeschenFragen)}
           >
             <Trash2 size={14} className="mr-1" /> Löschen
           </Button>
         )}
       </div>
+      {werte.id && loeschenFragen && (
+        <Rueckfrage
+          className="border-t pt-3"
+          frage={`„${gegenstand.name ?? werte.name}“ samt allen Reservierungen löschen?`}
+          hinweis="„Ausgesondert“ markieren behält den Verlauf."
+          beschaeftigt={loeschen.isPending}
+          onBestaetigen={() => { setLoeschenFragen(false); loeschen.mutate(); }}
+          onAbbrechen={() => setLoeschenFragen(false)}
+        />
+      )}
     </section>
   );
 }

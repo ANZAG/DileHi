@@ -102,7 +102,7 @@ export default function PersonaPublishAdmin() {
       <div>
         <h2 className="font-serif text-lg font-semibold">Darstellungen veröffentlichen</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Öffentlich erscheinen Kategorie, Darstellung, Kenntnisse und Bilder, <strong>ohne Namen</strong>.
+          Öffentlich erscheinen Kategorie, Darstellung, Kenntnisse und Bilder, <strong>ohne Namen</strong>. Auf Bildern ist das Mitglied aber oft zu erkennen – gib nur frei, wenn es einverstanden ist.
           Derzeit freigegeben: {publicCount} von {personas.length}.
         </p>
       </div>
@@ -113,7 +113,7 @@ export default function PersonaPublishAdmin() {
           id="persona-search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Nach Person, Zeitstellung oder Kenntnis suchen…"
+          placeholder="Nach Person, Zeitstellung oder Kenntnis suchen …"
         />
       </div>
 
@@ -135,7 +135,7 @@ export default function PersonaPublishAdmin() {
               </p>
               <p className="text-xs text-muted-foreground">
                 {p.period || "Zeitstellung offen"}
-                {p.images?.length ? ` · ${p.images.length} Bild(er)` : ""}
+                {p.images?.length ? ` · ${p.images.length} ${p.images.length === 1 ? "Bild" : "Bilder"}` : ""}
               </p>
               {p.expertise && (
                 <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{p.expertise}</p>
@@ -145,21 +145,21 @@ export default function PersonaPublishAdmin() {
             <div className="flex items-center gap-2 shrink-0">
               <span
                 className={`inline-flex items-center gap-1 text-xs ${
-                  p.is_public ? "text-emerald-700 dark:text-emerald-400" : "text-muted-foreground"
+                  p.is_public ? "text-zustand-gut" : "text-muted-foreground"
                 }`}
               >
                 {p.is_public ? <Globe size={13} /> : <Lock size={13} />}
                 {p.is_public ? "öffentlich" : "intern"}
               </span>
-              {busy === p.id ? (
-                <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />
-              ) : (
-                <Switch
-                  checked={!!p.is_public}
-                  onCheckedChange={(next) => publish.mutate({ persona: p, next })}
-                  aria-label={`Darstellung „${p.portrayal || "ohne Bezeichnung"}" veröffentlichen`}
-                />
-              )}
+              {/* Der Schalter bleibt stehen und wird nur stumpf: Tauschte ihn
+                  der Kreisel aus, verlöre die Tastatur ihre Stelle. */}
+              {busy === p.id && <Loader2 className="animate-spin h-4 w-4 text-muted-foreground" />}
+              <Switch
+                checked={!!p.is_public}
+                disabled={busy === p.id}
+                onCheckedChange={(next) => publish.mutate({ persona: p, next })}
+                aria-label={`Darstellung „${p.portrayal || "ohne Bezeichnung"}“ veröffentlichen`}
+              />
             </div>
           </div>
         ))}

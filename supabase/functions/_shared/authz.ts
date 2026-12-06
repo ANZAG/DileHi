@@ -60,13 +60,23 @@ export async function requirePermission(
 }
 
 /**
- * Liest die Rollenschlüssel, die einem Mitglied zugewiesen werden dürfen.
+ * Liest die Hauptrollen, von denen ein Mitglied genau eine hält.
  *
  * Quelle ist der Rollenkatalog der Datenbank, damit eine neu angelegte Rolle
- * sofort greift.
+ * sofort greift. Zusatzrollen wie „Websiteadmin“ gehören nicht dazu: Sie
+ * kommen neben der Hauptrolle hinzu und werden einzeln geschaltet.
  */
 export async function assignableRoles(adminClient: SupabaseClient): Promise<string[]> {
-  const { data, error } = await adminClient.from("role_catalog").select("key");
+  const { data, error } = await adminClient.from("role_catalog").select("key, is_addon");
+  if (error) throw new Error(`Rollenkatalog nicht lesbar: ${error.message}`);
+  return (data ?? [])
+    .filter((r: { is_addon: boolean }) => !r.is_addon)
+    .map((r: { key: string }) => r.key);
+}
+
+/** Die Zusatzrollen, die neben der Hauptrolle vergeben werden. */
+export async function zusatzrollen(adminClient: SupabaseClient): Promise<string[]> {
+  const { data, error } = await adminClient.from("role_catalog").select("key").eq("is_addon", true);
   if (error) throw new Error(`Rollenkatalog nicht lesbar: ${error.message}`);
   return (data ?? []).map((r: { key: string }) => r.key);
 }

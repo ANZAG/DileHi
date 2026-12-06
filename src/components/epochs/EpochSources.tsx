@@ -13,7 +13,7 @@ interface EpochSourcesProps {
  * Überschrift, Einleitung und Schlusssatz sind feste Worte und stehen in
  * allen drei Sprachen in src/lib/texte.ts. Die Einträge kommen aus der
  * Verwaltung (Quellen); ihre Übersetzung liegt in site_text_translations
- * (Art „source"). Ohne Übersetzung bleibt ein Eintrag deutsch – bei einer
+ * (Art „source“). Ohne Übersetzung bleibt ein Eintrag deutsch – bei einer
  * Literaturangabe ist das die richtige Fassung.
  */
 const EpochSources = ({ epoch }: EpochSourcesProps) => {
@@ -34,7 +34,7 @@ const EpochSources = ({ epoch }: EpochSourcesProps) => {
           <ul className="space-y-3 ml-1 text-sm">
             {sources.map((s) => (
               <li key={s.id} className="flex items-start gap-2">
-                <span className="text-primary mt-1">•</span>
+                <span aria-hidden="true" className="text-primary">•</span>
                 <span dangerouslySetInnerHTML={{ __html: betonung(s.text) }} />
               </li>
             ))}

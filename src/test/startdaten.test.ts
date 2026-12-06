@@ -22,7 +22,7 @@ const STARTDATEN = "20260916100000_startdaten.sql";
 interface Menueintrag {
   label: string;
   href: string | null;
-  /** Etwa „header" und „footer_legal". */
+  /** Etwa „header“ und „footer_legal“. */
   area: string;
   is_visible: boolean;
 }
@@ -73,7 +73,7 @@ describe("Startdaten einer neuen Installation", () => {
     const seiten = await seedRows<Seite>("site_pages");
     const impressum = seiten.find((s) => s.slug === "impressum")!;
 
-    // Der Baustein „Vereinsangaben" zieht Name, Anschrift, Vorstand und
+    // Der Baustein „Vereinsangaben“ zieht Name, Anschrift, Vorstand und
     // Registernummer aus app_settings. Stünden sie als Text in der Seite,
     // hätte jede fremde Installation unsere Adresse im Impressum.
     expect(JSON.stringify(impressum.content)).toContain("Vereinsangaben");

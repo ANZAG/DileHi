@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useEditor, useEditorState, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Blockquote from "@tiptap/extension-blockquote";
@@ -15,9 +15,12 @@ import {
   Loader2, Rows3, Columns3, Trash2, Palette,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
+import { useSprache } from "@/hooks/useSprache";
+import type { Texte } from "@/lib/texte";
 import { FARBPALETTE, Smileys, Textfarbe } from "./cleverExtensions";
 import { createMentionSuggestion, type MentionMember } from "./mentionSuggestion";
 import { signForumImages, uploadForumImage } from "./forumImages";
@@ -27,14 +30,16 @@ interface Props {
   value: string;
   onChange: (html: string) => void;
   placeholder?: string;
+  /** Name des Eingabefelds für den Screenreader; ohne Angabe der Platzhalter. */
+  beschriftung?: string;
   /** Kompakte Leiste für Antworten, volle für neue Themen. */
   compact?: boolean;
   /**
-   * Wie viel Werkzeug angeboten wird. „knapp" ist für das Kontaktformular:
+   * Wie viel Werkzeug angeboten wird. „knapp“ ist für das Kontaktformular:
    * Absätze, Aufzählung, Hervorhebung – keine Tabellen, keine Aufgabenlisten.
    */
   umfang?: "voll" | "knapp";
-  /** Namensliste für „@" – ohne sie bleibt die Erwähnung einfach aus. */
+  /** Namensliste für „@“ – ohne sie bleibt die Erwähnung einfach aus. */
   members?: MentionMember[];
   /** Von außen eingefügter Text (Zitat). `nonce` erzwingt das erneute Einfügen. */
   insert?: { html: string; nonce: number };
@@ -85,14 +90,18 @@ export default function ForumEditor({
   value,
   onChange,
   placeholder,
+  beschriftung,
   umfang = "voll",
   members,
   insert,
 }: Props) {
   const { user } = useAuth();
+  const { t } = useSprache();
   const { toast } = useToast();
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
+  /** Adresse im offenen Linkfeld; `null`, solange es zu ist. */
+  const [linkEntwurf, setLinkEntwurf] = useState<string | null>(null);
 
   // Die Namensliste kommt asynchron, der Editor wird einmal gebaut. Über die
   // Referenz sieht die Vorschlagsliste immer den aktuellen Stand, ohne dass der
@@ -119,7 +128,7 @@ export default function ForumEditor({
       TaskItem.configure({ nested: false }),
       ForumImage.configure({ inline: false, allowBase64: false }),
       TableKit.configure({ table: { resizable: false } }),
-      // Wirkt beim Tippen: „--" wird Gedankenstrich, „..." Auslassungspunkte,
+      // Wirkt beim Tippen: „--“ wird Gedankenstrich, „...“ Auslassungspunkte,
       // Anführungszeichen werden typografisch; dazu Farbwörter und Smileys.
       Typography,
       Textfarbe,
@@ -148,7 +157,16 @@ export default function ForumEditor({
     ],
     content: value,
     onUpdate: ({ editor }) => onChange(editor.getHTML()),
-    editorProps: { attributes: { class: EDITOR_CLASS } },
+    // Ein bearbeitbarer Bereich ist für den Screenreader sonst bloss Text:
+    // ohne Rolle, ohne Namen, ohne den Hinweis, dass Absätze möglich sind.
+    editorProps: {
+      attributes: {
+        class: EDITOR_CLASS,
+        role: "textbox",
+        "aria-multiline": "true",
+        "aria-label": beschriftung ?? placeholder ?? "Text",
+      },
+    },
   });
 
   // Tiptap 3 zeichnet die Komponente nicht bei jeder Änderung neu; ohne
@@ -197,7 +215,7 @@ export default function ForumEditor({
     if (!editor || editor.isDestroyed || !insert) return;
     editor.chain().focus("end").insertContent(insert.html).run();
     // Absichtlich nur auf den Zähler hören: derselbe Text darf zweimal
-    // eingefügt werden, wenn zweimal auf „Zitieren" geklickt wird.
+    // eingefügt werden, wenn zweimal auf „Zitieren“ geklickt wird.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [insert?.nonce, editor]);
 
@@ -219,7 +237,7 @@ export default function ForumEditor({
         editor.state.doc.descendants((node, pos) => {
           const p = node.attrs?.path as string | undefined;
           if (node.type.name === "image" && p && map[p] && node.attrs.src !== map[p]) {
-            // Nicht in den Verlauf: Ein „Rückgängig" soll den eigenen Text
+            // Nicht in den Verlauf: Ein „Rückgängig“ soll den eigenen Text
             // zurückholen, nicht eine technische Adressänderung.
             editor.view.dispatch(
               editor.state.tr.setNodeAttribute(pos, "src", map[p]).setMeta("addToHistory", false)
@@ -234,6 +252,8 @@ export default function ForumEditor({
   }, [editor]);
 
   const knapp = umfang === "knapp";
+  // Das knappe Feld steht im öffentlichen Kontaktformular, auch unter /en und /fr.
+  const w = t.editor;
 
   if (!editor || !state) return null;
 
@@ -260,14 +280,19 @@ export default function ForumEditor({
   );
 
   const addLink = () => {
-    const previous = editor.getAttributes("link").href as string | undefined;
-    const url = window.prompt("Adresse des Links", previous ?? "https://");
-    if (url === null) return;
-    if (url === "") {
-      editor.chain().focus().extendMarkRange("link").unsetLink().run();
+    if (linkEntwurf !== null) {
+      setLinkEntwurf(null);
       return;
     }
-    editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
+    const previous = editor.getAttributes("link").href as string | undefined;
+    setLinkEntwurf(previous ?? "https://");
+  };
+
+  const linkSetzen = (url: string) => {
+    setLinkEntwurf(null);
+    const chain = editor.chain().focus().extendMarkRange("link");
+    if (url) chain.setLink({ href: url }).run();
+    else chain.unsetLink().run();
   };
 
   const pickImage = async (file: File | undefined) => {
@@ -305,18 +330,18 @@ export default function ForumEditor({
       <div className="flex flex-wrap items-center gap-0.5 border-b px-1.5 py-1">
         {knapp ? (
           <>
-            {tool("Fett", <Bold size={15} />, () => editor.chain().focus().toggleBold().run(), state.bold)}
-            {tool("Kursiv", <Italic size={15} />, () => editor.chain().focus().toggleItalic().run(), state.italic)}
-            {tool("Aufzählung", <List size={15} />, () => editor.chain().focus().toggleBulletList().run(), state.bulletList)}
-            {tool("Link", <LinkIcon size={15} />, addLink, state.link)}
+            {tool(w.fett, <Bold size={15} />, () => editor.chain().focus().toggleBold().run(), state.bold)}
+            {tool(w.kursiv, <Italic size={15} />, () => editor.chain().focus().toggleItalic().run(), state.italic)}
+            {tool(w.aufzaehlung, <List size={15} />, () => editor.chain().focus().toggleBulletList().run(), state.bulletList)}
+            {tool(w.link, <LinkIcon size={15} />, addLink, state.link)}
             <span className="ml-auto flex gap-0.5">
-              {tool("Rückgängig", <Undo size={15} />, () => editor.chain().focus().undo().run(), false, !state.canUndo)}
-              {tool("Wiederherstellen", <Redo size={15} />, () => editor.chain().focus().redo().run(), false, !state.canRedo)}
+              {tool(w.rueckgaengig, <Undo size={15} />, () => editor.chain().focus().undo().run(), false, !state.canUndo)}
+              {tool(w.wiederherstellen, <Redo size={15} />, () => editor.chain().focus().redo().run(), false, !state.canRedo)}
             </span>
           </>
         ) : (
         <>
-        {/* Die Beschriftung nennt die Größe statt „H1", weil kaum jemand
+        {/* Die Beschriftung nennt die Größe statt „H1“, weil kaum jemand
             außerhalb der Technik weiß, was H1 bedeutet. */}
         <select
           aria-label="Schriftgröße"
@@ -410,6 +435,21 @@ export default function ForumEditor({
         )}
       </div>
 
+      {linkEntwurf !== null && (
+        <LinkLeiste
+          w={w}
+          adresse={linkEntwurf}
+          setAdresse={setLinkEntwurf}
+          hatLink={state.link}
+          onUebernehmen={() => linkSetzen(linkEntwurf.trim())}
+          onEntfernen={() => linkSetzen("")}
+          onAbbrechen={() => {
+            setLinkEntwurf(null);
+            editor.commands.focus();
+          }}
+        />
+      )}
+
       {/* Nur in einer Tabelle, sonst stünden sieben selten gebrauchte Knöpfe
           herum. */}
       {!knapp && state.inTable && (
@@ -435,9 +475,14 @@ export default function ForumEditor({
         </div>
       )}
 
-      <input
+      {/* Ausgelöst wird es über „Bild einfügen“. Per Tab erreichbar stünde
+          hier ein unsichtbares, unbeschriftetes Feld – im Kontaktformular,
+          das gar keine Bilder kennt, sogar ohne den Knopf dazu. */}
+      {!knapp && <input
         ref={fileInput}
         type="file"
+        tabIndex={-1}
+        aria-hidden="true"
         accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
         className="sr-only"
         onChange={(e) => {
@@ -445,11 +490,63 @@ export default function ForumEditor({
           // Zurücksetzen, sonst löst dieselbe Datei kein zweites Mal aus.
           e.target.value = "";
         }}
-      />
+      />}
 
       <div className="overflow-x-auto">
         <EditorContent editor={editor} />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Feld für die Adresse eines Links unter der Werkzeugleiste. Enter übernimmt,
+ * Escape schließt und setzt den Cursor zurück in den Text.
+ */
+function LinkLeiste({ w, adresse, setAdresse, hatLink, onUebernehmen, onEntfernen, onAbbrechen }: {
+  w: Texte["editor"];
+  adresse: string;
+  setAdresse: (adresse: string) => void;
+  /** Steht der Cursor schon in einem Link, lässt er sich auch entfernen. */
+  hatLink: boolean;
+  onUebernehmen: () => void;
+  onEntfernen: () => void;
+  onAbbrechen: () => void;
+}) {
+  const id = useId();
+  return (
+    <div className="flex flex-wrap items-center gap-2 border-b bg-muted/30 px-2 py-1.5">
+      <label htmlFor={id} className="text-xs text-muted-foreground">{w.adresse}</label>
+      <Input
+        id={id}
+        type="url"
+        value={adresse}
+        autoFocus
+        onFocus={(e) => e.currentTarget.select()}
+        onChange={(e) => setAdresse(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            e.preventDefault();
+            onUebernehmen();
+          }
+          if (e.key === "Escape") {
+            e.preventDefault();
+            onAbbrechen();
+          }
+        }}
+        className="h-8 min-w-[12rem] flex-1 text-sm"
+      />
+      <Button type="button" size="sm" className="h-8" disabled={!adresse.trim()} onClick={onUebernehmen}>
+        {w.uebernehmen}
+      </Button>
+      {hatLink && (
+        <Button type="button" variant="ghost" size="sm" className="h-8" onClick={onEntfernen}>
+          {w.linkEntfernen}
+        </Button>
+      )}
+      <Button type="button" variant="ghost" size="sm" className="h-8" onClick={onAbbrechen}>
+        {w.abbrechen}
+      </Button>
     </div>
   );
 }

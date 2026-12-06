@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Plus, Trash2, Eye, EyeOff, CornerDownRight } from "lucide-react";
+import { ChevronDown, ChevronUp, Plus, Trash2, Eye, EyeOff, CornerDownRight, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +16,7 @@ import { einsetzen } from "@/lib/organisationsform";
 import { ladeSeiten, type SitePage } from "@/daten/seiten";
 import type { MenuBereich } from "@/hooks/useSiteMenu";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 interface Eintrag {
   id: string;
@@ -29,6 +30,35 @@ interface Eintrag {
   area: MenuBereich | null;
 }
 
+/**
+ * Wohin ein Menüpunkt führt. Beide Eingaben bleiben erhalten, solange das
+ * Formular offen ist – wer zwischen „Seite“ und „Eigene Adresse“ hin- und
+ * herschaltet, verliert nichts.
+ */
+interface Ziel {
+  art: "seite" | "adresse";
+  seiteId: string;
+  adresse: string;
+}
+
+const LEERES_ZIEL: Ziel = { art: "seite", seiteId: "", adresse: "" };
+
+function zielVon(e: Eintrag): Ziel {
+  return e.page_id
+    ? { art: "seite", seiteId: e.page_id, adresse: "" }
+    : { art: "adresse", seiteId: "", adresse: e.href ?? "" };
+}
+
+function zielVollstaendig(z: Ziel): boolean {
+  return z.art === "seite" ? !!z.seiteId : !!z.adresse.trim();
+}
+
+/** Ein Eintrag zeigt entweder auf eine Seite oder auf eine freie Adresse – die Prüfbedingung in der Datenbank lässt nichts anderes zu. */
+function zielSpalten(z: Ziel): { page_id: string | null; href: string | null } {
+  return z.art === "seite"
+    ? { page_id: z.seiteId, href: null }
+    : { page_id: null, href: z.adresse.trim() };
+}
 
 /**
  * Die beiden Listen, die eine Vereinsseite braucht. Mehr Bereiche wären
@@ -71,14 +101,14 @@ const BEREICHE: {
  */
 export default function MenueAdmin() {
   const { toast } = useToast();
-  // Die Beispiele im Hinweistext tragen Platzhalter: „{satzung}" heisst bei
-  // einer Interessengemeinschaft „Absprachen".
+  // Die Beispiele im Hinweistext tragen Platzhalter: „{satzung}“ heisst bei
+  // einer Interessengemeinschaft „Absprachen“.
   const woerter = useWoerter();
   const queryClient = useQueryClient();
   const [bereich, setBereich] = useState<MenuBereich>("header");
   const [neuOffen, setNeuOffen] = useState(false);
   const [neuLabel, setNeuLabel] = useState("");
-  const [neuZiel, setNeuZiel] = useState("");
+  const [neuZiel, setNeuZiel] = useState<Ziel>(LEERES_ZIEL);
   const [neuUnter, setNeuUnter] = useState("");
 
   const aktiv = BEREICHE.find((b) => b.id === bereich) ?? BEREICHE[0];
@@ -109,14 +139,10 @@ export default function MenueAdmin() {
 
   const anlegen = useMutation({
     mutationFn: async () => {
-      // Ein Eintrag zeigt entweder auf eine Seite oder auf eine freie Adresse –
-      // die Prüfbedingung in der Datenbank lässt nichts anderes zu.
-      const istSeite = neuZiel.startsWith("seite:");
       const oben = eintraege.filter((e) => !e.parent_id);
       await legeMenuepunktAn({
         label: neuLabel.trim(),
-        page_id: istSeite ? neuZiel.slice(6) : null,
-        href: istSeite ? null : neuZiel.trim(),
+        ...zielSpalten(neuZiel),
         parent_id: aktiv.untermenues ? neuUnter || null : null,
         area: bereich,
         sort_order: (oben[oben.length - 1]?.sort_order ?? 0) + 10,
@@ -125,7 +151,7 @@ export default function MenueAdmin() {
     onSuccess: () => {
       setNeuOffen(false);
       setNeuLabel("");
-      setNeuZiel("");
+      setNeuZiel(LEERES_ZIEL);
       setNeuUnter("");
       frisch();
     },
@@ -136,6 +162,7 @@ export default function MenueAdmin() {
   const entfernen = useMutation({
     mutationFn: loescheMenuepunkt,
     onSuccess: frisch,
+    onError: (err: Error) => toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
   });
 
   /** Tauscht die Reihenfolge mit dem Nachbarn – nur innerhalb derselben Ebene. */
@@ -153,7 +180,7 @@ export default function MenueAdmin() {
   const zielText = (e: Eintrag) => {
     if (e.href) return e.href;
     const seite = seiten.find((s: SitePage) => s.id === e.page_id);
-    return seite ? `/${seite.slug}` : "— Seite gelöscht —";
+    return seite ? `/${seite.slug}` : "– Seite gelöscht, der Punkt führt ins Leere –";
   };
 
   const oben = eintraege.filter((e) => !e.parent_id).sort((a, b) => a.sort_order - b.sort_order);
@@ -171,7 +198,7 @@ export default function MenueAdmin() {
       <div className="mb-4">
         <h2 className="font-serif text-lg font-semibold">Menü</h2>
         <p className="text-sm text-muted-foreground">
-          Was in der Kopfzeile und unten im Fußbereich steht.
+          Was in der Kopfzeile und unten im Fußbereich steht. Eine neue Seite erscheint erst im Menü, wenn du sie hier einträgst.
         </p>
       </div>
 
@@ -186,7 +213,7 @@ export default function MenueAdmin() {
             aria-current={b.id === bereich ? "true" : undefined}
             className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
               b.id === bereich
-                ? "border-primary text-primary"
+                ? "border-primary text-foreground font-semibold"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
@@ -217,24 +244,7 @@ export default function MenueAdmin() {
                 placeholder="z. B. Über uns"
               />
             </div>
-            <div>
-              <Feld label="Ziel" labelClassName="text-sm">
-                <Select value={neuZiel} onValueChange={setNeuZiel}>
-                  <SelectTrigger><SelectValue placeholder="Seite oder Adresse wählen" /></SelectTrigger>
-                  <SelectContent>
-                    {seiten.map((s: SitePage) => (
-                      <SelectItem key={s.id} value={`seite:${s.id}`}>{s.title}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </Feld>
-              <Input
-                className="mt-1"
-                value={neuZiel.startsWith("seite:") ? "" : neuZiel}
-                onChange={(e) => setNeuZiel(e.target.value)}
-                placeholder="oder eigene Adresse, z. B. /kontakt"
-              />
-            </div>
+            <ZielWahl ziel={neuZiel} seiten={seiten} onChange={setNeuZiel} />
           </div>
           {aktiv.untermenues && (
             <div>
@@ -253,7 +263,7 @@ export default function MenueAdmin() {
           <div className="flex justify-end gap-2">
             <Button variant="ghost" onClick={() => setNeuOffen(false)}>Abbrechen</Button>
             <Button
-              disabled={!neuLabel.trim() || !neuZiel.trim() || anlegen.isPending}
+              disabled={!neuLabel.trim() || !zielVollstaendig(neuZiel) || anlegen.isPending}
               onClick={() => anlegen.mutate()}
             >
               Hinzufügen
@@ -266,34 +276,38 @@ export default function MenueAdmin() {
         <p className="py-8 text-center text-sm text-muted-foreground">Lade Menü …</p>
       ) : oben.length === 0 ? (
         <p className="py-8 text-center text-sm text-muted-foreground">
-          Noch kein Eintrag. Solange keiner da ist, zeigt die Seite die mitgelieferte Liste.
+          Noch kein eigener Menüpunkt. Bis du einen anlegst, zeigt die Website ein vorgegebenes Menü.
         </p>
       ) : (
         <ul className="divide-y rounded-lg border bg-card overflow-hidden">
           {oben.flatMap((e) => [
             <MenueZeile
-              key={e.id} eintrag={e} ziel={zielText(e)}
+              key={e.id} eintrag={e} ziel={zielText(e)} seiten={seiten}
+              kannHoch={oben[0]?.id !== e.id}
+              kannRunter={oben[oben.length - 1]?.id !== e.id}
               onHoch={() => verschieben(e, -1)}
               onRunter={() => verschieben(e, 1)}
               onSichtbar={() => aendern.mutate({ id: e.id, patch: { is_visible: !e.is_visible } })}
-              onEntfernen={() => {
-                if (confirm(`Menüpunkt „${e.label}" entfernen?`)) entfernen.mutate(e.id);
-              }}
+              onSpeichern={(patch) => aendern.mutateAsync({ id: e.id, patch })}
+              onEntfernen={() => entfernen.mutate(e.id)}
             />,
-            ...eintraege
-              .filter((k) => k.parent_id === e.id)
-              .sort((a, b) => a.sort_order - b.sort_order)
-              .map((k) => (
+            ...((kinder) =>
+              kinder.map((k, j) => (
                 <MenueZeile
-                  key={k.id} eintrag={k} ziel={zielText(k)} untergeordnet
+                  key={k.id} eintrag={k} ziel={zielText(k)} seiten={seiten} untergeordnet
+                  kannHoch={j > 0}
+                  kannRunter={j < kinder.length - 1}
                   onHoch={() => verschieben(k, -1)}
                   onRunter={() => verschieben(k, 1)}
                   onSichtbar={() => aendern.mutate({ id: k.id, patch: { is_visible: !k.is_visible } })}
-                  onEntfernen={() => {
-                    if (confirm(`Menüpunkt „${k.label}" entfernen?`)) entfernen.mutate(k.id);
-                  }}
+                  onSpeichern={(patch) => aendern.mutateAsync({ id: k.id, patch })}
+                  onEntfernen={() => entfernen.mutate(k.id)}
                 />
-              )),
+              )))(
+              eintraege
+                .filter((k) => k.parent_id === e.id)
+                .sort((a, b) => a.sort_order - b.sort_order),
+            ),
           ])}
         </ul>
       )}
@@ -360,42 +374,204 @@ function FussUeberschrift({ spalte, hinweis }: {
   );
 }
 
-function MenueZeile({ eintrag, ziel, untergeordnet, onHoch, onRunter, onSichtbar, onEntfernen }: {
+/**
+ * Ziel eines Menüpunkts: eine Seite aus der Liste oder eine eigene Adresse.
+ * Sichtbar ist nur das Feld der gewählten Art.
+ */
+function ZielWahl({ ziel, seiten, onChange }: {
+  ziel: Ziel;
+  seiten: SitePage[];
+  onChange: (ziel: Ziel) => void;
+}) {
+  const name = useId();
+  const arten: { art: Ziel["art"]; text: string }[] = [
+    { art: "seite", text: "Seite" },
+    { art: "adresse", text: "Eigene Adresse" },
+  ];
+  return (
+    <fieldset className="space-y-1.5">
+      <legend className="text-sm font-medium leading-none mb-1.5">Ziel</legend>
+      <div className="inline-flex rounded-md border p-0.5 bg-muted/40">
+        {arten.map((a) => (
+          <label
+            key={a.art}
+            className={`cursor-pointer rounded px-3 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
+              ziel.art === a.art ? "bg-background shadow-sm font-medium" : "text-muted-foreground"
+            }`}
+          >
+            <input
+              type="radio"
+              name={name}
+              className="sr-only"
+              checked={ziel.art === a.art}
+              onChange={() => onChange({ ...ziel, art: a.art })}
+            />
+            {a.text}
+          </label>
+        ))}
+      </div>
+      {ziel.art === "seite" ? (
+        <Select value={ziel.seiteId} onValueChange={(seiteId) => onChange({ ...ziel, seiteId })}>
+          <SelectTrigger aria-label="Seite"><SelectValue placeholder="Seite wählen" /></SelectTrigger>
+          <SelectContent>
+            {seiten.map((s) => (
+              <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      ) : (
+        <Input
+          aria-label="Eigene Adresse"
+          value={ziel.adresse}
+          onChange={(e) => onChange({ ...ziel, adresse: e.target.value })}
+          placeholder="z. B. /kontakt oder https://…"
+        />
+      )}
+    </fieldset>
+  );
+}
+
+/** Ändert Beschriftung und Ziel eines Menüpunkts; seine Stelle im Menü bleibt. */
+function MenueBearbeiten({ eintrag, seiten, onSpeichern, onFertig }: {
+  eintrag: Eintrag;
+  seiten: SitePage[];
+  onSpeichern: (patch: TablesUpdate<"site_menu">) => Promise<void>;
+  onFertig: () => void;
+}) {
+  const [label, setLabel] = useState(eintrag.label);
+  const [ziel, setZiel] = useState<Ziel>(() => zielVon(eintrag));
+  const [laeuft, setLaeuft] = useState(false);
+  const labelId = useId();
+
+  const speichern = async () => {
+    setLaeuft(true);
+    try {
+      await onSpeichern({ label: label.trim(), ...zielSpalten(ziel) });
+      onFertig();
+    } catch {
+      // Die Meldung zeigt die Mutation selbst; das Formular bleibt offen.
+    } finally {
+      setLaeuft(false);
+    }
+  };
+
+  return (
+    <form
+      className="border-t bg-muted/20 p-3 space-y-3"
+      aria-label={`„${eintrag.label}“ bearbeiten`}
+      onSubmit={(e) => { e.preventDefault(); speichern(); }}
+      onKeyDown={(e) => {
+        // Escape in der aufgeklappten Seitenauswahl schließt nur die Auswahl;
+        // sie hängt außerhalb des Formulars im Dokument.
+        if (e.key === "Escape" && e.currentTarget.contains(e.target as Node)) onFertig();
+      }}
+    >
+      <div className="grid sm:grid-cols-2 gap-3">
+        <div>
+          <Label htmlFor={labelId} className="text-sm">Beschriftung</Label>
+          <Input id={labelId} value={label} autoFocus onChange={(e) => setLabel(e.target.value)} />
+        </div>
+        <ZielWahl ziel={ziel} seiten={seiten} onChange={setZiel} />
+      </div>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="ghost" onClick={onFertig}>Abbrechen</Button>
+        <Button type="submit" disabled={!label.trim() || !zielVollstaendig(ziel) || laeuft}>
+          {laeuft ? "Wird gespeichert …" : "Speichern"}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+function MenueZeile({
+  eintrag, ziel, seiten, untergeordnet, kannHoch, kannRunter, onHoch, onRunter, onSichtbar, onSpeichern, onEntfernen,
+}: {
   eintrag: Eintrag;
   ziel: string;
+  seiten: SitePage[];
   untergeordnet?: boolean;
+  kannHoch: boolean;
+  kannRunter: boolean;
   onHoch: () => void;
   onRunter: () => void;
   onSichtbar: () => void;
+  onSpeichern: (patch: TablesUpdate<"site_menu">) => Promise<void>;
   onEntfernen: () => void;
 }) {
+  const [offen, setOffen] = useState<"bearbeiten" | "entfernen" | null>(null);
+  const umschalten = (was: "bearbeiten" | "entfernen") => setOffen(offen === was ? null : was);
   return (
-    // Auf schmalen Bildschirmen rutschen die vier Knöpfe unter den Text, statt
-    // ihn auf zwei Zeichen zusammenzuquetschen.
-    <li className={`flex flex-wrap items-center gap-2 p-3 ${eintrag.is_visible ? "" : "opacity-50"}`}>
-      {untergeordnet && <CornerDownRight size={14} className="text-muted-foreground ml-4 shrink-0" />}
-      <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-        <span className="font-medium text-sm break-words">{eintrag.label}</span>
-        <span className="block text-xs text-muted-foreground break-all">{ziel}</span>
-      </span>
+    <li>
+      {/* Auf schmalen Bildschirmen rutschen die Knöpfe unter den Text, statt
+          ihn auf zwei Zeichen zusammenzuquetschen. Blass ist nur die Zeile
+          selbst, nicht das aufgeklappte Formular darunter. */}
+      <div className={`flex flex-wrap items-center gap-2 p-3 ${eintrag.is_visible ? "" : "opacity-50"}`}>
+        {untergeordnet && <CornerDownRight size={14} className="text-muted-foreground ml-4 shrink-0" />}
+        <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="font-medium text-sm break-words">{eintrag.label}</span>
+            {/* Blasse Schrift allein sagt nicht, warum die Zeile blass ist. */}
+            {!eintrag.is_visible && (
+              <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                Ausgeblendet
+              </span>
+            )}
+          </span>
+          <span className="block text-xs text-muted-foreground break-all">{ziel}</span>
+        </span>
 
-      <Button variant="ghost" size="icon" aria-label="Nach oben" onClick={onHoch}>
-        <ChevronUp size={15} />
-      </Button>
-      <Button variant="ghost" size="icon" aria-label="Nach unten" onClick={onRunter}>
-        <ChevronDown size={15} />
-      </Button>
-      <Button
-        variant="ghost" size="icon"
-        aria-label={eintrag.is_visible ? "Ausblenden" : "Einblenden"}
-        title={eintrag.is_visible ? "Ausblenden" : "Einblenden"}
-        onClick={onSichtbar}
-      >
-        {eintrag.is_visible ? <Eye size={15} /> : <EyeOff size={15} />}
-      </Button>
-      <Button variant="ghost" size="icon" aria-label="Entfernen" onClick={onEntfernen}>
-        <Trash2 size={15} className="text-destructive" />
-      </Button>
+        {/* Ohne den Namen des Punktes hiesse jeder Knopf der Liste gleich. */}
+        <Button
+          variant="ghost" size="icon" disabled={!kannHoch}
+          aria-label={`„${eintrag.label}“ nach oben`} title="Nach oben"
+          onClick={onHoch}
+        >
+          <ChevronUp size={15} />
+        </Button>
+        <Button
+          variant="ghost" size="icon" disabled={!kannRunter}
+          aria-label={`„${eintrag.label}“ nach unten`} title="Nach unten"
+          onClick={onRunter}
+        >
+          <ChevronDown size={15} />
+        </Button>
+        <Button
+          variant="ghost" size="icon"
+          aria-label={`„${eintrag.label}“ ${eintrag.is_visible ? "ausblenden" : "einblenden"}`}
+          title={eintrag.is_visible ? "Ausblenden" : "Einblenden"}
+          onClick={onSichtbar}
+        >
+          {eintrag.is_visible ? <Eye size={15} /> : <EyeOff size={15} />}
+        </Button>
+        <Button
+          variant="ghost" size="icon"
+          aria-label={`„${eintrag.label}“ bearbeiten`} title="Beschriftung und Ziel ändern"
+          aria-expanded={offen === "bearbeiten"}
+          onClick={() => umschalten("bearbeiten")}
+        >
+          <Pencil size={15} />
+        </Button>
+        <Button
+          variant="ghost" size="icon"
+          aria-label={`„${eintrag.label}“ entfernen`} title="Entfernen"
+          aria-expanded={offen === "entfernen"}
+          onClick={() => umschalten("entfernen")}
+        >
+          <Trash2 size={15} className="text-destructive" />
+        </Button>
+      </div>
+      {offen === "bearbeiten" && (
+        <MenueBearbeiten eintrag={eintrag} seiten={seiten} onSpeichern={onSpeichern} onFertig={() => setOffen(null)} />
+      )}
+      {offen === "entfernen" && (
+        <Rueckfrage
+          className="border-t p-3"
+          frage={`Menüpunkt „${eintrag.label}“ entfernen?`}
+          bestaetigen="Ja, entfernen"
+          onBestaetigen={() => { setOffen(null); onEntfernen(); }}
+          onAbbrechen={() => setOffen(null)}
+        />
+      )}
     </li>
   );
 }

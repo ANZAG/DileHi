@@ -59,7 +59,7 @@ export const SCHRITTE: Durchlaufschritt[] = [
   {
     id: "module",
     titel: "Was ihr braucht",
-    warum: "Vorausgewählt nach eurer Form. Alles einzeln änderbar, jederzeit.",
+    warum: "Passend zu eurer Form vorausgewählt. Was ihr nicht braucht, schaltet ihr ab – auch später noch.",
     bereich: "module",
     pflicht: true,
   },
@@ -80,7 +80,7 @@ export const SCHRITTE: Durchlaufschritt[] = [
   {
     id: "leute",
     titel: "Die Ersten einladen",
-    warum: "Damit aus der Installation eine Gemeinschaft wird, die miteinander arbeitet.",
+    warum: "Sobald die ersten Mitglieder drin sind, könnt ihr loslegen. Weitere ladet ihr jederzeit unter „Mitglieder“ ein.",
     bereich: "members",
     pflicht: false,
   },

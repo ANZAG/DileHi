@@ -3,7 +3,7 @@
  *
  * Die Kamera sieht das Buch schräg. Man zieht einmal ein Viereck um die
  * Seiten; jedes Bild wird dann so verzerrt, dass aus dem Viereck wieder ein
- * Rechteck wird (eine Projektion, „Homographie"). Weil Kamera und Buch an
+ * Rechteck wird (eine Projektion, „Homographie“). Weil Kamera und Buch an
  * ihrem Platz bleiben, gilt dasselbe Viereck für das ganze Buch.
  *
  * Danach Graustufen mit gestrecktem Kontrast: Das spart Platz im PDF und

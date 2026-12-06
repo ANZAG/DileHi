@@ -6,6 +6,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useSiteImage } from "@/hooks/useSiteImage";
 import { SpeicherBild } from "@/components/SpeicherBild";
 import { useBranding } from "@/hooks/useBranding";
+import { useSprache } from "@/hooks/useSprache";
 import { FARBGRUND, abstandKlasse, flaechenKlasse, type Abstand, type Hintergrund } from "./gestaltung";
 
 /*
@@ -24,10 +25,13 @@ interface Grund {
 function Aktionsknopf({ beschriftung, ziel, klasse }: {
   beschriftung: string; ziel?: string; klasse: string;
 }) {
+  const { t } = useSprache();
   const k = `inline-flex items-center px-6 py-3 rounded-md font-medium transition-colors ${klasse}`;
-  if (!ziel) return <span className={k}>{beschriftung}</span>;
+  // Ohne Ziel kein Knopf: Etwas, das wie ein Knopf aussieht und nichts tut,
+  // lässt Besucher an der Seite zweifeln.
+  if (!ziel) return null;
   return ziel.startsWith("http")
-    ? <a href={ziel} target="_blank" rel="noreferrer" className={k}>{beschriftung}</a>
+    ? <a href={ziel} target="_blank" rel="noreferrer" className={k}>{beschriftung}<span className="sr-only"> {t.neuesFenster}</span></a>
     : <Link to={ziel} className={k}>{beschriftung}</Link>;
 }
 
@@ -191,10 +195,16 @@ export function Zeitstrahl({
                       type="button"
                       onClick={() => setAktiv(i)}
                       onMouseEnter={() => setAktiv(i)}
+                      // Sichtbar steht nur die Jahreszahl; welche Darstellung
+                      // dahinter liegt und welche gerade oben steht, sagt das
+                      // Bild – für den Screenreader steht es hier.
+                      aria-pressed={i === aktiv}
                       className="group flex flex-col items-center text-center cursor-pointer"
                     >
-                      <div
-                        className={`w-3 h-3 rounded-full border-2 transition-all duration-200 mb-3 ${
+                      <span className="sr-only">{p.titel}, </span>
+                      <span
+                        aria-hidden="true"
+                        className={`block w-3 h-3 rounded-full border-2 transition-all duration-200 mb-3 ${
                           i === aktiv
                             ? "bg-primary border-primary scale-125"
                             : "bg-background border-muted-foreground/40 group-hover:border-primary"
@@ -226,9 +236,11 @@ function Kachel({ punkt, gross }: { punkt: Punkt; gross?: boolean }) {
   const bild = useSiteImage(punkt.bildSchluessel);
   const inhalt = (
     <>
+      {/* Leerer Alternativtext: Der Titel steht als Überschrift darunter,
+          und im Verweis hiesse es sonst zweimal dasselbe. */}
       <SpeicherBild
         bild={bild}
-        alt={punkt.titel}
+        alt=""
         loading="lazy"
         sizes="auto, (min-width: 896px) 896px, 100vw"
         className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"

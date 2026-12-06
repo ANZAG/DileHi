@@ -19,6 +19,7 @@ import { SEITE } from "@/lib/layout";
 import { datumDe, heuteIso, tageBis } from "@/lib/datum";
 import { bescheidReichtBis, bestaetigungHtml, drucken, euro, type Bestaetigung } from "@/lib/zuwendung";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
 
 
 interface Mitglied { id: string; display_name: string }
@@ -34,7 +35,11 @@ const ART = { money: "Geldzuwendung", membership_fee: "Mitgliedsbeitrag" } as co
 export default function Zuwendungen() {
   const { hasPermission } = useAuth();
   const kasse = hasPermission("donations.manage");
-  const [ansicht, setAnsicht] = useState<"spenden" | "bestaetigungen" | "meine">(kasse ? "spenden" : "meine");
+  // Die Rechte stehen erst nach dem ersten Rendern fest. Ein Anfangswert aus
+  // `kasse` bliebe deshalb auf „meine“ stehen; der Reiter wird erst gesetzt,
+  // wenn jemand einen wählt.
+  const [gewaehlt, setGewaehlt] = useState<"spenden" | "bestaetigungen" | "meine" | null>(null);
+  const ansicht = gewaehlt ?? (kasse ? "spenden" : "meine");
 
   return (
     <div className={SEITE}>
@@ -58,8 +63,9 @@ export default function Zuwendungen() {
               <button
                 key={id}
                 type="button"
-                onClick={() => setAnsicht(id)}
-                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"}`}
+                onClick={() => setGewaehlt(id)}
+                aria-current={ansicht === id ? "true" : undefined}
+                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}
               >
                 {label}
               </button>
@@ -77,7 +83,8 @@ export default function Zuwendungen() {
 
 function DruckKnopf({ b }: { b: Bestaetigung }) {
   return (
-    <Button size="sm" variant="outline" className="h-8" onClick={() => drucken(bestaetigungHtml(b))}>
+    <Button size="sm" variant="outline" className="h-8" aria-label={`Bestätigung Nr. ${b.number} drucken oder als PDF sichern`}
+      onClick={() => drucken(bestaetigungHtml(b))}>
       <Download size={14} className="mr-1" /> Drucken / PDF
     </Button>
   );
@@ -147,6 +154,7 @@ function Spenden() {
   const { data: steuer } = useSteuerangaben();
   const [formular, setFormular] = useState(false);
   const [auswahl, setAuswahl] = useState<Set<string>>(new Set());
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const beitragsjahr = new Date().getFullYear() - 1;
 
   const { data: verzeichnis } = useMitgliederverzeichnis();
@@ -215,7 +223,7 @@ function Spenden() {
   return (
     <div className="space-y-4">
       {hin.length > 0 && (
-        <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 space-y-1">
+        <div className="rounded-lg border border-zustand-warnung-rand bg-zustand-warnung-flaeche p-3 text-sm text-zustand-warnung space-y-1">
           {hin.map((h) => <p key={h} className="flex gap-2"><AlertTriangle size={15} className="shrink-0 mt-0.5" /> {h}</p>)}
         </div>
       )}
@@ -256,20 +264,32 @@ function Spenden() {
                 </div>
                 <ul className="divide-y">
                   {liste.map((z) => (
-                    <li key={z.id} className="px-3 py-2 flex items-center gap-3 text-sm">
-                      {liste.length > 1 && (
-                        <input type="checkbox" className="h-4 w-4 accent-primary" checked={auswahl.has(z.id)} onChange={() => umschalten(z.id)}
-                          aria-label="Für die Bestätigung auswählen" />
+                    <li key={z.id} className="px-3 py-2 text-sm">
+                      <div className="flex items-center gap-3">
+                        {liste.length > 1 && (
+                          <input type="checkbox" className="h-4 w-4 accent-primary" checked={auswahl.has(z.id)} onChange={() => umschalten(z.id)}
+                            aria-label={`${datumDe(z.received_on)}, ${euro(z.amount)} für die Bestätigung auswählen`} />
+                        )}
+                        <span className="flex-1 min-w-0">
+                          {datumDe(z.received_on)} · {ART[z.kind]} · {euro(z.amount)}
+                          {z.waiver && " · Verzicht auf Erstattung"}
+                          {z.note && <span className="text-muted-foreground"> · {z.note}</span>}
+                        </span>
+                        <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          aria-label={`Zuwendung vom ${datumDe(z.received_on)} über ${euro(z.amount)} löschen`}
+                          aria-expanded={loeschenId === z.id}
+                          onClick={() => setLoeschenId(loeschenId === z.id ? null : z.id)}>
+                          <Trash2 size={14} />
+                        </Button>
+                      </div>
+                      {loeschenId === z.id && (
+                        <Rueckfrage
+                          className="mt-2 border-t pt-2"
+                          frage={`Zuwendung von ${nameVon(z)} vom ${datumDe(z.received_on)} über ${euro(z.amount)} löschen?`}
+                          onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(z.id); }}
+                          onAbbrechen={() => setLoeschenId(null)}
+                        />
                       )}
-                      <span className="flex-1 min-w-0">
-                        {datumDe(z.received_on)} · {ART[z.kind]} · {euro(z.amount)}
-                        {z.waiver && " · Verzicht auf Erstattung"}
-                        {z.note && <span className="text-muted-foreground"> · {z.note}</span>}
-                      </span>
-                      <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label="Löschen"
-                        onClick={() => confirm("Diese Zuwendung löschen?") && loeschen.mutate(z.id)}>
-                        <Trash2 size={14} />
-                      </Button>
                     </li>
                   ))}
                 </ul>
@@ -410,6 +430,7 @@ function Bestaetigungen() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [jahr, setJahr] = useState(new Date().getFullYear());
+  const [zuruecknehmenId, setZuruecknehmenId] = useState<string | null>(null);
 
   const { data = [], isLoading } = useQuery({
     queryKey: zuwendungSchluessel.bestaetigungen(jahr),
@@ -428,7 +449,7 @@ function Bestaetigungen() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
         <Select value={String(jahr)} onValueChange={(v) => setJahr(Number(v))}>
-          <SelectTrigger className="h-9 w-28"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="h-9 w-28" aria-label="Jahr"><SelectValue /></SelectTrigger>
           <SelectContent>
             {[0, 1, 2, 3, 4].map((d) => new Date().getFullYear() - d).map((j) => <SelectItem key={j} value={String(j)}>{j}</SelectItem>)}
           </SelectContent>
@@ -456,14 +477,28 @@ function Bestaetigungen() {
               <div className="flex gap-1">
                 <DruckKnopf b={b} />
                 {!b.cancelled_at && (
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => {
-                    const grund = prompt("Warum zurücknehmen? Die Bestätigung bleibt als ungültig gespeichert, die Zuwendungen werden wieder frei.");
-                    if (grund?.trim()) zuruecknehmen.mutate({ id: b.id, grund: grund.trim() });
-                  }}>
+                  <Button size="sm" variant="ghost" className="h-8" aria-label={`Bestätigung Nr. ${b.number} zurücknehmen`}
+                    aria-expanded={zuruecknehmenId === b.id}
+                    onClick={() => setZuruecknehmenId(zuruecknehmenId === b.id ? null : b.id)}>
                     <Undo2 size={14} className="mr-1" /> Zurücknehmen
                   </Button>
                 )}
               </div>
+              {zuruecknehmenId === b.id && (
+                <RueckfrageMitGrund
+                  className="basis-full border-t pt-3"
+                  frage={`Warum wird Bestätigung Nr. ${b.number} (${b.donor_name}) zurückgenommen?`}
+                  hinweis="Die Bestätigung bleibt als ungültig gespeichert, die Zuwendungen werden wieder frei."
+                  bestaetigen="Zurücknehmen"
+                  pflicht
+                  beschaeftigt={zuruecknehmen.isPending}
+                  onBestaetigen={(grund) => {
+                    setZuruecknehmenId(null);
+                    zuruecknehmen.mutate({ id: b.id, grund });
+                  }}
+                  onAbbrechen={() => setZuruecknehmenId(null)}
+                />
+              )}
             </li>
           ))}
         </ul>

@@ -12,7 +12,7 @@ export type Rechte = "free" | "internal" | "open";
 
 /**
  * Die Belegstufen, bewusst zurückhaltend dargestellt: gedeckte Schrift, keine Fläche.
- * „A" heisst auch „Analogie", weil viele A-Karten Übertragungen von anderen
+ * „A“ heisst auch „Analogie“, weil viele A-Karten Übertragungen von anderen
  * Einheiten sind, keine freien Annahmen.
  */
 export const STUFE: Record<Stufe, { kurz: string; label: string; farbe: string }> = {
@@ -58,8 +58,8 @@ export const RECHTE: Record<Rechte, { label: string; farbe: string; erklaerung: 
 export const BEREICHE = [1, 2, 3, 4, 5, 6, 7, 8, 9] as const;
 
 /**
- * Eine Kennung im Fliesstext: Karte („PI21-0042"), Bildtafel („PI21-T27")
- * oder Themenseite („PI21-ausruestung-kopfbedeckung").
+ * Eine Kennung im Fliesstext: Karte („PI21-0042“), Bildtafel („PI21-T27“)
+ * oder Themenseite („PI21-ausruestung-kopfbedeckung“).
  */
 const KENNUNG = /\b([A-Z][A-Z0-9]{1,9})-(\d{4}|T\d+|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)\b/g;
 
@@ -133,7 +133,7 @@ export function nachGruppe<T extends { thema: { grp: string | null } }>(knoten: 
   return gruppen;
 }
 
-/** Wie der Arbeitsstand eines Kapitels heisst – nie „noch keine Seite", das klingt nach Fehler. */
+/** Wie der Arbeitsstand eines Kapitels heisst – nie „noch keine Seite“, das klingt nach Fehler. */
 export const KAPITEL_STATUS: Record<string, string> = {
   bereit: "Bereit",
   entwurf: "Im Entwurf",
@@ -183,7 +183,7 @@ export interface Abschnitt {
 }
 
 /**
- * Der Text einer Themenseite, zerlegt an den Überschriften „## …". Was vor der
+ * Der Text einer Themenseite, zerlegt an den Überschriften „## …“. Was vor der
  * ersten Überschrift steht, kommt als Abschnitt ohne Titel.
  */
 export function abschnitte(body: string | null | undefined): Abschnitt[] {
@@ -207,7 +207,7 @@ export function abschnitte(body: string | null | undefined): Abschnitt[] {
 export const abschnitt = (body: string | null | undefined, name: AbschnittName) =>
   abschnitte(body).find((a) => a.name === name)?.text || null;
 
-/** Teilt einen Abschnitt „Offen" in einzelne Fragen: Absätze oder Listenpunkte. */
+/** Teilt einen Abschnitt „Offen“ in einzelne Fragen: Absätze oder Listenpunkte. */
 export function offeneFragen(text: string | null | undefined): string[] {
   return (text ?? "")
     .split(/\n\s*\n|\n(?=\s*[-*]\s)/)
@@ -220,14 +220,14 @@ export const EINORDNUNG = /\(Einordnung\)\s*$|^\**Einordnung:?\**:?/;
 
 const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|bzw|usw|etc|ff)\.|\d\.)$/;
 
-/** Teilt einen Text grob in Sätze, ohne an „z. B.", „Nr." oder „29." zu brechen. */
+/** Teilt einen Text grob in Sätze, ohne an „z. B.“, „Nr.“ oder „29.“ zu brechen. */
 export function saetze(text: string): string[] {
   const ergebnis: string[] = [];
   for (const absatz of text.split(/\n\s*\n/)) {
     const flach = absatz.replace(/\s+/g, " ").trim();
     if (!flach) continue;
     let anfang = 0;
-    const re = /[.!?](?=\s+[A-ZÄÖÜ„"(*])/g;
+    const re = /[.!?](?=\s+[A-ZÄÖÜ„“(*])/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(flach))) {
       const bis = m.index + 1;
@@ -390,7 +390,7 @@ export interface ZaehlTafel {
   shows: { thema: string; merkmal: string; anzahl?: number }[];
 }
 
-/** Liest die Jahre aus „November 1916 – März 1917", mit einem Jahr Luft auf jeder Seite. */
+/** Liest die Jahre aus „November 1916 – März 1917“, mit einem Jahr Luft auf jeder Seite. */
 export function zeitraumJahre(period: string | null | undefined): [number, number] | null {
   const jahre = [...(period ?? "").matchAll(/\b(1\d{3}|20\d{2})\b/g)].map((m) => Number(m[1]));
   if (!jahre.length) return null;
@@ -463,4 +463,9 @@ export function themenDerKarte(
     kennungenImText(t.body).karte.includes(karte.id) ||
     baumBelege(t.tree).includes(karte.id)
   );
+}
+
+/** „1 Karte“, „3 Karten“ – die Zahl steht meist als Beiwerk unter einem Titel. */
+export function kartenZahl(anzahl: number): string {
+  return `${anzahl} ${anzahl === 1 ? "Karte" : "Karten"}`;
 }

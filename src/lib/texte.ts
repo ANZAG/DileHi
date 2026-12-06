@@ -23,7 +23,14 @@ const de = {
 
   // ── Kopf und Fuss ──
   menue: "Menü",
+  zumInhalt: "Zum Inhalt springen",
+  /** Für Screenreader hinter einem Link, der ein neues Fenster öffnet. */
+  neuesFenster: "(öffnet in neuem Fenster)",
   mitgliederbereich: "Mitgliederbereich",
+  benutzermenue: "Mein Konto",
+  meinProfil: "Mein Profil",
+  zugangsdaten: "Zugangsdaten",
+  abmelden: "Abmelden",
   navigation: "Navigation",
   alleRechte: "Alle Rechte vorbehalten.",
   startseite: "Startseite",
@@ -39,6 +46,8 @@ const de = {
   zurStartseite: "Zur Startseite",
 
   // ── Kontaktformular ──
+  /** Steht über einem Formular, dessen Pflichtfelder ein Sternchen tragen. */
+  pflichtHinweis: "Mit * markierte Felder müssen ausgefüllt werden.",
   name: "Name",
   deinName: "Dein Name",
   email: "E-Mail",
@@ -55,6 +64,12 @@ const de = {
   gesendetText: "Vielen Dank für deine Nachricht. Wir melden uns so schnell wie möglich bei dir.",
   wirdGesendet: "Wird gesendet …",
   nachrichtSenden: "Nachricht senden",
+  /** Werkzeugleiste des Nachrichtenfelds im Kontaktformular. */
+  editor: {
+    fett: "Fett", kursiv: "Kursiv", aufzaehlung: "Aufzählung", link: "Link",
+    rueckgaengig: "Rückgängig", wiederherstellen: "Wiederherstellen",
+    adresse: "Adresse des Links", uebernehmen: "Übernehmen", linkEntfernen: "Link entfernen", abbrechen: "Abbrechen",
+  },
 
   // ── Anfrage von Veranstaltern ──
   organisation: "Organisation / Institution",
@@ -70,6 +85,7 @@ const de = {
   anfrageGesendet: "Anfrage gesendet!",
   wirMeldenUns: "Wir melden uns bei Ihnen.",
   anfrageSenden: "Anfrage senden",
+  weitereAnfrage: "Weitere Anfrage stellen",
   /**
    * Die festen Antworten in den Auswahllisten. Gespeichert und gemailt wird
    * die deutsche – die Anfrage liest der Vorstand –, gezeigt die übersetzte.
@@ -116,7 +132,7 @@ const de = {
   hosting: "Hosting",
   /**
    * Lizenzangaben, wie sie in Bildnachweisen auf Deutsch stehen. Was hier
-   * nicht steht – „CC BY-SA 4.0", ein Name –, bleibt, wie es ist.
+   * nicht steht – „CC BY-SA 4.0“, ein Name –, bleibt, wie es ist.
    */
   lizenzen: {
     gemeinfrei: "gemeinfrei",
@@ -137,7 +153,13 @@ const en: Texte = {
   ...SEITENTEXTE.en,
 
   menue: "Menu",
+  zumInhalt: "Skip to content",
+  neuesFenster: "(opens in a new window)",
   mitgliederbereich: "Members’ area",
+  benutzermenue: "My account",
+  meinProfil: "My profile",
+  zugangsdaten: "Login details",
+  abmelden: "Sign out",
   navigation: "Navigation",
   alleRechte: "All rights reserved.",
   startseite: "Home",
@@ -149,6 +171,7 @@ const en: Texte = {
 
   zurStartseite: "Back to the home page",
 
+  pflichtHinweis: "Fields marked * are required.",
   name: "Name",
   deinName: "Your name",
   email: "Email",
@@ -165,6 +188,11 @@ const en: Texte = {
   gesendetText: "Thank you for your message. We will get back to you as soon as possible.",
   wirdGesendet: "Sending …",
   nachrichtSenden: "Send message",
+  editor: {
+    fett: "Bold", kursiv: "Italic", aufzaehlung: "Bulleted list", link: "Link",
+    rueckgaengig: "Undo", wiederherstellen: "Redo",
+    adresse: "Link address", uebernehmen: "Apply", linkEntfernen: "Remove link", abbrechen: "Cancel",
+  },
 
   organisation: "Organisation / institution",
   artDerVeranstaltung: "Type of event",
@@ -179,6 +207,7 @@ const en: Texte = {
   anfrageGesendet: "Enquiry sent!",
   wirMeldenUns: "We will get back to you.",
   anfrageSenden: "Send enquiry",
+  weitereAnfrage: "Send another enquiry",
   auswahl: {
     "bis 100": "up to 100",
     "100–500": "100–500",
@@ -231,7 +260,13 @@ const fr: Texte = {
   ...SEITENTEXTE.fr,
 
   menue: "Menu",
+  zumInhalt: "Aller au contenu",
+  neuesFenster: "(s’ouvre dans une nouvelle fenêtre)",
   mitgliederbereich: "Espace membres",
+  benutzermenue: "Mon compte",
+  meinProfil: "Mon profil",
+  zugangsdaten: "Identifiants",
+  abmelden: "Se déconnecter",
   navigation: "Navigation",
   alleRechte: "Tous droits réservés.",
   startseite: "Accueil",
@@ -243,22 +278,28 @@ const fr: Texte = {
 
   zurStartseite: "Retour à l’accueil",
 
+  pflichtHinweis: "Les champs marqués d’un * sont obligatoires.",
   name: "Nom",
-  deinName: "Votre nom",
+  deinName: "Ton nom",
   email: "E-mail",
-  emailBeispiel: "vous@exemple.fr",
+  emailBeispiel: "toi@exemple.fr",
   nachricht: "Message",
-  deineNachricht: "Votre message …",
+  deineNachricht: "Ton message …",
   rechenaufgabe: "Combien font {a} + {b} ?",
   captchaFalsch: "Réponse incorrecte",
-  captchaHinweis: "Veuillez résoudre l’addition.",
-  alleFelder: "Veuillez remplir tous les champs",
+  captchaHinweis: "Résous l’addition, s’il te plaît.",
+  alleFelder: "Remplis tous les champs, s’il te plaît",
   fehler: "Erreur",
-  nichtGesendet: "Votre message n’a pas pu être envoyé.",
+  nichtGesendet: "Ton message n’a pas pu être envoyé.",
   gesendetTitel: "Message envoyé !",
-  gesendetText: "Merci pour votre message. Nous vous répondrons dès que possible.",
+  gesendetText: "Merci pour ton message. Nous te répondrons dès que possible.",
   wirdGesendet: "Envoi en cours …",
   nachrichtSenden: "Envoyer le message",
+  editor: {
+    fett: "Gras", kursiv: "Italique", aufzaehlung: "Liste à puces", link: "Lien",
+    rueckgaengig: "Annuler", wiederherstellen: "Rétablir",
+    adresse: "Adresse du lien", uebernehmen: "Appliquer", linkEntfernen: "Supprimer le lien", abbrechen: "Annuler",
+  },
 
   organisation: "Organisation / institution",
   artDerVeranstaltung: "Type de manifestation",
@@ -273,6 +314,7 @@ const fr: Texte = {
   anfrageGesendet: "Demande envoyée !",
   wirMeldenUns: "Nous vous répondrons.",
   anfrageSenden: "Envoyer la demande",
+  weitereAnfrage: "Envoyer une autre demande",
   auswahl: {
     "bis 100": "jusqu’à 100",
     "100–500": "100–500",
@@ -330,8 +372,8 @@ export function mitWerten(text: string, werte: Record<string, string | number>):
 
 /**
  * Eine Lizenzangabe in der Sprache der Seite – wenn es eine der gängigen
- * deutschen Angaben ist („gemeinfrei"). Alles andere bleibt unverändert:
- * Kennungen wie „CC BY-SA 4.0" und Namen übersetzt man nicht.
+ * deutschen Angaben ist („gemeinfrei“). Alles andere bleibt unverändert:
+ * Kennungen wie „CC BY-SA 4.0“ und Namen übersetzt man nicht.
  */
 export function lizenzwort(lizenz: string, t: Texte): string {
   const bekannt: Record<string, string> = t.lizenzen;

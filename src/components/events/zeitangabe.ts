@@ -8,7 +8,7 @@ import type { Event } from "./types";
  *
  * Am selben Tag genügen die Uhrzeiten, der Tag steht in der Liste daneben.
  * Über mehrere Tage gehört zu jeder Uhrzeit ihr Tag – sonst stünde ein Lager
- * von Freitag 15 Uhr bis Sonntag 14 Uhr als „15:00 – 14:00" da.
+ * von Freitag 15 Uhr bis Sonntag 14 Uhr als „15:00 – 14:00“ da.
  */
 export function zeitangabe(ev: Pick<Event, "start_date" | "end_date" | "all_day">): string {
   const start = parseISO(ev.start_date);

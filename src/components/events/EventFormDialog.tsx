@@ -4,6 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useMemo } from "react";
 import { aktiveNachName, useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { Hilfe } from "@/components/Hilfe";
+import { TERMIN_GRENZEN, zeichenAnzeige } from "./zeichengrenzen";
 
 interface Props {
   title: string; setTitle: (v: string) => void;
@@ -24,6 +25,28 @@ interface Props {
   canChangeOrganizer?: boolean;
 }
 
+/**
+ * Zeichenzahl unter einem Feld, sobald die Eingabe nahe an die Grenze kommt.
+ * Ist sie erreicht, wird das einmal angesagt – sonst merkt beim Vorlesen
+ * niemand, warum weiteres Tippen nichts mehr bewirkt.
+ */
+function Zeichenanzeige({ id, laenge, grenze }: { id: string; laenge: number; grenze: number }) {
+  const text = zeichenAnzeige(laenge, grenze);
+  return (
+    <>
+      {text && (
+        <p id={id} className={`mt-1 text-right text-xs tabular-nums ${laenge > grenze ? "text-red-700 dark:text-red-300" : "text-muted-foreground"}`}>
+          {text}
+        </p>
+      )}
+      <p className="sr-only" aria-live="polite">
+        {laenge >= grenze ? `Höchstlänge von ${grenze.toLocaleString("de-DE")} Zeichen erreicht.` : ""}
+      </p>
+    </>
+  );
+}
+
+/** Felder einer Veranstaltung – für Anlegen und Bearbeiten derselbe Inhalt. */
 export default function EventFormDialog({
   title, setTitle, description, setDescription,
   location, setLocation,
@@ -40,15 +63,39 @@ export default function EventFormDialog({
     <div className="space-y-4">
       <div>
         <label htmlFor="efd-title" className="text-sm font-medium">Titel *</label>
-        <Input id="efd-title" value={title} onChange={e => setTitle(e.target.value)} placeholder="z.B. Marktlager Wiesbaden" />
+        <Input
+          id="efd-title"
+          value={title}
+          onChange={e => setTitle(e.target.value)}
+          maxLength={TERMIN_GRENZEN.titel}
+          aria-describedby="efd-title-zeichen"
+          placeholder="z. B. Marktlager Wiesbaden"
+        />
+        <Zeichenanzeige id="efd-title-zeichen" laenge={title.length} grenze={TERMIN_GRENZEN.titel} />
       </div>
       <div>
         <label htmlFor="efd-location" className="text-sm font-medium">Ort</label>
-        <Input id="efd-location" value={location} onChange={e => setLocation(e.target.value)} placeholder="z.B. Schlossplatz, Wiesbaden" />
+        <Input
+          id="efd-location"
+          value={location}
+          onChange={e => setLocation(e.target.value)}
+          maxLength={TERMIN_GRENZEN.ort}
+          aria-describedby="efd-location-zeichen"
+          placeholder="z. B. Schlossplatz, Wiesbaden"
+        />
+        <Zeichenanzeige id="efd-location-zeichen" laenge={location.length} grenze={TERMIN_GRENZEN.ort} />
       </div>
       <div>
         <label htmlFor="efd-description" className="text-sm font-medium">Beschreibung</label>
-        <Textarea id="efd-description" value={description} onChange={e => setDescription(e.target.value)} rows={3} />
+        <Textarea
+          id="efd-description"
+          value={description}
+          onChange={e => setDescription(e.target.value)}
+          maxLength={TERMIN_GRENZEN.beschreibung}
+          aria-describedby="efd-description-zeichen"
+          rows={3}
+        />
+        <Zeichenanzeige id="efd-description-zeichen" laenge={description.length} grenze={TERMIN_GRENZEN.beschreibung} />
       </div>
       {isEdit && canChangeOrganizer && setOrganizerId && organizerId && (
         <div>

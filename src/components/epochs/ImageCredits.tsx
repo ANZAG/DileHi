@@ -13,8 +13,8 @@ interface ImageCreditsProps {
 
 /**
  * Beschreibung und Quelle stehen in der Seite und werden mit ihr übersetzt.
- * Die Lizenz nicht – „CC BY-SA 4.0" bleibt in jeder Sprache so. Nur die
- * gängigen deutschen Angaben („gemeinfrei") kennt die Anwendung in allen
+ * Die Lizenz nicht – „CC BY-SA 4.0“ bleibt in jeder Sprache so. Nur die
+ * gängigen deutschen Angaben („gemeinfrei“) kennt die Anwendung in allen
  * drei Sprachen (lizenzwort).
  */
 const ImageCredits = ({ credits }: ImageCreditsProps) => {

@@ -137,7 +137,7 @@ describe("Der geführte Einrichtungsprozess", () => {
     expect(setupRunVisible(null, beendet)).toBe(false);
     expect(setupRunVisible("auf", beendet)).toBe(true);
 
-    // Und umgekehrt: Wer „Später" sagt, bekommt ihn nicht sofort wieder
+    // Und umgekehrt: Wer „Später“ sagt, bekommt ihn nicht sofort wieder
     // vorgesetzt, obwohl die Einrichtung noch offen ist.
     const offen = { schritt: 0, fertig_am: null };
     expect(setupRunVisible(null, offen)).toBe(true);

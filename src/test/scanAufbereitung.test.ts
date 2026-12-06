@@ -9,7 +9,7 @@ import type { Pixel } from "@/lib/scan/geometrie";
  * erkennen – an einer künstlichen Textseite mit Schatten am Bund.
  */
 
-/** Eine „Textseite": Zeilen aus kurzen Balken (Wörter), Papier mit Verlauf. */
+/** Eine „Textseite“: Zeilen aus kurzen Balken (Wörter), Papier mit Verlauf. */
 function textseite(breite = 600, hoehe = 800, opt: { schatten?: boolean; weich?: boolean } = {}): Pixel {
   const d = new Uint8ClampedArray(breite * hoehe * 4);
   for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) {
@@ -144,7 +144,7 @@ describe("Qualitätsprüfung", () => {
     expect(seitePruefen(befund({ bildseite: true, schaerfe: 300 }), undefined).gruende).toEqual([]);
   });
 
-  it("Karten und Abbildungen: keine Zeilen, also nicht „wenig Text\"", () => {
+  it("Karten und Abbildungen: keine Zeilen, also nicht „wenig Text“", () => {
     expect(seitePruefen(befund({ zeilen: 0.8, schaerfe: 2000 }), { sicherheit: 79, woerter: 29 }).art).toBe("gut");
   });
 

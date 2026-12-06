@@ -3,7 +3,7 @@ import { fassungPfad, noetigeBreiten } from "@/lib/bildfassungen.mjs";
 import { fassungenZeichnen } from "@/lib/imageConversion";
 
 /**
- * Legt ein Bild samt seinen kleineren Fassungen in die Ablage „gallery".
+ * Legt ein Bild samt seinen kleineren Fassungen in die Ablage „gallery“.
  *
  * Nur das Original muss ankommen; eine gescheiterte Fassung fehlt in der
  * Liste, und die Seite nimmt an ihrer Stelle das Original.

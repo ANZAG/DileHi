@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { ArrowLeft, Pin, Lock, Plus, MessageSquare, Archive, ChevronDown } from "lucide-react";
+import { Pin, Lock, Plus, MessageSquare, Archive, ChevronDown } from "lucide-react";
 import { formatDistanceToNow, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { forumSchluessel, legeThemaAn, ladeRubriken, ladeLesestand, ladeThemen, istUngelesen } from "@/daten/forum";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { SEITE } from "@/lib/layout";
-import Brotkrumen from "@/components/forum/Brotkrumen";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 
 // Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
 // stehen schon da, während er kommt.
@@ -90,31 +90,18 @@ export default function ForumCategory() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Brotkrumen
-          teile={[
-            { label: "Mitgliederbereich", to: "/intern" },
-            { label: "Forum", to: "/intern/forum" },
-            { label: category.name },
-          ]}
-        />
-        <div className="flex flex-wrap items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" asChild aria-label="Zurück">
-            <Link to="/intern/forum"><ArrowLeft size={20} /></Link>
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-serif text-xl sm:text-2xl font-bold truncate">{category.name}</h1>
-            {category.description && (
-              <p className="text-sm text-muted-foreground">{category.description}</p>
+        <Seitenkopf
+          krumen={[{ label: "Forum", to: "/intern/forum" }]}
+          titel={category.name}
+          untertitel={category.description}
+          aktion={/* In der Terminrubrik entsteht jedes Thema aus einer Veranstaltung;
+              die Regel selbst steht in der Datenbank. */
+            !composing && !category.only_auto_threads && (
+              <Button size="sm" onClick={() => setComposing(true)}>
+                <Plus size={15} className="mr-1" /> Neues Thema
+              </Button>
             )}
-          </div>
-          {/* In der Terminrubrik entsteht jedes Thema aus einer Veranstaltung;
-              die Regel selbst steht in der Datenbank. */}
-          {!composing && !category.only_auto_threads && (
-            <Button size="sm" onClick={() => setComposing(true)}>
-              <Plus size={15} className="mr-1" /> Neues Thema
-            </Button>
-          )}
-        </div>
+        />
 
         {composing && (
           <div className="rounded-lg border bg-card p-4 mb-6 space-y-3">
@@ -150,13 +137,19 @@ export default function ForumCategory() {
 
         {isLoading ? (
           <p className="py-16 text-center text-sm text-muted-foreground">Lade Themen …</p>
-        ) : threads.length === 0 ? (
+        ) : laufend.length === 0 ? (
+          // Nicht `threads`: Liegt alles im Archiv, stand hier sonst ein leerer
+          // Kasten ohne ein Wort dazu.
           <div className="py-16 text-center border rounded-lg bg-card">
             <MessageSquare className="mx-auto mb-3 text-muted-foreground" size={30} />
             <p className="text-sm text-muted-foreground">
-              {category.only_auto_threads
-                ? "Hier erscheint zu jeder Veranstaltung eine Absprache, sobald ein Termin angelegt wird."
-                : "Noch kein Thema. Fang gern an, so bleibt es nicht leer."}
+              {archiviert.length > 0
+                ? archiviert.length === 1
+                  ? "Nichts Laufendes – das eine Thema dieser Rubrik liegt im Archiv darunter."
+                  : `Nichts Laufendes – alle ${archiviert.length} Themen dieser Rubrik liegen im Archiv darunter.`
+                : category.only_auto_threads
+                  ? "Hier erscheint zu jeder Veranstaltung eine Absprache, sobald ein Termin angelegt wird."
+                  : "Noch kein Thema. Fang gern an, so bleibt es nicht leer."}
             </p>
           </div>
         ) : (

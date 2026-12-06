@@ -51,7 +51,7 @@ export default function BildFeld({
         }
       })
       .catch((err: Error) => {
-        // Nicht als „leer und gespeichert" zeigen: Wer dann tippt, überschriebe
+        // Nicht als „leer und gespeichert“ zeigen: Wer dann tippt, überschriebe
         // einen Text, den er nie gesehen hat.
         if (!abgebrochen) setFehler(`Der Alternativtext ließ sich nicht laden: ${err.message}`);
       });

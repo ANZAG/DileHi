@@ -33,7 +33,7 @@ describe("Module", () => {
   });
 
   it("verbirgt ein Modul, dessen Grundlage fehlt", () => {
-    // event_forms steht auf „an", die Veranstaltungen darunter nicht. Massgeblich
+    // event_forms steht auf „an“, die Veranstaltungen darunter nicht. Massgeblich
     // ist `active`, sonst haetten wir Anmeldeformulare ohne Veranstaltungen.
     expect(moduleOn(liste, "event_forms")).toBe(false);
   });

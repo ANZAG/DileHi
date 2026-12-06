@@ -22,7 +22,7 @@ export function heuteIso(heute = new Date()): string {
   return alsIso(heute);
 }
 
-/** Formatiert als „15.09.2026". */
+/** Formatiert als „15.09.2026“. */
 export function datumDe(iso: string): string {
   return alsDatum(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 }

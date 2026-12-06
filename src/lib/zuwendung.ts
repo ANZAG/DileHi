@@ -5,13 +5,13 @@ import { ausJson } from "@/lib/json";
 /**
  * Zuwendungsbestätigung nach amtlichem Muster.
  *
- * Grundlage ist das Muster „Bestätigung über Geldzuwendungen/Mitgliedsbeitrag"
+ * Grundlage ist das Muster „Bestätigung über Geldzuwendungen/Mitgliedsbeitrag“
  * für Körperschaften nach § 5 Abs. 1 Nr. 9 KStG (BMF-Schreiben zu den
  * Mustern für Zuwendungsbestätigungen). Die Pflichttexte stehen hier wörtlich
  * – wer sie umformuliert, riskiert, dass das Finanzamt die Bestätigung nicht
  * anerkennt.
  *
- * Gedruckt wird über den Browser. „Als PDF speichern" im Druckdialog ergibt
+ * Gedruckt wird über den Browser. „Als PDF speichern“ im Druckdialog ergibt
  * die Datei; ohne zusätzliche Bibliothek und auf jedem Gerät gleich.
  */
 
@@ -73,7 +73,7 @@ const EINER = ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben
   "zehn", "elf", "zwölf", "dreizehn", "vierzehn", "fünfzehn", "sechzehn", "siebzehn", "achtzehn", "neunzehn"];
 const ZEHNER = ["", "", "zwanzig", "dreißig", "vierzig", "fünfzig", "sechzig", "siebzig", "achtzig", "neunzig"];
 
-/** „eins" am Ende wird vor „tausend" oder in Zusammensetzungen zu „ein". */
+/** „eins“ am Ende wird vor „tausend“ oder in Zusammensetzungen zu „ein“. */
 const alsVorsilbe = (wort: string) => (wort.endsWith("eins") ? wort.slice(0, -1) : wort);
 
 function unterHundert(n: number): string {
@@ -104,7 +104,7 @@ export function zahlInWorten(n: number): string {
   return text.trim();
 }
 
-/** Betrag in Buchstaben: „einhundertzwanzig Euro und fünfzig Cent". */
+/** Betrag in Buchstaben: „einhundertzwanzig Euro und fünfzig Cent“. */
 export function betragInWorten(betrag: number): string {
   const cent = Math.round(Number(betrag) * 100);
   const euro = Math.floor(cent / 100);
@@ -245,7 +245,7 @@ export function bestaetigungHtml(b: Bestaetigung): string {
 </body></html>`;
 }
 
-/** Druckdialog für die Bestätigung – dort auch „Als PDF speichern". */
+/** Druckdialog für die Bestätigung – dort auch „Als PDF speichern“. */
 export function drucken(html: string): void {
   const rahmen = document.createElement("iframe");
   rahmen.setAttribute("aria-hidden", "true");

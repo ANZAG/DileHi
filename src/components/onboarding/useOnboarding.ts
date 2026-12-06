@@ -22,7 +22,7 @@ import {
  *
  *   <key>              Diesen Schritt hat die Person gesehen.
  *   aufgabe:<key>      Diese Aufgabe betrifft sie nicht.
- *   streifen:<tour>    Das Angebot „Neu hier?" in diesem Bereich ist weg.
+ *   streifen:<tour>    Das Angebot „Neu hier?“ in diesem Bereich ist weg.
  */
 
 export interface Schritt {

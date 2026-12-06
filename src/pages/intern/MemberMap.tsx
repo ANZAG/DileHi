@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { ArrowLeft, MapPin, Info, CalendarDays } from "lucide-react";
+import { MapPin, Info, CalendarDays } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -25,6 +25,7 @@ import "leaflet.markercluster/dist/MarkerCluster.Default.css";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { SEITE } from "@/lib/layout";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { geocodeAdresse, geocodeOrt, type Koordinaten } from "@/lib/geocode";
 
 // Feste Leerwerte: Ein neues [] oder {} bei jedem Rendern liesse die Karte
@@ -50,6 +51,10 @@ const eventIcon = new L.DivIcon({
   iconAnchor: [14, 14],
   popupAnchor: [0, -16],
 });
+
+function terminZeit(t: { start_date: string; all_day: boolean | null }): string {
+  return format(parseISO(t.start_date), t.all_day ? "dd.MM.yyyy" : "dd.MM.yyyy HH:mm", { locale: de });
+}
 
 const MemberMap = () => {
   const { user } = useAuth();
@@ -235,9 +240,7 @@ const MemberMap = () => {
     });
 
     events.forEach((ev) => {
-      const dateStr = ev.all_day
-        ? format(parseISO(ev.start_date), "dd.MM.yyyy", { locale: de })
-        : format(parseISO(ev.start_date), "dd.MM.yyyy HH:mm", { locale: de });
+      const dateStr = terminZeit(ev);
       const popupContent = `
         <div style="font-size:13px;">
           <strong>${ev.title}</strong><br/>
@@ -262,22 +265,31 @@ const MemberMap = () => {
     };
   }, [members, events, isLoading, hasData, navigate]);
 
+  // Aus drei verschachtelten Bedingungen zusammengesetzt stand hier
+  // „(1 Mitglieder“.
+  const gezaehlt = [
+    members.length > 0 ? `${members.length} ${members.length === 1 ? "Mitglied" : "Mitglieder"}` : null,
+    events.length > 0 ? `${events.length} ${events.length === 1 ? "Veranstaltung" : "Veranstaltungen"}` : null,
+  ].filter(Boolean);
+
+  // Die Karte in Worten: für Bildschirmleser und für alle, die eine Liste
+  // schneller lesen als Punkte auf einer Karte.
+  const orteMitAnzahl = useMemo(() => {
+    const anzahl = new Map<string, number>();
+    for (const m of members) anzahl.set(m.city, (anzahl.get(m.city) ?? 0) + 1);
+    return [...anzahl].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], "de"));
+  }, [members]);
+
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link
-          to="/intern"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6"
-        >
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-        <h1 className="font-serif text-2xl font-bold mb-2">Mitgliederkarte</h1>
-        <p className="text-sm text-muted-foreground mb-4">
-          Zeigt die Wohnorte aller Mitglieder und kommende Veranstaltungen.
-          {members.length > 0 && ` (${members.length} Mitglieder`}
-          {events.length > 0 && `${members.length > 0 ? ", " : " ("}${events.length} Veranstaltung${events.length !== 1 ? "en" : ""}`}
-          {(members.length > 0 || events.length > 0) && ")"}
-        </p>
+        <Seitenkopf
+          titel="Mitgliederkarte"
+          untertitel={<>
+            Zeigt die Wohnorte aller Mitglieder und kommende Veranstaltungen.
+            {gezaehlt.length > 0 && ` (${gezaehlt.join(", ")})`}
+          </>}
+        />
 
         <div className="flex items-center gap-4 text-xs text-muted-foreground mb-4">
           <span className="flex items-center gap-1.5">
@@ -315,9 +327,51 @@ const MemberMap = () => {
             </p>
           </div>
         ) : (
-          <div className="rounded-lg border overflow-hidden isolate" style={{ height: "500px" }}>
-            <div ref={containerRef} style={{ height: "100%", width: "100%" }} />
-          </div>
+          <>
+            <div
+              role="region"
+              aria-label="Karte der Wohnorte und Veranstaltungen; dieselben Angaben stehen als Liste darunter"
+              className="rounded-lg border overflow-hidden isolate"
+              style={{ height: "500px" }}
+            >
+              <div ref={containerRef} style={{ height: "100%", width: "100%" }} />
+            </div>
+
+            <div className="mt-8 grid gap-8 sm:grid-cols-2">
+              {orteMitAnzahl.length > 0 && (
+                <section>
+                  <h2 className="font-serif text-lg font-semibold mb-2">Wohnorte</h2>
+                  <ul className="text-sm divide-y">
+                    {orteMitAnzahl.map(([ort, anzahl]) => (
+                      <li key={ort} className="flex justify-between gap-3 py-1.5">
+                        <span className="min-w-0 break-words">{ort === "–" ? "Ohne Ortsangabe" : ort}</span>
+                        <span className="shrink-0 tabular-nums text-muted-foreground">
+                          {anzahl} {anzahl === 1 ? "Mitglied" : "Mitglieder"}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+              {events.length > 0 && (
+                <section>
+                  <h2 className="font-serif text-lg font-semibold mb-2">Veranstaltungen</h2>
+                  <ul className="text-sm divide-y">
+                    {events.map((ev) => (
+                      <li key={ev.id} className="py-1.5">
+                        <Link to={`/intern/veranstaltungen?termin=${ev.id}`} className="font-medium text-primary hover:underline break-words">
+                          {ev.title}
+                        </Link>
+                        <span className="block text-muted-foreground">
+                          <time dateTime={ev.start_date}>{terminZeit(ev)}</time> · {ev.location}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
+            </div>
+          </>
         )}
       </div>
     </div>

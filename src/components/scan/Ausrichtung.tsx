@@ -20,7 +20,7 @@ export interface AusrichtungProps {
   waage: { x: number; y: number; grad: number } | null;
   /** Schräglage der gefundenen Seite in Grad (siehe `seitenNeigung`), oder null. */
   neigung: number | null;
-  /** So weit sind die Symbole gedreht: „waagrecht" für den, der das Handy hält. */
+  /** So weit sind die Symbole gedreht: „waagrecht“ für den, der das Handy hält. */
   drehung: number;
 }
 

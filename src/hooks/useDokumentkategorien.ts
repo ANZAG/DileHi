@@ -9,8 +9,8 @@ import { einsetzen } from "@/lib/organisationsform";
  * Sie kommen aus der Tabelle `document_categories`; wer sie sehen darf, steht
  * als Recht daran.
  *
- * Die Beschriftung darf Platzhalter enthalten: „{satzung}" wird zu „Satzung"
- * oder „Absprachen", je nach Form der Organisation. Das passiert hier, damit
+ * Die Beschriftung darf Platzhalter enthalten: „{satzung}“ wird zu „Satzung“
+ * oder „Absprachen“, je nach Form der Organisation. Das passiert hier, damit
  * keine Maske es einzeln nachbauen muss.
  */
 

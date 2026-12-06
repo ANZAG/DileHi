@@ -48,7 +48,7 @@ export default function EventBody({
   const form = getFormForEvent(ev.id);
 
   // Ein Formular zählt nur, wenn es offen ist UND innerhalb seines Zeitfensters
-  // liegt – sonst steht „Anmelden" da und führt ins Leere.
+  // liegt – sonst steht „Anmelden“ da und führt ins Leere.
   const settings = form?.settings as { opens_at?: string; closes_at?: string } | undefined;
   const now = new Date();
   const opensAt = settings?.opens_at ? new Date(settings.opens_at) : null;
@@ -62,7 +62,7 @@ export default function EventBody({
   return (
     <div className="space-y-3">
       {variant === "inline" && ev.is_public && (
-        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
+        <span className="inline-flex items-center gap-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-primary/10 text-foreground border border-primary/20">
           <Globe size={10} /> Öffentlich
         </span>
       )}

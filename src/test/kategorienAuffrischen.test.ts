@@ -6,7 +6,7 @@ import { QueryClient } from "@tanstack/react-query";
 /**
  * Damit die Kategorie-Knöpfe nicht hängen bleiben.
  *
- * Wer unter „Kategorien" etwas anlegt oder umbenennt, soll in Galerie,
+ * Wer unter „Kategorien“ etwas anlegt oder umbenennt, soll in Galerie,
  * Quellen und Besucher-Highlights die neuen Knöpfe sehen, ohne die Seite neu
  * zu laden.
  *

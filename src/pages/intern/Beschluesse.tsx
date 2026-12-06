@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, FileText, Gavel, Loader2, Pencil, Plus, Save, Trash2, Vote } from "lucide-react";
+import { FileText, Gavel, Loader2, Pencil, Plus, Save, Trash2, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -15,10 +15,12 @@ import { ladeAbstimmung, ladeErgebnisse, ladeStimmberechtigteVon } from "@/daten
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { datumDe, heuteIso } from "@/lib/datum";
 import { ergebnisVon, stimmen } from "@/lib/ergebnisBild";
 import type { Election, ElectionResult } from "@/components/elections/types";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 
 const GREMIUM: Record<Gremium, string> = {
@@ -90,21 +92,15 @@ export default function Beschluesse() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-none py-1">Beschlüsse</h1>
-            <p className="text-sm text-muted-foreground mt-1">Was Mitgliederversammlung und Vorstand beschlossen haben.</p>
-          </div>
-          {verwalter && !entwurf && (
+        <Seitenkopf
+          titel="Beschlüsse"
+          untertitel="Was Mitgliederversammlung und Vorstand beschlossen haben."
+          aktion={verwalter && !entwurf && (
             <Button size="sm" onClick={() => setEntwurf({ decided_on: heuteIso(), body: "assembly", outcome: "adopted", visibility: "members" })}>
               <Plus size={15} className="mr-1" /> Beschluss erfassen
             </Button>
           )}
-        </div>
+        />
 
         {entwurf && (
           <Formular
@@ -115,13 +111,23 @@ export default function Beschluesse() {
           />
         )}
 
+        {/* Ohne einen einzigen Beschluss stand hier ein Suchfeld über dem Satz,
+            dass es noch keine gibt. */}
+        {beschluesse.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
-          <Input value={suche} onChange={(e) => setSuche(e.target.value)} placeholder="Nummer, Titel oder Wortlaut" className="h-9 w-64" />
+          <Input
+            value={suche}
+            onChange={(e) => setSuche(e.target.value)}
+            placeholder="Nummer, Titel oder Wortlaut"
+            aria-label="Beschlüsse durchsuchen"
+            className="h-9 w-64"
+          />
           {(["assembly", "board"] as Gremium[]).map((g) => (
             <button
               key={g}
               type="button"
               onClick={() => setGremium(gremium === g ? null : g)}
+              aria-pressed={gremium === g}
               className={`text-xs px-2.5 py-1.5 rounded-md border ${gremium === g ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
             >
               {GREMIUM[g]}
@@ -129,7 +135,7 @@ export default function Beschluesse() {
           ))}
           {jahre.length > 1 && (
             <Select value={jahr ?? KEINE} onValueChange={(v) => setJahr(v === KEINE ? null : v)}>
-              <SelectTrigger className="h-9 w-32"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="h-9 w-32" aria-label="Jahr"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={KEINE}>Alle Jahre</SelectItem>
                 {jahre.map((j) => <SelectItem key={j} value={j}>{j}</SelectItem>)}
@@ -137,6 +143,7 @@ export default function Beschluesse() {
             </Select>
           )}
         </div>
+        )}
 
         {isLoading ? (
           <p className="py-12 text-center text-sm text-muted-foreground">Lade Beschlüsse …</p>
@@ -154,7 +161,10 @@ export default function Beschluesse() {
           <ul className="space-y-3">
             {gefiltert.map((b) => (
               <li key={b.id} className={`rounded-lg border bg-card p-4 space-y-2 ${b.superseded_by ? "opacity-70" : ""}`}>
-                <div className="flex flex-wrap items-start justify-between gap-2">
+                {/* Auf dem Rechner rutschte das Schild bei einem langen Titel
+                    unter ihn und stand dann links; erst auf dem Handy bricht
+                    die Zeile um. */}
+                <div className="flex flex-wrap sm:flex-nowrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground flex flex-wrap gap-x-2 gap-y-0.5">
                       <span className="font-mono">Nr. {b.number}</span>
@@ -165,11 +175,11 @@ export default function Beschluesse() {
                     <h2 className="font-medium mt-0.5 break-words">{b.title}</h2>
                   </div>
                   <div className="flex items-center gap-1 shrink-0">
-                    <span className={`text-xs px-2 py-0.5 rounded ${b.outcome === "adopted" ? "bg-green-100 text-green-800" : "bg-muted text-muted-foreground"}`}>
+                    <span className={`text-xs px-2 py-0.5 rounded ${b.outcome === "adopted" ? "bg-zustand-gut-flaeche text-zustand-gut" : "bg-muted text-muted-foreground"}`}>
                       {b.outcome === "adopted" ? "angenommen" : "abgelehnt"}
                     </span>
                     {verwalter && (
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEntwurf(b)} aria-label="Bearbeiten">
+                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => setEntwurf(b)} aria-label={`Beschluss Nr. ${b.number} bearbeiten`}>
                         <Pencil size={14} />
                       </Button>
                     )}
@@ -189,7 +199,7 @@ export default function Beschluesse() {
                     </Link>
                   )}
                   {b.superseded_by && (
-                    <span className="text-amber-800">Aufgehoben durch Nr. {nummerVon(b.superseded_by) ?? "?"}</span>
+                    <span className="text-zustand-warnung">Aufgehoben durch Nr. {nummerVon(b.superseded_by) ?? "?"}</span>
                   )}
                 </div>
                 {b.note && <p className="text-xs text-muted-foreground break-words">{b.note}</p>}
@@ -241,6 +251,7 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [b, setB] = useState<Partial<Beschluss>>(beschluss);
+  const [loeschenFragen, setLoeschenFragen] = useState(false);
   const setze = (patch: Partial<Beschluss>) => setB((x) => ({ ...x, ...patch }));
 
   const speichern = useMutation({
@@ -384,12 +395,23 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
             size="sm"
             variant="ghost"
             className="ml-auto text-destructive"
-            onClick={() => confirm(`Beschluss Nr. ${b.number} löschen? Besser: „aufgehoben durch" setzen.`) && loeschen.mutate()}
+            aria-expanded={loeschenFragen}
+            onClick={() => setLoeschenFragen(!loeschenFragen)}
           >
             <Trash2 size={14} className="mr-1" /> Löschen
           </Button>
         )}
       </div>
+      {b.id && loeschenFragen && (
+        <Rueckfrage
+          className="border-t pt-3"
+          frage={`Beschluss Nr. ${b.number} löschen?`}
+          hinweis="Besser: „aufgehoben durch“ setzen – dann bleibt nachvollziehbar, was galt."
+          beschaeftigt={loeschen.isPending}
+          onBestaetigen={() => { setLoeschenFragen(false); loeschen.mutate(); }}
+          onAbbrechen={() => setLoeschenFragen(false)}
+        />
+      )}
     </section>
   );
 }

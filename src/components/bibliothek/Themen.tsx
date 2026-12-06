@@ -11,9 +11,9 @@ import {
 } from "@/lib/bibliothek";
 
 /**
- * „Was sich in der Realität findet", gezählt: Merkmal × Lage über alle Tafeln,
+ * „Was sich in der Realität findet“, gezählt: Merkmal × Lage über alle Tafeln,
  * die auf diese Seite zeigen. Nur belastbar datierte Tafeln zählen – ein Foto,
- * das nur der Stahlhelm auf „frühestens 1916" datiert, bestätigte sonst die
+ * das nur der Stahlhelm auf „frühestens 1916“ datiert, bestätigte sonst die
  * eigene Annahme.
  */
 export function Zaehltabelle({ thema, tafeln, darstellung }: { thema: string; tafeln: Tafel[]; darstellung?: Darstellung }) {
@@ -247,7 +247,7 @@ export function Kapiteluebersicht({ kapitel, themen, rolle }: {
   );
 }
 
-/** „Ich stelle dar: …" mit Weg zur Prüfliste. */
+/** „Ich stelle dar: …“ mit Weg zur Prüfliste. */
 export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true }: {
   darstellung: Darstellung;
   rolle: string | null;
@@ -329,7 +329,7 @@ export function RahmenStatusText({ status }: { status: RahmenStatus }) {
 }
 
 /**
- * „Unsere Darstellung" als Tabelle: Lage, Gegenstand, Status, Stufe. Varianten
+ * „Unsere Darstellung“ als Tabelle: Lage, Gegenstand, Status, Stufe. Varianten
  * stehen gleichrangig neben dem Bevorzugten – sie sind zulässig, keine Fehler.
  */
 export function RahmenTabelle({ rahmen, rolle, stufeVon }: {

@@ -23,20 +23,21 @@ type Reiter = (typeof REITER)[number]["id"];
  * Themenseiten; daneben die Belege nach Sachbereich, die Bildtafeln, die
  * zitierten Quellen und was offen ist.
  *
- * Der Reiter steht in der Adresse, damit „Zurück" von einer Karte wieder bei
- * den Belegen landet und nicht bei den Kapiteln.
+ * Der Reiter steht in der Adresse, und die Reiter sind Links: „Zurück“ führt
+ * zum vorigen Reiter, von einer Karte wieder zu den Belegen statt zu den
+ * Kapiteln, und ein Reiter lässt sich in einem neuen Tab öffnen.
  */
 export default function BibliothekDarstellung() {
   const { darstellung: id } = useParams();
   const { hash } = useLocation();
-  const [params, setParams] = useSearchParams();
+  const [params] = useSearchParams();
   const reiter = (REITER.some((r) => r.id === params.get("reiter")) ? params.get("reiter") : "themen") as Reiter;
   const { data: darstellungen = [], isLoading } = useDarstellungen();
   const { data: themen = [] } = useThemen();
   const [rolle, waehlen] = useGewaehlteRolle(id);
   const d = darstellungen.find((x) => x.id === id);
 
-  // Ein Sprung zu „#kapitel-8" oder „#bereich-3" kommt vor den Daten an.
+  // Ein Sprung zu „#kapitel-8“ oder „#bereich-3“ kommt vor den Daten an.
   useEffect(() => {
     if (!hash || !d) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
@@ -63,17 +64,16 @@ export default function BibliothekDarstellung() {
 
       <nav aria-label="Ansichten" className="mb-4 flex gap-1 overflow-x-auto border-b">
         {REITER.map((r) => (
-          <button
+          <Link
             key={r.id}
-            type="button"
-            onClick={() => setParams(r.id === "themen" ? {} : { reiter: r.id }, { replace: true })}
+            to={{ search: r.id === "themen" ? "" : `?reiter=${r.id}` }}
             aria-current={reiter === r.id ? "page" : undefined}
             className={`-mb-px whitespace-nowrap border-b-2 px-2 py-2 text-sm sm:px-3 ${
               reiter === r.id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             {r.label}
-          </button>
+          </Link>
         ))}
       </nav>
 
@@ -181,7 +181,7 @@ function Bildtafeln({ d }: { d: Darstellung }) {
   );
 }
 
-/** Die Quellen, die Karten dieser Darstellung zitieren. Das ganze Register steht unter „Quellen". */
+/** Die Quellen, die Karten dieser Darstellung zitieren. Das ganze Register steht unter „Quellen“. */
 function Quellen({ d }: { d: Darstellung }) {
   const { data: quellen = [] } = useQuellen();
   const { data: karten = [] } = useKarten(d.id);
@@ -219,7 +219,7 @@ function Quellen({ d }: { d: Darstellung }) {
   );
 }
 
-/** Was nicht belegt ist: die Abschnitte „Offen" der Themenseiten, dann Karten, die noch nicht fertig sind. */
+/** Was nicht belegt ist: die Abschnitte „Offen“ der Themenseiten, dann Karten, die noch nicht fertig sind. */
 function Offen({ d }: { d: Darstellung }) {
   const { data: themen = [] } = useThemen();
   const { data: karten = [] } = useKarten(d.id);

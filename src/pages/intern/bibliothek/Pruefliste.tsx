@@ -13,8 +13,8 @@ import {
 /**
  * Prüfliste für eine Rolle: alle Themenseiten aus Kapitel 8 in ihrer
  * Reihenfolge. Hat eine Seite einen Darstellungsrahmen, wird jede Zeile ein
- * Punkt zum Abhaken; „nicht empfohlen" steht als Warnung ohne Häkchen da.
- * Seiten ohne Rahmen erscheinen mit Kurzantwort und „Unsere Darstellung".
+ * Punkt zum Abhaken; „nicht empfohlen“ steht als Warnung ohne Häkchen da.
+ * Seiten ohne Rahmen erscheinen mit Kurzantwort und „Unsere Darstellung“.
  *
  * Abgehakt wird nur auf diesem Gerät (Z0, E4) – die Liste ist ein
  * Werkzeug für den Moment vor der Veranstaltung, kein Protokoll.
@@ -81,7 +81,7 @@ export default function BibliothekPruefliste() {
   const rollenName = d.roles.find((r) => r.id === rolle)?.titel ?? "alle Rollen";
   const heute = new Date().toLocaleDateString("de-DE");
 
-  // Was sich abhaken lässt: jede Zeile ausser „nicht empfohlen", bei Seiten ohne Rahmen die Seite selbst.
+  // Was sich abhaken lässt: jede Zeile ausser „nicht empfohlen“, bei Seiten ohne Rahmen die Seite selbst.
   const punkte = seiten.flatMap(({ thema, zeilen }) =>
     zeilen.length ? zeilen.filter((z) => z.status !== "nicht-empfohlen").map((z) => punktVon(thema.id, z)) : [punktVon(thema.id)]
   );

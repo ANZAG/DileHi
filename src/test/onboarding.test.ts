@@ -127,7 +127,7 @@ describe("Inhalte sind pflegbar", () => {
   it("hält den Auslieferungszustand fest", () => {
     // Ohne `defaults` gaebe es keinen Weg zurueck, wenn jemand einen Text
     // ueberschreibt. Jede Zeile braucht ihn, auch die aus spaeteren
-    // Migrationen – und mit englischen Schluesseln, sonst setzt „Zuruecksetzen"
+    // Migrationen – und mit englischen Schluesseln, sonst setzt „Zuruecksetzen“
     // nichts zurueck.
     expect(SCHRITTE.filter((s) => !s.defaults || Object.keys(s.defaults).length === 0).map((s) => s.key)).toEqual([]);
     expect(SCHRITTE.filter((s) => !("title" in (s.defaults ?? {}))).map((s) => s.key)).toEqual([]);
@@ -160,7 +160,7 @@ describe("Reihenfolge des Rundgangs", () => {
       .filter((a): a is string => !!a && a.startsWith("kachel-"));
     const imMarkup = [...dashboard.matchAll(/module: "([a-z_]+)"/g)].map((m) => `kachel-${m[1]}`);
 
-    // Nur die Kacheln vergleichen, die der Rundgang anspricht: „Anmeldungen"
+    // Nur die Kacheln vergleichen, die der Rundgang anspricht: „Anmeldungen“
     // taucht nur bei Organisatoren auf und bleibt aussen vor.
     const erwartet = imMarkup.filter((k) => inTour.includes(k));
     expect(erwartet.length).toBeGreaterThan(4);
@@ -200,7 +200,7 @@ describe("Bereichstouren", () => {
 
   it("lässt jede Tour auch anbieten oder aufrufen", () => {
     // Eine Tour in der Datenbank, die kein Streifen und kein Fragezeichen
-    // erreicht, kann niemand starten. „profil" ist die Aufgabenliste und
+    // erreicht, kann niemand starten. „profil“ ist die Aufgabenliste und
     // braucht keinen.
     expect([...vorhanden].filter((t) => t !== "profil" && !benutzt.includes(t))).toEqual([]);
   });

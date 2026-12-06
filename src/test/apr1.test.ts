@@ -26,7 +26,7 @@ describe("apr1", () => {
   ];
 
   for (const [passwort, salz, erwartet] of faelle) {
-    it(`stimmt mit openssl überein: „${passwort.slice(0, 20)}"`, () => {
+    it(`stimmt mit openssl überein: „${passwort.slice(0, 20)}“`, () => {
       expect(apr1(passwort, salz)).toBe(erwartet);
     });
   }

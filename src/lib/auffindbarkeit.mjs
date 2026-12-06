@@ -80,7 +80,7 @@ export function saeubern(html) {
     // Die h1 hat die Seite schon.
     const name = m[2].toLowerCase() === "h1" ? "h2" : m[2].toLowerCase();
     if (!ERLAUBT.has(name)) {
-      // Blockgrenzen nicht verschlucken: aus <div>a</div><div>b</div> wird nicht „ab".
+      // Blockgrenzen nicht verschlucken: aus <div>a</div><div>b</div> wird nicht „ab“.
       if (/^(div|section|article|header|footer|figure|figcaption|dd|dt|dl|hr)$/.test(name)) aus += " ";
       continue;
     }
@@ -200,7 +200,7 @@ export function kuerzen(text, hoechstens = 158) {
 
 /**
  * Der Titel in der Trefferliste: der eigene SEO-Titel, sonst Seite und Verein.
- * Die Startseite heisst wie der Verein – „Startseite – …" sucht niemand.
+ * Die Startseite heisst wie der Verein – „Startseite – …“ sucht niemand.
  */
 export function seitenTitel(seite, marke) {
   if (!leer(seite?.seo_title)) return String(seite.seo_title).trim();

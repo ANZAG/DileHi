@@ -80,7 +80,7 @@ export function sprachPfad(adresse, sprache) {
  * Die Sprache, die der Browser am liebsten hätte – unter denen, die es gibt.
  *
  * Gelesen wird die Reihenfolge des Browsers (navigator.languages). Der erste
- * Eintrag, den die Seite kennt, entscheidet: Wer „fr, de, en" eingestellt hat,
+ * Eintrag, den die Seite kennt, entscheidet: Wer „fr, de, en“ eingestellt hat,
  * bekommt Französisch, wenn es das gibt, sonst Deutsch – nicht Englisch, das
  * er erst an dritter Stelle nennt.
  */
@@ -110,7 +110,7 @@ export function istAbrufer(kennung) {
  *
  * - Nur von einer deutschen Adresse aus: Wer /fr/… aufruft, hat sich
  *   entschieden – oder jemand hat ihm genau diese Fassung geschickt.
- * - Was er in der Sprachwahl gewählt hat, gilt immer, auch „Deutsch".
+ * - Was er in der Sprachwahl gewählt hat, gilt immer, auch „Deutsch“.
  * - Sonst entscheidet einmal die Sprache des Browsers. Ob das schon
  *   geschehen ist, merkt sich der Browser; danach fragt die Seite nicht mehr.
  * - Nie für Abrufer: Unter einer Adresse steht für eine Suchmaschine immer

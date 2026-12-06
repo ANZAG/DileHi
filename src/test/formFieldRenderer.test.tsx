@@ -8,7 +8,7 @@ import type { FormField } from "@/components/event-forms/types";
  *
  * Die Beschriftung gehört zum Häkchen: Sie sieht anklickbar aus, also muss
  * sie es auch sein – sonst muss man das kleine Kästchen treffen. Auf dem
- * Handy ist das der Unterschied zwischen „geht" und „geht nicht", und man
+ * Handy ist das der Unterschied zwischen „geht“ und „geht nicht“, und man
  * merkt es beim Entwickeln nicht, weil man mit der Maus genau zielt.
  */
 
@@ -99,5 +99,70 @@ describe("Ankreuzen über die Beschriftung", () => {
 
     const zeile = container.querySelector("label");
     expect(zeile?.className).not.toMatch(/\bborder\b/);
+  });
+});
+
+/**
+ * Beschriftung und Feld gehören zusammen.
+ *
+ * Sichtbar fällt es nicht auf, wenn sie getrennt sind; der Screenreader liest
+ * dann ein Feld ohne Namen vor, und ein Tipp auf die Beschriftung setzt den
+ * Cursor nicht ins Feld. Der Renderer füllt den öffentlichen Aufnahmeantrag
+ * und die Anmeldung zu Veranstaltungen.
+ */
+describe("Beschriftung, Pflicht und Zweck", () => {
+  it("Textfeld: die Beschriftung benennt das Feld", () => {
+    render(<FormFieldRenderer field={feld({ type: "text", label: "Vorname" })} value="" onChange={vi.fn()} />);
+    expect(screen.getByLabelText("Vorname").tagName).toBe("INPUT");
+  });
+
+  it("Pflichtfeld: als Pflicht ausgezeichnet, das Sternchen wird nicht vorgelesen", () => {
+    render(<FormFieldRenderer field={feld({ type: "text", label: "Vorname", required: true })} value="" onChange={vi.fn()} />);
+    // Über die Rolle gesucht: Deren Name lässt Verborgenes weg, wie der Screenreader.
+    expect(screen.getByRole("textbox", { name: "Vorname" }).getAttribute("aria-required")).toBe("true");
+    expect(screen.getByText("*").getAttribute("aria-hidden")).toBe("true");
+  });
+
+  it("Hinweistext hängt am Feld", () => {
+    render(
+      <FormFieldRenderer
+        field={feld({ type: "date", label: "Geburtsdatum", description: "Für die Mitgliederliste" })}
+        value=""
+        onChange={vi.fn()}
+      />
+    );
+    const hinweis = screen.getByText("Für die Mitgliederliste");
+    expect(screen.getByLabelText("Geburtsdatum").getAttribute("aria-describedby")).toBe(hinweis.id);
+  });
+
+  it("Mehrfachauswahl: die Frage benennt die Gruppe, nicht ein einzelnes Häkchen", () => {
+    render(<FormFieldRenderer field={feld({ options: ["Kochen", "Einkaufen"] })} value={[]} onChange={vi.fn()} />);
+    expect(screen.getByRole("group", { name: "Testfrage" })).toBeTruthy();
+  });
+
+  it("Zweck: der Browser darf ausfüllen und zeigt die passende Tastatur", () => {
+    render(
+      <FormFieldRenderer
+        field={feld({ type: "text", label: "E-Mail" })}
+        value=""
+        onChange={vi.fn()}
+        zweck={{ autoComplete: "email", type: "email" }}
+      />
+    );
+    const eingabe = screen.getByLabelText("E-Mail");
+    expect(eingabe.getAttribute("autocomplete")).toBe("email");
+    expect(eingabe.getAttribute("type")).toBe("email");
+  });
+
+  it("Zwischenüberschrift: auf einer eigenen Seite eine Ebene höher", () => {
+    render(
+      <FormFieldRenderer
+        field={feld({ type: "section", label: "Persönliches" })}
+        value={null}
+        onChange={vi.fn()}
+        abschnittEbene={2}
+      />
+    );
+    expect(screen.getByRole("heading", { level: 2, name: "Persönliches" })).toBeTruthy();
   });
 });

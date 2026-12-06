@@ -73,7 +73,7 @@ export async function ladeOrdner(epoch: string): Promise<Quellenordner[]> {
   return data;
 }
 
-/** Ordner mit ihrem Weg, „Briefe / 1813", alphabetisch. */
+/** Ordner mit ihrem Weg, „Briefe / 1813“, alphabetisch. */
 export function ordnerMitWeg(liste: Pick<Quellenordner, "id" | "name" | "parent_id">[]): OrdnerMitWeg[] {
   const nachId = new Map(liste.map((o) => [o.id, o]));
   const weg = (o: (typeof liste)[number]): string => {

@@ -1,16 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  BookMarked, BookOpenText, ClipboardCheck, FileText, Image as ImageIcon, Library, Loader2, Search, Settings2,
+  BookMarked, BookOpenText, FileText, Image as ImageIcon, Library, Loader2, Search, Settings2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Rahmen, StufeAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
-  useBibliotheksrechte, useBildAdresse, useBilder, useDarstellungen, useKarten, useSeiten, useSuche, useThemen,
+  useBibliotheksrechte, useBildAdresse, useDarstellungen, useKarten, useSeiten, useSuche, useThemen,
   type Darstellung, type Treffer,
 } from "@/hooks/useBibliothek";
-import { STUFE, abschnitt, offeneFragen, type Stufe } from "@/lib/bibliothek";
+import { STUFE, abschnitt, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
 
 const ART: Record<Treffer["kind"], { label: string; pfad: (id: string) => string; icon: typeof FileText }> = {
   topic: { label: "Themenseite", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
@@ -28,9 +28,9 @@ const ERKLAERUNG: Record<Stufe, string> = {
 const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
 
 /**
- * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht",
- * drei Wege hinein, die Darstellungen, offene Fragen, zuletzt Ergänztes und
- * die drei Belegstufen. Der lange Text zur Methode steht auf seiner eigenen
+ * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht“,
+ * die Darstellungen, offene Fragen, zuletzt Ergänztes und die drei
+ * Belegstufen. Der lange Text zur Methode steht auf seiner eigenen
  * Seite.
  *
  * Die Suche hat den Fokus nicht von selbst – auf dem Handy würde sonst
@@ -41,7 +41,6 @@ export default function BibliothekStart() {
   const [params, setParams] = useSearchParams();
   const [eingabe, setEingabe] = useState(params.get("q") ?? "");
   const [begriff, setBegriff] = useState(eingabe);
-  const suchfeld = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -61,15 +60,11 @@ export default function BibliothekStart() {
   const methode = weitere.find((s) => s.slug === "methode");
   const suchtGerade = begriff.trim().length >= 2;
 
-  // Bei nur einer Darstellung führen die Einstiege direkt hin, sonst zur Auswahl darunter.
-  const einzige = darstellungen.length === 1 ? darstellungen[0] : null;
   const fragen = themen
     .flatMap((t) => offeneFragen(abschnitt(t.body, "Offen")).map((f) => ({ frage: f, thema: t })))
     .slice(0, 5);
   const neu = [...karten].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 5);
 
-  const zurAuswahl = () => document.getElementById("darstellungen")?.scrollIntoView({ behavior: "smooth" });
-  const einstieg = "flex h-full flex-col gap-1 rounded-lg border bg-card p-4 text-left hover:border-primary/50";
 
   return (
     <Rahmen
@@ -78,7 +73,7 @@ export default function BibliothekStart() {
       untertitel="Was wir herausgefunden haben – mit Fundstelle, Wortlaut und Seitenbild."
       aktion={pflegen && (
         <Button asChild size="sm" variant="outline">
-          <Link to="/intern/bibliothek/pflege"><Settings2 size={15} className="mr-1" /> Pflege</Link>
+          <Link to="/intern/verwaltung?reiter=bibliothek"><Settings2 size={15} className="mr-1" /> Pflege</Link>
         </Button>
       )}
     >
@@ -86,7 +81,6 @@ export default function BibliothekStart() {
         <div className="relative">
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
-            ref={suchfeld}
             type="search"
             value={eingabe}
             onChange={(e) => setEingabe(e.target.value)}
@@ -138,47 +132,13 @@ export default function BibliothekStart() {
         </section>
       ) : (
         <div className="space-y-10">
-          <section aria-label="Einstiege" className="grid gap-3 sm:grid-cols-3">
-            <button type="button" onClick={() => suchfeld.current?.focus()} className={einstieg}>
-              <Search size={20} className="text-primary" aria-hidden />
-              <span className="font-semibold">Etwas nachsehen</span>
-              <span className="text-sm text-muted-foreground">Ausrüstung, Einheit, Vorschrift, Quelle oder Kartennummer.</span>
-            </button>
-            {einzige ? (
-              <Link to={`/intern/bibliothek/${einzige.id}`} className={einstieg}>
-                <BookOpenText size={20} className="text-primary" aria-hidden />
-                <span className="font-semibold">Eine Darstellung erkunden</span>
-                <span className="text-sm text-muted-foreground">Zehn Kapitel von der Region bis zur Ausrüstung.</span>
-              </Link>
-            ) : (
-              <button type="button" onClick={zurAuswahl} className={einstieg}>
-                <BookOpenText size={20} className="text-primary" aria-hidden />
-                <span className="font-semibold">Eine Darstellung erkunden</span>
-                <span className="text-sm text-muted-foreground">Zehn Kapitel von der Region bis zur Ausrüstung.</span>
-              </button>
-            )}
-            {einzige ? (
-              <Link to={`/intern/bibliothek/${einzige.id}/pruefliste`} className={einstieg}>
-                <ClipboardCheck size={20} className="text-primary" aria-hidden />
-                <span className="font-semibold">Meine Ausrüstung prüfen</span>
-                <span className="text-sm text-muted-foreground">Rolle wählen, Prüfliste öffnen.</span>
-              </Link>
-            ) : (
-              <button type="button" onClick={zurAuswahl} className={einstieg}>
-                <ClipboardCheck size={20} className="text-primary" aria-hidden />
-                <span className="font-semibold">Meine Ausrüstung prüfen</span>
-                <span className="text-sm text-muted-foreground">Darstellung wählen, dann Rolle und Prüfliste.</span>
-              </button>
-            )}
-          </section>
-
           <section id="darstellungen" className="scroll-mt-20">
             <h2 className="mb-3 font-serif text-xl font-bold">Darstellungen</h2>
             {isLoading ? (
               <Loader2 className="animate-spin text-muted-foreground" />
             ) : darstellungen.length === 0 ? (
               <p className="text-muted-foreground">
-                Noch keine Darstellung angelegt.{pflegen && " Unter „Pflege“ lässt sich der Ordner der Bibliothek aus SharePoint einlesen."}
+                Noch keine Darstellung angelegt.{pflegen && " Unter Verwaltung → „Wissensbibliothek“ lässt sich der Ordner der Bibliothek aus SharePoint einlesen."}
               </p>
             ) : (
               <ul className="grid gap-3 md:grid-cols-2">
@@ -260,24 +220,28 @@ export default function BibliothekStart() {
   );
 }
 
-/** Eine Darstellung als Eintrag: Bild (Feld `bild`), Epoche, Titel, wie weit sie ist. */
+/**
+ * Eine Darstellung als Eintrag: Bild (Feld `bild`), Epoche, Titel, wie weit sie ist.
+ *
+ * Die Adresse wird direkt zum Pfad angefragt. Die Edge Function kennt die
+ * verzeichneten Bilder selbst; vorher erst die ganze Bildliste zu laden,
+ * hielt jedes Vorschaubild um diesen Aufruf auf.
+ */
 function DarstellungsEintrag({ d, themen, karten }: { d: Darstellung; themen: number; karten: number }) {
-  const { data: bilder } = useBilder();
-  const bild = d.image ? bilder?.get(d.image) : undefined;
-  const adresse = useBildAdresse(bild ? d.image : null);
+  const adresse = useBildAdresse(d.image || null);
   const src = adresse?.preview ?? adresse?.full;
   return (
     <Link to={`/intern/bibliothek/${d.id}`} className="flex h-full overflow-hidden rounded-lg border bg-card hover:border-primary/50">
       {d.image && (
         <span className="w-28 shrink-0 bg-muted/40 sm:w-36">
-          {src ? <img src={src} alt="" aria-hidden className="h-full w-full object-cover" loading="lazy" /> : <span className="block h-full w-full" />}
+          {src ? <img src={src} alt="" aria-hidden className="h-full w-full object-cover" decoding="async" /> : <span className="block h-full w-full" />}
         </span>
       )}
       <span className="min-w-0 p-4">
         <span className="block text-xs text-muted-foreground">{[d.epoch, d.period].filter(Boolean).join(" · ")}</span>
         <span className="block font-semibold leading-snug">{d.title}</span>
         <span className="mt-2 block text-xs text-muted-foreground">
-          {themen ? `${themen} ${themen === 1 ? "Themenseite" : "Themenseiten"}` : "Themenseiten folgen"} · {karten} Karten
+          {themen ? `${themen} ${themen === 1 ? "Themenseite" : "Themenseiten"}` : "Themenseiten folgen"} · {kartenZahl(karten)}
         </span>
       </span>
     </Link>

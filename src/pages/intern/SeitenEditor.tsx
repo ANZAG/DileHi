@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
+import { useRechteschranke } from "@/hooks/useRechteschranke";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { websiteSchluessel } from "@/daten/website";
 import { Puck, type Data } from "@puckeditor/core";
 import { ArrowLeft, Eye, EyeOff, Globe, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -45,6 +47,7 @@ export default function SeitenEditor() {
 
   // Puck arbeitet unkontrolliert; der Stand wird hier nur zum Speichern mitgehalten.
   const [stand, setStand] = useState<Data | null>(null);
+  const [zurueckziehenFragen, setZurueckziehenFragen] = useState(false);
   useEffect(() => {
     if (page) setStand(page.draft_content ?? page.content ?? LEERE_SEITE);
   }, [page]);
@@ -75,7 +78,8 @@ export default function SeitenEditor() {
     },
   });
 
-  if (!darfInhalt && !darfLayout) return <Navigate to="/intern" replace />;
+  const schranke = useRechteschranke(darfInhalt || darfLayout, ["site.content_edit", "site.layout_edit"]);
+  if (schranke) return schranke;
 
   if (isLoading || !stand) {
     return <p className="container py-16 text-center text-sm text-muted-foreground">Lade Seite …</p>;
@@ -100,6 +104,17 @@ export default function SeitenEditor() {
           tour="seiten"
           text="Zum ersten Mal im Baukasten? Kurz gezeigt, wie eine Seite entsteht."
         />
+        {zurueckziehenFragen && (
+          <Rueckfrage
+            className="rounded-lg border bg-card p-3"
+            frage={`„${page.title}“ zurückziehen?`}
+            hinweis="Die Seite ist dann für Besucher nicht mehr erreichbar."
+            bestaetigen="Ja, zurückziehen"
+            beschaeftigt={zurueckziehen.isPending}
+            onBestaetigen={() => { setZurueckziehenFragen(false); zurueckziehen.mutate(); }}
+            onAbbrechen={() => setZurueckziehenFragen(false)}
+          />
+        )}
       </div>
       <div className="flex-1 min-h-0">
       <Puck
@@ -112,7 +127,7 @@ export default function SeitenEditor() {
         headerPath={`/${page.slug}`}
         onChange={setStand}
         onPublish={(daten) => veroeffentlichen.mutate(daten)}
-        // Eigener Kopf, weil Puck sonst nur „Publish" bietet und sich kein
+        // Eigener Kopf, weil Puck sonst nur „Publish“ bietet und sich kein
         // Entwurf sichern ließe, ohne gleich online zu gehen.
         renderHeaderActions={({ state }) => (
           <div className="flex items-center gap-2">
@@ -132,7 +147,7 @@ export default function SeitenEditor() {
               <Save size={15} className="mr-1" /> Entwurf sichern
             </Button>
 
-            {/* Der eigene Kopf ersetzt Pucks „Publish"; deshalb steht der Knopf hier. */}
+            {/* Der eigene Kopf ersetzt Pucks „Publish“; deshalb steht der Knopf hier. */}
             <Button
               data-tour="knopf-veroeffentlichen"
               size="sm"
@@ -149,11 +164,8 @@ export default function SeitenEditor() {
                 size="sm"
                 className="text-muted-foreground"
                 disabled={zurueckziehen.isPending}
-                onClick={() => {
-                  if (confirm("Die Seite ist dann für Besucher nicht mehr erreichbar. Fortfahren?")) {
-                    zurueckziehen.mutate();
-                  }
-                }}
+                aria-expanded={zurueckziehenFragen}
+                onClick={() => setZurueckziehenFragen(!zurueckziehenFragen)}
               >
                 <EyeOff size={15} className="mr-1" /> Zurückziehen
               </Button>

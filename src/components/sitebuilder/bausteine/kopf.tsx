@@ -118,9 +118,9 @@ export function Seitenkopf({
   groesse?: Schriftgrad;
   /** Linie neben dem Schlagwort, wie auf vielen Vorlagen-Seiten. */
   oberzeileStrich?: boolean;
-  /** „vorlage": Abstände, Schriftgrade und Linie einer nachgebauten Vorlage statt der eigenen. */
+  /** „vorlage“: Abstände, Schriftgrade und Linie einer nachgebauten Vorlage statt der eigenen. */
   stil?: "standard" | "vorlage";
-  /** Nur mit „vorlage": Höhe der Schlagwortzeile in px (Vorgabe 23). */
+  /** Nur mit „vorlage“: Höhe der Schlagwortzeile in px (Vorgabe 23). */
   schlagwortHoehe?: number;
 }) {
   if (stil === "vorlage") {

@@ -40,7 +40,7 @@ export default function EvalCoverage({ items }: { items: CoverageItem[] }) {
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400">
-                  <AlertTriangle size={14} /> {short} fehlen
+                  <AlertTriangle size={14} /> {short} {short === 1 ? "fehlt" : "fehlen"}
                 </span>
               )}
             </div>

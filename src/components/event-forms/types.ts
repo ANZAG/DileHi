@@ -145,7 +145,7 @@ export const FIELD_TYPES = [
     label: "Abschnitt / Überschrift",
     icon: "Heading",
     hint: "Gliedert das Formular. Keine Eingabe, nur eine Zwischenüberschrift.",
-    example: "z.B. „Anreise\"",
+    example: "z.B. „Anreise“",
   },
   {
     value: "text",
@@ -190,7 +190,7 @@ export const FIELD_TYPES = [
     example: "z.B. Aufbau / Abbau",
   },
   {
-    // Gehoert zum Modul „Helferaufgaben" – ohne das taucht der Typ in der
+    // Gehoert zum Modul „Helferaufgaben“ – ohne das taucht der Typ in der
     // Auswahl gar nicht erst auf.
     module: "helpers",
     value: "helper_tasks",
@@ -204,14 +204,14 @@ export const FIELD_TYPES = [
     label: "Ja/Nein-Frage",
     icon: "ToggleLeft",
     hint: "Ein einzelnes Kästchen. Ideal als Auslöser für Folgefragen.",
-    example: "z.B. „Ich reise mit eigenem PKW an\"",
+    example: "z.B. „Ich reise mit eigenem PKW an“",
   },
   {
     value: "attendance_days",
     label: "Anwesenheitstage",
     icon: "Calendar",
     hint: "Zeigt automatisch die Tage der Veranstaltung. Wahlweise einzelne Tage ankreuzen oder Zeitraum von–bis wählen.",
-    example: "z.B. „An welchen Tagen bist du dabei?\"",
+    example: "z.B. „An welchen Tagen bist du dabei?“",
   },
   {
     module: "camp_logistics",
@@ -219,7 +219,7 @@ export const FIELD_TYPES = [
     label: "Zelt-Details",
     icon: "Tent",
     hint: "Zelte aus dem Profil übernehmen oder selbst eintragen (Typ, Maße, Schlafplätze). Das ist die Grundlage für die Lagerplanung.",
-    example: "z.B. „Welche Zelte bringst du mit?\"",
+    example: "z.B. „Welche Zelte bringst du mit?“",
   },
 ] as const;
 

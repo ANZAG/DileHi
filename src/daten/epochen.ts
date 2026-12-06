@@ -3,7 +3,7 @@ import type { Tables, TablesInsert } from "@/integrations/supabase/types";
 
 /**
  * Datenzugriff für die Stichpunkte auf den Seiten der Epochen: „Unsere
- * Quellen" und „Was Besucher bei uns erleben können".
+ * Quellen" und „Was Besucher bei uns erleben können“.
  *
  * Beide Listen sind gleich gebaut – ein Text je Zeile, von Hand sortiert.
  * Öffentliche Seite und Verwaltung lesen dieselbe Abfrage unter demselben

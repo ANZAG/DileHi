@@ -9,6 +9,7 @@ import { Check, X, Clock, CheckCircle2, XCircle, ChevronDown, ChevronUp, Externa
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
@@ -19,7 +20,7 @@ const statusBadge = (status: string) => {
     case "pending":
       return <Badge variant="secondary" className="gap-1"><Clock size={10} /> Ausstehend</Badge>;
     case "approved":
-      return <Badge className="gap-1 bg-green-500 text-white"><CheckCircle2 size={10} /> Genehmigt</Badge>;
+      return <Badge className="gap-1 bg-zustand-gut-flaeche text-zustand-gut hover:bg-zustand-gut-flaeche"><CheckCircle2 size={10} /> Genehmigt</Badge>;
     case "rejected":
       return <Badge variant="destructive" className="gap-1"><XCircle size={10} /> Abgelehnt</Badge>;
     default:
@@ -45,7 +46,7 @@ const intervalLabel = (v: string) =>
 
 const MemberApplicationsAdmin = () => {
   // Welche Rolle ein angenommener Antrag bekommt, steht in den Einstellungen –
-  // „mitglied" gibt es in einer Installation mit eigenen Rollennamen womoeglich
+  // „mitglied“ gibt es in einer Installation mit eigenen Rollennamen womoeglich
   // gar nicht.
   const defaultRole = useDefaultRole();
   const { user } = useAuth();
@@ -54,6 +55,7 @@ const MemberApplicationsAdmin = () => {
   const [selected, setSelected] = useState<Antrag | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
   const [showReject, setShowReject] = useState(false);
+  const [aufnehmenFragen, setAufnehmenFragen] = useState(false);
   const [showPending, setShowPending] = useState(true);
   const [showOther, setShowOther] = useState(false);
   const [offeneEinladung, setOffeneEinladung] = useState<
@@ -122,7 +124,7 @@ const MemberApplicationsAdmin = () => {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between p-3 rounded-lg bg-muted/40 border">
-        <span className="text-sm text-muted-foreground">Öffentlicher Anmeldelink:</span>
+        <span className="text-sm text-muted-foreground">Hier stellen Interessierte ihren Antrag:</span>
         <a
           href="/mitglied-werden"
           target="_blank"
@@ -141,19 +143,26 @@ const MemberApplicationsAdmin = () => {
         />
       ) : null}
 
-      {applications.length === 0 && (
+      {applications.length === 0 ? (
         <div className="text-center py-10 text-sm text-muted-foreground">
-          Noch keine Anträge eingegangen.
+          Noch keine Anträge eingegangen. Sobald jemand das Formular „Mitglied werden“ abschickt, steht der Antrag hier.
         </div>
-      )}
+      ) : pending.length === 0 ? (
+        // Sind alle Anträge bearbeitet, stand hier sonst nur „Bearbeitet (2)“
+        // und kein Wort dazu, dass nichts mehr wartet.
+        <div className="text-center py-10 text-sm text-muted-foreground">
+          Zurzeit wartet kein Antrag auf Prüfung.
+        </div>
+      ) : null}
 
       {pending.length > 0 && (
         <div>
           <button
             onClick={() => setShowPending((v) => !v)}
+            aria-expanded={showPending}
             className="flex items-center gap-2 w-full text-left text-sm font-semibold mb-2 py-1"
           >
-            <Clock size={14} className="text-amber-500" />
+            <Clock size={14} className="text-zustand-warnung" />
             Ausstehend ({pending.length})
             {showPending ? <ChevronUp size={14} className="ml-auto" /> : <ChevronDown size={14} className="ml-auto" />}
           </button>
@@ -186,6 +195,7 @@ const MemberApplicationsAdmin = () => {
         <div>
           <button
             onClick={() => setShowOther((v) => !v)}
+            aria-expanded={showOther}
             className="flex items-center gap-2 w-full text-left text-sm font-semibold text-muted-foreground mb-2 py-1 border-t pt-4"
           >
             Bearbeitet ({processed.length})
@@ -216,7 +226,14 @@ const MemberApplicationsAdmin = () => {
         </div>
       )}
 
-      <Dialog open={!!selected} onOpenChange={(open) => !open && setSelected(null)}>
+      <Dialog
+        open={!!selected}
+        onOpenChange={(open) => {
+          if (open) return;
+          setSelected(null);
+          setAufnehmenFragen(false);
+        }}
+      >
         <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
@@ -286,7 +303,7 @@ const MemberApplicationsAdmin = () => {
                   ].map(({ ok, label }) => (
                     <div key={label} className="flex items-center gap-2">
                       {ok
-                        ? <Check size={14} className="text-green-500" />
+                        ? <Check size={14} className="text-zustand-gut" />
                         : <X size={14} className="text-destructive" />}
                       <span className={ok ? "" : "text-destructive"}>{label}</span>
                     </div>
@@ -303,7 +320,7 @@ const MemberApplicationsAdmin = () => {
 
               {showReject && selected.status === "pending" && (
                 <div className="space-y-2 border rounded-lg p-3">
-                  <label htmlFor="ablehnung-notiz" className="text-xs font-medium">Notiz (optional)</label>
+                  <label htmlFor="ablehnung-notiz" className="text-xs font-medium">Interne Notiz (optional)</label><p className="text-xs text-muted-foreground">Die Person bekommt keine Nachricht über die Ablehnung – sag ihr selbst Bescheid.</p>
                   <textarea
                     id="ablehnung-notiz"
                     value={rejectNotes}
@@ -330,7 +347,22 @@ const MemberApplicationsAdmin = () => {
             </div>
           )}
 
-          {selected?.status === "pending" && !showReject && (
+          {selected?.status === "pending" && !showReject && aufnehmenFragen && (
+            <Rueckfrage
+              className="border-t pt-3"
+              frage={`${selected.first_name} ${selected.last_name} aufnehmen?`} hinweis="Die Person bekommt eine Mail, mit der sie ihr Passwort festlegt und in den Mitgliederbereich kommt."
+              bestaetigen="Ja, aufnehmen"
+              gefaehrlich={false}
+              beschaeftigt={approveMutation.isPending}
+              onBestaetigen={() => {
+                setAufnehmenFragen(false);
+                approveMutation.mutate(selected);
+              }}
+              onAbbrechen={() => setAufnehmenFragen(false)}
+            />
+          )}
+
+          {selected?.status === "pending" && !showReject && !aufnehmenFragen && (
             <DialogFooter className="gap-2 sm:gap-0">
               <Button
                 variant="outline"
@@ -339,14 +371,7 @@ const MemberApplicationsAdmin = () => {
               >
                 <X size={14} className="mr-1" /> Ablehnen
               </Button>
-              <Button
-                onClick={() => {
-                  if (confirm(`${selected.first_name} ${selected.last_name} aufnehmen und Einladungs-E-Mail senden?`)) {
-                    approveMutation.mutate(selected);
-                  }
-                }}
-                disabled={approveMutation.isPending}
-              >
+              <Button onClick={() => setAufnehmenFragen(true)} disabled={approveMutation.isPending}>
                 <Check size={14} className="mr-1" /> Genehmigen & einladen
               </Button>
             </DialogFooter>

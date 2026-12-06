@@ -43,7 +43,7 @@ export function leereAuswahlMerker(schluessel?: string) {
 
 /**
  * Die Bilder aus der Bilderverwaltung, beschriftet mit Namen und Seite –
- * „Titelbild (Startseite)" statt „hero-startseite".
+ * „Titelbild (Startseite)“ statt „hero-startseite“.
  */
 export function bildAuswahl(): Promise<Auswahl[]> {
   return gemerkt("bilder", async () => {

@@ -4,6 +4,8 @@ import { EINBLENDEN } from "@/lib/einblenden";
 import { Lock, Loader2, CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
+import SEO from "@/components/SEO";
+import { useBranding } from "@/hooks/useBranding";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -15,6 +17,8 @@ const ResetPassword = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { toast } = useToast();
+  const { org_short_name } = useBranding();
+  const kopf = <SEO title={`Neues Passwort setzen – ${org_short_name}`} noindex />;
 
   useEffect(() => {
     const verifyToken = async () => {
@@ -36,7 +40,7 @@ const ResetPassword = () => {
         return;
       }
 
-      // Ältere Links tragen den Typ „recovery" im URL-Hash.
+      // Ältere Links tragen den Typ „recovery“ im URL-Hash.
       const hash = window.location.hash;
       if (hash.includes("type=recovery")) {
         setIsRecovery(true);
@@ -79,9 +83,10 @@ const ResetPassword = () => {
   if (verifying) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
+        {kopf}
         <div className="text-center space-y-3">
           <Loader2 size={32} className="mx-auto animate-spin text-primary" />
-          <p className="text-sm text-muted-foreground">Link wird überprüft...</p>
+          <p className="text-sm text-muted-foreground">Link wird überprüft …</p>
         </div>
       </div>
     );
@@ -90,8 +95,9 @@ const ResetPassword = () => {
   if (!isRecovery) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
+        {kopf}
         <div className="text-center text-muted-foreground">
-          <p>Ungültiger oder abgelaufener Link.</p>
+          <h1 className="text-base font-normal">Ungültiger oder abgelaufener Link.</h1>
           <button onClick={() => navigate("/login")} className="mt-4 text-primary hover:underline text-sm">
             Zurück zur Anmeldung
           </button>
@@ -103,10 +109,11 @@ const ResetPassword = () => {
   if (success) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
+        {kopf}
         <div className="text-center space-y-3">
           <CheckCircle2 size={48} className="mx-auto text-primary" />
-          <h2 className="font-serif text-xl font-bold">Passwort geändert!</h2>
-          <p className="text-sm text-muted-foreground">Du wirst weitergeleitet...</p>
+          <h1 className="font-serif text-xl font-bold">Passwort geändert!</h1>
+          <p className="text-sm text-muted-foreground">Du wirst weitergeleitet …</p>
         </div>
       </div>
     );
@@ -114,6 +121,7 @@ const ResetPassword = () => {
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4">
+      {kopf}
       <div className={`${EINBLENDEN} w-full max-w-sm`}>
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
@@ -127,18 +135,23 @@ const ResetPassword = () => {
             <input
               id="reset-new-password"
               type="password"
+              autoComplete="new-password"
+              aria-describedby="reset-regel"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
               placeholder="••••••••"
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
+            {/* Die Regel vorher nennen, nicht erst in der Fehlermeldung danach. */}
+            <p id="reset-regel" className="text-xs text-muted-foreground mt-1.5">Mindestens 6 Zeichen.</p>
           </div>
           <div>
             <label htmlFor="reset-confirm-password" className="text-sm font-medium mb-1.5 block">Passwort bestätigen</label>
             <input
               id="reset-confirm-password"
               type="password"
+              autoComplete="new-password"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               required

@@ -34,7 +34,7 @@ export default function EinladungWeitergeben({
   const { toast } = useToast();
 
   return (
-    <div className="space-y-2 rounded-md border border-amber-300 bg-amber-50 p-3 dark:border-amber-800 dark:bg-amber-950/40">
+    <div className="space-y-2 rounded-md border border-zustand-warnung-rand bg-zustand-warnung-flaeche p-3">
       <p className="text-sm">
         Das Konto für <strong>{email}</strong> steht, die Einladung ging aber nicht
         raus. Gib diesen Link weiter – er gilt einmalig und führt zum Festlegen
@@ -55,7 +55,7 @@ export default function EinladungWeitergeben({
       </div>
       {grund ? (
         <p className="text-xs text-muted-foreground">
-          Grund: {grund} — der Mailversand steht unter Verwaltung → Erscheinungsbild.
+          Grund: {grund}. Den Mailversand richtest du unter Allgemeine Einstellungen → Erscheinungsbild ein.
         </p>
       ) : null}
     </div>

@@ -10,7 +10,7 @@ interface VisitorHighlightProps {
 
 const VisitorHighlight = ({ epoch, intro, outro }: VisitorHighlightProps) => {
   // Feste Worte aus texte.ts; die Aufzählung aus der Verwaltung, übersetzt
-  // über site_text_translations (Art „visitor").
+  // über site_text_translations (Art „visitor“).
   const { t } = useSprache();
   const uebersetzt = useRahmentexte();
   const { data: items = [] } = useQuery({
@@ -28,7 +28,7 @@ const VisitorHighlight = ({ epoch, intro, outro }: VisitorHighlightProps) => {
           <ul className="space-y-3 ml-1">
             {items.map((item) => (
               <li key={item.id} className="flex items-start gap-2">
-                <span className="text-primary mt-1 font-bold">•</span>
+                <span aria-hidden="true" className="text-primary font-bold">•</span>
                 <span className="text-foreground/80">{uebersetzt[`visitor:${item.id}`] ?? item.text}</span>
               </li>
             ))}

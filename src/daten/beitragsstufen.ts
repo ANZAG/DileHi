@@ -6,7 +6,7 @@ import type { Beitragsstufe, BeitragsstufeStatus } from "@/hooks/useBeitragsstuf
 import { ausJson } from "@/lib/json";
 
 /**
- * Datenzugriff für die Beitragsstufen („Aktives Mitglied", „Student") und das
+ * Datenzugriff für die Beitragsstufen („Aktives Mitglied“, „Student“) und das
  * Beitragsmodell des Vereins. Sätze und Zahlungen stehen in
  * `daten/mitglieder.ts`.
  */

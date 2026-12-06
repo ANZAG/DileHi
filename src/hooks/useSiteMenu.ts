@@ -26,7 +26,7 @@ export function aufgeklappt(eintrag: MenuEintrag): MenuEintrag[] {
 
 /**
  * Wo ein Eintrag erscheint. Die Kopfzeile wird im Fußbereich als Spalte
- * „Navigation" gespiegelt – deshalb gibt es dafür keinen eigenen Bereich.
+ * „Navigation“ gespiegelt – deshalb gibt es dafür keinen eigenen Bereich.
  */
 export type MenuBereich = "header" | "footer_legal";
 

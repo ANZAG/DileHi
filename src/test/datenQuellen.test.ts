@@ -190,7 +190,7 @@ describe("Die Wissensbibliothek", () => {
     ]);
   });
 
-  it("nimmt den Ordner „Bibliothek\", solange keine Ablage eingestellt ist", async () => {
+  it("nimmt den Ordner „Bibliothek“, solange keine Ablage eingestellt ist", async () => {
     datenbank({ "select library_settings": [{ data: null }, { data: null, error: { message: "weg" } }] });
     expect(await ladeAblage()).toEqual({ site_url: null, folder: "Bibliothek" });
     await expect(ladeAblage()).rejects.toMatchObject({ message: "weg" });

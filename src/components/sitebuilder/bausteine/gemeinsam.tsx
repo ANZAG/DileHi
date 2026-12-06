@@ -66,7 +66,7 @@ export function SeitenBild({
   const bild = useSiteImage(schluessel ?? "");
   if (bild.src) {
     // Alle Aufrufer setzen die Breite über die Klasse (w-full) – deshalb
-    // darf `sizes` hier „auto" sein.
+    // darf `sizes` hier „auto“ sein.
     return <SpeicherBild bild={bild} className={klasse} loading="lazy" sizes="auto, 100vw" />;
   }
   return (

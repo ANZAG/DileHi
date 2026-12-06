@@ -8,7 +8,7 @@ import { seitenInReihenfolge } from "@/lib/scan/abschluss";
  * wird. Was schon gelesen ist, steht im Zwischenspeicher und wird nach einem
  * Neuladen nicht noch einmal gelesen.
  *
- * Bei „Schrift: automatisch" entscheidet die erste Seite für das ganze Buch.
+ * Bei „Schrift: automatisch“ entscheidet die erste Seite für das ganze Buch.
  */
 
 export type OcrZustand =

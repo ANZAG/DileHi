@@ -19,10 +19,10 @@ import { ViereckEditor } from "./ViereckEditor";
  * Lagesensor (lib/scan/lage.ts) – das Foto wird entsprechend gedreht, und
  * die Symbole drehen sich an ihrem Platz mit. Liegt das Handy flach über dem
  * Buch, gilt die letzte sichere Lage. Bedienung: oben kleine Symbole (Rand,
- * Selbst auslösen, Einstellungen), unten „Einzelseite · Doppelseite" über
+ * Selbst auslösen, Einstellungen), unten „Einzelseite · Doppelseite“ über
  * dem Auslöser, links die letzte Seite mit Zähler.
  *
- * „Rand automatisch" sucht das Buch selbst (lib/scan/seitenFinden.ts); wer
+ * „Rand automatisch“ sucht das Buch selbst (lib/scan/seitenFinden.ts); wer
  * das Viereck von Hand zieht, schaltet das ab.
  *
  * Ausgelöst wird mit dem Knopf, mit der Leertaste (auch ein USB-Fusstaster
@@ -82,7 +82,7 @@ function bestaetigen() {
 /**
  * Der Teil der Seite, den man gerade sieht. Hat der Browser hineingezoomt
  * (iOS tut das von selbst, wenn man in ein kleines Eingabefeld tippt), ist
- * er kleiner als das Fenster, und ein Vollbild „inset 0" ragte über den
+ * er kleiner als das Fenster, und ein Vollbild „inset 0“ ragte über den
  * Rand – oben verschwänden die Symbole, rechts der Drehknopf. Deshalb liegt
  * das Vollbild genau auf diesem Teil und wird um den Zoom verkleinert.
  */
@@ -620,7 +620,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
           </div>
         )}
 
-        {/* Einzel-/Doppelseite wie „Video · Foto" und der Auslöser: hochkant
+        {/* Einzel-/Doppelseite wie „Video · Foto“ und der Auslöser: hochkant
             unten, quer in einer Spalte rechts. */}
         <div
           className={`absolute bg-black/55 ${quer ? "right-0 inset-y-0 w-32 flex flex-col items-center justify-between py-3" : "bottom-0 inset-x-0 px-4 pt-3 space-y-3"}`}

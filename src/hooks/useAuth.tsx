@@ -54,7 +54,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   /**
    * Lädt Rollen und Rechte.
    *
-   * Ein Netzfehler gilt nicht als „keine Rechte": Was schon geladen war, bleibt;
+   * Ein Netzfehler gilt nicht als „keine Rechte“: Was schon geladen war, bleibt;
    * beim ersten Laden wird zweimal nachgefasst, sonst sähe ein Mitglied aus wie
    * ein Fremder. Liest nur Setter und den Ref, ändert sich also nie – deshalb
    * darf die Anmeldung unten einmal beim Start darauf verweisen.

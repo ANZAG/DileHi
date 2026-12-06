@@ -20,7 +20,7 @@ export type Fliesstextstil = {
   karte?: boolean;
   /** Nur mit `karte`: die grössere Schrift der Startseite der Vorlage. */
   gross?: boolean;
-  /** Der Lesetext der Vorlage ausserhalb der Karten; „klein" wie in ihren Kästen. */
+  /** Der Lesetext der Vorlage ausserhalb der Karten; „klein“ wie in ihren Kästen. */
   lesetext?: "normal" | "klein";
   /** Zwischentitel auch auf schmalen Schirmen um `--einzug` eingerückt, wie in der Vorlage. */
   titelEinzugSchmal?: boolean;
@@ -203,7 +203,7 @@ export function Textabschnitt({
 }: Gemeinsam & {
   inhalt: unknown;
   ausrichtung?: "links" | "mitte";
-  /** „punkte" = Aufzählungszeichen, „schlicht" = Liste ohne Punkte. */
+  /** „punkte“ = Aufzählungszeichen, „schlicht“ = Liste ohne Punkte. */
   aufzaehlung?: "punkte" | "schlicht";
 }) {
   const klassen = fliesstextKlassen(ausrichtung, aufzaehlung);
@@ -240,7 +240,7 @@ export function Ueberschrift({
   groesse: Schriftgrad; ausrichtung: "links" | "mitte";
   /** Linie neben dem Schlagwort, wie auf vielen Vorlagen-Seiten. */
   oberzeileStrich?: boolean;
-  /** „vorlage": das Schlagwort allein in der Form der nachgebauten Vorlage. */
+  /** „vorlage“: das Schlagwort allein in der Form der nachgebauten Vorlage. */
   stil?: "standard" | "vorlage";
 }) {
   const Tag = groesse === "riesig" || groesse === "gross" ? "h1" : groesse === "klein" ? "h3" : "h2";
@@ -325,7 +325,7 @@ export function TextMitEinzug({
   einzug?: number;
   /** Grund des Abschnitts über die ganze Breite. */
   grund?: Hintergrund;
-  /** Grund des Kastens um den Text; „keine" für Text ohne Kasten. */
+  /** Grund des Kastens um den Text; „keine“ für Text ohne Kasten. */
   kasten?: Hintergrund;
   schrift?: "normal" | "klein";
   titelEinzugSchmal?: boolean;
@@ -428,7 +428,7 @@ export function Knopf({
     verweis: "text-primary hover:underline",
   };
   const lage = { links: "justify-start", mitte: "justify-center", rechts: "justify-end" };
-  // „Verweis" ist ein Link im Fliesstext, kein Knopf: keine Polsterung, keine
+  // „Verweis“ ist ein Link im Fliesstext, kein Knopf: keine Polsterung, keine
   // kleinere Schrift.
   const klasse =
     art === "verweis"

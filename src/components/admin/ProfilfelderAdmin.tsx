@@ -13,7 +13,33 @@ import type { FormField } from "@/components/event-forms/types";
 import { useProfilfelder, PROFIL_FELDTYPEN, type Profilfeld } from "@/hooks/useProfilfelder";
 import { useAntragsfelder } from "@/hooks/useAntragsfelder";
 import { alsJson } from "@/lib/json";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 
+/**
+ * Ungespeicherte Felder überleben einen Reiterwechsel in der Verwaltung. Die
+ * Reiter sind Knöpfe, keine Links, und bauen diese Ansicht ab – ohne den
+ * Entwurf im Sitzungsspeicher wäre die Arbeit dann weg.
+ */
+const ENTWURF = "ding.profilfelder.entwurf";
+
+function gemerkterEntwurf(): Profilfeld[] | null {
+  try {
+    const roh = sessionStorage.getItem(ENTWURF);
+    return roh ? (JSON.parse(roh) as Profilfeld[]) : null;
+  } catch {
+    return null;
+  }
+}
+
+function entwurfMerken(felder: Profilfeld[] | null) {
+  try {
+    if (felder) sessionStorage.setItem(ENTWURF, JSON.stringify(felder));
+    else sessionStorage.removeItem(ENTWURF);
+  } catch {
+    // Ohne Speicher (privates Fenster) bleibt es beim Hinweis und der Rückfrage.
+  }
+}
 
 /**
  * Was im Mitgliederprofil steht.
@@ -22,7 +48,7 @@ import { alsJson } from "@/lib/json";
  *
  *   Bereiche  fertige Blöcke der Profilseite. Sie lassen sich an- und
  *             abschalten, aber nicht umbenennen oder löschen – dahinter steht
- *             Programmcode, nicht ein Feld. „Meine Zelte" ist ein ganzer
+ *             Programmcode, nicht ein Feld. „Meine Zelte“ ist ein ganzer
  *             Editor, keine Frage.
  *   Felder    frei zusammengestellte Fragen, wie im Aufnahmeantrag. Ihre
  *             Antworten stehen in profiles.extra.
@@ -37,13 +63,19 @@ export default function ProfilfelderAdmin() {
   const { data: gespeichert = [], isLoading } = useProfilfelder();
 
   const bereiche = gespeichert.filter((f) => f.block_key);
-  const [felder, setFelder] = useState<Profilfeld[]>([]);
+  const [wiederhergestellt] = useState(gemerkterEntwurf);
+  const [felder, setFelder] = useState<Profilfeld[]>(wiederhergestellt ?? []);
   const [offen, setOffen] = useState<string | null>(null);
-  const [geaendert, setGeaendert] = useState(false);
+  const [geaendert, setGeaendert] = useState(!!wiederhergestellt);
+  const [verwerfenFragen, setVerwerfenFragen] = useState(false);
 
   useEffect(() => {
     if (!geaendert) setFelder(gespeichert.filter((f) => !f.block_key));
   }, [gespeichert, geaendert]);
+
+  useEffect(() => {
+    entwurfMerken(geaendert ? felder : null);
+  }, [felder, geaendert]);
 
   const bereichSchalten = useMutation({
     mutationFn: (feld: Profilfeld) => schalteProfilbereich(feld.id, !feld.is_active),
@@ -62,7 +94,7 @@ export default function ProfilfelderAdmin() {
           label: feld.label,
           description: feld.description,
           required: feld.required,
-          // Nach den Bereichen einsortieren, damit „Weitere Angaben" im Profil
+          // Nach den Bereichen einsortieren, damit „Weitere Angaben“ im Profil
           // unter den fertigen Bloecken steht.
           sort_order: 1000 + (i + 1) * 10,
           options: feld.options ?? [],
@@ -85,7 +117,7 @@ export default function ProfilfelderAdmin() {
   if (gespeichert.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Profilfelder gefunden. Ist die Migration eingespielt?
+        Keine Profilfelder gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
@@ -98,11 +130,9 @@ export default function ProfilfelderAdmin() {
   return (
     <div className="space-y-8">
       <div>
-        <h3 className="font-serif text-base font-semibold">Bereiche</h3>
+        <h2 className="font-serif text-base font-semibold">Bereiche</h2>
         <p className="text-sm text-muted-foreground mb-3 max-w-prose">
-          Fertige Blöcke der Profilseite. Abgeschaltet verschwinden sie samt
-          ihrer Bedienung. Die bereits eingetragenen Angaben bleiben in der
-          Datenbank und kommen beim Wiedereinschalten zurück.
+          Was Mitglieder in ihrem Profil sehen und ausfüllen. Schaltest du einen Bereich ab, verschwindet er für alle; schon Eingetragenes bleibt gespeichert und ist beim Wiedereinschalten wieder da.
         </p>
         <ul className="divide-y rounded-lg border bg-card overflow-hidden">
           {bereiche.map((b) => (
@@ -116,10 +146,13 @@ export default function ProfilfelderAdmin() {
                   <span className="block text-xs text-muted-foreground">{b.description}</span>
                 )}
               </span>
+              {/* „Abschalten“ als Name widersprach dem sichtbaren „sichtbar“;
+                  den Zustand trägt jetzt aria-pressed. */}
               <Button
                 variant="ghost" size="sm"
                 onClick={() => bereichSchalten.mutate(b)}
-                aria-label={b.is_active ? "Abschalten" : "Einschalten"}
+                aria-pressed={b.is_active}
+                aria-label={`„${b.label}“ – ${b.is_active ? "sichtbar" : "aus"}`}
               >
                 {b.is_active
                   ? <><Eye size={15} className="mr-1" /> sichtbar</>
@@ -133,23 +166,57 @@ export default function ProfilfelderAdmin() {
       <div>
         <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
           <div>
-            <h3 className="font-serif text-base font-semibold">Eigene Felder</h3>
+            <h2 className="font-serif text-base font-semibold">Eigene Felder</h2>
             <p className="text-sm text-muted-foreground max-w-prose">
-              Erscheinen im Profil unter „Weitere Angaben". Persönliche Daten,
-              Mitgliedschaft, Benachrichtigungen und Konto stehen immer.
+              Für Angaben, die nur ihr braucht, etwa T-Shirt-Größe oder Instrument; Mitglieder finden sie im Profil unter „Weitere Angaben“. Frag nur, was ihr wirklich braucht – jede Angabe müsst ihr auch schützen.
             </p>
           </div>
-          <Button
-            size="sm"
-            disabled={!geaendert || speichern.isPending}
-            onClick={() => speichern.mutate()}
-          >
-            {speichern.isPending
-              ? <Loader2 size={15} className="mr-1 animate-spin" />
-              : <Save size={15} className="mr-1" />}
-            Speichern
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            {geaendert && (
+              <span role="status" className="text-xs font-medium text-zustand-warnung">
+                Nicht gespeicherte Änderungen
+              </span>
+            )}
+            {geaendert && (
+              <Button
+                size="sm" variant="ghost"
+                aria-expanded={verwerfenFragen}
+                onClick={() => setVerwerfenFragen(!verwerfenFragen)}
+              >
+                Verwerfen
+              </Button>
+            )}
+            <Button
+              size="sm"
+              disabled={!geaendert || speichern.isPending}
+              onClick={() => speichern.mutate()}
+            >
+              {speichern.isPending
+                ? <Loader2 size={15} className="mr-1 animate-spin" />
+                : <Save size={15} className="mr-1" />}
+              Speichern
+            </Button>
+          </div>
         </div>
+
+        {geaendert && verwerfenFragen && (
+          <Rueckfrage
+            className="mb-3 rounded-lg border bg-card p-3"
+            frage="Ungespeicherte Änderungen an den eigenen Feldern verwerfen?"
+            hinweis="Danach stehen wieder die gespeicherten Felder da."
+            bestaetigen="Ja, verwerfen"
+            onBestaetigen={() => {
+              setVerwerfenFragen(false);
+              setGeaendert(false);
+            }}
+            onAbbrechen={() => setVerwerfenFragen(false)}
+          />
+        )}
+        <VerlassenSchutz
+          aktiv={geaendert}
+          hinweis="Der Entwurf bleibt in diesem Browserfenster erhalten, bis du ihn speicherst oder verwirfst – nach dem Schließen des Fensters nicht mehr."
+          className="mb-3 rounded-lg border bg-card p-3"
+        />
 
         <AusDemAntrag
           vorhanden={felder}
@@ -236,7 +303,7 @@ function Vorschau({ felder, hervorgehoben }: { felder: Profilfeld[]; hervorgehob
   if (felder.length === 0) {
     return (
       <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-        Noch keine eigenen Felder. Der Abschnitt „Weitere Angaben" erscheint im
+        Noch keine eigenen Felder. Der Abschnitt „Weitere Angaben“ erscheint im
         Profil erst, wenn es welche gibt.
       </div>
     );
@@ -244,7 +311,9 @@ function Vorschau({ felder, hervorgehoben }: { felder: Profilfeld[]; hervorgehob
   return (
     <div className="rounded-lg border bg-card p-4">
       <p className="text-xs uppercase tracking-wide text-muted-foreground mb-3">Vorschau</p>
-      <h2 className="font-serif text-lg font-semibold mb-3">Weitere Angaben</h2>
+      {/* Nachbau der Profilseite, keine Überschrift dieser Seite: als <h2>
+          stünde sie in der Gliederung über den Abschnitten, die sie zeigt. */}
+      <p className="font-serif text-lg font-semibold mb-3">Weitere Angaben</p>
       <div className="space-y-4">
         {felder.map((feld) => (
           <div

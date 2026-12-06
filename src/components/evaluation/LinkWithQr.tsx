@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { Copy, Download, QrCode as QrIcon, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,8 @@ export default function LinkWithQr({
   const [showQr, setShowQr] = useState(false);
   const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const feldId = useId();
+  const hinweisId = `${feldId}-hinweis`;
 
   useEffect(() => {
     if (!showQr || !canvasRef.current || !value) return;
@@ -73,11 +75,13 @@ export default function LinkWithQr({
 
   return (
     <div>
-      <Label className="text-xs text-muted-foreground flex items-center gap-1.5">
+      <Label htmlFor={feldId} className="text-xs text-muted-foreground flex items-center gap-1.5">
         {icon} {label}
       </Label>
       <div className="flex gap-1.5 mt-1">
         <Input
+          id={feldId}
+          aria-describedby={hint ? hinweisId : undefined}
           value={value}
           readOnly={readOnly || !onChange}
           placeholder={placeholder}
@@ -106,7 +110,7 @@ export default function LinkWithQr({
           <QrIcon size={14} />
         </Button>
       </div>
-      {hint && <p className="text-xs text-muted-foreground mt-1">{hint}</p>}
+      {hint && <p id={hinweisId} className="text-xs text-muted-foreground mt-1">{hint}</p>}
 
       {showQr && value && (
         <div className="mt-2 flex flex-col items-center gap-2 rounded-md border bg-muted/30 p-3">

@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { CheckCircle2 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { sendeKontaktnachricht } from "@/daten/website";
 import { useToast } from "@/hooks/use-toast";
@@ -27,7 +28,7 @@ const LEER = {
 };
 
 /**
- * Das Anfrageformular für Veranstalter – auf der Seite „Für Veranstalter" und
+ * Das Anfrageformular für Veranstalter – auf der Seite „Für Veranstalter“ und
  * als Baustein im Seiteneditor.
  *
  * Die Anfrage landet bewusst in derselben Tabelle wie eine Kontaktnachricht:
@@ -41,6 +42,15 @@ export default function VeranstalterFelder() {
   const epochen = [...kategorien.map((k) => k.label), ...IMMER_DABEI];
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState(LEER);
+  const [gesendet, setGesendet] = useState(false);
+  const bestaetigung = useRef<HTMLHeadingElement>(null);
+
+  // Eine kurze Meldung verschwindet nach Sekunden, das geleerte Formular sieht
+  // dann aus, als sei nichts passiert. Die Bestätigung bleibt stehen, und der
+  // Fokus geht dorthin, weil der Knopf, auf dem er lag, verschwindet.
+  useEffect(() => {
+    if (gesendet) bestaetigung.current?.focus();
+  }, [gesendet]);
 
   const handleChange = (field: keyof typeof LEER, value: string) =>
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -78,49 +88,63 @@ export default function VeranstalterFelder() {
     if (error) {
       toast({ title: t.fehlerBeimSenden, variant: "destructive" });
     } else {
-      toast({ title: t.anfrageGesendet, description: t.wirMeldenUns });
       setForm(LEER);
+      setGesendet(true);
     }
   };
 
+  if (gesendet) {
+    return (
+      <div className="text-center py-8">
+        <CheckCircle2 size={48} className="text-primary mx-auto mb-4" aria-hidden="true" />
+        <h2 ref={bestaetigung} tabIndex={-1} className="font-serif text-2xl font-bold mb-2 outline-none">{t.anfrageGesendet}</h2>
+        <p className="text-muted-foreground">{t.wirMeldenUns}</p>
+        <Button type="button" variant="outline" className="mt-6" onClick={() => setGesendet(false)}>
+          {t.weitereAnfrage}
+        </Button>
+      </div>
+    );
+  }
+
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      <p className="text-xs text-muted-foreground">{t.pflichtHinweis}</p>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-        <Feld id="name" label={`${t.name} *`}>
-          <Input id="name" value={form.name} onChange={(e) => handleChange("name", e.target.value)} required maxLength={100} />
+        <Feld id="anfrage-name" label={`${t.name} *`}>
+          <Input id="anfrage-name" autoComplete="name" value={form.name} onChange={(e) => handleChange("name", e.target.value)} required maxLength={100} />
         </Feld>
-        <Feld id="organisation" label={`${t.organisation} *`}>
-          <Input id="organisation" value={form.organisation} onChange={(e) => handleChange("organisation", e.target.value)} required maxLength={200} />
+        <Feld id="anfrage-organisation" label={`${t.organisation} *`}>
+          <Input id="anfrage-organisation" autoComplete="organization" value={form.organisation} onChange={(e) => handleChange("organisation", e.target.value)} required maxLength={200} />
         </Feld>
-        <Feld id="email" label={`${t.email} *`}>
-          <Input id="email" type="email" value={form.email} onChange={(e) => handleChange("email", e.target.value)} required maxLength={255} />
+        <Feld id="anfrage-email" label={`${t.email} *`}>
+          <Input id="anfrage-email" type="email" autoComplete="email" value={form.email} onChange={(e) => handleChange("email", e.target.value)} required maxLength={255} />
         </Feld>
-        <Feld id="eventType" label={t.artDerVeranstaltung}>
-          <Input id="eventType" value={form.eventType} onChange={(e) => handleChange("eventType", e.target.value)} maxLength={200} />
+        <Feld id="anfrage-art" label={t.artDerVeranstaltung}>
+          <Input id="anfrage-art" value={form.eventType} onChange={(e) => handleChange("eventType", e.target.value)} maxLength={200} />
         </Feld>
-        <Feld id="date" label={t.datumZeitraum}>
-          <Input id="date" value={form.date} onChange={(e) => handleChange("date", e.target.value)} maxLength={100} />
+        <Feld id="anfrage-datum" label={t.datumZeitraum}>
+          <Input id="anfrage-datum" value={form.date} onChange={(e) => handleChange("date", e.target.value)} maxLength={100} />
         </Feld>
-        <Feld id="location" label={t.ortDerVeranstaltung}>
-          <Input id="location" value={form.location} onChange={(e) => handleChange("location", e.target.value)} maxLength={200} />
+        <Feld id="anfrage-ort" label={t.ortDerVeranstaltung}>
+          <Input id="anfrage-ort" value={form.location} onChange={(e) => handleChange("location", e.target.value)} maxLength={200} />
         </Feld>
-        <Feld id="visitors" label={t.besucherzahl}>
+        <Feld id="anfrage-besucher" label={t.besucherzahl}>
           <Auswahl
-            id="visitors" wert={form.visitors}
+            id="anfrage-besucher" wert={form.visitors}
             setze={(v) => handleChange("visitors", v)}
             werte={BESUCHERZAHLEN}
           />
         </Feld>
-        <Feld id="epoch" label={t.zeitOderThema}>
+        <Feld id="anfrage-zeit" label={t.zeitOderThema}>
           <Auswahl
-            id="epoch" wert={form.epoch}
+            id="anfrage-zeit" wert={form.epoch}
             setze={(v) => handleChange("epoch", v)}
             werte={epochen}
           />
         </Feld>
       </div>
-      <Feld id="message" label={t.weitereInformationen}>
-        <Textarea id="message" value={form.message} onChange={(e) => handleChange("message", e.target.value)} rows={4} maxLength={5000} />
+      <Feld id="anfrage-nachricht" label={t.weitereInformationen}>
+        <Textarea id="anfrage-nachricht" value={form.message} onChange={(e) => handleChange("message", e.target.value)} rows={4} maxLength={5000} />
       </Feld>
       <Button type="submit" disabled={loading} className="w-full md:w-auto">
         {loading ? t.wirdGesendet : t.anfrageSenden}

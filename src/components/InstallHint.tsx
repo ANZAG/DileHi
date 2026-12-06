@@ -104,10 +104,10 @@ export default function InstallHint() {
               </p>
               <ol className="text-xs text-muted-foreground mt-2 space-y-1">
                 <li className="flex items-center gap-1.5">
-                  <Share size={13} className="shrink-0" /> Unten auf „Teilen" tippen
+                  <Share size={13} className="shrink-0" /> Unten auf „Teilen“ tippen
                 </li>
                 <li className="flex items-center gap-1.5">
-                  <Plus size={13} className="shrink-0" /> „Zum Home-Bildschirm" wählen
+                  <Plus size={13} className="shrink-0" /> „Zum Home-Bildschirm“ wählen
                 </li>
               </ol>
               <Button size="sm" variant="ghost" className="mt-2 -ml-2" onClick={dismiss}>

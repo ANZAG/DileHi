@@ -147,8 +147,8 @@ export async function ladeUebersetzung(pageId: string, lang: Zusatzsprache): Pro
 /**
  * Eine Sprachfassung von Hand sichern.
  *
- * Damit ist sie nicht mehr „maschinell" und nicht mehr „veraltet": Wer
- * sichert, hat hineingesehen. „Geprüft" ist eine eigene Aussage und wird nur
+ * Damit ist sie nicht mehr „maschinell“ und nicht mehr „veraltet“: Wer
+ * sichert, hat hineingesehen. „Geprüft“ ist eine eigene Aussage und wird nur
  * gesetzt, wenn sie ausdrücklich gemacht wird.
  */
 export async function sichereUebersetzung(

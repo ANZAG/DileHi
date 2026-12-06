@@ -50,8 +50,9 @@ beforeAll(async () => {
     insert into public.profiles (id, display_name) values
       ('${ADMIN}', 'Vorsitz'), ('${MITGLIED}', 'Mitglied')
       on conflict (id) do nothing;
+    -- Die Einrichtung ist Sache der Technik: Websiteadmin neben dem Vorsitz.
     insert into public.user_roles (user_id, role) values
-      ('${ADMIN}', 'officiatus_1'), ('${MITGLIED}', 'mitglied');
+      ('${ADMIN}', 'officiatus_1'), ('${ADMIN}', 'websiteadmin'), ('${MITGLIED}', 'mitglied');
   `);
 }, 60_000);
 
@@ -60,7 +61,8 @@ describe("setup_status()", () => {
     await alsNutzer(ADMIN);
     const stand = await status();
 
-    expect(stand?.rollen_vergeben).toBe(2);
+    // Drei Zeilen: zwei Hauptrollen und die Zusatzrolle Websiteadmin.
+    expect(stand?.rollen_vergeben).toBe(3);
     expect(stand?.mitglieder).toBe(2);
     expect(stand?.module).toBeGreaterThan(15);
     expect(Array.isArray(stand?.migrationen)).toBe(true);
@@ -80,7 +82,7 @@ describe("setup_status()", () => {
   it("hält den Namen aus dem Ausgangsstand nicht für einen eingetragenen Namen", async () => {
     await alsNutzer(ADMIN);
     const stand = await status();
-    // „Mein Verein e. V." ist die Vorgabe, kein ausgefüllter Name.
+    // „Mein Verein e. V.“ ist die Vorgabe, kein ausgefüllter Name.
     expect(stand?.verein?.name).toBeNull();
 
     await db.exec(`update public.app_settings set org_name = 'Turnverein Beispiel e. V.';`);

@@ -77,6 +77,15 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        // Zustände als eigene Farben statt fester Grün-, Gelb- und Rottöne,
+        // damit sie hell wie dunkel lesbar bleiben. Werte in index.css.
+        zustand: Object.fromEntries(
+          ["gut", "warnung", "fehler", "info"].map((z) => [z, {
+            DEFAULT: `hsl(var(--zustand-${z}))`,
+            flaeche: `hsl(var(--zustand-${z}-flaeche))`,
+            rand: `hsl(var(--zustand-${z}-rand))`,
+          }]),
+        ),
       },
       borderRadius: {
         lg: "var(--radius)",

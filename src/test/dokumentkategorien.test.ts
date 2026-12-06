@@ -42,7 +42,7 @@ describe("Ablagen für Dokumente", () => {
     expect(ablagen.length).toBeGreaterThan(2);
 
     const schluessel = ablagen.map((a) => a.key);
-    // „Vereinsshirts" ist unsere Ablage, nicht die eines fremden Vereins.
+    // „Vereinsshirts“ ist unsere Ablage, nicht die eines fremden Vereins.
     expect(schluessel).not.toContain("vereinsshirts");
     // Die Vorgabe der Spalte `documents.category` muss es geben, sonst
     // scheitert das erste Hochladen am Fremdschlüssel.

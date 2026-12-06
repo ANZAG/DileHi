@@ -38,7 +38,7 @@ describe("Betonung in Quellenangaben", () => {
     for (const eingabe of angriffe) {
       it(`maskiert ${eingabe.slice(0, 30)}`, () => {
         const ergebnis = betonung(eingabe);
-        // Nicht auf einzelne Woerter pruefen: „onerror" als Text ist
+        // Nicht auf einzelne Woerter pruefen: „onerror“ als Text ist
         // harmlos, sobald die spitzen Klammern maskiert sind. Massgeblich ist,
         // dass ausser den eigenen <em> ueberhaupt keine Auszeichnung uebrig
         // bleibt – das deckt auch Angriffe ab, die hier nicht aufgezaehlt sind.
@@ -49,7 +49,7 @@ describe("Betonung in Quellenangaben", () => {
   });
 
   it("maskiert auch das kaufmännische Und", () => {
-    // Ohne das entstuende aus „&lt;" beim zweiten Durchlauf wieder „<".
+    // Ohne das entstuende aus „&lt;“ beim zweiten Durchlauf wieder „<".
     expect(maskiereHtml("Satzung & Ordnungen")).toBe("Satzung &amp; Ordnungen");
     expect(maskiereHtml("&lt;script&gt;")).toBe("&amp;lt;script&amp;gt;");
   });

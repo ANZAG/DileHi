@@ -6,7 +6,7 @@ import { artVon, bildpfadVon, dateiLesen, nichtMehrImOrdner, ordnerLesen, type O
  * Den Ordner der Wissensbibliothek lesen, so wie er im OneDrive liegt.
  *
  * Was nicht passieren darf: dass eine Datei aus dem Arbeitsordner als Karte
- * eingespielt wird, oder dass „21" in den Schlagworten als Zahl ankommt und
+ * eingespielt wird, oder dass „21“ in den Schlagworten als Zahl ankommt und
  * die Suche es nicht mehr findet.
  */
 

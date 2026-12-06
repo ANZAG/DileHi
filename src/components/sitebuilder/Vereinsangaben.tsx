@@ -40,7 +40,7 @@ export function Vereinsangaben({
           {
             titel: t.vereinsregister,
             werte: [b.register_court, b.register_number].filter(Boolean).length
-              // Beide Zeilen beschriftet – „Amtsgericht Wiesbaden" allein sagt
+              // Beide Zeilen beschriftet – „Amtsgericht Wiesbaden“ allein sagt
               // nicht, in welcher Eigenschaft es dasteht.
               ? [
                   b.register_court && zeile(t.registergericht, b.register_court),

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { Play, Square, Trash2, Pencil, CheckCircle2, Plus, Minus, ChevronDown, ChevronRight } from "lucide-react";
+import { Play, Square, Pencil, CheckCircle2, Plus, Minus, ChevronDown, ChevronRight } from "lucide-react";
 import type { Election, ElectionResult } from "./types";
 import { Hilfe } from "@/components/Hilfe";
 import { ergebnisVon } from "@/lib/ergebnisBild";
@@ -11,6 +11,13 @@ import { Link } from "react-router-dom";
 import { Gavel } from "lucide-react";
 import { moduleOn, useModule } from "@/hooks/useModule";
 import { loescheAbstimmungen } from "@/daten/wahlen";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@/components/ui/dialog";
 import {
   aendereAbstimmung,
   gibStimmenAb,
@@ -71,6 +78,10 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
   );
 
   const totalVotes = useMemo(() => electionResults.reduce((sum, r) => sum + r.vote_count, 0), [electionResults]);
+  const meisteStimmen = useMemo(
+    () => Math.max(0, ...electionResults.map((r) => r.vote_count)),
+    [electionResults],
+  );
 
   // Jede abgegebene Stimme ist eine Zeile in votes.
   const { data: usedVotes = 0 } = useQuery({
@@ -171,57 +182,26 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     });
   };
 
-  if (editing && election.status === "draft") {
-    return (
-      <div className="p-4 rounded-lg border bg-card space-y-3">
-        <input
-          value={editForm.title}
-          onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
-          className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm font-semibold"
-        />
-        <textarea
-          placeholder="Beschreibung (optional)"
-          value={editForm.description}
-          onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[60px]"
-        />
-        <textarea
-          placeholder="Kandidaten / Optionen (eine pro Zeile)"
-          value={editForm.candidates}
-          onChange={(e) => setEditForm({ ...editForm, candidates: e.target.value })}
-          className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm min-h-[80px]"
-        />
-        <div className="flex gap-2">
-          <button
-            onClick={() => editForm.title && editForm.candidates && saveEdit.mutate()}
-            disabled={!editForm.title || !editForm.candidates || saveEdit.isPending}
-            className="px-4 py-2 text-sm rounded-md bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
-          >
-            Speichern
-          </button>
-          <button onClick={() => setEditing(false)} className="px-4 py-2 text-sm rounded-md border hover:bg-muted">
-            Abbrechen
-          </button>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="p-5 rounded-lg border bg-card">
       <div className="flex items-start justify-between mb-3 gap-2">
+        {/* Ueberschrift und Beschreibung stehen ausserhalb des Knopfes: Ein
+            Knopf darf nur Textauszeichnung enthalten, keine Ueberschrift und
+            keinen Absatz. */}
+        <div className="min-w-0 flex-1">
+        <h3 className="font-sans font-normal">
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="flex items-start gap-2 text-left min-w-0 flex-1"
+          className="flex items-start gap-2 text-left w-full min-w-0"
           aria-expanded={expanded}
         >
           <span className="mt-1 text-muted-foreground shrink-0">
             {expanded ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
           </span>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 flex-wrap">
-              <h3 className="font-serif text-lg font-semibold">{election.title}</h3>
+          <span className="min-w-0">
+            <span className="flex items-center gap-2 flex-wrap">
+              <span className="font-serif text-lg font-semibold">{election.title}</span>
               <span
                 className={`text-xs px-2 py-0.5 rounded ${
                   election.status === "active"
@@ -239,19 +219,32 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
               {election.status === "closed" && election.closed_at && (
                 <span className="text-xs text-muted-foreground">{formatTimestamp(election.closed_at)}</span>
               )}
-            </div>
-            {election.description && <p className="text-sm text-muted-foreground mt-1">{election.description}</p>}
-          </div>
+            </span>
+          </span>
         </button>
+        </h3>
+        {election.description && <p className="text-sm text-muted-foreground mt-1 pl-7">{election.description}</p>}
+        </div>
 
-        {isVorstand && (
-          <div className="flex gap-1">
+        {/* Nur der Statuswechsel steht in der Kopfzeile. Das Löschen stünde
+            hier neben dem Ergebnis und ist deshalb am Fuß der geöffneten
+            Karte. */}
+        {isVorstand && election.status !== "closed" && (
+          <div className="flex gap-1 shrink-0">
             {election.status === "draft" && (
               <>
                 <button
-                  onClick={() => setEditing(true)}
+                  onClick={() => {
+                    setEditForm({
+                      title: election.title,
+                      description: election.description || "",
+                      candidates: election.candidates.map((c) => c.name).join("\n"),
+                    });
+                    setEditing(true);
+                  }}
                   className="p-1.5 rounded hover:bg-muted text-muted-foreground"
                   title="Bearbeiten"
+                  aria-label={`„${election.title}“ bearbeiten`}
                 >
                   <Pencil size={16} />
                 </button>
@@ -259,6 +252,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                   onClick={() => updateStatus.mutate("active")}
                   className="p-1.5 rounded hover:bg-muted text-primary"
                   title="Starten"
+                  aria-label={`„${election.title}“ starten`}
                 >
                   <Play size={16} />
                 </button>
@@ -269,41 +263,14 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                 onClick={() => updateStatus.mutate("closed")}
                 className="p-1.5 rounded hover:bg-muted text-destructive"
                 title="Beenden"
+                aria-label={`„${election.title}“ beenden`}
               >
                 <Square size={16} />
               </button>
             )}
-            <button
-              onClick={() => setShowDeleteConfirm(true)}
-              className="p-1.5 rounded hover:bg-muted text-destructive"
-              title="Löschen"
-            >
-              <Trash2 size={16} />
-            </button>
           </div>
         )}
       </div>
-
-      {showDeleteConfirm && (
-        <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 mb-3 space-y-2">
-          <p className="text-sm font-medium text-destructive">
-            Soll diese Abstimmung wirklich gelöscht werden?
-            {election.status === "closed" && " Ein Logeintrag wird erstellt."}
-          </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => deleteElection.mutate()}
-              disabled={deleteElection.isPending}
-              className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
-            >
-              Ja, löschen
-            </button>
-            <button onClick={() => setShowDeleteConfirm(false)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
-              Abbrechen
-            </button>
-          </div>
-        </div>
-      )}
 
       {expanded && (
       <>
@@ -410,6 +377,10 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
           </div>
           {electionResults.map((r) => {
             const pct = totalVotes > 0 ? Math.round((r.vote_count / totalVotes) * 100) : 0;
+            // Nur die stärkste Option bekommt den vollen Farbton. Sonst sehen
+            // Zustimmung und Enthaltung gleich aus und nur die Länge der
+            // Balken unterscheidet sie. Bei Gleichstand stehen beide voll.
+            const fuehrt = r.vote_count > 0 && r.vote_count === meisteStimmen;
             return (
               <div key={r.candidate_id} className="space-y-1">
                 <div className="flex items-baseline justify-between gap-3">
@@ -419,15 +390,97 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                   </span>
                 </div>
                 <div className="h-6 bg-muted rounded-full overflow-hidden">
-                  <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${pct}%` }} />
+                  <div
+                    className={`h-full rounded-full transition-all ${fuehrt ? "bg-primary" : "bg-primary/40"}`}
+                    style={{ width: `${pct}%` }}
+                  />
                 </div>
               </div>
             );
           })}
         </div>
       )}
+      {isVorstand && (
+        <div className="mt-6 pt-4 border-t">
+          {showDeleteConfirm ? (
+            <div className="p-3 rounded-md bg-destructive/10 border border-destructive/20 space-y-2">
+              <p className="text-sm font-medium text-destructive">
+                Soll diese Abstimmung wirklich gelöscht werden?
+                {election.status === "closed" && " Ein Logeintrag wird erstellt."}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => deleteElection.mutate()}
+                  disabled={deleteElection.isPending}
+                  className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+                >
+                  Ja, löschen
+                </button>
+                <button onClick={() => setShowDeleteConfirm(false)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
+                  Abbrechen
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex justify-end">
+              <button
+                onClick={() => setShowDeleteConfirm(true)}
+                className="px-3 py-1.5 text-xs rounded-md border text-destructive hover:bg-destructive/10"
+              >
+                Abstimmung löschen
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       </>
       )}
+
+      <Dialog open={editing && election.status === "draft"} onOpenChange={setEditing}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Abstimmung bearbeiten</DialogTitle>
+            <DialogDescription>Solange sie ein Entwurf ist, lässt sich alles noch ändern.</DialogDescription>
+          </DialogHeader>
+          <form
+            onSubmit={(e) => { e.preventDefault(); if (editForm.title && editForm.candidates) saveEdit.mutate(); }}
+            className="space-y-4"
+          >
+            <div className="space-y-1">
+              <Label htmlFor={`titel-${election.id}`}>Titel</Label>
+              <Input
+                id={`titel-${election.id}`}
+                value={editForm.title}
+                onChange={(e) => setEditForm({ ...editForm, title: e.target.value })}
+                required
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`beschreibung-${election.id}`}>Beschreibung (freiwillig)</Label>
+              <Textarea
+                id={`beschreibung-${election.id}`}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                className="min-h-[60px]"
+              />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor={`optionen-${election.id}`}>Kandidaten oder Optionen, eine je Zeile</Label>
+              <Textarea
+                id={`optionen-${election.id}`}
+                value={editForm.candidates}
+                onChange={(e) => setEditForm({ ...editForm, candidates: e.target.value })}
+                className="min-h-[100px]"
+                required
+              />
+            </div>
+            <DialogFooter>
+              <Button type="button" variant="outline" onClick={() => setEditing(false)}>Abbrechen</Button>
+              <Button type="submit" disabled={!editForm.title || !editForm.candidates || saveEdit.isPending}>Speichern</Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

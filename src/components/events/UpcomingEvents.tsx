@@ -5,7 +5,6 @@ import { ChevronDown, Users, Check, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Event, TerminAktionen } from "./types";
-import Linkify from "./Linkify";
 import EventBody from "./EventBody";
 import { istNochAktuell } from "./nochAktuell";
 
@@ -27,10 +26,7 @@ export default function UpcomingEvents({
   expandedId, setExpandedId,
 }: Props) {
   const now = new Date();
-  const yearEnd = new Date(now.getFullYear(), 11, 31, 23, 59, 59);
-  const upcoming = filteredEvents.filter(
-    (e) => istNochAktuell(e, now) && new Date(e.start_date) <= yearEnd
-  );
+  const upcoming = filteredEvents.filter((e) => istNochAktuell(e, now));
   const showInitial = 5;
 
   // Die Einführung zeigt auf die Knopfleiste eines Termins, die es nur
@@ -56,10 +52,12 @@ export default function UpcomingEvents({
   const displayed = upcoming.slice(0, grenze);
 
   return (
-    <div className="mt-8">
-      <h3 className="font-serif text-lg font-semibold mb-3">Nächste Veranstaltungen</h3>
+    <section aria-labelledby="naechste-veranstaltungen">
+      <h2 id="naechste-veranstaltungen" className="font-serif text-lg font-semibold mb-3">Nächste Veranstaltungen</h2>
       {upcoming.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Keine anstehenden Veranstaltungen.</p>
+        <p className="text-sm text-muted-foreground">
+          Aktuell sind keine weiteren Veranstaltungen geplant. Sobald neue Termine feststehen, findest du sie hier.
+        </p>
       ) : (
         <>
           <div className="space-y-2">
@@ -90,13 +88,22 @@ export default function UpcomingEvents({
                         <div className="text-lg font-bold">{format(parseISO(ev.start_date), "d")}</div>
                       </div>
                       <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                          <span className="font-medium text-sm">{ev.title}</span>
-                          {ev.is_public && <Globe size={12} className="text-primary opacity-70 shrink-0" />}
+                        {/* Eingeklappt gekürzt; aufgeklappt steht der Titel voll
+                            und der Ort nur im Rumpf darunter. Hier steht der Ort
+                            als reiner Text, weil ein Link in der Schaltfläche
+                            nicht bedienbar wäre. */}
+                        <div className="flex items-start gap-1.5">
+                          <span className={`font-medium text-sm break-words ${offen ? "" : "line-clamp-2"}`}>{ev.title}</span>
+                          {ev.is_public && (
+                            <>
+                              <Globe size={12} aria-hidden className="text-primary opacity-70 shrink-0 mt-1" />
+                              <span className="sr-only">, öffentlich</span>
+                            </>
+                          )}
                         </div>
-                        {ev.location && (
-                          <div className="text-xs text-muted-foreground break-all">
-                            <Linkify text={ev.location} />
+                        {ev.location && !offen && (
+                          <div className="text-xs text-muted-foreground break-all line-clamp-1">
+                            {ev.location}
                           </div>
                         )}
                       </div>
@@ -158,6 +165,6 @@ export default function UpcomingEvents({
           ) : null}
         </>
       )}
-    </div>
+    </section>
   );
 }

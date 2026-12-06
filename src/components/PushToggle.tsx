@@ -21,7 +21,7 @@ function urlBase64ToUint8Array(base64: string) {
  * Schaltet Push auf diesem Gerät an und ab.
  *
  * Mit Erklärung vor dem Browser-Dialog: Wer unvorbereitet gefragt wird, klickt
- * „Blockieren", und das lässt sich nur in den Browsereinstellungen zurücknehmen.
+ * „Blockieren“, und das lässt sich nur in den Browsereinstellungen zurücknehmen.
  */
 export default function PushToggle() {
   const { user } = useAuth();
@@ -126,7 +126,7 @@ export default function PushToggle() {
             <p className="text-xs text-muted-foreground mt-0.5 flex items-start gap-1.5">
               <Smartphone size={13} className="mt-0.5 shrink-0" />
               Dieser Browser kann das nicht. Auf dem iPhone geht es nur, wenn die Seite über
-              „Teilen → Zum Home-Bildschirm" hinzugefügt wurde.
+              „Teilen → Zum Home-Bildschirm“ hinzugefügt wurde.
             </p>
           )}
 

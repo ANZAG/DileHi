@@ -29,8 +29,8 @@ import { setupRunVisible, zeigen, type Intent } from "@/lib/einrichtungsprozess"
 const ERWARTETE_MIGRATIONEN = typeof __MIGRATIONEN__ === "undefined" ? [] : __MIGRATIONEN__;
 
 const SYMBOL: Record<Signal, { icon: typeof CheckCircle2; farbe: string }> = {
-  gut: { icon: CheckCircle2, farbe: "text-emerald-600 dark:text-emerald-400" },
-  teilweise: { icon: CircleDashed, farbe: "text-amber-600 dark:text-amber-400" },
+  gut: { icon: CheckCircle2, farbe: "text-zustand-gut" },
+  teilweise: { icon: CircleDashed, farbe: "text-zustand-warnung" },
   fehlt: { icon: AlertCircle, farbe: "text-destructive" },
 };
 
@@ -53,11 +53,11 @@ export default function Einrichtungsassistent({ oeffne }: { oeffne?: (tab: strin
    * Zwei Ansichten, ein Bauteil.
    *
    * Beim ersten Mal führt der Durchlauf Schritt für Schritt; wer ihn beendet
-   * oder auf „Später" geht, sieht die Liste mit den Ampeln. Beide lesen
+   * oder auf „Später“ geht, sieht die Liste mit den Ampeln. Beide lesen
    * denselben Stand, es kann also nicht das eine etwas anderes behaupten als
    * das andere.
    *
-   * Drei Zustände, nicht zwei: `null` heisst „noch nichts gesagt" — dann
+   * Drei Zustände, nicht zwei: `null` heisst „noch nichts gesagt“ — dann
    * entscheidet der Stand in der Datenbank. Erst ein Klick macht daraus ein
    * ausdrückliches Auf oder Zu; so bleibt der Durchlauf auch erreichbar, wenn
    * er schon als beendet gilt.
@@ -101,7 +101,7 @@ export default function Einrichtungsassistent({ oeffne }: { oeffne?: (tab: strin
           <p className="text-sm text-muted-foreground">
             {data
               ? stand.offen.length === 0
-                ? "Die Installation ist vollständig. Was hier grün ist, muss niemand mehr suchen."
+                ? "Alles Nötige ist eingerichtet. Klappt später etwas nicht, etwa der Mailversand, zeigt „Prüfen“ hier, woran es liegt."
                 : `${stand.fertig} von ${stand.gesamt} nötigen Schritten stehen. Was fehlt, steht unten.`
               : "Der Stand wird gelesen …"}
           </p>
@@ -120,7 +120,7 @@ export default function Einrichtungsassistent({ oeffne }: { oeffne?: (tab: strin
 
       {error ? (
         <p className="rounded-md border border-destructive/40 bg-destructive/5 p-3 text-sm">
-          Der Stand liess sich nicht lesen: {(error as Error).message}
+          Der Stand ließ sich nicht prüfen: {(error as Error).message}
         </p>
       ) : null}
 
@@ -164,8 +164,7 @@ function Zeile({
           {schritt.fehlendeSecrets && schritt.fehlendeSecrets.length > 0 ? (
             <div className="space-y-1">
               <p className="text-xs text-muted-foreground">
-                Diese Einträge fehlen in Supabase unter Edge Functions → Secrets. Die Namen zum
-                Kopieren; die Werte kennt nur ihr:
+                Für eure technische Betreuung: Diese Einträge fehlen in Supabase unter Edge Functions → Secrets. Die Namen zum Kopieren – die Werte (Passwörter, Schlüssel) habt nur ihr:
               </p>
               <div className="flex flex-wrap gap-2">
                 {schritt.fehlendeSecrets.map((name) => (

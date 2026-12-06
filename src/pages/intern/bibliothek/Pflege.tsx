@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, CheckCircle2, CloudDownload, ImageOff, Loader2, PlugZap, Trash2, XCircle } from "lucide-react";
@@ -16,7 +16,7 @@ import {
 import {
   ENTWURFSORDNER, REIHENFOLGE, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
 } from "@/lib/bibliothekDateien";
-import { themenDerKarte } from "@/lib/bibliothek";
+import { kartenZahl, themenDerKarte } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
 import {
@@ -50,8 +50,10 @@ interface Ergebnis {
  *
  * Neues kommt dazu, Geändertes wird ersetzt. Was im Ordner fehlt, bleibt
  * stehen, bis jemand es hier ausdrücklich entfernt.
+ *
+ * @param eingebettet In der Verwaltung als Reiter: ohne eigenen Seitenkopf.
  */
-export default function BibliothekPflege() {
+export default function BibliothekPflege({ eingebettet = false }: { eingebettet?: boolean }) {
   const { pflegen } = useBibliotheksrechte();
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -78,7 +80,8 @@ export default function BibliothekPflege() {
     const m = new Map<string, string[]>();
     for (const v of verweise) {
       for (const p of [v.pointer_image, v.page_image]) {
-        if (p && !bilder.has(p)) m.set(v.card_id, [...(m.get(v.card_id) ?? []), p]);
+        // Mehrere Fundstellen einer Karte können auf dasselbe Bild zeigen.
+        if (p && !bilder.has(p) && !m.get(v.card_id)?.includes(p)) m.set(v.card_id, [...(m.get(v.card_id) ?? []), p]);
       }
     }
     return m;
@@ -194,17 +197,23 @@ export default function BibliothekPflege() {
   };
 
   const krumen = [{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: "Pflege" }];
+  const huelle = (titel: string, untertitel: string | undefined, inhalt: ReactNode) =>
+    eingebettet ? (
+      <>
+        {untertitel && <p className="mb-4 text-sm text-muted-foreground">{untertitel}</p>}
+        {inhalt}
+      </>
+    ) : (
+      <Rahmen krumen={krumen} titel={titel} untertitel={untertitel}>{inhalt}</Rahmen>
+    );
+
   if (!pflegen) {
-    return (
-      <Rahmen krumen={krumen} titel="Pflege">
-        <p className="text-muted-foreground">Dafür braucht es das Recht „Wissensbibliothek pflegen“.</p>
-      </Rahmen>
+    return huelle("Pflege", undefined,
+      <p className="text-muted-foreground">Dafür braucht es das Recht „Wissensbibliothek pflegen“.</p>,
     );
   }
 
-  return (
-    <Rahmen krumen={krumen} titel="Pflege der Wissensbibliothek"
-      untertitel="Gepflegt wird im Ordner in SharePoint. Hier wird er eingelesen.">
+  return huelle("Pflege der Wissensbibliothek", "Gepflegt wird im Ordner in SharePoint. Hier wird er eingelesen.", <>
       <section className="mb-6 rounded-lg border bg-card p-4 space-y-4">
         <div className="flex flex-wrap items-center gap-3">
           <Button onClick={einlesen} disabled={laeuft}>
@@ -309,7 +318,7 @@ export default function BibliothekPflege() {
             : verwaist.length === 0 ? <p className="text-sm text-muted-foreground">Jede Karte steht auf mindestens einer Themenseite.</p> : (
               <details className="rounded-lg border bg-card text-sm">
                 <summary className="cursor-pointer px-3 py-2">
-                  {verwaist.length} Karten auf keiner Themenseite – weder in <code>karten</code>, im Text, im Baum noch über <code>thema</code>
+                  {kartenZahl(verwaist.length)} auf keiner Themenseite – weder in <code>karten</code>, im Text, im Baum noch über <code>thema</code>
                 </summary>
                 <ul className="flex flex-wrap gap-x-3 gap-y-1 px-3 pb-3">
                   {verwaist.map((k) => (
@@ -347,8 +356,7 @@ export default function BibliothekPflege() {
           )}
         </section>
       </div>
-    </Rahmen>
-  );
+    </>);
 }
 
 /**

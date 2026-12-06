@@ -14,13 +14,13 @@ interface SEOProps {
   jsonLd?: Record<string, unknown>;
   /**
    * In welcher Sprache der Text der Seite dasteht. Ohne Angabe die Sprache
-   * der Adresse; eine Seite ohne Übersetzung nennt hier „de", obwohl sie
+   * der Adresse; eine Seite ohne Übersetzung nennt hier „de“, obwohl sie
    * unter /en/… aufgerufen wurde.
    */
   lang?: Sprache;
   /**
    * In welchen weiteren Sprachen es diese Seite gibt – daraus werden die
-   * `hreflang`-Angaben. „alle": in jeder, die die Seite überhaupt anbietet.
+   * `hreflang`-Angaben. „alle“: in jeder, die die Seite überhaupt anbietet.
    * Ohne Angabe keine.
    */
   sprachen?: readonly string[] | "alle";

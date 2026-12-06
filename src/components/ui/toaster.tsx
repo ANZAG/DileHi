@@ -5,7 +5,9 @@ export function Toaster() {
   const { toasts } = useToast();
 
   return (
-    <ToastProvider>
+    // Ohne eigene Namen hiessen die Meldungen „Notification“, ihr Bereich
+    // „Notifications (F8)“ – auf einer deutschen Seite.
+    <ToastProvider label="Meldung">
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
@@ -18,7 +20,7 @@ export function Toaster() {
           </Toast>
         );
       })}
-      <ToastViewport />
+      <ToastViewport label="Meldungen ({hotkey})" />
     </ToastProvider>
   );
 }

@@ -5,8 +5,8 @@
  *   * CSV mit Semikolon, Komma oder Tabulator, in UTF-8 oder – wie Excel
  *     unter Windows speichert – in Windows-1252
  *   * Excel ab 2007 (.xlsx), gelesen ohne zusätzliche Bibliothek
- *   * Spaltennamen, wie andere Programme sie nennen („Name", „Str.",
- *     „Mitglied seit"), werden erkannt und lassen sich von Hand ändern
+ *   * Spaltennamen, wie andere Programme sie nennen („Name“, „Str.“,
+ *     „Mitglied seit“), werden erkannt und lassen sich von Hand ändern
  *   * Datumsangaben als 01.02.1990, 1.2.90, 1990-02-01 oder Excel-Datum
  *
  * Alles hier läuft ohne Netz und Datenbank, damit die Prüfung zu sehen ist,
@@ -74,7 +74,7 @@ export function zuordnungRaten(kopf: string[]): (Feld | "")[] {
     if (f) vergeben.add(f);
     return f;
   });
-  // Zweiter Durchgang für Spalten wie „E-Mail privat" oder „Geburtsdatum (TT.MM.JJJJ)".
+  // Zweiter Durchgang für Spalten wie „E-Mail privat“ oder „Geburtsdatum (TT.MM.JJJJ)“.
   kopf.forEach((spalte, i) => {
     if (zuordnung[i]) return;
     const f = passend(spalte, false);
@@ -83,7 +83,7 @@ export function zuordnungRaten(kopf: string[]): (Feld | "")[] {
       zuordnung[i] = f;
     }
   });
-  // „Name" neben „Vorname" ist der Nachname.
+  // „Name“ neben „Vorname“ ist der Nachname.
   const volleSpalte = zuordnung.indexOf("full_name");
   if (volleSpalte >= 0 && zuordnung.includes("first_name") && !zuordnung.includes("last_name")) {
     zuordnung[volleSpalte] = "last_name";
@@ -91,7 +91,7 @@ export function zuordnungRaten(kopf: string[]): (Feld | "")[] {
   return zuordnung;
 }
 
-/** UTF-8, sonst Windows-1252 – so speichert Excel unter Windows „CSV (Trennzeichen-getrennt)". */
+/** UTF-8, sonst Windows-1252 – so speichert Excel unter Windows „CSV (Trennzeichen-getrennt)“. */
 export function dekodieren(bytes: Uint8Array): string {
   try {
     return new TextDecoder("utf-8", { fatal: true }).decode(bytes).replace(/^\uFEFF/, "");
@@ -365,7 +365,7 @@ export interface Pruefung {
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/** Teilt „Muster, Ida" oder „Ida Muster" in Vor- und Nachname; das Komma entscheidet, was vorn steht. */
+/** Teilt „Muster, Ida“ oder „Ida Muster“ in Vor- und Nachname; das Komma entscheidet, was vorn steht. */
 export function nameTeilen(voll: string): { first_name: string | null; last_name: string | null } {
   const v = voll.trim().replace(/\s+/g, " ");
   if (!v) return { first_name: null, last_name: null };

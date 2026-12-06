@@ -57,12 +57,12 @@ export interface Branding {
 
 /**
  * Fällt der Aufruf aus, bleibt die Seite benutzbar – nur ohne Namen, damit
- * keine Installation den Namen eines anderen Vereins zeigt. „Verein" ist
+ * keine Installation den Namen eines anderen Vereins zeigt. „Verein“ ist
  * dieselbe Vorgabe wie in den Edge Functions (marke() in _shared/einstellungen.ts).
  */
 const VORGABE: Branding = {
   org_form: "club",
-  // Ohne Antwort keine Aufforderung: Ein Hinweis „richte erst ein" auf einer
+  // Ohne Antwort keine Aufforderung: Ein Hinweis „richte erst ein“ auf einer
   // laufenden Installation wäre schlimmer als keiner.
   setup_done_at: new Date(0).toISOString(),
   org_name: "Verein",
@@ -147,7 +147,7 @@ export function useBranding() {
 /**
  * Die Wörter dieser Installation.
  *
- * `const w = useWoerter();` und dann `w.dokumente` statt „Vereinsdokumente".
+ * `const w = useWoerter();` und dann `w.dokumente` statt „Vereinsdokumente“.
  * Kommt aus derselben Abfrage wie Name und Farben, kostet also nichts.
  */
 export function useWoerter(): Words {
@@ -184,12 +184,15 @@ export function useBrandingAnwenden() {
       }
     }
 
-    // Die Vereinsfarbe als Schrift (`text-primary`): Ein kräftiges Orange ist
-    // als Schrift auf hellem Grund zu blass, automatisch abgedunkelt ein Braun.
-    // Deshalb gibt es einen eigenen Ton – nur im hellen Modus, auf dunklem
-    // Grund wäre er zu dunkel.
-    const eigeneSchrift = color_accent_text ? hexToHsl(color_accent_text) : null;
-    const schriftton = !wurzel.classList.contains("dark") && eigeneSchrift ? eigeneSchrift : primaer;
+    // Die Vereinsfarbe als Schrift (`text-primary`): Ohne eigenen Ton steht
+    // dort die Vereinsfarbe selbst. Ein kräftiges Orange bleibt als Schrift auf
+    // hellem Grund blass – wer das ändern will, trägt in der Verwaltung einen
+    // eigenen Ton ein. Der gilt nur im hellen Modus: Auf dunklem Grund ist die
+    // Vereinsfarbe als Schrift ohnehin kräftig genug, ein abgedunkelter Ton
+    // wäre dort zu dunkel.
+    const istHell = !wurzel.classList.contains("dark");
+    const eigeneSchrift = istHell && color_accent_text ? hexToHsl(color_accent_text) : null;
+    const schriftton = eigeneSchrift ?? primaer;
     if (schriftton) wurzel.style.setProperty("--primary-text", hslToTokens(schriftton));
 
     // Der dunkle Ton ist die Schrift im hellen Modus. Er gilt nur, wenn er

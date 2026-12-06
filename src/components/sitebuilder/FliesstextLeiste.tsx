@@ -279,7 +279,7 @@ function BildDialog({ modus, schliessen, editor, inTabelle }: {
     { wert: "text", text: "Im Text" },
   ], []);
   const groessen: { wert: Bildgroesse; text: string }[] = useMemo(() => [
-    // In einer Tabellenzelle gibt es keine „ganze Breite": Die Spalte richtet
+    // In einer Tabellenzelle gibt es keine „ganze Breite“: Die Spalte richtet
     // sich nach ihrem Inhalt, und ein Bild mit 100 % davon fiele zusammen.
     ...(Object.keys(GROESSEN_TEXT) as (keyof typeof GROESSEN_TEXT)[])
       .filter((g) => g !== "ganz" || !inTabelle)

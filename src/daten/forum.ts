@@ -169,7 +169,7 @@ export async function ladeLesestand(userId: string): Promise<Record<string, stri
  *
  * Nie geöffnet zählt als neu – sonst ist ein frisches Thema unsichtbar.
  * Archiviertes nie: Dort passiert nichts mehr, und ein altes Archiv erschiene
- * beim ersten Besuch als Dutzend „neue" Themen.
+ * beim ersten Besuch als Dutzend „neue“ Themen.
  */
 export function istUngelesen(
   thema: Pick<ForumThread, "last_post_at" | "is_archived">,
@@ -412,7 +412,7 @@ export async function aendereBeitrag(input: {
 /**
  * Weiches Entfernen: Der Beitrag verschwindet aus der Anzeige, aber es bleibt
  * sichtbar, dass dort einer war. Fuer einen Verein mit Protokollcharakter ist
- * das der Unterschied zwischen „entfernt" und „hat es nie gegeben".
+ * das der Unterschied zwischen „entfernt“ und „hat es nie gegeben“.
  */
 export async function entferneBeitrag(postId: string, userId: string) {
   const { error } = await supabase

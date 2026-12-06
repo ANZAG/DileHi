@@ -6,8 +6,7 @@ import { useWoerter } from "@/hooks/useBranding";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { Link } from "react-router-dom";
-import { ArrowLeft, Upload, Trash2, FileText, Download, FolderOpen } from "lucide-react";
+import { Upload, Trash2, FileText, FolderOpen } from "lucide-react";
 import {
   Accordion,
   AccordionContent,
@@ -35,9 +34,18 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { SEITE } from "@/lib/layout";
 import { useDokumentkategorien, sichtbare } from "@/hooks/useDokumentkategorien";
 import { Feld } from "@/components/ui/feld";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 
 /** Die Dokumente des Vereins; die Ablagen und wer sie sehen darf stehen in der Datenbank. */
 const Documents = () => {
@@ -49,6 +57,7 @@ const Documents = () => {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [uploading, setUploading] = useState(false);
+  const [hochladenOffen, setHochladenOffen] = useState(false);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState("");
   const [file, setFile] = useState<File | null>(null);
@@ -100,6 +109,7 @@ const Documents = () => {
       setTitle("");
       setCategory("");
       setFile(null);
+      setHochladenOffen(false);
       qc.invalidateQueries({ queryKey: dokumentSchluessel.alle });
     }
   };
@@ -131,52 +141,63 @@ const Documents = () => {
     docs: docs.filter((d) => d.category === cat.key),
   })).filter((g) => g.docs.length > 0);
 
+  // Lesen ist der Zweck der Seite, Hochladen die Ausnahme – darum im Dialog.
+  const hochladen = canManageDocs && (
+    <Dialog open={hochladenOffen} onOpenChange={setHochladenOffen}>
+      <DialogTrigger asChild>
+        <Button size="sm">
+          <Upload size={16} className="mr-1" /> Dokument hochladen
+        </Button>
+      </DialogTrigger>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Dokument hochladen</DialogTitle>
+          <DialogDescription>
+            PDF, Word-, OpenDocument- oder Textdatei. Die Ablage entscheidet, wer es sehen darf.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleUpload} className="space-y-4">
+          <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-1">
+              <Label htmlFor="doc-title">Titel</Label>
+              <Input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
+            </div>
+            <div className="space-y-1">
+              <Feld label="Kategorie">
+                <Select value={gewaehlt} onValueChange={setCategory}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    {CATEGORIES.map((c) => (
+                      <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </Feld>
+            </div>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="doc-file">Datei</Label>
+            <Input
+              id="doc-file"
+              type="file"
+              accept=".pdf,.doc,.docx,.odt,.txt"
+              onChange={(e) => setFile(e.target.files?.[0] || null)}
+              required
+            />
+          </div>
+          <Button type="submit" disabled={uploading || !file || !title.trim()} size="sm">
+            <Upload size={16} className="mr-1" />
+            {uploading ? "Wird hochgeladen…" : "Hochladen"}
+          </Button>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <h1 className="font-serif text-2xl sm:text-3xl font-bold mb-6">{woerter.dokumente}</h1>
-
-        {canManageDocs && (
-          <form onSubmit={handleUpload} className="p-4 rounded-lg border bg-card mb-8 space-y-4">
-            <h2 className="font-semibold text-sm">Dokument hochladen</h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-1">
-                <Label htmlFor="doc-title">Titel</Label>
-                <Input id="doc-title" value={title} onChange={(e) => setTitle(e.target.value)} required maxLength={200} />
-              </div>
-              <div className="space-y-1">
-                <Feld label="Kategorie">
-                  <Select value={gewaehlt} onValueChange={setCategory}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {CATEGORIES.map((c) => (
-                        <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </Feld>
-              </div>
-            </div>
-            <div className="space-y-1">
-              <Label htmlFor="doc-file">Datei</Label>
-              <Input
-                id="doc-file"
-                type="file"
-                accept=".pdf,.doc,.docx,.odt,.txt"
-                onChange={(e) => setFile(e.target.files?.[0] || null)}
-                required
-              />
-            </div>
-            <Button type="submit" disabled={uploading || !file || !title.trim()} size="sm">
-              <Upload size={16} className="mr-1" />
-              {uploading ? "Wird hochgeladen…" : "Hochladen"}
-            </Button>
-          </form>
-        )}
+        <Seitenkopf titel={woerter.dokumente} aktion={hochladen} />
 
         {isLoading ? (
           <p className="text-sm text-muted-foreground">Lade Dokumente…</p>
@@ -186,36 +207,43 @@ const Documents = () => {
             <p>Noch keine Dokumente vorhanden.</p>
           </div>
         ) : (
-          <Accordion type="multiple" className="space-y-4">
+          // Offen, weil die Liste der Zweck der Seite ist – zugeklappt findet
+          // auch die Seitensuche nichts.
+          <Accordion type="multiple" defaultValue={grouped.map((g) => g.key)} className="space-y-4">
             {grouped.map((group) => (
               <AccordionItem key={group.key} value={group.key} className="border rounded-lg">
-                <AccordionTrigger className="px-4 py-3 font-serif text-lg font-semibold hover:no-underline">
+                <AccordionTrigger ebene={2} className="px-4 py-3 font-serif text-lg font-semibold hover:no-underline">
                   {group.label} ({group.docs.length})
                 </AccordionTrigger>
                 <AccordionContent className="px-4 pb-4">
                   <div className="space-y-2">
                     {group.docs.map((doc) => (
                       <div key={doc.id} className="flex items-center justify-between p-3 rounded-lg border bg-card">
-                        <div className="flex items-center gap-3 min-w-0">
+                        {/* Der Titel oeffnet das Dokument, nicht nur ein
+                            Symbol am Zeilenende. */}
+                        <button
+                          onClick={() => handleOpen(doc.storage_path)}
+                          aria-label={`„${doc.title}“ öffnen`}
+                          className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 group/doc"
+                        >
                           <FileText size={18} className="text-primary shrink-0" />
-                          <div className="min-w-0">
-                            <p className="text-sm font-medium truncate">{doc.title}</p>
-                            <p className="text-xs text-muted-foreground">{doc.file_name} · {new Date(doc.created_at).toLocaleDateString("de-DE")}</p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
-                          <Button variant="ghost" size="icon" onClick={() => handleOpen(doc.storage_path)}>
-                            <Download size={16} />
-                          </Button>
+                          <span className="min-w-0">
+                            <span className="block text-sm font-medium truncate group-hover/doc:underline">{doc.title}</span>
+                            <span className="block text-xs text-muted-foreground truncate">{doc.file_name} · {new Date(doc.created_at).toLocaleDateString("de-DE")}</span>
+                          </span>
+                        </button>
+                        <div className="flex items-center gap-1 shrink-0 pl-2">
                           {canManageDocs && (
                             <AlertDialog>
                               <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon"><Trash2 size={16} className="text-destructive" /></Button>
+                                <Button variant="ghost" size="icon" aria-label={`„${doc.title}“ löschen`}>
+                                  <Trash2 size={16} className="text-destructive" />
+                                </Button>
                               </AlertDialogTrigger>
                               <AlertDialogContent>
                                 <AlertDialogHeader>
                                   <AlertDialogTitle>Dokument löschen?</AlertDialogTitle>
-                                  <AlertDialogDescription>„{doc.title}" wird unwiderruflich gelöscht.</AlertDialogDescription>
+                                  <AlertDialogDescription>„{doc.title}“ wird unwiderruflich gelöscht.</AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter>
                                   <AlertDialogCancel>Abbrechen</AlertDialogCancel>

@@ -9,6 +9,19 @@ const formatTimestamp = (iso: string) => {
     " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
 };
 
+/** Überschrift und Erklärung – auch dann, wenn noch nichts im Protokoll steht. */
+const Rahmen = ({ children }: { children: React.ReactNode }) => (
+  <div className="space-y-4">
+    <div>
+      <h2 className="font-serif text-lg font-semibold">Gelöschte Abstimmungen</h2>
+      <p className="text-sm text-muted-foreground max-w-prose mt-1">
+        Wird eine abgeschlossene Abstimmung gelöscht, bleibt ihr Ergebnis hier stehen – mit Datum und wer sie gelöscht hat. So lässt sich später belegen, wie abgestimmt wurde.
+      </p>
+    </div>
+    {children}
+  </div>
+);
+
 const AuditLogPanel = () => {
   const { data: entries = [], isLoading } = useQuery({
     queryKey: wahlSchluessel.loeschprotokoll(),
@@ -24,21 +37,21 @@ const AuditLogPanel = () => {
     profiles.find((p) => p.id === userId)?.display_name || "Unbekannt";
 
   if (isLoading) {
-    return <div className="text-center text-muted-foreground py-12">Laden...</div>;
+    return <Rahmen><p className="text-center text-muted-foreground py-12">Laden …</p></Rahmen>;
   }
 
   if (entries.length === 0) {
-    return <div className="text-center text-muted-foreground py-12">Noch keine Protokolleinträge.</div>;
+    return (
+      <Rahmen>
+        <p className="text-center text-muted-foreground py-12">
+          Es wurde noch keine Abstimmung gelöscht.
+        </p>
+      </Rahmen>
+    );
   }
 
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground max-w-prose mb-4">
-        Wird eine abgeschlossene Abstimmung gelöscht, bleibt sie hier mit ihrem
-        Ergebnis stehen. Das schützt vor allem die, die nichts falsch gemacht
-        haben: Ein Ergebnis, das spurlos verschwinden kann, ist hinterher schwer
-        zu verteidigen.
-      </p>
+    <Rahmen>
       {entries.map((entry) => {
         const snapshot = entry.result_snapshot as Array<{ candidate: string; votes: number }> | null;
         return (
@@ -60,11 +73,13 @@ const AuditLogPanel = () => {
                 </p>
                 {snapshot && snapshot.length > 0 && (
                   <div className="mt-3 space-y-1">
-                    <p className="text-xs font-medium">Ergebnis ({entry.total_votes ?? 0} Stimmen):</p>
+                    <p className="text-xs font-medium">
+                    Ergebnis ({entry.total_votes ?? 0} {entry.total_votes === 1 ? "Stimme" : "Stimmen"}):
+                  </p>
                     {snapshot.map((r, i) => (
                       <div key={i} className="flex items-center gap-2 text-sm">
                         <span className="w-32 truncate">{r.candidate}</span>
-                        <span className="font-medium">{r.votes} Stimmen</span>
+                        <span className="font-medium">{r.votes} {r.votes === 1 ? "Stimme" : "Stimmen"}</span>
                       </div>
                     ))}
                   </div>
@@ -74,7 +89,7 @@ const AuditLogPanel = () => {
           </div>
         );
       })}
-    </div>
+    </Rahmen>
   );
 };
 

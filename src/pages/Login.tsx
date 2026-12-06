@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { einstellungSchluessel, ladeEinrichtungNoetig } from "@/daten/einstellungen";
 import { useToast } from "@/hooks/use-toast";
+import SEO from "@/components/SEO";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -22,13 +23,13 @@ const Login = () => {
 
   // An wen sich jemand wenden soll, dessen Zugang gesperrt ist; ohne
   // hinterlegte Adresse bleibt der allgemeine Hinweis stehen.
-  const { org_email } = useBranding();
+  const { org_email, org_short_name } = useBranding();
   const woerter = useWoerter();
 
   // Eine frische Installation hat noch kein Konto; der Hinweis zeigt den Weg
   // zur Einrichtung und verschwindet, sobald ein Konto eine Rolle hat.
   const { data: einrichtungNoetig } = useQuery({
-    // Bei einem Fehler bleibt der Hinweis weg – aber „nein" wird nicht
+    // Bei einem Fehler bleibt der Hinweis weg – aber „nein“ wird nicht
     // gemerkt: Unter demselben Schlüssel liest die Einrichtungsseite.
     queryKey: einstellungSchluessel.einrichtungNoetig(),
     queryFn: ladeEinrichtungNoetig,
@@ -93,9 +94,15 @@ const Login = () => {
     setForgotLoading(false);
   };
 
+  // Ohne eigenen Titel stünde im Reiter noch der der vorigen Seite.
+  const kopf = (
+    <SEO title={`${forgotMode ? "Passwort vergessen" : "Anmeldung"} – ${org_short_name}`} noindex />
+  );
+
   if (forgotMode) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center px-4">
+        {kopf}
         <div className={`${EINBLENDEN} w-full max-w-sm`}>
           <div className="text-center mb-8">
             <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
@@ -112,6 +119,7 @@ const Login = () => {
               <input
                 id="forgot-email"
                 type="email"
+                autoComplete="email"
                 placeholder="name@beispiel.de"
                 value={forgotEmail}
                 onChange={(e) => setForgotEmail(e.target.value)}
@@ -142,6 +150,7 @@ const Login = () => {
 
   return (
     <div className="min-h-[70vh] flex items-center justify-center px-4">
+      {kopf}
       <div className={`${EINBLENDEN} w-full max-w-sm`}>
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
@@ -170,6 +179,7 @@ const Login = () => {
             <input
               id="login-email"
               type="email"
+              autoComplete="username"
               placeholder="name@beispiel.de"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
@@ -182,6 +192,7 @@ const Login = () => {
             <input
               id="login-password"
               type="password"
+              autoComplete="current-password"
               placeholder="••••••••"
               value={password}
               onChange={(e) => setPassword(e.target.value)}

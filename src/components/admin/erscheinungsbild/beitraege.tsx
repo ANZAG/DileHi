@@ -14,7 +14,7 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
     <>
       <Abschnitt
         titel="Beiträge"
-        hinweis="Bestimmt, was im Aufnahmeantrag zum Beitrag steht und ob dort überhaupt etwas steht."
+        hinweis="Wie ihr Beiträge erhebt. Danach richtet sich, was Interessierte im Aufnahmeantrag zum Beitrag lesen."
       >
         <div className="max-w-md">
           <Beschriftung label="Wie wird der Beitrag erhoben?" labelClassName="text-sm">
@@ -32,15 +32,14 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
           </Beschriftung>
           <p className="text-xs text-muted-foreground mt-2">
             {entwurf.contribution_model === "fest" &&
-              "Je Mitgliedsart ein Betrag pro Jahr, etwa regulär, Student oder Rentner. Die Stufen stehen daneben, die Beträge je Jahr im Bereich Beiträge."}
+              "Je Mitgliedsart ein fester Jahresbetrag, etwa regulär, ermäßigt oder Familie. Die Stufen legst du unten an, die Beträge trägt die Kasse im Bereich „Beiträge“ ein."}
             {entwurf.contribution_model === "umlage" &&
               "Kein Betrag im Voraus. Die Mitglieder verpflichten sich, sich anteilig an den Unkosten zu beteiligen; die Höhe steht erst nach der Abrechnung fest."}
             {entwurf.contribution_model === "keiner" &&
-              "Im Antrag steht kein Betrag und kein Zahlungsrhythmus. Wer den Bereich Beiträge gar nicht braucht, schaltet zusätzlich das Modul ab."}
+              "Im Antrag steht kein Betrag und kein Zahlungsrhythmus. Braucht ihr den Bereich „Beiträge“ gar nicht, schaltet ihn zusätzlich unter „Module“ ab."}
           </p>
           <p className="text-xs text-muted-foreground mt-2">
-            Der zugehörige Satz in der Erklärung des Aufnahmeantrags steht unter
-            Textvorlagen → Aufnahmeantrag.
+            Den passenden Satz im Aufnahmeantrag änderst du unter Aufnahmeantrag → Texte.
           </p>
         </div>
 
@@ -101,7 +100,7 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
       {hasPermission("contributions.manage") && (
         <Abschnitt
           titel="Beitragsstufen"
-          hinweis="Wer wie viel zahlt: regulär, ermässigt, Familie. Die Stufen stehen im Aufnahmeantrag zur Auswahl; die Beträge je Jahr trägt die Kasse im Bereich Beiträge ein."
+          hinweis="Wer wie viel zahlt: regulär, ermäßigt, Familie. Die Stufen stehen im Aufnahmeantrag zur Auswahl; die Beträge je Jahr trägt die Kasse im Bereich Beiträge ein."
         >
           <Beitragsstufen />
         </Abschnitt>

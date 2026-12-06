@@ -50,6 +50,23 @@
     --sidebar-accent-foreground: 220 20% 15%;
     --sidebar-border: 220 12% 87%;
     --sidebar-ring: 36 72% 55%;
+
+    /* Zustandsfarben für Schilder, Hinweise und Warnkästen (`text-zustand-gut`,
+       `bg-zustand-warnung-flaeche`, `border-zustand-fehler-rand`). Die Schrift
+       erreicht auf der eigenen Fläche, dem Seitengrund, Kästen und gedämpften
+       Flächen mindestens 4,5 : 1 – geprüft in zustandsfarben.test.ts. */
+    --zustand-gut: 142 72% 22%;
+    --zustand-gut-flaeche: 140 60% 92%;
+    --zustand-gut-rand: 142 45% 70%;
+    --zustand-warnung: 26 85% 28%;
+    --zustand-warnung-flaeche: 45 90% 92%;
+    --zustand-warnung-rand: 40 80% 62%;
+    --zustand-fehler: 0 70% 36%;
+    --zustand-fehler-flaeche: 0 80% 95%;
+    --zustand-fehler-rand: 0 70% 78%;
+    --zustand-info: 217 70% 34%;
+    --zustand-info-flaeche: 214 90% 94%;
+    --zustand-info-rand: 214 70% 78%;
   }
 
   .dark {
@@ -90,6 +107,19 @@
     --sidebar-accent-foreground: 40 15% 90%;
     --sidebar-border: 220 15% 22%;
     --sidebar-ring: 36 72% 55%;
+
+    --zustand-gut: 142 65% 65%;
+    --zustand-gut-flaeche: 145 40% 14%;
+    --zustand-gut-rand: 145 35% 30%;
+    --zustand-warnung: 43 90% 62%;
+    --zustand-warnung-flaeche: 35 50% 14%;
+    --zustand-warnung-rand: 38 45% 32%;
+    --zustand-fehler: 0 90% 77%;
+    --zustand-fehler-flaeche: 0 45% 16%;
+    --zustand-fehler-rand: 0 40% 36%;
+    --zustand-info: 213 95% 76%;
+    --zustand-info-flaeche: 215 50% 17%;
+    --zustand-info-rand: 215 40% 36%;
   }
 }
 

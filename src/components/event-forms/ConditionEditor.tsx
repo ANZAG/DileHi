@@ -22,7 +22,7 @@ interface Props {
   onChange: (visibility: Visibility | null) => void;
 }
 
-/** Regel-Editor: „Zeige diese Frage, wenn …" mit mehreren Regeln und UND/ODER */
+/** Regel-Editor: „Zeige diese Frage, wenn …“ mit mehreren Regeln und UND/ODER */
 export default function ConditionEditor({ field, allFields, onChange }: Props) {
   const vis = getVisibility(field);
   const rules = vis?.rules ?? [];

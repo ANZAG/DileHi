@@ -4,7 +4,7 @@ import { istTiff, Ordnerwache, type DateiStand } from "@/lib/scan/ordner";
 import { merkerLaden, merkerSpeichern } from "@/lib/scan/speicher";
 
 /**
- * „Ordner beobachten": Die Software eines Buchscanners legt ihre Seiten in
+ * „Ordner beobachten“: Die Software eines Buchscanners legt ihre Seiten in
  * einen Ordner, diese Seite holt jede neue ab (Regeln in lib/scan/ordner.ts).
  *
  * Den Ordner merkt sich der Browser. Nach dem Neuladen muss er nur noch
@@ -119,7 +119,7 @@ export function OrdnerBeobachten({ onBild }: Props) {
       {aktiv ? (
         <div className="flex flex-wrap items-center gap-3">
           <FolderSync size={16} className="text-primary animate-pulse" />
-          <span>Beobachte „{aktiv.name}" – {zahl} {zahl === 1 ? "Bild" : "Bilder"} übernommen.</span>
+          <span>Beobachte „{aktiv.name}“ – {zahl} {zahl === 1 ? "Bild" : "Bilder"} übernommen.</span>
           <button type="button" onClick={() => setAktiv(null)} className="inline-flex items-center gap-1 px-2 py-1 rounded-md border hover:bg-muted">
             <Square size={12} /> Anhalten
           </button>
@@ -131,7 +131,7 @@ export function OrdnerBeobachten({ onBild }: Props) {
           </button>
           {gemerkt && (
             <button type="button" onClick={() => void starten(gemerkt)} className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted">
-              <FolderSync size={16} /> „{gemerkt.name}" wieder beobachten
+              <FolderSync size={16} /> „{gemerkt.name}“ wieder beobachten
             </button>
           )}
           <label className="inline-flex items-center gap-2 text-muted-foreground">
@@ -142,7 +142,7 @@ export function OrdnerBeobachten({ onBild }: Props) {
       )}
       <p className="text-xs text-muted-foreground">
         Für Buchscanner: Die Scanner-Software speichert Seiten als JPG oder PNG in einen Ordner, diese Seite übernimmt jede neue von selbst.
-        Liefert die Software schon einzelne Seiten, „Doppelseite am Bund teilen" ausschalten.
+        Liefert die Software schon einzelne Seiten, „Doppelseite am Bund teilen“ ausschalten.
       </p>
       {hinweis && <p className="text-xs text-destructive">{hinweis}</p>}
     </div>

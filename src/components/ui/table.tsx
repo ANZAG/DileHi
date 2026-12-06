@@ -2,13 +2,28 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement>>(
-  ({ className, ...props }, ref) => (
-    <div className="relative w-full overflow-auto">
-      <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
-    </div>
-  ),
-);
+/**
+ * Tabelle in einem waagerechten Schieber.
+ *
+ * Der Schieber ist mit `tabIndex` erreichbar: Ist die Tabelle breiter als der
+ * Bildschirm, kommt man ohne ihn mit der Tastatur nicht an die rechten Spalten.
+ *
+ * @param scrollLabel Name des Schiebers, falls die Tabelle breiter wird als die
+ *   Seite. Ohne Angabe bleibt er eine namenlose Gruppe.
+ */
+const Table = React.forwardRef<
+  HTMLTableElement,
+  React.HTMLAttributes<HTMLTableElement> & { scrollLabel?: string }
+>(({ className, scrollLabel, ...props }, ref) => (
+  <div
+    className="relative w-full overflow-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+    tabIndex={0}
+    role={scrollLabel ? "region" : undefined}
+    aria-label={scrollLabel}
+  >
+    <table ref={ref} className={cn("w-full caption-bottom text-sm", className)} {...props} />
+  </div>
+));
 Table.displayName = "Table";
 
 const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(
@@ -45,6 +60,8 @@ const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<
   ({ className, ...props }, ref) => (
     <th
       ref={ref}
+      // Ohne `scope` muss die Vorlesesoftware raten, wozu die Kopfzelle gehört.
+      scope="col"
       className={cn(
         "h-12 px-4 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0",
         className,

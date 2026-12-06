@@ -83,7 +83,7 @@ describe("Ein Thema anlegen", () => {
   });
 
   it("meldet es, wenn die Mitglieder nicht eingetragen werden konnten", async () => {
-    // Sonst hieße es „Thema erstellt", und niemand dürfte abstimmen.
+    // Sonst hieße es „Thema erstellt“, und niemand dürfte abstimmen.
     datenbank({
       "insert election_groups": { data: { id: "thema" } },
       "rpc get_member_ids": { data: [{ user_id: "anna" }] },

@@ -18,7 +18,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
           <h4 className="text-sm font-medium mb-1">Logo und Symbol</h4>
           <p className="text-sm text-muted-foreground mb-3">Das Logo steht in der Kopfzeile, das Symbol im Browsertab.</p>
         <div className="grid sm:grid-cols-2 gap-6">
-          {/* Beide zeigen, was gerade wirkt, nicht „leer": Das Favicon liegt
+          {/* Beide zeigen, was gerade wirkt, nicht „leer“: Das Favicon liegt
               auch ohne Eintrag als Datei im Projekt, und ohne Logo zeigt die
               Kopfzeile den Namen als Text. */}
           <BildKasten
@@ -27,7 +27,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
             ersatz={null}
             ersatzHinweis="Ohne Logo steht der Name als Text in der Kopfzeile."
             laedt={laedtBild === "logo"}
-            hinweis="Am besten breit und mit durchsichtigem Hintergrund. PNG oder JPEG, nur diese erscheinen auch auf dem Aufnahmeantrag."
+            hinweis="Am besten breit und mit durchsichtigem Hintergrund. Nimm PNG oder JPEG – andere Formate fehlen auf dem gedruckten Aufnahmeantrag."
             formate="image/png,image/jpeg,image/svg+xml"
             onDatei={(d) => void bildHochladen("logo", d)}
             onEntfernen={() => void bildEntfernen("logo")}
@@ -36,15 +36,15 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
             titel="Symbol (Favicon)"
             adresse={bildAdresse(entwurf.favicon_path)}
             ersatz="/favicon.ico"
-            ersatzHinweis="Zurzeit die mitgelieferte Datei aus dem Projekt."
+            ersatzHinweis="Zurzeit das vorgegebene Symbol."
             laedt={laedtBild === "favicon"}
-            hinweis="Quadratisch, mindestens 64 × 64. Wird nicht umgewandelt."
+            hinweis="Quadratisch, mindestens 64 × 64 Pixel. Es erscheint genau so, wie du es hochlädst."
             onDatei={(d) => void bildHochladen("favicon", d)}
             onEntfernen={() => void bildEntfernen("favicon")}
           />
         </div>
 
-        {/* Ein eigener Schalter statt „Logo entfernen": Das Logo bleibt für
+        {/* Ein eigener Schalter statt „Logo entfernen“: Das Logo bleibt für
             den Aufnahmeantrag hinterlegt, auch wenn es im Kopf auf dem Handy
             keinen Platz hat. */}
         <label className="flex items-start gap-2.5 mt-4 cursor-pointer">

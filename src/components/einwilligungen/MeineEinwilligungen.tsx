@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { HeartPulse, Loader2, Plus, ShieldQuestion, Trash2 } from "lucide-react";
+import { CheckCircle2, CircleDashed, HeartPulse, Loader2, Plus, ShieldQuestion, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,12 +13,13 @@ import {
 } from "@/daten/einwilligungen";
 import { istMinderjaehrig } from "@/hooks/useEinwilligungen";
 import { Feld } from "@/components/ui/feld";
+import { SofortGespeichert } from "@/components/SofortGespeichert";
 
 /**
- * „Einwilligungen und Notfallkontakt" im Profil.
+ * „Einwilligungen und Notfallkontakt“ im Profil.
  *
  * Jede Einwilligung einzeln, mit ihrem vollen Wortlaut – wer zustimmt, soll
- * wissen, wozu. Ja und Nein sind gleich gross; Nein ist keine schlechtere
+ * wissen, wozu. Ja und Nein sehen gleich aus; Nein ist keine schlechtere
  * Antwort. Bei Minderjährigen trägt ein Erziehungsberechtigter seinen Namen
  * ein. Jede Entscheidung landet mit Zeitpunkt im Protokoll des Vereins.
  */
@@ -87,11 +88,12 @@ export default function MeineEinwilligungen() {
   return (
     <div data-tour="profil-einwilligungen" className="p-6 rounded-lg border bg-card space-y-5">
       <div>
-        <h2 className="font-serif text-lg font-semibold flex items-center gap-2">
+        <h3 className="font-serif text-lg font-semibold flex items-center gap-2">
           <ShieldQuestion size={18} /> Einwilligungen
-        </h2>
+        </h3>
         <p className="text-sm text-muted-foreground mt-1">
-          Freiwillig und jederzeit änderbar. Eine Änderung gilt ab sofort, nicht rückwirkend.
+          Freiwillig und jederzeit änderbar. Eine Änderung gilt ab sofort, nicht
+          rückwirkend, und steht mit dem Klick schon fest. <SofortGespeichert />
         </p>
       </div>
 
@@ -120,28 +122,30 @@ export default function MeineEinwilligungen() {
             <li key={art.id} className="rounded-md border p-3 space-y-2">
               <p className="text-sm font-medium">{art.label}</p>
               <p className="text-xs text-muted-foreground">{art.text}</p>
+              {/* Der Stand steht als Text da, die Änderung ist eine eigene
+                  Handlung: Ein gefüllter Knopf läse sich als Aufforderung,
+                  nicht als Auskunft. */}
+              <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                <EinwilligungsStand granted={eintrag?.granted} />
+                {eintrag && (
+                  <span className="text-xs text-muted-foreground">
+                    am {datumDe(eintrag.decided_at.slice(0, 10))}{eintrag.guardian_name ? ` durch ${eintrag.guardian_name}` : ""}
+                  </span>
+                )}
+              </p>
               <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant={eintrag?.granted === true ? "default" : "outline"}
-                  disabled={gesperrt}
-                  onClick={() => entscheiden.mutate({ typeId: art.id, granted: true })}
-                >
-                  Ja, ich willige ein
-                </Button>
-                <Button
-                  size="sm"
-                  variant={eintrag?.granted === false ? "default" : "outline"}
-                  disabled={gesperrt}
-                  onClick={() => entscheiden.mutate({ typeId: art.id, granted: false })}
-                >
-                  Nein
-                </Button>
-                <span className="text-xs text-muted-foreground">
-                  {eintrag
-                    ? `${eintrag.granted ? "Eingewilligt" : "Nicht eingewilligt"} am ${datumDe(eintrag.decided_at.slice(0, 10))}${eintrag.guardian_name ? ` durch ${eintrag.guardian_name}` : ""}`
-                    : "Noch nicht entschieden"}
-                </span>
+                {eintrag?.granted !== true && (
+                  <Button size="sm" variant="outline" disabled={gesperrt}
+                    onClick={() => entscheiden.mutate({ typeId: art.id, granted: true })}>
+                    {eintrag ? "Doch einwilligen" : "Einwilligen"}
+                  </Button>
+                )}
+                {eintrag?.granted !== false && (
+                  <Button size="sm" variant="outline" disabled={gesperrt}
+                    onClick={() => entscheiden.mutate({ typeId: art.id, granted: false })}>
+                    {eintrag ? "Einwilligung widerrufen" : "Nicht einwilligen"}
+                  </Button>
+                )}
               </div>
             </li>
           );
@@ -216,4 +220,14 @@ export default function MeineEinwilligungen() {
       </div>
     </div>
   );
+}
+
+function EinwilligungsStand({ granted }: { granted: boolean | undefined }) {
+  if (granted === true) {
+    return <span className="inline-flex items-center gap-1 font-medium"><CheckCircle2 size={15} className="text-primary" aria-hidden /> Eingewilligt</span>;
+  }
+  if (granted === false) {
+    return <span className="inline-flex items-center gap-1 font-medium"><XCircle size={15} className="text-muted-foreground" aria-hidden /> Nicht eingewilligt</span>;
+  }
+  return <span className="inline-flex items-center gap-1 text-muted-foreground"><CircleDashed size={15} aria-hidden /> Noch nicht entschieden</span>;
 }

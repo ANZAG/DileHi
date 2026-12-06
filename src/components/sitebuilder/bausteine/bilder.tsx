@@ -204,12 +204,12 @@ export function FotoMitKarte({
   rahmen?: boolean;
   /** 20 px Rand in der Farbe der Karte, der sie vom Foto absetzt. */
   saum?: boolean;
-  /** Luft unter der Karte. „mehr" (Vorgabe): gut 120 px mehr als oben; „wie_oben": gleich viel. */
+  /** Luft unter der Karte. „mehr“ (Vorgabe): gut 120 px mehr als oben; „wie_oben“: gleich viel. */
   luftUnten?: "mehr" | "wie_oben";
   inhalt: unknown;
   breite?: Breite;
   textfarbe?: Textfarbe;
-  /** „gross": Text 16 px und Überschrift 48 px wie auf der Startseite der Vorlage. */
+  /** „gross“: Text 16 px und Überschrift 48 px wie auf der Startseite der Vorlage. */
   schrift?: "normal" | "gross";
 }) {
   const foto = useSiteImage(bildSchluessel ?? "");
@@ -428,7 +428,7 @@ export function Galerie({
     enabled: !!epoche,
   });
   // Die Bildbeschreibung in der Sprache der Seite, wenn es eine gibt
-  // (site_text_translations, Art „gallery").
+  // (site_text_translations, Art „gallery“).
   const bilder = useMemo(
     () => roh.map((b) => ({ ...b, alt: uebersetzt[`gallery:${b.id}`] ?? b.alt })),
     [roh, uebersetzt],
@@ -551,7 +551,7 @@ function LogoBild({ bildSchluessel, name, ziel, hoehe }: {
       alt={name || bild.alt}
       loading="lazy"
       // Logos stehen klein in einer Reihe; die Breite kommt vom Bild selbst,
-      // deshalb hier kein „auto".
+      // deshalb hier kein „auto“.
       sizes="320px"
       className={`${hoehe} w-auto object-contain opacity-70 grayscale
         hover:opacity-100 hover:grayscale-0 transition-all`}

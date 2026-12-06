@@ -22,6 +22,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
@@ -66,8 +67,8 @@ const INTERVAL_LABELS: Record<string, string> = {
 };
 
 const StatusBadge = ({ status }: { status: string }) => {
-  if (status === "bezahlt") return <Badge className="bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400 text-xs">Bezahlt</Badge>;
-  if (status === "teilzahlung") return <Badge className="bg-yellow-100 text-yellow-800 dark:bg-yellow-900/30 dark:text-yellow-400 text-xs">Teilzahlung</Badge>;
+  if (status === "bezahlt") return <Badge className="bg-zustand-gut-flaeche text-zustand-gut text-xs">Bezahlt</Badge>;
+  if (status === "teilzahlung") return <Badge className="bg-zustand-warnung-flaeche text-zustand-warnung text-xs">Teilzahlung</Badge>;
   if (status === "offen") return <Badge variant="outline" className="text-xs">Offen</Badge>;
   return <Badge variant="secondary" className="text-xs">{status}</Badge>;
 };
@@ -202,7 +203,7 @@ const Contributions = () => {
   });
 
   // Ohne eigenen Satz der Mitgliedsart gilt der erste des Jahres; sonst stünde
-  // bei einer frisch angelegten Art „kein Beitrag".
+  // bei einer frisch angelegten Art „kein Beitrag“.
   const satzFuer = (jahr: number, art: string | null | undefined) => {
     const desJahres = rates.filter((r) => r.year === jahr);
     const eigener = desJahres.find((r) => (r.category ?? "aktiv") === (art ?? "aktiv"));
@@ -214,7 +215,7 @@ const Contributions = () => {
       const { data: { user: authUser } } = await supabase.auth.getUser();
 
       // Maßgeblich ist der Satz der Mitgliedsart dieses Mitglieds; darunter
-      // wird aus „bezahlt" eine Teilzahlung (siehe beitragsZeile).
+      // wird aus „bezahlt“ eine Teilzahlung (siehe beitragsZeile).
       const jahr = parseInt(selectedYear);
       const zeile = beitragsZeile(params, jahr, satzFuer(jahr, params.membershipType)?.amount, authUser!.id);
       await speichereBeitrag(zeile, contributions.find((c) => c.user_id === params.userId)?.id);
@@ -224,6 +225,7 @@ const Contributions = () => {
       setBearbeitet(null);
       toast({ title: "Gespeichert" });
     },
+    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });
 
   const memberRows: Eintrag[] = useMemo(() => {
@@ -303,7 +305,7 @@ const Contributions = () => {
           <div className="flex items-center gap-2">
             <AnsichtSchalter ansicht={ansicht} setzeAnsicht={setzeAnsicht} />
             <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-24"><SelectValue /></SelectTrigger>
+              <SelectTrigger className="w-24" aria-label="Beitragsjahr"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {YEARS.map((y) => (
                   <SelectItem key={y} value={String(y)}>{y}</SelectItem>
@@ -453,6 +455,7 @@ function BeitragEintrag({
   onBearbeiten: () => void;
   onZuruecksetzen: () => void;
 }) {
+  const [zuruecksetzenFragen, setZuruecksetzenFragen] = useState(false);
   const bezahlt = m.status === "bezahlt" || m.status === "teilzahlung";
   const details = [
     m.amount ? `${Number(m.amount).toFixed(2)} €` : null,
@@ -462,17 +465,33 @@ function BeitragEintrag({
 
   const aktionen = (
     <div className="flex gap-1 flex-wrap">
-      {m.status !== "bezahlt" && (
-        <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onBearbeiten}>
-          <Pencil size={12} className="mr-1" /> Bezahlt
-        </Button>
-      )}
+      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onBearbeiten}>
+        <Pencil size={12} className="mr-1" /> {bezahlt ? "Zahlung ändern" : "Zahlung erfassen"}
+      </Button>
       {bezahlt && (
-        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={onZuruecksetzen}>
+        <Button
+          size="sm" variant="ghost" className="h-7 text-xs"
+          aria-label={`Zahlung von ${m.name} zurücksetzen`}
+          aria-expanded={zuruecksetzenFragen}
+          onClick={() => setZuruecksetzenFragen(!zuruecksetzenFragen)}
+        >
           Zurücksetzen
         </Button>
       )}
     </div>
+  );
+
+  const rueckfrage = bezahlt && zuruecksetzenFragen && (
+    <Rueckfrage
+      className="w-full sm:basis-full border-t pt-2"
+      frage={`Zahlung von ${m.name} zurücksetzen?`}
+      hinweis={m.paidAt
+        ? `Der Beitrag gilt dann wieder als offen; das Zahlungsdatum ${format(new Date(m.paidAt + "T00:00:00"), "dd.MM.yyyy")} wird gelöscht.`
+        : "Der Beitrag gilt dann wieder als offen."}
+      bestaetigen="Ja, zurücksetzen"
+      onBestaetigen={() => { setZuruecksetzenFragen(false); onZuruecksetzen(); }}
+      onAbbrechen={() => setZuruecksetzenFragen(false)}
+    />
   );
 
   if (kachel) {
@@ -487,15 +506,19 @@ function BeitragEintrag({
         </div>
         {details && <p className="text-xs text-muted-foreground break-words">{details}</p>}
         <div className="mt-auto pt-1">{aktionen}</div>
+        {rueckfrage}
       </div>
     );
   }
 
   return (
-    <div className="p-3 rounded-lg border bg-card flex items-center justify-between gap-3 flex-wrap">
-      <div className="min-w-0 flex-1">
+    // Auf dem Handy standen die Knöpfe neben dem Namen und schnitten ihn auf
+    // „Alisa Treis…“ ab – gerade das, woran die Zeile zu erkennen ist. Dort
+    // nun untereinander, und der Name bricht um, statt zu enden.
+    <div className="p-3 rounded-lg border bg-card flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+      <div className="min-w-0 w-full sm:w-auto sm:flex-1">
         <div className="flex items-center gap-2 flex-wrap">
-          <p className="text-sm font-medium truncate">{m.name}</p>
+          <p className="text-sm font-medium break-words hyphens-auto" lang="de">{m.name}</p>
           <IntervalBadge interval={m.interval} />
         </div>
         {details && <p className="text-xs text-muted-foreground">{details}</p>}
@@ -504,6 +527,7 @@ function BeitragEintrag({
         {aktionen}
         <StatusBadge status={m.status} />
       </div>
+      {rueckfrage}
     </div>
   );
 }

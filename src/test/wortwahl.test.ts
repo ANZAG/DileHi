@@ -4,21 +4,21 @@ import { describe, expect, it } from "vitest";
 import { FORMEN, ORG_FORMEN, einsetzen, woerter } from "@/lib/organisationsform";
 
 /**
- * „Verein" ist nicht das Wort jeder Organisation.
+ * „Verein“ ist nicht das Wort jeder Organisation.
  *
  * In unserer Szene gibt es Vereine, eingetragene Vereine und
  * Interessengemeinschaften. Eine IG hat keinen Vorstand im Rechtssinn, keine
  * Satzung und keine Beiträge — wer beim ersten Blick in die Verwaltung
- * „Vereinsdokumente" und „Vereinsleitung" liest, versteht zwar, was gemeint
+ * „Vereinsdokumente“ und „Vereinsleitung“ liest, versteht zwar, was gemeint
  * ist, ist aber nicht gemeint.
  *
- * Diese Prüfung hält die allgemeinen Masken frei von „Verein": Sie stehen
+ * Diese Prüfung hält die allgemeinen Masken frei von „Verein“: Sie stehen
  * jeder Form offen, also dürfen sie das Wort nicht fest eingebaut haben. Wo es
  * hingehört, sagt das Wörterbuch (`woerter()`) — an einer Stelle, damit sich
  * die Beschriftungen nicht widersprechen.
  *
  * Nicht geprüft werden Bereiche, die es nur bei einem Verein gibt: Beiträge,
- * Zuwendungsbestätigungen, Auslagen, Fristen des Registers. Dort ist „Verein"
+ * Zuwendungsbestätigungen, Auslagen, Fristen des Registers. Dort ist „Verein“
  * richtig, und die Module sind bei einer IG ohnehin aus.
  */
 
@@ -51,19 +51,19 @@ const ALLGEMEIN = [
 ];
 
 /**
- * Bezeichner, die „Verein" im Namen tragen und trotzdem bleiben.
+ * Bezeichner, die „Verein“ im Namen tragen und trotzdem bleiben.
  *
  * `Vereinsangaben` ist der Name eines Bausteins; er steht in jeder
  * gespeicherten Seite im JSON. Ihn umzubenennen hiesse, alle gebauten Seiten
  * unbrauchbar zu machen — für ein Wort, das kein Besucher je sieht. Seine
- * Beschriftung im Editor ist eine andere Sache und heisst „Pflichtangaben".
+ * Beschriftung im Editor ist eine andere Sache und heisst „Pflichtangaben“.
  */
 const BEZEICHNER = /\bVereinsangaben\b|\bVereinsstand\b/g;
 
 /**
  * Der Code ohne Kommentare.
  *
- * Im Fliesstext eines Kommentars darf „Verein" stehen. Nicht über
+ * Im Fliesstext eines Kommentars darf „Verein“ stehen. Nicht über
  * Zeichenketten gehen: Das schliessende deutsche Anführungszeichen ist ein
  * gerades Zeichen, wer daraus Paare bildet, zählt ab dort falsch.
  */
@@ -72,11 +72,11 @@ function ohneKommentare(text: string): string {
 }
 
 /**
- * Masken, in denen auch „Satzung", „Vorstand" und „Mitgliederversammlung"
+ * Masken, in denen auch „Satzung“, „Vorstand“ und „Mitgliederversammlung“
  * nichts verloren haben.
  *
  * Eine Untermenge der allgemeinen: Hier geht es nicht nur um das Wort
- * „Verein", sondern um Einrichtungen, die eine Interessengemeinschaft gar
+ * „Verein“, sondern um Einrichtungen, die eine Interessengemeinschaft gar
  * nicht hat.
  *
  * Bereiche, die es nur bei einem Verein gibt (Beschlussregister, Abstimmungen,
@@ -98,7 +98,7 @@ const VEREINSSACHEN = /Satzung|Ordnungen|Mitgliederversammlung|\bMV[- ]/;
 
 describe("Die Oberfläche spricht die Sprache der Organisation", () => {
   for (const datei of ALLGEMEIN) {
-    it(`${datei} baut „Verein" nicht fest ein`, () => {
+    it(`${datei} baut „Verein“ nicht fest ein`, () => {
       const code = ohneKommentare(readFileSync(datei, "utf-8")).replace(BEZEICHNER, "");
       const treffer = code.split("\n").filter((z) => /Verein/.test(z));
       expect(treffer, `Stattdessen woerter() benutzen:\n${treffer.join("\n")}`).toHaveLength(0);

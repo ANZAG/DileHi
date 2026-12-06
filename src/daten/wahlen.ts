@@ -19,7 +19,7 @@ export type Vertretungsprotokoll = Tables<"representation_log">;
 export type Name = Pick<Tables<"profiles">, "id" | "display_name">;
 
 /**
- * Schlüssel für den Zwischenspeicher. Alle beginnen mit „wahlen" und stehen
+ * Schlüssel für den Zwischenspeicher. Alle beginnen mit „wahlen“ und stehen
  * nur hier: Zwei Stellen mit demselben Schlüssel für verschieden geformte
  * Daten überschreiben sich sonst gegenseitig.
  *
@@ -183,7 +183,7 @@ export async function legeThemaAn(titel: string, userId: string): Promise<void> 
   }
 }
 
-/** Aus dem Textfeld „eine Option pro Zeile" die Namen: ohne Rand, ohne leere Zeilen. */
+/** Aus dem Textfeld „eine Option pro Zeile“ die Namen: ohne Rand, ohne leere Zeilen. */
 export const kandidatenAusText = (text: string): string[] =>
   text.split("\n").map((k) => k.trim()).filter(Boolean);
 
@@ -326,7 +326,7 @@ export function vertretungsAenderungen(
 /**
  * Was sich ändert, wenn jemand aus- oder wieder eingetragen wird.
  *
- * Abwesend heißt 0 Stimmen ohne Vertreter – anders als „vertreten". Wer
+ * Abwesend heißt 0 Stimmen ohne Vertreter – anders als „vertreten“. Wer
  * abwesend oder vertreten ist, wird wieder anwesend: eine Stimme, keine
  * Vertretung, und der Vertreter gibt die fremde Stimme zurück.
  * `null`, wenn die Person in diesem Thema nicht stimmberechtigt ist.

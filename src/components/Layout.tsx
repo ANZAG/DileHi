@@ -4,6 +4,7 @@ import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import TourBeiBedarf from "@/components/onboarding/TourBeiBedarf";
 import NotificationBell from "@/components/NotificationBell";
+import Benutzermenue from "@/components/Benutzermenue";
 import { useBrandingAnwenden } from "@/hooks/useBranding";
 import { aufgeklappt, type MenuEintrag } from "@/hooks/useSiteMenu";
 import { useSiteMenuInSprache } from "@/hooks/useSiteMenuInSprache";
@@ -55,9 +56,20 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background">
+      {/* Wer mit der Tastatur kommt, müsste sonst bei jeder Seite erst durch
+          das ganze Menü. */}
+      <a
+        href="#inhalt"
+        lang={sprache}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100]
+          focus:rounded-md focus:bg-background focus:px-4 focus:py-2 focus:text-sm focus:font-medium
+          focus:shadow-md focus:ring-2 focus:ring-ring"
+      >
+        {t.zumInhalt}
+      </a>
       {impersonatingRole && (
         <div className="bg-amber-500 text-amber-950 text-center py-2 px-4 text-sm font-semibold flex items-center justify-center gap-3 z-[60]">
-          <span>🔍 Testansicht: Rolle „{roleLabels[impersonatingRole] ?? impersonatingRole}"</span>
+          <span>🔍 Testansicht: Rolle „{roleLabels[impersonatingRole] ?? impersonatingRole}“</span>
           <button
             onClick={stopImpersonation}
             className="underline hover:no-underline font-bold"
@@ -68,7 +80,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
       )}
       <header lang={sprache} className="sticky top-0 z-50 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
         {/* Mindesthöhe statt fester Höhe: Passt die Leiste auf einem breiten
-            Bildschirm nicht in eine Zeile, bricht sie um (Stufe „zeilen"), und
+            Bildschirm nicht in eine Zeile, bricht sie um (Stufe „zeilen“), und
             der Kopf wächst mit. */}
         <div ref={kopf} className="container relative flex min-h-16 items-center justify-between gap-6">
           <Link
@@ -84,7 +96,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
           </Link>
 
           {/* Die Leiste steht immer im Dokument, damit sich messen lässt, ob
-              sie passt; in der Stufe „eng" ist sie unsichtbar und nicht per
+              sie passt; in der Stufe „eng“ ist sie unsichtbar und nicht per
               Tab erreichbar. Das Aussehen hängt an `data-stufe` statt an
               Klassen aus dem Zustand, weil beim Messen jede Stufe kurz
               anprobiert wird, bevor React zeichnet. */}
@@ -112,21 +124,23 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                   key={item.path}
                   to={item.path}
                   {...zielFenster(item)}
+                  aria-current={location.pathname === item.path ? "page" : undefined}
                   className={`px-3 py-2 text-sm font-medium rounded-md whitespace-nowrap transition-colors hover:bg-muted hover:text-foreground ${
-                    location.pathname === item.path ? "text-primary bg-muted" : "text-muted-foreground"
+                    location.pathname === item.path ? "bg-primary/15 text-foreground font-semibold" : "text-muted-foreground"
                   }`}
                 >
-                  {item.label}
+                  {item.label}{item.opensNew && <span className="sr-only"> {t.neuesFenster}</span>}
                 </Link>
               ),
             )}
-            {user && <NotificationBell />}
             <Sprachwahl className="ml-1" />
+            {user && <NotificationBell />}
+            <Benutzermenue />
             <Link
               to={user ? "/intern" : "/login"}
               className={`ml-2 px-3 py-1.5 text-sm font-medium rounded-md border whitespace-nowrap transition-colors ${
                 location.pathname.startsWith("/intern")
-                  ? "border-primary text-primary bg-primary/5"
+                  ? "border-primary text-foreground font-semibold bg-primary/10"
                   : "border-border text-foreground hover:bg-muted"
               }`}
             >
@@ -136,7 +150,9 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 
           <div className={eng ? "flex items-center gap-1" : "hidden"}>
             {user && <NotificationBell />}
+            <Benutzermenue />
             <button
+              type="button"
               className="p-2 text-foreground"
               onClick={() => setMenuOpen(!menuOpen)}
               aria-label={t.menue}
@@ -158,14 +174,15 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                   key={`${punkt === item ? "gruppe" : "punkt"}:${punkt.path}`}
                   to={punkt.path}
                   {...zielFenster(punkt)}
+                  aria-current={location.pathname === punkt.path ? "page" : undefined}
                   onClick={() => setMenuOpen(false)}
                   className={`block px-3 py-2 text-sm font-medium rounded-md transition-colors hover:bg-muted ${
                     punkt === item ? "" : "pl-7 text-xs"
                   } ${
-                    location.pathname === punkt.path ? "text-primary bg-muted" : "text-muted-foreground"
+                    location.pathname === punkt.path ? "bg-primary/15 text-foreground font-semibold" : "text-muted-foreground"
                   }`}
                 >
-                  {punkt.label}
+                  {punkt.label}{punkt.opensNew && <span className="sr-only"> {t.neuesFenster}</span>}
                 </Link>
               )),
             )}
@@ -174,7 +191,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
               to={user ? "/intern" : "/login"}
               onClick={() => setMenuOpen(false)}
               className={`block px-3 py-2 text-sm font-medium rounded-md transition-colors hover:bg-muted ${
-                location.pathname.startsWith("/intern") ? "text-primary bg-muted" : "text-muted-foreground"
+                location.pathname.startsWith("/intern") ? "bg-primary/15 text-foreground font-semibold" : "text-muted-foreground"
               }`}
             >
               {t.mitgliederbereich}
@@ -184,18 +201,21 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
         )}
       </header>
 
-      <main className="flex-1">{children}</main>
+      {/* tabIndex, damit der Sprunglink den Fokus wirklich hierher setzt. */}
+      <main id="inhalt" tabIndex={-1} className="flex-1 outline-none">{children}</main>
       <TourBeiBedarf />
 
       <footer lang={sprache} className="border-t bg-card">
         <div className="container py-8 md:py-12">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <h3 className="font-serif text-lg font-semibold text-primary mb-3">{org_name}</h3>
+              {/* Der Name ist hier Absender, keine Überschrift: Als h3 stand er
+                  auf Seiten ohne h2 eine Ebene zu tief. */}
+              <p className="font-serif text-lg font-semibold text-primary mb-3">{org_name}</p>
               {untertitel && <p className="text-sm text-muted-foreground">{untertitel}</p>}
             </div>
             <div>
-              <h4 className="font-serif text-sm font-semibold mb-3">{fussNavigation}</h4>
+              <h2 className="font-serif text-sm font-semibold mb-3">{fussNavigation}</h2>
               <ul className="space-y-1">
                 {navItems.flatMap((item) =>
                   [item, ...(item.children ?? [])].map((punkt) => (
@@ -205,7 +225,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                         {...zielFenster(punkt)}
                         className="text-sm text-muted-foreground hover:text-primary transition-colors"
                       >
-                        {punkt.label}
+                        {punkt.label}{punkt.opensNew && <span className="sr-only"> {t.neuesFenster}</span>}
                       </Link>
                     </li>
                   )),
@@ -221,7 +241,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
               </ul>
             </div>
             <div>
-              <h4 className="font-serif text-sm font-semibold mb-3">{fussRechtliches}</h4>
+              <h2 className="font-serif text-sm font-semibold mb-3">{fussRechtliches}</h2>
               <ul className="space-y-1">
                 {rechtliches.map((item) => (
                   <li key={item.path}>
@@ -230,7 +250,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
                       {...zielFenster(item)}
                       className="text-sm text-muted-foreground hover:text-primary transition-colors"
                     >
-                      {item.label}
+                      {item.label}{item.opensNew && <span className="sr-only"> {t.neuesFenster}</span>}
                     </Link>
                   </li>
                 ))}
@@ -238,7 +258,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
             </div>
           </div>
           <div className="mt-8 pt-6 border-t text-center text-xs text-muted-foreground">
-            {/* Endet der Name schon auf einen Punkt („e. V."), keinen zweiten. */}
+            {/* Endet der Name schon auf einen Punkt („e. V.“), keinen zweiten. */}
             © {new Date().getFullYear()} {org_name.replace(/\.$/, "")}. {t.alleRechte}
           </div>
         </div>
@@ -251,7 +271,7 @@ const Layout = ({ children }: { children: React.ReactNode }) => {
 const RECHNER_AB = 1024;
 
 /**
- * Wie die Menüleiste dasteht – von „alles in einer Zeile" bis „hinter dem
+ * Wie die Menüleiste dasteht – von „alles in einer Zeile“ bis „hinter dem
  * Knopf".
  */
 type Stufe = "weit" | "dicht" | "zeilen" | "eng";
@@ -295,10 +315,10 @@ function useEngeKopfzeile(abhaengig: unknown[]) {
     const platz = k.clientWidth - parseFloat(stil.paddingLeft) - parseFloat(stil.paddingRight);
     const abstand = parseFloat(stil.columnGap) || 0;
     // Der Name in voller Länge, nicht so, wie er gerade dasteht: Ist er
-    // schon gekürzt („D…"), passte die Leiste sonst scheinbar daneben.
+    // schon gekürzt („D…“), passte die Leiste sonst scheinbar daneben.
     const volleMarke = m.offsetWidth - n.clientWidth + n.scrollWidth;
     // Jede Stufe anprobieren: Das Attribut bestimmt das Aussehen, und in den
-    // Stufen „weit" und „dicht" ist die Leiste so breit wie ihr Inhalt.
+    // Stufen „weit“ und „dicht“ ist die Leiste so breit wie ihr Inhalt.
     const passt = (probe: Stufe) => {
       l.dataset.stufe = probe;
       return volleMarke + abstand + l.scrollWidth <= platz + 0.5;
@@ -358,6 +378,7 @@ function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
   }, [offen]);
 
   useEffect(() => setOffen(false), [location.pathname]);
+  const { t } = useSprache();
 
   const kinder = eintrag.children ?? [];
   const aktiv = [eintrag, ...kinder].some((p) => location.pathname === p.path);
@@ -369,7 +390,7 @@ function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
         onClick={() => setOffen(!offen)}
         aria-expanded={offen}
         className={`flex items-center gap-1 px-3 py-2 text-sm font-medium rounded-md transition-colors hover:bg-muted hover:text-foreground ${
-          aktiv ? "text-primary bg-muted" : "text-muted-foreground"
+          aktiv ? "bg-primary/15 text-foreground font-semibold" : "text-muted-foreground"
         }`}
       >
         {eintrag.label}
@@ -386,12 +407,13 @@ function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
               key={punkt.path}
               to={punkt.path}
               {...zielFenster(punkt)}
+              aria-current={location.pathname === punkt.path ? "page" : undefined}
               onClick={() => setOffen(false)}
               className={`block px-3 py-2 text-sm transition-colors hover:bg-muted ${
-                location.pathname === punkt.path ? "text-primary" : "text-muted-foreground"
+                location.pathname === punkt.path ? "bg-primary/15 text-foreground font-semibold" : "text-muted-foreground"
               } ${punkt === eintrag ? "font-medium" : ""}`}
             >
-              {punkt.label}
+              {punkt.label}{punkt.opensNew && <span className="sr-only"> {t.neuesFenster}</span>}
             </Link>
           ))}
         </div>

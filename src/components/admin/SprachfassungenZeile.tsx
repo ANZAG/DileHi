@@ -7,7 +7,7 @@ type Kurzstand = Pick<SeitenUebersetzung, "page_id" | "lang" | "is_machine" | "i
 /** Farbe nach Dringlichkeit: veraltet fällt auf, geprüft tritt zurück. */
 const FARBE: Record<Sprachstand, string> = {
   fehlt: "border-dashed text-muted-foreground",
-  veraltet: "border-amber-500 text-amber-700 dark:text-amber-400",
+  veraltet: "border-zustand-warnung-rand text-zustand-warnung",
   maschinell: "border-border text-foreground",
   ungeprueft: "border-border text-foreground",
   geprueft: "border-primary/40 text-primary",

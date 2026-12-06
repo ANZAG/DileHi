@@ -59,9 +59,9 @@ export default function DateiablageWahl({ storage, siteUrl, setze }: {
             className="mt-1"
           />
           <span>
-            <span className="font-medium text-sm">Supabase</span>
+            <span className="font-medium text-sm">Eingebauter Speicher</span>
             <span className="block text-xs text-muted-foreground">
-              Die Vorgabe. Braucht nichts weiter. Im kostenlosen Tarif höchstens 50 MB je Datei und 1 GB insgesamt.
+              Die Vorgabe, nichts weiter einzurichten. Im kostenlosen Tarif höchstens 50 MB je Datei und 1 GB insgesamt.
             </span>
           </span>
         </label>
@@ -76,7 +76,7 @@ export default function DateiablageWahl({ storage, siteUrl, setze }: {
           <span>
             <span className="font-medium text-sm">SharePoint (Microsoft 365)</span>
             <span className="block text-xs text-muted-foreground">
-              Für grosse Scans. Die Dateien liegen im Ordner „Quellensammlung" einer SharePoint-Website {woerter.organisationGenitiv}.
+              Für große Scans. Die Dateien liegen im Ordner „Quellensammlung“ einer SharePoint-Website {woerter.organisationGenitiv}.
             </span>
           </span>
         </label>
@@ -101,11 +101,11 @@ export default function DateiablageWahl({ storage, siteUrl, setze }: {
               {pruefe && <Loader2 size={15} className="mr-1 animate-spin" />} Verbindung prüfen
             </Button>
             {status && (
-              <p className={`text-sm flex items-start gap-1.5 ${status.ok ? "text-green-700" : "text-destructive"}`}>
+              <p className={`text-sm flex items-start gap-1.5 ${status.ok ? "text-zustand-gut" : "text-destructive"}`}>
                 {status.ok ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" /> : <XCircle size={15} className="mt-0.5 shrink-0" />}
                 <span className="break-words">
                   {status.ok
-                    ? `Verbunden: Website „${status.website}", Bibliothek „${status.bibliothek}", Ordner „${status.ordner}".`
+                    ? `Verbunden: Website „${status.website}“, Bibliothek „${status.bibliothek}“, Ordner „${status.ordner}“.`
                     : status.fehler}
                 </span>
               </p>

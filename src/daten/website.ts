@@ -17,7 +17,7 @@ export type Seitenbild = Tables<"site_images">;
 export type Kontaktnachricht = Tables<"contact_messages">;
 export type Kontaktantwort = Tables<"contact_replies">;
 
-/** Die Schlüssel für den Zwischenspeicher – alle beginnen mit „website". */
+/** Die Schlüssel für den Zwischenspeicher – alle beginnen mit „website“. */
 export const websiteSchluessel = {
   alle: ["website"] as const,
 
@@ -54,7 +54,7 @@ export async function ladeMenuezeilen(): Promise<Menuezeile[]> {
   return data ?? [];
 }
 
-/** Zu den Kennungen von Seiten ihre Adressen, „/kurzname". */
+/** Zu den Kennungen von Seiten ihre Adressen, „/kurzname“. */
 export async function ladeSeitenadressen(seitenIds: string[]): Promise<Map<string, string>> {
   const adressen = new Map<string, string>();
   if (seitenIds.length === 0) return adressen;

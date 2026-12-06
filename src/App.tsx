@@ -1,6 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
@@ -36,6 +35,7 @@ const Forum                = lazyPage(() => import("./pages/intern/Forum"));
 const ForumCategory        = lazyPage(() => import("./pages/intern/ForumCategory"));
 const ForumThread          = lazyPage(() => import("./pages/intern/ForumThread"));
 const Profile              = lazyPage(() => import("./pages/intern/Profile"));
+const Konto                = lazyPage(() => import("./pages/intern/Konto"));
 const Sources              = lazyPage(() => import("./pages/intern/Sources"));
 const Scannen              = lazyPage(() => import("./pages/intern/Scannen"));
 const Announcements        = lazyPage(() => import("./pages/intern/Announcements"));
@@ -51,7 +51,6 @@ const Inventar             = lazyPage(() => import("./pages/intern/Inventar"));
 const BibliothekStart      = lazyPage(() => import("./pages/intern/bibliothek/Start"));
 const BibliothekDarstellung = lazyPage(() => import("./pages/intern/bibliothek/Darstellung"));
 const BibliothekKarte      = lazyPage(() => import("./pages/intern/bibliothek/Karte"));
-const BibliothekPflege     = lazyPage(() => import("./pages/intern/bibliothek/Pflege"));
 const BibliothekThema      = lazyPage(() => import("./pages/intern/bibliothek/Thema"));
 const BibliothekPruefliste = lazyPage(() => import("./pages/intern/bibliothek/Pruefliste"));
 const BibliothekQuellen    = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekQuellen })));
@@ -146,7 +145,6 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
       <Toaster />
-      <Sonner />
       <BrowserRouter>
         <AuthProvider>
           <ScrollToTop />
@@ -156,7 +154,7 @@ const App = () => (
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 {/* Auch die Startseite kommt aus dem Editor. Die Sammelroute
-                    unten kann sie nicht bedienen: „/" hat keinen Namen. */}
+                    unten kann sie nicht bedienen: „/“ hat keinen Namen. */}
                 <Route path="/" element={<SeiteAnzeigen slug="startseite" />} />
                 <Route path="/kontakt" element={<Kontakt />} />
                 <Route path="/login" element={<Login />} />
@@ -166,6 +164,7 @@ const App = () => (
                 <Route path="/passwort-zuruecksetzen" element={<ResetPassword />} />
                 <Route path="/intern" element={<ProtectedRoute><Dashboard /></ProtectedRoute>} />
                 <Route path="/intern/profil" element={<ProtectedRoute><Profile /></ProtectedRoute>} />
+                <Route path="/intern/konto" element={<ProtectedRoute><Konto /></ProtectedRoute>} />
                 <Route path="/intern/quellen" element={<ModuleRoute k="sources"><ProtectedRoute><Sources /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/quellen/scannen" element={<ModuleRoute k="sources"><ProtectedRoute><Scannen /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/forum" element={<ModuleRoute k="forum"><ProtectedRoute><Forum /></ProtectedRoute></ModuleRoute>} />
@@ -188,7 +187,7 @@ const App = () => (
                 <Route path="/intern/karte" element={<ModuleRoute k="member_map"><ProtectedRoute><MemberMap /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/inventar" element={<ModuleRoute k="inventory"><ProtectedRoute><Inventar /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/bibliothek" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekStart /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/pflege" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekPflege /></ProtectedRoute></ModuleRoute>} />
+                <Route path="/intern/bibliothek/pflege" element={<Navigate to="/intern/verwaltung?reiter=bibliothek" replace />} />
                 <Route path="/intern/bibliothek/quellen" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekQuellen /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/bibliothek/quelle/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekQuelle /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/bibliothek/tafel/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekTafel /></ProtectedRoute></ModuleRoute>} />

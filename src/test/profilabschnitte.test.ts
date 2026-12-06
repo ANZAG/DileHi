@@ -7,8 +7,8 @@ import type { ModuleState } from "@/hooks/useModule";
 /**
  * Das Profil und die abgeschalteten Bereiche.
  *
- * Bei einer Interessengemeinschaft ist „Beiträge" ab Werk aus — dann darf im
- * Profil auch kein „Beitragseinzug: jährlich/halbjährlich" stehen.
+ * Bei einer Interessengemeinschaft ist „Beiträge“ ab Werk aus — dann darf im
+ * Profil auch kein „Beitragseinzug: jährlich/halbjährlich“ stehen.
  * Ein Feld, das nach etwas fragt, das es nicht gibt, ist schlimmer als
  * keines: Wer es ausfüllt, glaubt, es passiere etwas damit.
  */
@@ -66,7 +66,7 @@ describe("Die Maske fragt auch wirklich", () => {
   it("nennt die Mitgliedschaft so, wie die Organisation sie nennt", () => {
     expect(profil).toContain("{woerter.mitgliedschaft}");
     expect(profil).toContain("{woerter.mitgliedsart}");
-    // „Wird vom Vorstand eingetragen" gilt nicht für eine IG.
+    // „Wird vom Vorstand eingetragen“ gilt nicht für eine IG.
     expect(profil).not.toContain("vom Vorstand eingetragen");
   });
 });

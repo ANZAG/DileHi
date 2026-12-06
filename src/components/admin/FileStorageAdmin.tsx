@@ -30,7 +30,7 @@ export default function FileStorageAdmin() {
   if (settings?.file_storage !== "sharepoint") {
     return (
       <p className="text-sm text-muted-foreground">
-        Die Dateien der Quellensammlung liegen bei Supabase. Den Eingangskorb gibt es nur mit SharePoint –
+        Die Dateien der Quellensammlung liegen im eingebauten Speicher. Den Eingangskorb gibt es nur mit SharePoint –
         umstellen lässt sich das unter Allgemeine Einstellungen → Erscheinungsbild → Dateiablage.
       </p>
     );
@@ -95,7 +95,7 @@ function Verschieben() {
       <p className="text-sm text-muted-foreground">
         {offen.length === 0
           ? "Alle Dateien der Quellensammlung liegen in SharePoint."
-          : `${offen.length} Datei${offen.length === 1 ? " liegt" : "en liegen"} noch im Supabase-Speicher.`}
+          : `${offen.length} Datei${offen.length === 1 ? " liegt" : "en liegen"} noch im eingebauten Speicher.`}
       </p>
       {offen.length > 0 && (
         <Button variant="outline" onClick={starten} disabled={laeuft}>
@@ -112,9 +112,9 @@ function Verschieben() {
         <div className="text-sm space-y-1">
           <p>{ergebnis.verschoben} verschoben.</p>
           {ergebnis.fehlt > 0 && (
-            <p className="text-amber-700">
+            <p className="text-zustand-warnung">
               {ergebnis.fehlt} Datei{ergebnis.fehlt === 1 ? "" : "en"} waren im Speicher nicht zu finden. Die Quellen
-              stehen in der Quellensammlung mit „Die Datei fehlt" – dort lässt sich die Datei nachreichen.
+              stehen in der Quellensammlung mit „Die Datei fehlt“ – dort lässt sich die Datei nachreichen.
             </p>
           )}
           {ergebnis.fehler.map((f) => <p key={f} className="text-destructive break-words">{f}</p>)}
@@ -138,11 +138,11 @@ const mb = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 /**
  * Der Eingangskorb.
  *
- * Grosse Scans legt man über den mit dem Explorer verbundenen
+ * Grosse Scans legt man über den mit dem Rechner synchronisierten
  * SharePoint-Ordner ab statt über den Browser; hier werden sie einer Quelle
  * zugeordnet und wandern dabei in die Quellensammlung. Gesucht wird in der
  * ganzen Bibliothek ausserhalb der Quellensammlung, nicht nur im Ordner
- * „Posteingang".
+ * „Posteingang“.
  */
 function Posteingang() {
   const { toast } = useToast();
@@ -240,16 +240,16 @@ function Posteingang() {
         </div>
       </div>
       <p className="text-sm text-muted-foreground">
-        Dateien, die in der SharePoint-Website liegen, aber zu keiner Quelle gehören. Grosse Scans legst du am
-        besten mit dem Explorer in den Ordner „{data?.ordner ?? "Posteingang"}" – dann brauchst du den Browser
-        zum Hochladen nicht. Beim Zuordnen wandert die Datei in die Quellensammlung. Was du hineinlegst, während diese Seite offen ist, holt „Neu einlesen".
+        Dateien, die in SharePoint liegen, aber noch zu keiner Quelle gehören. Große Scans ziehst du am
+        besten im Dateimanager deines Rechners (Explorer, Finder) in den Ordner „{data?.ordner ?? "Posteingang"}“ und ordnest sie dann hier einer Quelle zu.
+        Was du dorthin legst, während diese Seite offen ist, holt „Neu einlesen“.
       </p>
 
       {isLoading && <p className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 size={15} className="animate-spin" /> Sehe nach …</p>}
       {error && <p className="text-sm text-destructive break-words">{(error as Error).message}</p>}
       {quellenFehler && (
         <p className="text-sm text-destructive break-words">
-          Die Quellen liessen sich nicht laden: {(quellenFehler as Error).message}
+          Die Quellen ließen sich nicht laden: {(quellenFehler as Error).message}
         </p>
       )}
       {!isLoading && !error && dateien.length === 0 && (
@@ -298,7 +298,7 @@ function Posteingang() {
                 </optgroup>
               )}
               <optgroup label="Neue Quelle anlegen">
-                {kategorien.map((k) => <option key={k.value} value={`neu:${k.value}`}>Neue Quelle in „{k.label}"</option>)}
+                {kategorien.map((k) => <option key={k.value} value={`neu:${k.value}`}>Neue Quelle in „{k.label}“</option>)}
               </optgroup>
             </select>
           </li>

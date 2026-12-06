@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
  * Der Seiteneditor.
  *
  * Mit dem eigenen Kopf (renderHeaderActions) ersetzt der Editor Pucks
- * Knopfleiste ganz – auch Pucks „Publish". Der eigene Kopf muss deshalb
+ * Knopfleiste ganz – auch Pucks „Publish“. Der eigene Kopf muss deshalb
  * selbst veröffentlichen können, sonst lässt sich eine Seite nur als Entwurf
  * sichern.
  */

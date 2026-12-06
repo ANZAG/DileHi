@@ -176,7 +176,7 @@ export const useSeiten = () => useQuery({ queryKey: bibliothekSchluessel.seiten(
 export const useKarten = (darstellung?: string) =>
   useQuery({ queryKey: bibliothekSchluessel.karten(darstellung), queryFn: () => ladeKarten(darstellung) });
 
-/** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu", Offen und Prüfliste. */
+/** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
 export const useThemen = () => useQuery({ queryKey: bibliothekSchluessel.themen(), queryFn: ladeThemen });
 
 export const useKarte = (id: string | undefined) =>
@@ -191,7 +191,7 @@ export const useQuellen = () => useQuery({ queryKey: bibliothekSchluessel.quelle
 
 export const useTafeln = () => useQuery({ queryKey: bibliothekSchluessel.tafeln(), queryFn: ladeTafeln });
 
-/** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in" und den Filter nach Darstellung. */
+/** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in“ und den Filter nach Darstellung. */
 export const useVerweise = () => useQuery({ queryKey: bibliothekSchluessel.verweise(), queryFn: ladeVerweise });
 
 export const useBilder = () => useQuery({ queryKey: bibliothekSchluessel.bilder(), queryFn: ladeBilder });
@@ -248,7 +248,7 @@ export const useBildAdresse = (pfad: string | null) =>
   }).data ?? null;
 
 /**
- * „Ich stelle dar: …" – je Darstellung gemerkt, im Browser der Person. Die
+ * „Ich stelle dar: …“ – je Darstellung gemerkt, im Browser der Person. Die
  * Wahl gilt auf allen Seiten der Darstellung, auch in einem zweiten Reiter.
  */
 const ROLLE_EREIGNIS = "bibliothek-rolle";

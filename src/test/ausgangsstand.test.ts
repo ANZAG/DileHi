@@ -123,7 +123,7 @@ describe("Die ersten Minuten", () => {
     expect(profil?.display_name).toBe("Erste Person");
 
     // Die Einrichtungsseite sucht die Rolle mit roles.manage, keinen Namen.
-    // „vorstand" darf nicht darunter sein: Den Vorsitz hat der 1. Officiatus.
+    // „vorstand“ darf nicht darunter sein: Den Vorsitz hat der 1. Officiatus.
     const berechtigt = await alle<{ role: string }>(
       "select role from public.role_permissions where permission = 'roles.manage' order by role"
     );

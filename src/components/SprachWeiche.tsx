@@ -12,7 +12,7 @@ import { STANDARDSPRACHE, ankunftsSprache, istAbrufer, nurDeutsch, sprachPfad, s
  *
  * Erst nach dem Laden, im Browser: Das fertige HTML einer Adresse
  * (scripts/vorabzug.mjs) ist für jeden dasselbe, der Server leitet nichts um.
- * Und mit `replace`, damit „Zurück" nicht in eine Schleife führt.
+ * Und mit `replace`, damit „Zurück“ nicht in eine Schleife führt.
  */
 export default function SprachWeiche() {
   const ort = useLocation();

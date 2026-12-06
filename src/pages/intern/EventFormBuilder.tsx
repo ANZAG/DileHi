@@ -154,7 +154,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       <div className={SEITE}>
         <div className={EINBLENDEN_SEITE}>
           <div className="flex items-center gap-3 mb-6">
-            <Button variant="ghost" size="icon" onClick={handleBack}><ArrowLeft size={20} /></Button>
+            <Button variant="ghost" size="icon" onClick={handleBack} aria-label="Zurück"><ArrowLeft size={20} /></Button>
             <div className="flex-1 min-w-0">
               <SeitenTitel tour="anmeldeformular">Anmeldeformular</SeitenTitel>
               {event && <p className="text-sm text-muted-foreground truncate">{event.title}</p>}

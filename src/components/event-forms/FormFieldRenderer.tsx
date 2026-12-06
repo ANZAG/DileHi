@@ -13,6 +13,7 @@ import { evaluateVisibility } from "./conditions";
 import { format, eachDayOfInterval, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { Plus, Trash2 } from "lucide-react";
+import { useId } from "react";
 import { Feld } from "@/components/ui/feld";
 
 /**
@@ -25,18 +26,25 @@ function AuswahlZeile({
   onCheckedChange,
   children,
   className = "",
+  pflicht = false,
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
   children: React.ReactNode;
   className?: string;
+  pflicht?: boolean;
 }) {
   return (
     <label
       className={`flex items-start gap-2.5 py-1 cursor-pointer rounded-md
         hover:bg-muted/40 transition-colors ${className}`}
     >
-      <Checkbox className="mt-0.5 shrink-0" checked={checked} onCheckedChange={(c) => onCheckedChange(c === true)} />
+      <Checkbox
+        className="mt-0.5 shrink-0"
+        checked={checked}
+        onCheckedChange={(c) => onCheckedChange(c === true)}
+        aria-required={pflicht || undefined}
+      />
       <span className="min-w-0 text-sm">{children}</span>
     </label>
   );
@@ -60,13 +68,36 @@ interface Props {
   eventStartDate?: string;
   eventEndDate?: string | null;
   memberTents?: MemberTent[];
+  /**
+   * Ebene der Zwischenüberschriften. Auf einer eigenen Seite folgen sie der
+   * Seitenüberschrift (2); in einer Karte mit eigener h2 stehen sie darunter (3).
+   */
+  abschnittEbene?: 2 | 3;
+  /**
+   * Was der Browser hier selbst eintragen darf und welche Tastatur er zeigt –
+   * für Felder, die nach Name, Anschrift oder Erreichbarkeit fragen.
+   */
+  zweck?: Feldzweck;
 }
 
-export default function FormFieldRenderer({ field, value, onChange, eventStartDate, eventEndDate, memberTents }: Props) {
+/** `autocomplete`-Wert und, wo es eine passende gibt, die Art des Eingabefelds. */
+export interface Feldzweck {
+  autoComplete: string;
+  type?: "email" | "tel";
+}
+
+/** Feldarten mit genau einem Eingabeelement – nur die kann ein `<label>` benennen. */
+const EIN_ELEMENT = new Set(["text", "date", "textarea", "number", "select"]);
+
+export default function FormFieldRenderer({
+  field, value, onChange, eventStartDate, eventEndDate, memberTents, abschnittEbene = 3, zweck,
+}: Props) {
+  const id = useId();
   if (field.type === "section") {
+    const Ueberschrift = abschnittEbene === 2 ? "h2" : "h3";
     return (
       <div className="pt-6 pb-1 first:pt-0">
-        <h3 className="font-serif text-lg font-semibold border-b pb-1">{field.label}</h3>
+        <Ueberschrift className="font-serif text-lg font-semibold border-b pb-1">{field.label}</Ueberschrift>
         {field.description && (
           <p className="text-sm text-muted-foreground mt-1">{field.description}</p>
         )}
@@ -74,11 +105,24 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
     );
   }
 
+  const einElement = EIN_ELEMENT.has(field.type) || !BEKANNT.has(field.type);
+  const beschreibungId = field.description ? `${id}-hinweis` : undefined;
+  // `aria-required` statt `required`: In einem <form> hielte der Browser das
+  // Abschicken sonst mit seiner eigenen Meldung an, bevor die Seite prüft.
+  const feldAttribute = {
+    id,
+    "aria-required": field.required || undefined,
+    "aria-describedby": beschreibungId,
+  };
+
   const renderField = () => {
     switch (field.type) {
       case "text":
         return (
           <Input
+            {...feldAttribute}
+            type={zweck?.type}
+            autoComplete={zweck?.autoComplete}
             value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.settings?.placeholder || ""}
@@ -90,7 +134,9 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
           // Schmaler als die volle Zeile: Ein Datumsfeld, das sich ueber die
           // ganze Breite zieht, sieht aus, als erwarte es mehr als ein Datum.
           <Input
+            {...feldAttribute}
             type="date"
+            autoComplete={zweck?.autoComplete}
             className="max-w-[200px] appearance-none [&::-webkit-date-and-time-value]:text-left"
             value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
@@ -100,6 +146,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
       case "textarea":
         return (
           <Textarea
+            {...feldAttribute}
             value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}
             placeholder={field.settings?.placeholder || ""}
@@ -110,6 +157,7 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
       case "number":
         return (
           <Input
+            {...feldAttribute}
             type="number"
             value={typeof value === "number" || typeof value === "string" ? value : ""}
             onChange={(e) => onChange(e.target.value ? Number(e.target.value) : null)}
@@ -121,8 +169,8 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
       case "select":
         return (
           <Select value={alsText(value)} onValueChange={onChange}>
-            <SelectTrigger>
-              <SelectValue placeholder="Bitte wählen..." />
+            <SelectTrigger {...feldAttribute}>
+              <SelectValue placeholder="Bitte wählen …" />
             </SelectTrigger>
             <SelectContent>
               {(field.options || []).map((opt) => (
@@ -160,8 +208,9 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
 
       case "checkbox":
         return (
-          <AuswahlZeile checked={value === true} onCheckedChange={onChange}>
+          <AuswahlZeile checked={value === true} onCheckedChange={onChange} pflicht={field.required}>
             {field.label}
+            {field.required && <span aria-hidden="true" className="text-destructive ml-1">*</span>}
           </AuswahlZeile>
         );
 
@@ -180,25 +229,51 @@ export default function FormFieldRenderer({ field, value, onChange, eventStartDa
         return <TentListField value={value} onChange={onChange} memberTents={memberTents} />;
 
       default:
-        return <Input value={alsText(value)} onChange={(e) => onChange(e.target.value)} />;
+        return <Input {...feldAttribute} value={alsText(value)} onChange={(e) => onChange(e.target.value)} />;
     }
   };
 
+  if (field.type === "checkbox") {
+    return <div className="space-y-1.5">{renderField()}</div>;
+  }
+
+  const stern = field.required && <span aria-hidden="true" className="text-destructive ml-1">*</span>;
+  const hinweis = field.description && (
+    <p id={beschreibungId} className="text-xs text-muted-foreground">{field.description}</p>
+  );
+
+  if (einElement) {
+    return (
+      <div className="space-y-1.5">
+        <Label htmlFor={id} className="text-sm font-medium">{field.label}{stern}</Label>
+        {hinweis}
+        {renderField()}
+      </div>
+    );
+  }
+
+  // Mehrere Häkchen oder Felder unter einer Frage: Die Frage benennt die
+  // Gruppe. Ein <label> gehörte zu genau einem davon.
   return (
-    <div className="space-y-1.5">
-      {field.type !== "checkbox" && (
-        <Label className="text-sm font-medium">
-          {field.label}
-          {field.required && <span className="text-destructive ml-1">*</span>}
-        </Label>
-      )}
-      {field.description && field.type !== "checkbox" && (
-        <p className="text-xs text-muted-foreground">{field.description}</p>
-      )}
+    <div
+      role="group"
+      aria-labelledby={`${id}-frage`}
+      aria-describedby={beschreibungId}
+      aria-required={field.required || undefined}
+      className="space-y-1.5"
+    >
+      <Gruppentitel id={`${id}-frage`} className="text-sm font-medium">{field.label}{stern}</Gruppentitel>
+      {hinweis}
       {renderField()}
     </div>
   );
 }
+
+/** Alle Feldarten, die der Renderer eigens behandelt; alles andere wird ein Textfeld. */
+const BEKANNT = new Set([
+  "text", "date", "textarea", "number", "select", "multi_select",
+  "helper_tasks", "checkbox", "attendance_days", "tent",
+]);
 
 /** Ob ein Feld nach seinen Sichtbarkeitsregeln angezeigt wird. */
 export function isFieldVisible(
@@ -432,7 +507,11 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
                 <span className="text-sm font-medium">
                   {selectedType?.label || tent.tent_type} {dimStr}
                 </span>
-                <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeTent(index)}>
+                <Button
+                  type="button" variant="ghost" size="icon" className="h-6 w-6"
+                  aria-label={`${selectedType?.label || tent.tent_type} entfernen`}
+                  onClick={() => removeTent(index)}
+                >
                   <Trash2 size={14} className="text-destructive" />
                 </Button>
               </div>
@@ -455,7 +534,11 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
           <div key={index} className="border rounded-md p-3 bg-background space-y-3">
             <div className="flex items-center justify-between">
               <span className="text-sm font-medium">Zelt {index + 1}</span>
-              <Button variant="ghost" size="icon" className="h-6 w-6" onClick={() => removeTent(index)}>
+              <Button
+                type="button" variant="ghost" size="icon" className="h-6 w-6"
+                aria-label={`Zelt ${index + 1} entfernen`}
+                onClick={() => removeTent(index)}
+              >
                 <Trash2 size={14} className="text-destructive" />
               </Button>
             </div>

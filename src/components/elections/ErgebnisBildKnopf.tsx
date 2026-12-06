@@ -5,7 +5,7 @@ import { useToast } from "@/hooks/use-toast";
 import { herunterladen, type Ergebnis } from "@/lib/ergebnisBild";
 
 /**
- * Knopf „Als Bild" für ein Ergebnis oder alle Ergebnisse eines Themas.
+ * Knopf „Als Bild“ für ein Ergebnis oder alle Ergebnisse eines Themas.
  *
  * Vereinsname, Farbe und Schriften kommen aus dem Erscheinungsbild, damit das
  * Bild im Protokoll zum Verein passt. Ohne geschlossene Abstimmung gibt es

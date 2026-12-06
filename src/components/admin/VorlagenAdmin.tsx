@@ -10,6 +10,7 @@ import {
 } from "@/daten/aufnahme";
 import { useToast } from "@/hooks/use-toast";
 import ForumEditor from "@/components/forum/ForumEditor";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 interface MailVorlage {
   key: string;
@@ -43,7 +44,7 @@ const MAILFELDER: { feld: keyof MailVorlage; label: string; hinweis: string }[] 
   { feld: "subject", label: "Betreff", hinweis: "Steht in der Übersicht des Postfachs." },
   { feld: "eyebrow", label: "Kennzeile", hinweis: "Die kleine Zeile über der Überschrift. Darf leer bleiben." },
   { feld: "heading", label: "Überschrift", hinweis: "Die große Zeile in der Mail. Darf leer bleiben." },
-  { feld: "button_label", label: "Beschriftung des Knopfes", hinweis: "Leer = kein Knopf. Wohin er führt, entscheidet die Anwendung." },
+  { feld: "button_label", label: "Beschriftung des Knopfes", hinweis: "Leer lassen, wenn die Mail keinen Knopf braucht. Wohin er führt, ist fest eingestellt." },
   { feld: "footnote", label: "Fußnote", hinweis: "Kleingedrucktes unter dem Text." },
 ];
 
@@ -60,8 +61,7 @@ export default function VorlagenAdmin() {
       <div className="mb-4">
         <h2 className="font-serif text-lg font-semibold">E-Mail-Vorlagen</h2>
         <p className="text-sm text-muted-foreground">
-          Was in den E-Mails der Anwendung steht. Name, Anschrift und
-          Farben kommen aus dem Erscheinungsbild.
+          Die Mails, die eure Seite von selbst verschickt, etwa Einladungen für neue Mitglieder. Absender, Anschrift und Farben stellst du unter „Erscheinungsbild“ ein.
         </p>
       </div>
       <Mailvorlagen />
@@ -109,7 +109,7 @@ function Mailvorlagen() {
   if (vorlagen.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Vorlagen gefunden. Ist die Migration eingespielt?
+        Keine Vorlagen gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
@@ -164,6 +164,7 @@ function Mailvorlagen() {
         ))}
 
         <Fuss
+          name={gewaehlt.label}
           geaendert={geaendert}
           laeuft={speichern.isPending}
           zuruecksetzen={() => setEntwurf({ ...entwurf, ...gewaehlt.defaults })}
@@ -212,7 +213,7 @@ export function Antragstexte() {
   if (texte.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Texte gefunden. Ist die Migration eingespielt?
+        Keine Texte gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
@@ -248,6 +249,7 @@ export function Antragstexte() {
         </Zeile>
 
         <Fuss
+          name={gewaehlt.label}
           geaendert={geaendert}
           laeuft={speichern.isPending}
           zuruecksetzen={() => setEntwurf({ ...entwurf, ...gewaehlt.defaults })}
@@ -264,25 +266,42 @@ function Liste({ eintraege, offen, waehlen, gesperrt }: {
   waehlen: (key: string) => void;
   gesperrt: boolean;
 }) {
+  const [wechselZu, setWechselZu] = useState<string | null>(null);
+  const offenLabel = eintraege.find((e) => e.key === offen)?.label;
   return (
     <ul className="rounded-lg border bg-card divide-y overflow-hidden h-fit">
       {eintraege.map((e) => (
         <li key={e.key}>
           <button
             type="button"
+            aria-expanded={gesperrt && e.key !== offen ? wechselZu === e.key : undefined}
             onClick={() => {
+              if (e.key === offen) return;
               // Ungespeichertes ginge beim Wechsel verloren – und zwar
               // unbemerkt, weil der neue Text sofort dasteht.
-              if (gesperrt && !confirm("Ungespeicherte Änderungen verwerfen?")) return;
+              if (gesperrt) {
+                setWechselZu(wechselZu === e.key ? null : e.key);
+                return;
+              }
               waehlen(e.key);
             }}
             aria-current={e.key === offen ? "true" : undefined}
             className={`w-full text-left px-3 py-2 text-sm transition-colors ${
-              e.key === offen ? "bg-primary/5 text-primary font-medium" : "hover:bg-muted"
+              e.key === offen ? "bg-primary/15 text-foreground font-semibold" : "hover:bg-muted"
             }`}
           >
             {e.label}
           </button>
+          {wechselZu === e.key && gesperrt && (
+            <Rueckfrage
+              className="border-t p-3"
+              frage={`Ungespeicherte Änderungen an „${offenLabel}“ verwerfen?`}
+              hinweis={`Danach öffnet sich „${e.label}“.`}
+              bestaetigen="Verwerfen"
+              onBestaetigen={() => { setWechselZu(null); waehlen(e.key); }}
+              onAbbrechen={() => setWechselZu(null)}
+            />
+          )}
         </li>
       ))}
     </ul>
@@ -303,8 +322,7 @@ function Kopf({ label, hinweis, platzhalter }: {
             <code key={p} className="mr-1 rounded bg-background px-1 py-0.5">{`{{${p}}}`}</code>
           ))}
           <span className="block mt-1">
-            Sie werden beim Versand ersetzt. <code>{"{{block}}"}</code> ist eine von der
-            Anwendung erzeugte Liste oder Tabelle.
+            Beim Versand steht dort der passende Inhalt, etwa ein Name oder Datum – lass sie samt Klammern stehen. <code>{"{{block}}"}</code> wird zu einer fertigen Aufstellung.
           </span>
         </p>
       )}
@@ -324,18 +342,31 @@ function Zeile({ label, hinweis, children }: {
   );
 }
 
-function Fuss({ geaendert, laeuft, zuruecksetzen, speichern }: {
+function Fuss({ name, geaendert, laeuft, zuruecksetzen, speichern }: {
+  /** Name der Vorlage, damit die Rückfrage sagt, welche zurückgesetzt wird. */
+  name: string;
   geaendert: boolean; laeuft: boolean; zuruecksetzen: () => void; speichern: () => void;
 }) {
+  const [fragen, setFragen] = useState(false);
+  if (fragen) {
+    return (
+      <Rueckfrage
+        className="pt-2"
+        frage={`„${name}“ auf den ursprünglichen Text zurücksetzen?`}
+        hinweis="Gespeichert wird erst mit „Speichern“."
+        bestaetigen="Ja, zurücksetzen"
+        onBestaetigen={() => { setFragen(false); zuruecksetzen(); }}
+        onAbbrechen={() => setFragen(false)}
+      />
+    );
+  }
   return (
     <div className="flex flex-wrap justify-end gap-2 pt-2">
       <Button
         variant="ghost" size="sm"
-        onClick={() => {
-          if (confirm("Diese Vorlage auf den Auslieferungszustand zurücksetzen?")) zuruecksetzen();
-        }}
+        onClick={() => setFragen(true)}
       >
-        <RotateCcw size={15} className="mr-1" /> Auslieferungszustand
+        <RotateCcw size={15} className="mr-1" /> Ursprünglicher Text
       </Button>
       <Button size="sm" disabled={!geaendert || laeuft} onClick={speichern}>
         {laeuft ? <Loader2 size={15} className="mr-1 animate-spin" /> : <Save size={15} className="mr-1" />}

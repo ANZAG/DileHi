@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { datumDe, plusMonate, tageBis } from "@/lib/datum";
-import { surfaceColors, hexToHsl, hslToHex, kontrast, readableInk } from "@/lib/farben";
+import { surfaceColors, hexToHsl, hslToHex, kontrast, lesbareSchriftfarbe, readableInk } from "@/lib/farben";
 import { readFunctionError } from "@/lib/functionError";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 
@@ -178,33 +178,34 @@ export function SchriftfarbeHervorhebung({ vereinsfarbe, kasten, dunkel, wert, s
   wert: string | null; setze: (v: string | null) => void;
 }) {
   const eigen = Boolean(wert);
-  // Gemessen am Seitengrund: zwei Stufen heller als die Kästen, wie in
-  // surfaceColors. Auf den Kästen selbst liegt der Wert kaum anders.
   const grund = (() => {
     const basis = hexToHsl(kasten);
     return basis ? hslToHex({ ...basis, l: Math.min(100, basis.l + 2) }) : "#ffffff";
   })();
+  // Gemessen am Kasten, nicht am Seitengrund: Auf Kästen steht der größere
+  // Teil der Schrift, und sie sind die dunklere der beiden Flächen.
+  const messflaeche = hexToHsl(kasten) ? hslToHex(hexToHsl(kasten)!) : grund;
+  // Als Vorschlag beim Ankreuzen: der hellste Ton der Vereinsfarbe, der auf
+  // dem Kasten 4,5 : 1 erreicht.
+  const vorschlag = lesbareSchriftfarbe(vereinsfarbe, kasten) ?? dunkel;
   const schrift = eigen && wert && hexToHsl(wert) ? wert : vereinsfarbe;
-  const wertVereinsfarbe = kontrast(vereinsfarbe, grund);
   return (
     <div className="rounded-md bg-muted/50 p-4">
       <label className="flex items-center gap-2 text-sm font-medium">
         <input
           type="checkbox"
           checked={eigen}
-          // Als Ausgangspunkt der dunkle Ton: Der ist sicher lesbar. Ein Ton
-          // aus Wappen oder Landesfarben passt meist besser – den trägt man
-          // dann ein.
-          onChange={(e) => setze(e.target.checked ? (hexToHsl(dunkel) ? dunkel : "#1c1917") : null)}
+          onChange={(e) => setze(e.target.checked ? (hexToHsl(vorschlag) ? vorschlag : "#1c1917") : null)}
           className="h-4 w-4 accent-primary"
         />
         Eigene Schriftfarbe für Hervorhebungen
       </label>
       <p className="text-xs text-muted-foreground mt-1">
         Eure Farbe steht auch als Schrift auf der Seite: Name in der Kopfzeile,
-        aktiver Menüpunkt, Jahreszahlen, Untertitel, Links. Als Schrift auf
-        hellem Grund lesbar ist sie{" "}
-        <Kontrastwert wert={wertVereinsfarbe} />.
+        aktiver Menüpunkt, Jahreszahlen, Untertitel, Links. Dort erreicht sie{" "}
+        <Kontrastwert wert={kontrast(vereinsfarbe, messflaeche)} />. Für
+        Fließtext verlangt die Barrierefreiheit 4,5 : 1 – wer das erreichen
+        will, trägt hier einen dunkleren Ton ein, der nur für Schrift gilt.
         Knöpfe und Flächen bleiben in jedem Fall in eurer Farbe.
       </p>
       {eigen && (
@@ -214,10 +215,10 @@ export function SchriftfarbeHervorhebung({ vereinsfarbe, kasten, dunkel, wert, s
             wert={wert ?? ""}
             setze={setze}
             vorschau="keine"
-            hinweis="Ein Ton aus eurem Wappen oder euren Landesfarben passt meist besser als eine abgedunkelte Vereinsfarbe."
+            hinweis="Ein dunklerer Ton aus eurem Wappen oder euren Landesfarben. Auf hellem Grund ist jede Farbe, die 4,5 : 1 erreicht, deutlich dunkler als eure Vereinsfarbe."
           />
           <p className="text-xs text-muted-foreground mt-1">
-            Lesbar: <Kontrastwert wert={wert ? kontrast(wert, grund) : null} />
+            Lesbar: <Kontrastwert wert={wert ? kontrast(wert, messflaeche) : null} />
           </p>
         </div>
       )}
@@ -241,7 +242,7 @@ export function SchriftfarbeHervorhebung({ vereinsfarbe, kasten, dunkel, wert, s
   );
 }
 
-/** „4,8 : 1 – gut lesbar". Ab 4,5 : 1 reicht es nach WCAG für Fließtext. */
+/** „4,8 : 1 – gut lesbar“. Ab 4,5 : 1 reicht es nach WCAG für Fließtext. */
 export function Kontrastwert({ wert }: { wert: number | null }) {
   if (wert === null) return <span>–</span>;
   const zahl = wert.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
@@ -279,7 +280,7 @@ export function BildKasten({ titel, adresse, ersatz, ersatzHinweis, laedt, hinwe
           )}
         </div>
         <div className="min-w-0">
-          <label className="inline-flex items-center gap-1.5 text-sm text-primary cursor-pointer hover:underline">
+          <label className="inline-flex items-center gap-1.5 rounded-sm text-sm text-primary cursor-pointer hover:underline focus-within:outline-none focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
             {laedt ? <Loader2 size={14} className="animate-spin" /> : <ImagePlus size={14} />}
             {laedt ? "Wird hochgeladen …" : "Datei wählen"}
             <input
@@ -312,8 +313,8 @@ export function BildKasten({ titel, adresse, ersatz, ersatzHinweis, laedt, hinwe
  * Probeversand an die eigene Adresse.
  *
  * Die Meldung des Mailservers steht danach im Klartext da. Genau daran
- * scheitert die Einrichtung sonst: „Es kommt nichts an" ist keine Auskunft,
- * „535 Authentication credentials invalid" schon.
+ * scheitert die Einrichtung sonst: „Es kommt nichts an“ ist keine Auskunft,
+ * „535 Authentication credentials invalid“ schon.
  */
 export function Probeversand({ ungespeichert }: { ungespeichert: boolean }) {
   const [laeuft, setLaeuft] = useState(false);
@@ -325,7 +326,7 @@ export function Probeversand({ ungespeichert }: { ungespeichert: boolean }) {
     try {
       const { data, error } = await supabase.functions.invoke("mail-test");
       // Bei einem Fehlerstatus steckt die eigentliche Meldung im Rumpf der
-      // Antwort, nicht in `error` – sonst stuende hier nur „non-2xx status".
+      // Antwort, nicht in `error` – sonst stuende hier nur „non-2xx status“.
       const rumpf = (data ?? {}) as { ok?: boolean; weg?: string; an?: string; fehler?: string };
       if (rumpf.ok) {
         setErgebnis({ ok: true, text: `Über ${rumpf.weg} an ${rumpf.an} verschickt.` });
@@ -381,7 +382,7 @@ export function BescheidHinweis({ art, datum }: { art: "exemption" | "assessment
   const jahre = art === "assessment_60a" ? 3 : 5;
   const bis = plusMonate(datum, jahre * 12);
   const tage = tageBis(bis);
-  const farbe = tage < 0 ? "text-destructive" : tage < 180 ? "text-amber-700" : "text-muted-foreground";
+  const farbe = tage < 0 ? "text-destructive" : tage < 180 ? "text-zustand-warnung" : "text-muted-foreground";
   return (
     <p className={`text-xs ${farbe}`}>
       {tage < 0

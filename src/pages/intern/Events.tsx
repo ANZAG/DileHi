@@ -14,6 +14,7 @@ import EventFormDialog from "@/components/events/EventFormDialog";
 import UpcomingEvents from "@/components/events/UpcomingEvents";
 import EventDetailDialog from "@/components/events/EventDetailDialog";
 import CalendarSyncDialog from "@/components/events/CalendarSyncDialog";
+import Sichtbarkeitsfilter from "@/components/events/Sichtbarkeitsfilter";
 import type { TerminAktionen } from "@/components/events/types";
 import { SEITE } from "@/lib/layout";
 
@@ -98,11 +99,12 @@ const EventsPage = () => {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
           <div className="flex items-center gap-3">
             <Button variant="ghost" size="icon" asChild>
-              <Link to="/intern"><ArrowLeft size={20} /></Link>
+              <Link to="/intern" aria-label="Zurück zum Mitgliederbereich"><ArrowLeft size={20} /></Link>
             </Button>
             <SeitenTitel tour="veranstaltungen">Veranstaltungen</SeitenTitel>
           </div>
-          <div className="flex gap-2">
+          {/* Umbruch, weil die drei Knöpfe nebeneinander breiter sind als ein Handy. */}
+          <div className="flex flex-wrap gap-2">
             <Button data-tour="knopf-kalender" variant="outline" size="sm" onClick={() => ev.setShowCalendarSync(true)}>
               <LinkIcon size={16} className="mr-1" /> <span className="hidden sm:inline">Kalender </span>Abo
             </Button>
@@ -157,23 +159,12 @@ const EventsPage = () => {
           </div>
         )}
 
-        <EventCalendar
-          currentMonth={ev.currentMonth}
-          setCurrentMonth={ev.setCurrentMonth}
-          calendarDays={ev.calendarDays}
-          selectedDate={ev.selectedDate}
-          setSelectedDate={waehleTag}
-          holidays={ev.holidays}
-          rowSpanSegments={ev.rowSpanSegments}
-          filteredEvents={ev.filteredEvents}
-          visibilityFilter={ev.visibilityFilter}
-          setVisibilityFilter={ev.setVisibilityFilter}
-          eventsForDay={ev.eventsForDay}
-          isMultiDay={ev.isMultiDay}
-          toDateOnly={ev.toDateOnly}
-          setSelectedEvent={ev.setSelectedEvent}
-        />
-
+        {/* Die Liste zuerst: Sie beantwortet die häufigste Frage – was steht
+            als Nächstes an –, der Kalender füllt sonst den ganzen ersten
+            Bildschirm. */}
+        <div className="mb-4">
+          <Sichtbarkeitsfilter wert={ev.visibilityFilter} setWert={ev.setVisibilityFilter} />
+        </div>
         <UpcomingEvents
           filteredEvents={ev.filteredEvents}
           {...terminAktionen}
@@ -182,6 +173,23 @@ const EventsPage = () => {
           expandedId={expandedId}
           setExpandedId={setExpandedId}
         />
+
+        <section className="mt-8" aria-label="Kalender">
+          <EventCalendar
+            currentMonth={ev.currentMonth}
+            setCurrentMonth={ev.setCurrentMonth}
+            calendarDays={ev.calendarDays}
+            selectedDate={ev.selectedDate}
+            setSelectedDate={waehleTag}
+            holidays={ev.holidays}
+            rowSpanSegments={ev.rowSpanSegments}
+            filteredEvents={ev.filteredEvents}
+            eventsForDay={ev.eventsForDay}
+            isMultiDay={ev.isMultiDay}
+            toDateOnly={ev.toDateOnly}
+            setSelectedEvent={ev.setSelectedEvent}
+          />
+        </section>
       </div>
 
       <Dialog open={ev.showCreate} onOpenChange={ev.setShowCreate}>

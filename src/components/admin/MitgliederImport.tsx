@@ -21,10 +21,10 @@ const NICHT = "__nicht__";
 const TEIL = 25;
 
 const STATUS: Record<ImportStatus, { label: string; farbe: string }> = {
-  neu: { label: "Wird angelegt", farbe: "bg-green-100 text-green-800" },
+  neu: { label: "Wird angelegt", farbe: "bg-zustand-gut-flaeche text-zustand-gut" },
   vorhanden: { label: "Schon da", farbe: "bg-muted text-muted-foreground" },
-  doppelt: { label: "Doppelt", farbe: "bg-amber-100 text-amber-800" },
-  fehler: { label: "Fehler", farbe: "bg-red-100 text-red-800" },
+  doppelt: { label: "Doppelt", farbe: "bg-zustand-warnung-flaeche text-zustand-warnung" },
+  fehler: { label: "Fehler", farbe: "bg-zustand-fehler-flaeche text-zustand-fehler" },
 };
 
 /**
@@ -169,7 +169,7 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
 
           {schritt === "datei" && (
             <div className="space-y-4">
-              <label className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center cursor-pointer hover:bg-muted/40">
+              <label className="flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-8 text-center cursor-pointer hover:bg-muted/40 focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                 {liest ? <Loader2 className="animate-spin text-muted-foreground" /> : <Upload className="text-muted-foreground" />}
                 <span className="text-sm font-medium">Datei auswählen</span>
                 <span className="text-xs text-muted-foreground">.xlsx oder .csv</span>
@@ -255,7 +255,7 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
                 </table>
               </div>
               {(ohneEmail || ohneName) && (
-                <p className="text-sm text-amber-800 flex gap-2">
+                <p className="text-sm text-zustand-warnung flex gap-2">
                   <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                   {ohneEmail ? "Ohne Spalte für die E-Mail-Adresse geht es nicht weiter – sie ist der Zugang." : "Bitte eine Spalte für den Namen zuordnen."}
                 </p>
@@ -335,14 +335,14 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
 
           {schritt === "fertig" && (
             <div className="space-y-3 text-sm">
-              <p className="flex items-center gap-2"><CheckCircle2 size={18} className="text-green-600" /> {angelegt.length} Mitglieder angelegt{einladen && angelegt.length > 0 ? " und eingeladen" : ""}.</p>
+              <p className="flex items-center gap-2"><CheckCircle2 size={18} className="text-zustand-gut" /> {angelegt.length} Mitglieder angelegt{einladen && angelegt.length > 0 ? " und eingeladen" : ""}.</p>
               {ergebnisse.some((e) => e.status === "exists") && (
                 <p className="text-muted-foreground">{ergebnisse.filter((e) => e.status === "exists").length} waren inzwischen schon vorhanden und wurden übersprungen.</p>
               )}
               {(fehlgeschlagen.length > 0 || mitWarnung.length > 0) && (
                 <ul className="rounded-lg border divide-y">
                   {fehlgeschlagen.map((e) => <li key={e.email} className="px-3 py-2"><span className="font-medium">{e.email}</span>: <span className="text-destructive">{e.message}</span></li>)}
-                  {mitWarnung.map((e) => <li key={e.email} className="px-3 py-2"><span className="font-medium">{e.email}</span>: <span className="text-amber-800">{e.warning}</span></li>)}
+                  {mitWarnung.map((e) => <li key={e.email} className="px-3 py-2"><span className="font-medium">{e.email}</span>: <span className="text-zustand-warnung">{e.warning}</span></li>)}
                 </ul>
               )}
             </div>

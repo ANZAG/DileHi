@@ -36,7 +36,7 @@ export function lageAus(beta: number, gamma: number, bisher: Drehung, schwelle =
   const { x, y } = schwerkraft(beta, gamma);
   const staerke = Math.hypot(x, y);
   if (staerke < schwelle) return bisher;
-  // Winkel der Schwerkraft gegen „nach unten" im Bildschirm (0° = hochkant).
+  // Winkel der Schwerkraft gegen „nach unten“ im Bildschirm (0° = hochkant).
   // Handy gegen den Uhrzeigersinn gedreht (oben zeigt nach links): Die
   // Schwerkraft zeigt nach links (x < 0), das Foto ist im Uhrzeigersinn zu
   // drehen (90°).

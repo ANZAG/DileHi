@@ -112,7 +112,7 @@ export default function FieldEditor({ field, allFields, onChange }: Props) {
                     type="button"
                     variant="ghost"
                     size="icon"
-                    aria-label={`Aufgabe „${task.label || "ohne Namen"}" entfernen`}
+                    aria-label={`Aufgabe „${task.label || "ohne Namen"}“ entfernen`}
                     onClick={() => setTasks(tasks.filter((_, j) => j !== i))}
                   >
                     <Trash2 size={16} />

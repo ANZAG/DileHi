@@ -9,6 +9,7 @@ import {
   ArrowUpDown, ArrowUp, ArrowDown
 } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
@@ -32,21 +33,69 @@ import {
 
 type MemberData = Mitglied;
 
+type Spalte = "display_name" | "role" | "email" | "city" | "entry_date" | "is_active";
+
+/**
+ * Eine Kopfzelle, über die sich sortieren lässt. `aria-sort` sagt der
+ * Vorlesesoftware, wonach die Tabelle gerade geordnet ist.
+ */
+function SortSpalte({ spalte, label, breite, sortKey, sortDir, onSort }: {
+  spalte: Spalte;
+  label: string;
+  breite?: string;
+  sortKey: Spalte;
+  sortDir: "asc" | "desc";
+  onSort: (s: Spalte) => void;
+}) {
+  const aktiv = sortKey === spalte;
+  return (
+    <TableHead className={breite} aria-sort={aktiv ? (sortDir === "asc" ? "ascending" : "descending") : "none"}>
+      <button
+        type="button"
+        onClick={() => onSort(spalte)}
+        aria-label={`Nach ${label} sortieren${aktiv ? (sortDir === "asc" ? ", derzeit aufsteigend" : ", derzeit absteigend") : ""}`}
+        className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
+      >
+        {label}
+        {aktiv ? (
+          sortDir === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />
+        ) : (
+          <ArrowUpDown size={14} className="opacity-40" />
+        )}
+      </button>
+    </TableHead>
+  );
+}
+
+/** Grün oder rot allein sagt nichts; das Wort steht unsichtbar daneben. */
+function Statuspunkt({ aktiv }: { aktiv: boolean }) {
+  return (
+    <span className="inline-flex items-center">
+      <span className={`inline-block w-2 h-2 rounded-full ${aktiv ? "bg-zustand-gut" : "bg-destructive"}`} />
+      <span className="sr-only">{aktiv ? "Aktiv" : "Ausgetreten"}</span>
+    </span>
+  );
+}
+
 const MemberRegistry = () => {
-  const { user } = useAuth();
+  const { user, hasPermission } = useAuth();
   const { toast } = useToast();
+  const darfZusatzrollen = hasPermission("roles.manage");
   const queryClient = useQueryClient();
 
   const { data: roleCatalog = [] } = useRollenkatalog();
 
   const roleLabel = (role: string) =>
     roleCatalog.find((r) => r.key === role)?.label ?? role;
+  // Eine Hauptrolle hält jedes Mitglied genau einmal; Zusatzrollen kommen dazu.
+  const hauptrollen = roleCatalog.filter((r) => !r.is_addon);
+  const zusatzrollenKatalog = roleCatalog.filter((r) => r.is_addon);
 
   const [inviteEmail, setInviteEmail] = useState("");
   const [offeneEinladung, setOffeneEinladung] = useState<
     { email: string; link: string; grund: string | null } | null
   >(null);
-  // Die Standardrolle kommt aus den Einstellungen: „mitglied" gibt es in einer
+  // Die Standardrolle kommt aus den Einstellungen: „mitglied“ gibt es in einer
   // Installation mit eigenen Rollennamen womoeglich gar nicht.
   const defaultRole = useDefaultRole();
   const [inviteRole, setInviteRole] = useState("");
@@ -56,17 +105,20 @@ const MemberRegistry = () => {
 
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "active" | "inactive">("active");
-  const [sortKey, setSortKey] = useState<"display_name" | "role" | "email" | "city" | "entry_date" | "is_active">("display_name");
+  const [sortKey, setSortKey] = useState<Spalte>("display_name");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
 
   const [selectedMember, setSelectedMember] = useState<MemberData | null>(null);
   const [editRole, setEditRole] = useState("");
+  const [editZusatz, setEditZusatz] = useState<string[]>([]);
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editEntryDate, setEditEntryDate] = useState("");
   const [editExitDate, setEditExitDate] = useState("");
   const [editIsActive, setEditIsActive] = useState(true);
 
   const [deletingMember, setDeletingMember] = useState<MemberData | null>(null);
+  const [reaktivierenFuer, setReaktivierenFuer] = useState<MemberData | null>(null);
+  const [endgueltigFragen, setEndgueltigFragen] = useState(false);
   const [reassignTo, setReassignTo] = useState("");
 
   const { data: members = [], isLoading } = useQuery({
@@ -114,20 +166,6 @@ const MemberRegistry = () => {
       setSortDir("asc");
     }
   };
-
-  const SortHeader = ({ column, label }: { column: typeof sortKey; label: string }) => (
-    <button
-      onClick={() => toggleSort(column)}
-      className="inline-flex items-center gap-1 hover:text-foreground transition-colors"
-    >
-      {label}
-      {sortKey === column ? (
-        sortDir === "asc" ? <ArrowUp size={14} /> : <ArrowDown size={14} />
-      ) : (
-        <ArrowUpDown size={14} className="opacity-40" />
-      )}
-    </button>
-  );
 
   const filteredMembers = mitgliederMitMail
     .filter((m) => {
@@ -202,6 +240,16 @@ const MemberRegistry = () => {
         });
       }
 
+      for (const r of zusatzrollenKatalog) {
+        const vorher = selectedMember.zusatzrollen.includes(r.key);
+        const nachher = editZusatz.includes(r.key);
+        if (vorher !== nachher) {
+          await invokeFunction("manage-member", {
+            body: { action: "set_addon", userId, role: r.key, granted: nachher },
+          });
+        }
+      }
+
       await invokeFunction("manage-member", {
         body: {
           action: "update_membership",
@@ -262,7 +310,7 @@ const MemberRegistry = () => {
       });
     },
     onSuccess: (data) => {
-      toast({ title: "Passwort-Reset", description: `Reset-Link wurde an ${data?.email || "den Benutzer"} gesendet.` });
+      toast({ title: "Link verschickt", description: `${data?.email || "Das Mitglied"} bekommt eine Mail, um ein neues Passwort festzulegen.` });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -317,6 +365,7 @@ const MemberRegistry = () => {
   const openMemberDetail = (m: MemberData) => {
     setSelectedMember(m);
     setEditRole(m.role);
+    setEditZusatz(m.zusatzrollen);
     setEditDisplayName(m.display_name);
     setEditEntryDate(m.entry_date || "");
     setEditExitDate(m.exit_date || "");
@@ -336,10 +385,8 @@ const MemberRegistry = () => {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground max-w-prose">
-        Das Register aller Mitglieder. Die Liste sieht aus wie eine Tabelle, ist
-        aber eine Kartei: Ein Klick auf eine Zeile öffnet das Mitglied mit allen
-        Daten, seiner Rolle, dem Eintrittsdatum und dem Aufnahmeantrag. Dort wird
-        auch geändert.
+        Alle Mitglieder auf einen Blick. Ein Klick auf einen Namen öffnet die Karteikarte: Dort änderst du Rolle, Ein- und Austrittsdatum und legst den unterschriebenen Antrag ab.
+
       </p>
 
       <div className="space-y-3">
@@ -347,12 +394,13 @@ const MemberRegistry = () => {
           <h3 className="font-semibold text-sm">
             Neues Mitglied einladen<Hilfe k="einladung_rolle" />
           </h3>
-          <MitgliederImport rollen={roleCatalog} standardRolle={inviteRole} />
+          <MitgliederImport rollen={hauptrollen} standardRolle={inviteRole} />
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
           <Input
             type="email"
             placeholder="E-Mail-Adresse"
+            aria-label="E-Mail-Adresse der eingeladenen Person"
             value={inviteEmail}
             onChange={(e) => setInviteEmail(e.target.value)}
             className="flex-1"
@@ -361,9 +409,10 @@ const MemberRegistry = () => {
             <select
               value={inviteRole}
               onChange={(e) => setInviteRole(e.target.value)}
+              aria-label="Rolle der eingeladenen Person"
               className="h-10 rounded-md border border-input bg-background px-3 text-sm flex-1 sm:flex-none"
             >
-              {roleCatalog.map((r) => (
+              {hauptrollen.map((r) => (
                 <option key={r.key} value={r.key}>{r.label}</option>
               ))}
             </select>
@@ -389,7 +438,8 @@ const MemberRegistry = () => {
         <div className="relative flex-1">
           <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
           <Input
-            placeholder="Name oder E-Mail suchen..."
+            placeholder="Name oder E-Mail suchen …"
+            aria-label="Mitglieder durchsuchen"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-9"
@@ -398,6 +448,7 @@ const MemberRegistry = () => {
         <select
           value={filter}
           onChange={(e) => setFilter(e.target.value as typeof filter)}
+          aria-label="Welche Mitglieder"
           className="h-10 rounded-md border border-input bg-background px-3 text-sm"
         >
           <option value="active">Aktive</option>
@@ -448,12 +499,24 @@ const MemberRegistry = () => {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead><SortHeader column="display_name" label="Name" /></TableHead>
-                  <TableHead><SortHeader column="role" label="Rolle" /></TableHead>
-                  <TableHead><SortHeader column="email" label="E-Mail" /></TableHead>
-                  <TableHead><SortHeader column="city" label="Ort" /></TableHead>
-                  <TableHead><SortHeader column="entry_date" label="Eintritt" /></TableHead>
-                  <TableHead className="w-[80px]"><SortHeader column="is_active" label="Status" /></TableHead>
+                  {([
+                    ["display_name", "Name", ""],
+                    ["role", "Rolle", ""],
+                    ["email", "E-Mail", ""],
+                    ["city", "Ort", ""],
+                    ["entry_date", "Eintritt", ""],
+                    ["is_active", "Status", "w-[80px]"],
+                  ] as const).map(([spalte, label, breite]) => (
+                    <SortSpalte
+                      key={spalte}
+                      spalte={spalte}
+                      label={label}
+                      breite={breite}
+                      sortKey={sortKey}
+                      sortDir={sortDir}
+                      onSort={toggleSort}
+                    />
+                  ))}
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -463,22 +526,26 @@ const MemberRegistry = () => {
                     onClick={() => openMemberDetail(m)}
                     className={`cursor-pointer ${!m.is_active ? "opacity-60" : ""}`}
                   >
-                    <TableCell className="font-medium">{m.display_name}</TableCell>
+                    {/* Die ganze Zeile reagiert auf einen Klick, war mit der
+                        Tastatur aber nicht zu erreichen. Der Name ist jetzt
+                        der Knopf dazu. */}
+                    <TableCell className="font-medium">
+                      <button type="button" className="text-left hover:underline" onClick={() => openMemberDetail(m)}>
+                        {m.display_name}
+                      </button>
+                    </TableCell>
                     <TableCell>
                       <Badge variant={["officiatus_1", "officiatus_2", "schatzmeister"].includes(m.role) ? "default" : "secondary"} className="text-xs">
                         {roleLabel(m.role)}
                       </Badge>
+                      {m.zusatzrollen.map((z) => (
+                        <Badge key={z} variant="outline" className="ml-1 text-xs">{roleLabel(z)}</Badge>
+                      ))}
                     </TableCell>
                     <TableCell className="text-muted-foreground text-xs">{m.email || "–"}</TableCell>
                     <TableCell className="text-muted-foreground text-xs">{m.city || "–"}</TableCell>
                     <TableCell className="text-muted-foreground text-xs">{formatDate(m.entry_date)}</TableCell>
-                    <TableCell>
-                      {m.is_active ? (
-                        <span className="inline-block w-2 h-2 rounded-full bg-green-500" title="Aktiv" />
-                      ) : (
-                        <span className="inline-block w-2 h-2 rounded-full bg-destructive" title="Ausgetreten" />
-                      )}
-                    </TableCell>
+                    <TableCell><Statuspunkt aktiv={m.is_active} /></TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -499,17 +566,16 @@ const MemberRegistry = () => {
                       <Badge variant={["officiatus_1", "officiatus_2", "schatzmeister"].includes(m.role) ? "default" : "secondary"} className="text-xs shrink-0">
                         {roleLabel(m.role)}
                       </Badge>
+                      {m.zusatzrollen.map((z) => (
+                        <Badge key={z} variant="outline" className="ml-1 text-xs">{roleLabel(z)}</Badge>
+                      ))}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">
                       {m.email || "Keine E-Mail"} {m.city ? `· ${m.city}` : ""}
                     </div>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    {m.is_active ? (
-                      <span className="w-2 h-2 rounded-full bg-green-500" />
-                    ) : (
-                      <span className="w-2 h-2 rounded-full bg-destructive" />
-                    )}
+                    <Statuspunkt aktiv={m.is_active} />
                     <ChevronDown size={16} className="text-muted-foreground" />
                   </div>
                 </div>
@@ -532,7 +598,7 @@ const MemberRegistry = () => {
                 <Badge variant="destructive" className="text-xs">Ausgetreten</Badge>
               )}
             </DialogTitle>
-            <DialogDescription>Mitgliedsdetails und Verwaltung</DialogDescription>
+            <DialogDescription>Änderungen an Name, Rolle und Daten gelten erst nach „Speichern“.</DialogDescription>
           </DialogHeader>
 
           {selectedMember && (
@@ -571,11 +637,30 @@ const MemberRegistry = () => {
                       onChange={(e) => setEditRole(e.target.value)}
                       className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm mt-1"
                     >
-                      {roleCatalog.map((r) => (
+                      {hauptrollen.map((r) => (
                         <option key={r.key} value={r.key}>{r.label}</option>
                       ))}
                     </select>
                   </div>
+                  {darfZusatzrollen && zusatzrollenKatalog.map((r) => (
+                    <label key={r.key} className="flex items-start gap-2 text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-1 h-4 w-4 accent-primary"
+                        checked={editZusatz.includes(r.key)}
+                        onChange={(e) => setEditZusatz((alt) =>
+                          e.target.checked ? [...alt, r.key] : alt.filter((k) => k !== r.key))}
+                      />
+                      <span>
+                        <span className="font-medium">{r.label}</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {r.key === "websiteadmin"
+                            ? "Zusätzlich zur Rolle: sieht in der Verwaltung auch die Technik – Erscheinungsbild, Module, Menü und Seitenaufbau, Einbindungen. Nur für jemanden, der sich darum kümmern mag."
+                            : "Kommt zusätzlich zur Rolle hinzu."}
+                        </span>
+                      </span>
+                    </label>
+                  ))}
                   {/* Untereinander auf dem Handy: zwei Datumsfelder
                       nebeneinander sind dort je 150 px breit, und das reicht
                       fuer TT.MM.JJJJ samt Kalendersymbol nicht. */}
@@ -621,11 +706,13 @@ const MemberRegistry = () => {
                 ) : (
                   <p className="text-xs text-muted-foreground">Noch kein Antrag hochgeladen</p>
                 )}
-                <label className="inline-flex items-center gap-1 px-3 py-1.5 mt-2 text-xs rounded-md border hover:bg-muted cursor-pointer">
+                {/* `hidden` nahm das Feld aus der Tabulatorreihenfolge: Mit der
+                    Tastatur war kein Antrag hochzuladen. */}
+                <label className="inline-flex items-center gap-1 px-3 py-1.5 mt-2 text-xs rounded-md border hover:bg-muted cursor-pointer focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
                   <Upload size={14} /> Antrag hochladen
                   <input
                     type="file"
-                    className="hidden"
+                    className="sr-only"
                     accept=".pdf,.doc,.docx,.jpg,.jpeg,.png"
                     onChange={(e) => {
                       const file = e.target.files?.[0];
@@ -639,7 +726,7 @@ const MemberRegistry = () => {
               <div className="pt-3 border-t space-y-2">
                 {!editIsActive && selectedMember.is_active && (
                   <p className="text-xs text-destructive bg-destructive/10 rounded px-3 py-2">
-                    Austrittsdatum prüfen und dann <strong>Speichern</strong> klicken, um die Deaktivierung zu übernehmen.
+                    Prüf das Austrittsdatum und klick auf <strong>Speichern</strong>. Erst dann ist der Zugang zum Mitgliederbereich gesperrt.
                   </p>
                 )}
                 <div className="flex gap-2">
@@ -653,7 +740,7 @@ const MemberRegistry = () => {
                     onClick={() => resetPassword.mutate(selectedMember.user_id)}
                     disabled={resetPassword.isPending}
                   >
-                    <KeyRound size={14} /> Passwort-Reset
+                    <KeyRound size={14} /> Passwort-Link senden
                   </Button>
                 </div>
                 <div className="flex gap-2">
@@ -676,11 +763,8 @@ const MemberRegistry = () => {
                       className="flex-1"
                       size="sm"
                       variant="outline"
-                      onClick={() => {
-                        if (confirm("Mitglied reaktivieren? Es erhält wieder Zugang als Mitglied.")) {
-                          reactivateMember.mutate(selectedMember);
-                        }
-                      }}
+                      aria-expanded={reaktivierenFuer === selectedMember}
+                      onClick={() => setReaktivierenFuer(reaktivierenFuer === selectedMember ? null : selectedMember)}
                       disabled={reactivateMember.isPending}
                     >
                       <RotateCcw size={14} /> Reaktivieren
@@ -697,19 +781,32 @@ const MemberRegistry = () => {
                     </Button>
                   )}
                 </div>
+                {!selectedMember.is_active && reaktivierenFuer === selectedMember && (
+                  <Rueckfrage
+                    frage={`${selectedMember.display_name} reaktivieren?`}
+                    hinweis="Es kann sich danach wieder anmelden und bekommt die Standardrolle – eine frühere Rolle musst du neu vergeben."
+                    bestaetigen="Ja, reaktivieren"
+                    gefaehrlich={false}
+                    onBestaetigen={() => {
+                      setReaktivierenFuer(null);
+                      reactivateMember.mutate(selectedMember);
+                    }}
+                    onAbbrechen={() => setReaktivierenFuer(null)}
+                  />
+                )}
               </div>
             </div>
           )}
         </DialogContent>
       </Dialog>
 
-      <Dialog open={!!deletingMember} onOpenChange={(open) => { if (!open) { setDeletingMember(null); setReassignTo(""); } }}>
+      <Dialog open={!!deletingMember} onOpenChange={(open) => { if (!open) { setDeletingMember(null); setReassignTo(""); setEndgueltigFragen(false); } }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Benutzer endgültig löschen</DialogTitle>
             <DialogDescription>
               <strong>{deletingMember?.display_name}</strong> wird unwiderruflich gelöscht.
-              Alle verknüpften Vorgänge (Ankündigungen, Quellen, Events etc.) werden auf ein anderes Mitglied übertragen.
+              Was die Person angelegt hat, etwa Ankündigungen, Termine oder Quellen, geht auf das Mitglied über, das du unten wählst. Ist sie nur ausgetreten, nimm lieber „Deaktivieren“ – dann bleibt sie im Register.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">
@@ -730,22 +827,33 @@ const MemberRegistry = () => {
               </select>
             </div>
           </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => { setDeletingMember(null); setReassignTo(""); }}>
-              Abbrechen
-            </Button>
-            <Button
-              variant="destructive"
-              disabled={!reassignTo || deleteUser.isPending}
-              onClick={() => {
-                if (confirm(`${deletingMember?.display_name} ENDGÜLTIG löschen? Dies kann nicht rückgängig gemacht werden!`)) {
-                  deleteUser.mutate();
-                }
+          {endgueltigFragen ? (
+            <Rueckfrage
+              className="border-t pt-3"
+              frage={`${deletingMember?.display_name} endgültig löschen?`}
+              hinweis="Das lässt sich nicht rückgängig machen."
+              bestaetigen="Ja, endgültig löschen"
+              beschaeftigt={deleteUser.isPending}
+              onBestaetigen={() => {
+                setEndgueltigFragen(false);
+                deleteUser.mutate();
               }}
-            >
-              Endgültig löschen
-            </Button>
-          </DialogFooter>
+              onAbbrechen={() => setEndgueltigFragen(false)}
+            />
+          ) : (
+            <DialogFooter>
+              <Button variant="outline" onClick={() => { setDeletingMember(null); setReassignTo(""); }}>
+                Abbrechen
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={!reassignTo || deleteUser.isPending}
+                onClick={() => setEndgueltigFragen(true)}
+              >
+                Endgültig löschen
+              </Button>
+            </DialogFooter>
+          )}
         </DialogContent>
       </Dialog>
     </div>

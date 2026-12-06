@@ -5,7 +5,7 @@ import { Ordnerwache, istBild, nachName } from "@/lib/scan/ordner";
 /**
  * Ordner beobachten. Was nicht passieren darf: eine halb geschriebene Datei
  * übernehmen (dann fehlt die untere Hälfte der Seite), eine Seite doppelt
- * übernehmen, oder „Seite 10" vor „Seite 2" einsortieren.
+ * übernehmen, oder „Seite 10“ vor „Seite 2“ einsortieren.
  */
 
 const d = (name: string, groesse: number, geaendert = 1) => ({ name, groesse, geaendert });

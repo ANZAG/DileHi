@@ -91,7 +91,7 @@ export function registerSource(input: {
   });
 }
 
-/** Eine hochgeladene Datei an eine bestehende Quelle hängen („Datei fehlt"). */
+/** Eine hochgeladene Datei an eine bestehende Quelle hängen („Datei fehlt“). */
 export function attachFile(sourceId: string, driveItemId: string) {
   return invokeFunction("sharepoint-files", { body: { action: "attach", sourceId, driveItemId } });
 }

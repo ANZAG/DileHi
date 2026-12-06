@@ -6,7 +6,7 @@ import { installation } from "./hilfe/buehne";
 /**
  * Themenseiten in der Datenbank.
  *
- * Was nicht passieren darf: dass „Helm Bezug" die Seite zur Kopfbedeckung
+ * Was nicht passieren darf: dass „Helm Bezug“ die Seite zur Kopfbedeckung
  * nicht als Erstes findet; dass eine Seite mit unbekannter Elternseite das
  * Einlesen abbricht (das ist eine Warnung); dass ein Kreis in den Elternseiten
  * durchgeht – dann stünde die Seite in keinem Kapitel.

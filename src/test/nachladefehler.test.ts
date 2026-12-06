@@ -8,7 +8,7 @@ import { istNachladefehler } from "@/components/ErrorBoundary";
  * TypeError ohne Kennzeichen.
  *
  * Diese Tests halten die Wortlaute fest. Fehlt einer, bekommt jemand die
- * grosse Fehlerseite samt technischer Angabe, wo ein „bitte neu laden"
+ * grosse Fehlerseite samt technischer Angabe, wo ein „bitte neu laden“
  * reicht.
  */
 describe("Nachladefehler erkennen", () => {
@@ -41,7 +41,7 @@ describe("Nachladefehler erkennen", () => {
   for (const meldung of andere) {
     it(`haelt für einen anderen Fehler: ${meldung || "(leer)"}`, () => {
       // Wichtig, dass hier nichts durchrutscht: Ein echter Programmfehler
-      // wuerde sonst als „bitte neu laden" abgetan, und die technischen
+      // wuerde sonst als „bitte neu laden“ abgetan, und die technischen
       // Angaben, die beim Beheben helfen, blieben verborgen.
       expect(istNachladefehler(meldung)).toBe(false);
     });

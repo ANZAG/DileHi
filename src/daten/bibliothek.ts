@@ -106,7 +106,7 @@ export const ladeKarten = (darstellung?: string) =>
     return (darstellung ? q.eq("presentation_id", darstellung) : q).order("id").range(von, bis);
   });
 
-/** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu", Offen und Prüfliste. */
+/** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
 export const ladeThemen = () =>
   alle<Thema>((von, bis) =>
     supabase
@@ -135,7 +135,7 @@ export const ladeBibliotheksquellen = () =>
 export const ladeTafeln = () =>
   alle<Tafel>((von, bis) => supabase.from("library_plates").select("*", { count: "exact" }).order("id").range(von, bis));
 
-/** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in" und den Filter nach Darstellung. */
+/** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in“ und den Filter nach Darstellung. */
 export const ladeVerweise = () =>
   alle<Verweis>((von, bis) =>
     supabase

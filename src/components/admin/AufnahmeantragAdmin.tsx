@@ -7,8 +7,8 @@ import SatzungEinstellung from "./SatzungEinstellung";
  * Alles, was den Aufnahmeantrag ausmacht – Felder und Texte in einer Maske.
  *
  * Wer den Antrag ändert, ändert meist Frage und Satz zugleich. Steht unter
- * „System", weil das Zusammenstellen eine Einrichtungsaufgabe ist; Anträge
- * prüfen gehört zu „Mitglieder".
+ * „System“, weil das Zusammenstellen eine Einrichtungsaufgabe ist; Anträge
+ * prüfen gehört zu „Mitglieder“.
  */
 export default function AufnahmeantragAdmin() {
   const [bereich, setBereich] = useState<"felder" | "texte" | "satzung">("felder");
@@ -18,8 +18,7 @@ export default function AufnahmeantragAdmin() {
       <div className="mb-4">
         <h2 className="font-serif text-lg font-semibold">Aufnahmeantrag</h2>
         <p className="text-sm text-muted-foreground">
-          Was der Antrag abfragt und was darin steht, im Webformular wie auf
-          dem PDF, das daraus entsteht.
+          Was Interessierte im Antrag ausfüllen und bestätigen. Was du hier speicherst, gilt sofort für das Formular „Mitglied werden“ und das PDF, das daraus entsteht.
         </p>
       </div>
 
@@ -36,7 +35,7 @@ export default function AufnahmeantragAdmin() {
             aria-current={bereich === id ? "true" : undefined}
             className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
               bereich === id
-                ? "border-primary text-primary"
+                ? "border-primary text-foreground font-semibold"
                 : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >

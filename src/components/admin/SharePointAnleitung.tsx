@@ -56,23 +56,23 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
         <Liste>
           <li>Öffne <b>office.com</b>, melde dich an und wähle im Menü links <b>SharePoint</b>.</li>
           <li>Klicke oben links auf <b>+ Website erstellen</b> und dann auf <b>Teamwebsite</b>.</li>
-          <li>Name: „Ablage". Bei Datenschutz <b>Privat</b> wählen. Fertigstellen.</li>
+          <li>Name: „Ablage“. Bei Datenschutz <b>Privat</b> wählen. Fertigstellen.</li>
           <li>
-            Die neue Website öffnet sich. Kopiere die Adresse aus der Adresszeile des Browsers bis einschliesslich
-            „Ablage" und füge sie oben ins Feld <b>Adresse der SharePoint-Website</b> ein.
+            Die neue Website öffnet sich. Kopiere die Adresse aus der Adresszeile des Browsers bis einschließlich
+            „Ablage“ und füge sie oben ins Feld <b>Adresse der SharePoint-Website</b> ein.
           </li>
         </Liste>
       </Schritt>
 
       <Schritt nummer={2} titel="DING einen eigenen Zugang geben">
         <p className="text-muted-foreground">
-          So wie jedes Mitglied ein Konto hat, bekommt auch DING eines. Bei Microsoft heisst das
-          „App-Registrierung".
+          So wie jedes Mitglied ein Konto hat, bekommt auch DING eines. Bei Microsoft heißt das
+          „App-Registrierung“.
         </p>
         <Liste>
           <li>Öffne <b>entra.microsoft.com</b> und melde dich mit demselben Konto an.</li>
           <li>Links <b>Anwendungen</b> → <b>App-Registrierungen</b> → oben <b>Neue Registrierung</b>.</li>
-          <li>Name: „DING Dateiablage". Alles andere so lassen und <b>Registrieren</b> klicken.</li>
+          <li>Name: „DING Dateiablage“. Alles andere so lassen und <b>Registrieren</b> klicken.</li>
           <li>
             Du landest auf einer Übersicht. Lass sie offen: Dort stehen die <b>Anwendungs-ID (Client)</b> und die{" "}
             <b>Verzeichnis-ID (Mandant)</b>. Beide brauchst du später.
@@ -89,10 +89,10 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
       <Schritt nummer={3} titel="Ein Passwort für DING erzeugen">
         <Liste>
           <li>Links in der App-Registrierung: <b>Zertifikate &amp; Geheimnisse</b> → <b>Neuer geheimer Clientschlüssel</b>.</li>
-          <li>Beschreibung „DING", Ablauf <b>24 Monate</b>, dann <b>Hinzufügen</b>.</li>
+          <li>Beschreibung „DING“, Ablauf <b>24 Monate</b>, dann <b>Hinzufügen</b>.</li>
           <li>
             In der Spalte <b>Wert</b> steht jetzt ein langes Passwort. Kopiere es sofort und leg es sicher ab –
-            Microsoft zeigt es nur dieses eine Mal. Nicht verwechseln mit der „Geheimnis-ID" daneben.
+            Microsoft zeigt es nur dieses eine Mal. Nicht verwechseln mit der „Geheimnis-ID“ daneben.
           </li>
           <li>
             Trag dir den Ablauftag in den Kalender. Danach braucht es ein neues Passwort, sonst funktioniert die
@@ -103,13 +103,13 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
 
       <Schritt nummer={4} titel="DING erlauben, eine Website zu benutzen">
         <p className="text-muted-foreground">
-          Das Recht heisst „Sites.Selected" und bedeutet: DING darf zunächst gar nichts. Welche Website es
+          Das Recht heißt „Sites.Selected“ und bedeutet: DING darf zunächst gar nichts. Welche Website es
           benutzen darf, legst du im nächsten Schritt fest – nur diese eine, nicht euren übrigen SharePoint.
         </p>
         <Liste>
           <li>Links <b>API-Berechtigungen</b> → <b>Berechtigung hinzufügen</b> → <b>Microsoft Graph</b>.</li>
-          <li>Wähle <b>Anwendungsberechtigungen</b> (nicht „Delegierte").</li>
-          <li>Ins Suchfeld „Sites.Selected" tippen, Häkchen setzen, <b>Berechtigungen hinzufügen</b>.</li>
+          <li>Wähle <b>Anwendungsberechtigungen</b> (nicht „Delegierte“).</li>
+          <li>Ins Suchfeld „Sites.Selected“ tippen, Häkchen setzen, <b>Berechtigungen hinzufügen</b>.</li>
           <li>
             Zurück in der Liste auf <b>Administratorzustimmung für … erteilen</b> und <b>Ja</b>. In der Spalte
             Status steht jetzt ein grüner Haken.
@@ -128,8 +128,8 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
             Konto an.
           </li>
           <li>
-            Über dem grossen Textfeld: <b>Berechtigungen ändern</b> (englisch „Modify permissions"). Such
-            „Sites.FullControl.All" und klicke <b>Zustimmen</b>. Das erlaubt nur dir hier im Graph Explorer,
+            Über dem großen Textfeld: <b>Berechtigungen ändern</b> (englisch „Modify permissions“). Such
+            „Sites.FullControl.All“ und klicke <b>Zustimmen</b>. Das erlaubt nur dir hier im Graph Explorer,
             Freigaben zu setzen – DING bekommt dadurch nichts.
           </li>
           <li>
@@ -149,19 +149,19 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
           </li>
           <li>
             Jetzt <b>zuerst</b> links GET auf <b>POST</b> umstellen und erst danach etwas einfügen – andersherum
-            verschluckt der Graph Explorer den Text und meldet „Empty Payload". Ins Adressfeld:
+            verschluckt der Graph Explorer den Text und meldet „Empty Payload“. Ins Adressfeld:
             <Kopierfeld text={freigabeAdresse} />
           </li>
           <li>
-            Darunter im Reiter <b>Anforderungstext</b> (englisch „Request body") einfügen:
+            Darunter im Reiter <b>Anforderungstext</b> (englisch „Request body“) einfügen:
             <Kopierfeld text={freigabe} mehrzeilig />
             Dann <b>Abfrage ausführen</b>.
           </li>
         </Liste>
         <div className="rounded-md border bg-background p-3 space-y-1">
-          <p><b className="text-green-700">201 Created</b> – geschafft.</p>
+          <p><b className="text-zustand-gut">201 Created</b> – geschafft.</p>
           <p><b className="text-destructive">403</b> – In Schritt 4 fehlt die Zustimmung (der grüne Haken).</p>
-          <p><b className="text-destructive">401</b> – Bei „Berechtigungen ändern" fehlt die Zustimmung.</p>
+          <p><b className="text-destructive">401</b> – Bei „Berechtigungen ändern“ fehlt die Zustimmung.</p>
           <p><b className="text-destructive">400 Empty Payload</b> – Erst POST wählen, dann den Text einfügen.</p>
         </div>
       </Schritt>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDateiablage } from "@/daten/einstellungen";
 import { quellenSchluessel } from "@/daten/quellen";
-import { ArrowLeft, Camera, CheckCircle2, FileUp, ImagePlus, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
+import { Camera, CheckCircle2, FileUp, ImagePlus, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
 import { KameraAufnahme } from "@/components/scan/KameraAufnahme";
@@ -26,6 +27,7 @@ import {
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
 import { zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
 import { useToast } from "@/hooks/use-toast";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 /**
  * Quellensammlung → Scannen: ein Buch mit Webcam oder Handy aufnehmen,
@@ -79,9 +81,9 @@ const SCHRITT_TEXT: Record<Schritt, string> = {
 };
 
 function zielText(w: Weiche): string {
-  if (w.art === "quelle") return `an die Quelle „${w.titel}"`;
-  if (w.art === "neu") return `als neue Quelle „${w.titel}"`;
-  return `in den Posteingang („${w.titel}")`;
+  if (w.art === "quelle") return `an die Quelle „${w.titel}“`;
+  if (w.art === "neu") return `als neue Quelle „${w.titel}“`;
+  return `in den Posteingang („${w.titel}“)`;
 }
 
 const Scannen = () => {
@@ -104,6 +106,7 @@ const Scannen = () => {
   const [zuschneiden, setZuschneiden] = useState<{ aufnahmeId: string; roh: Blob; zuschnitt: Zuschnitt } | null>(null);
   const [lauf, setLauf] = useState<{ schritt: Schritt; anteil: number } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
+  const [verwerfenFragen, setVerwerfenFragen] = useState(false);
   const [fertig, setFertig] = useState<{ name: string; eingang: boolean; markdown?: string } | null>(null);
   /** Die nächste Aufnahme ersetzt diese Seite(n); `doppelVorher` stellt die Einstellung danach wieder her. */
   const [ersetzen, setErsetzen] = useState<(ErsetzenZiel & { text: string; doppelVorher: boolean }) | null>(null);
@@ -314,7 +317,7 @@ const Scannen = () => {
    * Bilder von aussen: Fotos aus der Kamera-App oder Seiten aus der Software
    * eines Buchscanners. Nur Fotos werden zugeschnitten und, wie eingestellt,
    * geglättet (`glaetten`); Scanner-Seiten sind das schon. Geteilt wird nur
-   * bei „Doppelseite".
+   * bei „Doppelseite“.
    */
   const bildVonAussen = (d: File, glaetten?: boolean) => {
     const z = sitzungRef.current?.zuschnitt ?? STANDARD_ZUSCHNITT;
@@ -499,7 +502,7 @@ const Scannen = () => {
   };
 
   const neuAnfangen = async () => {
-    if (sitzung && sitzung.aufnahmen.length > 0 && !window.confirm("Alle Seiten dieses Buches verwerfen?")) return;
+    setVerwerfenFragen(false);
     await allesLoeschen();
     bilderVergessen([...bilder.keys()]);
     setSitzung(leereSitzung(sitzung?.zuschnitt ?? gemerkterZuschnitt()));
@@ -523,7 +526,7 @@ const Scannen = () => {
       setSitzung(leereSitzung(s.zuschnitt));
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.alle });
     } catch (err) {
-      setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; „Hochladen" versucht es noch einmal.`);
+      setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; „Hochladen“ versucht es noch einmal.`);
     } finally {
       setLauf(null);
     }
@@ -542,16 +545,13 @@ const Scannen = () => {
 
   return (
     <div className={`${SEITE} ohne-zoom`}>
-      <Link to="/intern/quellen" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-        <ArrowLeft size={16} /> Quellensammlung
-      </Link>
-      <h1 className="font-serif text-2xl font-bold mb-6">Buch scannen</h1>
+      <Seitenkopf krumen={[{ label: "Quellensammlung", to: "/intern/quellen" }]} titel="Buch scannen" />
 
       {fertig && (
         <div className="mb-6 p-4 rounded-lg border border-green-600/40 bg-green-600/5 flex items-start gap-3">
           <CheckCircle2 className="text-green-600 shrink-0 mt-0.5" size={20} />
           <div className="text-sm space-y-1 flex-1">
-            <p className="font-medium">„{fertig.name}" ist hochgeladen.</p>
+            <p className="font-medium">„{fertig.name}“ ist hochgeladen.</p>
             <p className="text-muted-foreground">
               {fertig.eingang
                 ? "Die Datei liegt im Posteingang. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
@@ -610,10 +610,27 @@ const Scannen = () => {
               <button type="button" onClick={() => setWeicheZeigen(true)} className="inline-flex items-center gap-1 text-primary hover:underline">
                 <Pencil size={14} /> Ziel ändern
               </button>
-              <button type="button" onClick={() => void neuAnfangen()} className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground">
+              <button
+                type="button"
+                aria-expanded={sitzung.aufnahmen.length > 0 ? verwerfenFragen : undefined}
+                onClick={() => {
+                  if (sitzung.aufnahmen.length > 0) setVerwerfenFragen(!verwerfenFragen);
+                  else void neuAnfangen();
+                }}
+                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground"
+              >
                 <RotateCcw size={14} /> Neu anfangen
               </button>
             </span>
+            {verwerfenFragen && (
+              <Rueckfrage
+                className="basis-full border-t pt-3"
+                frage={`Alle ${seitenZahl} ${seitenZahl === 1 ? "Seite" : "Seiten"} dieses Buches verwerfen?`}
+                bestaetigen="Ja, verwerfen"
+                onBestaetigen={() => void neuAnfangen()}
+                onAbbrechen={() => setVerwerfenFragen(false)}
+              />
+            )}
           </div>
 
           {istHandy && !vollbild && ersetzen && (
@@ -650,13 +667,15 @@ const Scannen = () => {
           )}
 
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer">
+            {/* `hidden` nahm die Felder aus der Tabulatorreihenfolge: Mit der
+                Tastatur war kein Bild zu übernehmen. */}
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
               <ImagePlus size={16} /> Bilder übernehmen
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
+              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
             </label>
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden">
+            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
               <Smartphone size={16} /> Foto mit der Kamera-App
-              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
+              <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
             </label>
             <label className="inline-flex items-center gap-2 ml-auto">
               Schrift und Sprache
@@ -673,7 +692,7 @@ const Scannen = () => {
             </label>
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
-            „Bilder übernehmen" nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
+            „Bilder übernehmen“ nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
           </p>
 
           <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />

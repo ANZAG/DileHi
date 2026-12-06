@@ -59,15 +59,20 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
         {showDiets ? "Verpflegung je Tag" : "Teilnehmer je Tag"}
       </h3>
 
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
+        tabIndex={0}
+        role="region"
+        aria-label="Verpflegung je Tag, waagerecht scrollbar"
+      >
         <table className="w-full text-sm min-w-[320px]">
           <thead>
             <tr className="text-xs text-muted-foreground border-b">
-              <th className="text-left font-medium py-1.5 pr-3">Tag</th>
-              <th className="text-right font-medium py-1.5 px-2">Personen</th>
+              <th scope="col" className="text-left font-medium py-1.5 pr-3">Tag</th>
+              <th scope="col" className="text-right font-medium py-1.5 px-2">Personen</th>
               {showDiets &&
                 usedDiets.map((d) => (
-                  <th key={d} className="text-right font-medium py-1.5 px-2 whitespace-nowrap">
+                  <th key={d} scope="col" className="text-right font-medium py-1.5 px-2 whitespace-nowrap">
                     {d === NO_ANSWER ? "ohne Angabe" : d}
                   </th>
                 ))}
@@ -76,7 +81,7 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
           <tbody>
             {days.map((day) => (
               <tr key={day.day} className="border-b last:border-b-0">
-                <td className="py-1.5 pr-3 whitespace-nowrap">{dayLabel(day.day)}</td>
+                <th scope="row" className="py-1.5 pr-3 whitespace-nowrap text-left font-normal">{dayLabel(day.day)}</th>
                 <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
                   {day.total}
                   {day.total === maxTotal && maxTotal > 0 && days.length > 1 && (
@@ -104,8 +109,8 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
           <ul className="space-y-1">
             {allergies.map((a, i) => (
               <li key={`${a.name}-${i}`} className="text-sm">
-                <span className="font-medium">{a.name}:</span>{" "}
-                <span className="text-muted-foreground">{a.text}</span>
+                <span className="text-muted-foreground">{a.name}:</span>{" "}
+                <span className="font-medium">{a.text}</span>
               </li>
             ))}
           </ul>

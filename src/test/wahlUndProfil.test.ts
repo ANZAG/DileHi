@@ -8,7 +8,7 @@ import { installation } from "./hilfe/buehne";
  *
  * - Stimmen lassen sich nicht an cast_votes() vorbei direkt einfügen, schon
  *   gar nicht beliebig viele in einer Anfrage.
- * - Ein Mitglied kann am eigenen Profil Eintritt, Austritt und „aktiv" nicht
+ * - Ein Mitglied kann am eigenen Profil Eintritt, Austritt und „aktiv“ nicht
  *   ändern.
  */
 

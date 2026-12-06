@@ -10,7 +10,7 @@ const ROW_ACTIVE = " bg-primary/10 text-foreground";
 const ROW_IDLE = " text-muted-foreground";
 
 /**
- * Die Namensliste, die nach dem „@" aufklappt; bedienbar mit Pfeiltasten,
+ * Die Namensliste, die nach dem „@“ aufklappt; bedienbar mit Pfeiltasten,
  * Enter, Escape und Maus. Ohne Positionierungsbibliothek – `position: fixed`
  * unter dem Cursor genügt.
  */

@@ -78,9 +78,7 @@ export default function SatzungEinstellung() {
   return (
     <div className="max-w-xl space-y-4">
       <p className="text-sm text-muted-foreground">
-        In der Zustimmung des Antrags steht der Platzhalter <code>{"{{satzung}}"}</code>.
-        Hier entscheidet sich, ob daraus ein Verweis auf das hinterlegte Dokument
-        wird oder nur das Wort.
+        Im Antrag bestätigen Interessierte, {woerter.satzung} anzuerkennen. Mit einem Link können sie den Text vor dem Absenden lesen.
       </p>
 
       <label className="flex items-start gap-2.5 cursor-pointer">
@@ -93,8 +91,7 @@ export default function SatzungEinstellung() {
         <span className="text-sm">
           {woerter.satzung} im Antrag verlinken
           <span className="block text-xs text-muted-foreground">
-            Der Verweis ist ohne Anmeldung erreichbar. Er muss es sein, denn wer
-            einen Antrag stellt, hat noch kein Konto.
+            Das verlinkte Dokument kann dann jeder ohne Anmeldung öffnen – wer einen Antrag stellt, hat ja noch kein Konto.
           </span>
         </span>
       </label>
@@ -116,7 +113,7 @@ export default function SatzungEinstellung() {
             >
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
-                <SelectItem value="keine">— keine —</SelectItem>
+                <SelectItem value="keine">– keine –</SelectItem>
                 {(kategorien.data ?? []).map((k) => (
                   <SelectItem key={k.key} value={k.key}>{k.label}</SelectItem>
                 ))}
@@ -125,7 +122,7 @@ export default function SatzungEinstellung() {
           </Feld>
           <p className="text-xs text-muted-foreground mt-1">
             Solange der Verweis auf diese Ablage zeigt, lässt sie sich nicht
-            löschen. Umbenennen jederzeit — daran hängt nichts.
+            löschen. Umbenennen geht jederzeit.
           </p>
         </div>
 

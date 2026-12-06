@@ -40,10 +40,10 @@ export interface Ausleihe {
 }
 
 export const ZUSTAND: Record<Zustand, { label: string; farbe: string }> = {
-  good: { label: "Gut", farbe: "bg-green-100 text-green-800" },
+  good: { label: "Gut", farbe: "bg-zustand-gut-flaeche text-zustand-gut" },
   worn: { label: "Gebrauchsspuren", farbe: "bg-muted text-muted-foreground" },
-  repair: { label: "Muss repariert werden", farbe: "bg-amber-100 text-amber-800" },
-  retired: { label: "Ausgesondert", farbe: "bg-red-100 text-red-800" },
+  repair: { label: "Muss repariert werden", farbe: "bg-zustand-warnung-flaeche text-zustand-warnung" },
+  retired: { label: "Ausgesondert", farbe: "bg-zustand-fehler-flaeche text-zustand-fehler" },
 };
 
 export const STATUS: Record<AusleihStatus, string> = {

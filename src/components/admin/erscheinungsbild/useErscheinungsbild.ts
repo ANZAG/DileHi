@@ -33,7 +33,7 @@ const FELDER: (keyof Einstellungen)[] = [
   "bank_recipient", "bank_iban", "bank_bic",
 ];
 
-/** Zustand und Speichern der Seite „Vereinsangaben und Erscheinungsbild". */
+/** Zustand und Speichern der Seite „Vereinsangaben und Erscheinungsbild“. */
 export function useErscheinungsbild() {
   const { hasPermission } = useAuth();
   const { toast } = useToast();
@@ -118,7 +118,7 @@ export function useErscheinungsbild() {
       setEntwurf({ ...entwurf, [spalte]: pfad });
 
       // Sofort sichern: Ein Hochladen wirkt abgeschlossen, und ohne
-      // „Speichern" läge die Datei sonst verweislos im Speicher. Nur diese
+      // „Speichern“ läge die Datei sonst verweislos im Speicher. Nur diese
       // eine Spalte, damit andere offene Änderungen unberührt bleiben.
       await aendereEinstellungen(art === "logo" ? { logo_path: pfad } : { favicon_path: pfad });
 

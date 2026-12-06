@@ -34,6 +34,8 @@ export type Mitglied = {
   entry_date: string;
   exit_date: string;
   is_active: boolean;
+  /** Zusatzrollen wie „Websiteadmin“, die neben `role` gehalten werden. */
+  zusatzrollen: string[];
   contribution_interval: string;
   membership_type: string;
   birthdate: string;
@@ -56,7 +58,7 @@ export type Beitragszahler = Pick<
 
 /**
  * Schlüssel für den Zwischenspeicher. Sie stehen nur hier und beginnen mit
- * „mitglieder". Profil und Anmeldeseite lesen die Zelte eines Mitglieds unter
+ * „mitglieder“. Profil und Anmeldeseite lesen die Zelte eines Mitglieds unter
  * demselben Schlüssel.
  */
 export const mitgliedSchluessel = {
@@ -183,10 +185,14 @@ export async function loescheZelt(zeltId: string): Promise<void> {
 
 // ── Rollen und Mitgliederliste ──────────────────────────────────────────────
 
-export async function ladeRollenkatalog(): Promise<{ key: string; label: string }[]> {
+/** Eine Rolle des Katalogs; Zusatzrollen kommen neben der Hauptrolle hinzu. */
+export type Katalogrolle = { key: string; label: string; is_addon: boolean };
+
+export async function ladeRollenkatalog(): Promise<Katalogrolle[]> {
   const { data, error } = await supabase.rpc("get_role_catalog");
   if (error) throw error;
-  return data ?? [];
+  // Ohne die Spalte (Datenbank noch nicht nachgezogen) gilt jede Rolle als Hauptrolle.
+  return (data ?? []).map((r) => ({ key: r.key, label: r.label, is_addon: r.is_addon === true }));
 }
 
 /** Verwaltung und Rechteübersicht lesen denselben Katalog. */
@@ -215,17 +221,26 @@ const ausProfil = (p: Tables<"profiles"> | undefined) => ({
 /**
  * Aus Rollen und Profilen die Mitgliederliste.
  *
- * Der gewöhnliche Weg führt über die Rollenzeile. Wer deaktiviert wurde, hat
- * keine mehr – diese Profile kommen als Ausgetretene mit der Standardrolle
- * dazu, sonst wären sie aus der Verwaltung verschwunden.
+ * Der gewöhnliche Weg führt über die Rollenzeile der Hauptrolle; Zeilen von
+ * Zusatzrollen hängen am selben Mitglied, sonst stünde es doppelt in der Liste.
+ * Wer deaktiviert wurde, hat keine Rolle mehr – diese Profile kommen als
+ * Ausgetretene mit der Standardrolle dazu, sonst wären sie aus der Verwaltung
+ * verschwunden.
+ *
+ * @param zusatzrollen Schlüssel der Zusatzrollen aus dem Rollenkatalog.
  */
 export function mitgliederliste(
   rollen: Rollenzeile[],
   profile: Tables<"profiles">[],
   inaktiveProfile: Tables<"profiles">[],
   standardrolle: string,
+  zusatzrollen: ReadonlySet<string> = new Set(),
 ): Mitglied[] {
-  const mitRolle: Mitglied[] = rollen.map((r) => {
+  const zusatzVon = new Map<string, string[]>();
+  for (const r of rollen) {
+    if (zusatzrollen.has(r.role)) zusatzVon.set(r.user_id, [...(zusatzVon.get(r.user_id) ?? []), r.role]);
+  }
+  const mitRolle: Mitglied[] = rollen.filter((r) => !zusatzrollen.has(r.role)).map((r) => {
     const p = profile.find((pr) => pr.id === r.user_id);
     return {
       id: r.id,
@@ -233,6 +248,7 @@ export function mitgliederliste(
       role: r.role,
       display_name: p?.display_name ?? "–",
       is_active: p?.is_active ?? true,
+      zusatzrollen: zusatzVon.get(r.user_id) ?? [],
       ...ausProfil(p),
     };
   });
@@ -246,6 +262,7 @@ export function mitgliederliste(
       role: standardrolle,
       display_name: p.display_name ?? "–",
       is_active: false,
+      zusatzrollen: [],
       ...ausProfil(p),
     }));
 
@@ -260,14 +277,16 @@ export async function ladeMitglieder(standardrolle: string): Promise<Mitglied[]>
   if (error) throw error;
   const userIds = rollen.map((r) => r.user_id);
 
-  const [profile, inaktive] = await Promise.all([
+  const [profile, inaktive, katalog] = await Promise.all([
     supabase.from("profiles").select("*").in("id", userIds),
     supabase.from("profiles").select("*").eq("is_active", false),
+    ladeRollenkatalog(),
   ]);
   if (profile.error) throw profile.error;
   if (inaktive.error) throw inaktive.error;
 
-  return mitgliederliste(rollen, profile.data ?? [], inaktive.data ?? [], standardrolle);
+  const zusatz = new Set(katalog.filter((r) => r.is_addon).map((r) => r.key));
+  return mitgliederliste(rollen, profile.data ?? [], inaktive.data ?? [], standardrolle, zusatz);
 }
 
 /** Die Rollen, die ein Mitglied hält. */
@@ -277,7 +296,7 @@ export async function ladeRollenVon(userId: string): Promise<string[]> {
   return (data ?? []).map((r) => r.role);
 }
 
-/** Ob das Konto aktiv ist. `null`: Das Profil ist (noch) nicht lesbar – das heisst nicht „abgeschaltet". */
+/** Ob das Konto aktiv ist. `null`: Das Profil ist (noch) nicht lesbar – das heisst nicht „abgeschaltet“. */
 export async function ladeIstAktiv(userId: string): Promise<boolean | null> {
   const { data, error } = await supabase.from("profiles").select("is_active").eq("id", userId).maybeSingle();
   if (error) throw error;
@@ -486,7 +505,7 @@ const tagIso = (d: Date) =>
 /**
  * Die Zeile, die für eine Beitragszahlung gespeichert wird.
  *
- * - „bezahlt" mit einem Betrag unter dem Satz wird zur Teilzahlung. Maßgeblich
+ * - „bezahlt“ mit einem Betrag unter dem Satz wird zur Teilzahlung. Maßgeblich
  *   ist der Satz der Mitgliedsart dieses Mitglieds – mit einem Satz für alle
  *   erschiene die volle Zahlung eines Studenten als Teilzahlung.
  * - Ohne ausdrückliches Zahldatum gilt bei (Teil-)Zahlung heute, sonst keins.

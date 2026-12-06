@@ -9,7 +9,7 @@ import {
  * Import von Mitgliederlisten.
  *
  * Was eine Liste vom Kassenwart typischerweise mitbringt: Semikolon statt
- * Komma, Umlaute in Windows-1252, „Name" statt „Nachname", Datumsangaben in
+ * Komma, Umlaute in Windows-1252, „Name“ statt „Nachname“, Datumsangaben in
  * drei Schreibweisen, und dieselbe Person zweimal.
  */
 

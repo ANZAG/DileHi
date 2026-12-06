@@ -9,7 +9,7 @@ type Aufruf = { tour?: string; key?: string };
  *
  * So landet ihre Animationsbibliothek (framer-motion, rund 120 kB) nicht im
  * Paket, das jeder Besucher der öffentlichen Seiten lädt. Der Platzhalter hört
- * auf den ersten Aufruf („start-onboarding"), lädt die Führung und reicht ihr
+ * auf den ersten Aufruf („start-onboarding“), lädt die Führung und reicht ihr
  * den Aufruf weiter; alle späteren hört sie selbst.
  */
 export default function TourBeiBedarf() {

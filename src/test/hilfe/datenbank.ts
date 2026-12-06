@@ -70,7 +70,7 @@ function tupel(text: string, ab: number): (string | null)[][] {
     // Bis zur nächsten öffnenden Klammer – oder zum Ende der Anweisung.
     while (i < text.length && text[i] !== "(") {
       if (text[i] === ";") return alle;
-      // „ON CONFLICT (key)" gehört nicht mehr zu den Werten.
+      // „ON CONFLICT (key)“ gehört nicht mehr zu den Werten.
       if (text.startsWith("ON CONFLICT", i)) return alle;
       i++;
     }

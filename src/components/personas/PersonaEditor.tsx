@@ -17,6 +17,7 @@ import { useKategorien } from "@/hooks/useKategorien";
 import { Hilfe } from "@/components/Hilfe";
 import { useSignedImages } from "./useSignedImages";
 import { Feld } from "@/components/ui/feld";
+import { SofortGespeichert } from "@/components/SofortGespeichert";
 
 interface DraftState {
   id: string | null;
@@ -138,12 +139,13 @@ const PersonaEditor = () => {
     <div data-tour="profil-darstellung" className="p-6 rounded-lg border bg-card space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-serif text-lg font-semibold flex items-center gap-2">
+          <h3 className="font-serif text-lg font-semibold flex items-center gap-2">
             <ScrollText size={18} /> Darstellungssteckbrief
             <Hilfe k="darstellung" />
-          </h2>
+          </h3>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Nur für angemeldete Mitglieder sichtbar. Du kannst mehrere Darstellungen anlegen.
+            Nur für angemeldete Mitglieder sichtbar. Du kannst mehrere
+            Darstellungen anlegen. <SofortGespeichert />
           </p>
         </div>
         {!draft && (
@@ -252,7 +254,7 @@ const PersonaEditor = () => {
           </div>
           {/*
             Der Name im Netz ist die Entscheidung der Person: Deshalb steht der
-            Schalter hier, mit der Vorgabe „nein". Ob Namen auf der Website
+            Schalter hier, mit der Vorgabe „nein“. Ob Namen auf der Website
             erscheinen, entscheidet zusaetzlich der Baustein.
           */}
           <label className="flex items-start gap-2.5 cursor-pointer">
@@ -296,6 +298,7 @@ const PersonaEditor = () => {
                   type="button"
                   onClick={() => fileRef.current?.click()}
                   disabled={uploading}
+                  aria-label="Bild hinzufügen"
                   className="h-20 w-20 rounded border border-dashed flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors"
                 >
                   {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}

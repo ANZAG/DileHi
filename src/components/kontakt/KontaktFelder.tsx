@@ -76,6 +76,13 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [editorOrt, editorLaden, editorJetzt] = useInSicht<HTMLDivElement>();
+  const bestaetigung = useRef<HTMLHeadingElement>(null);
+
+  // Nach dem Senden verschwindet der Knopf, auf dem der Fokus lag. Ohne das
+  // hier stünde der Screenreader im Leeren und sagte nichts vom Erfolg.
+  useEffect(() => {
+    if (sent) bestaetigung.current?.focus();
+  }, [sent]);
 
   const nachrichtLeer = form.message.replace(/<[^>]*>/g, "").trim() === "";
 
@@ -121,7 +128,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
     return (
       <div className="text-center py-8 animate-in fade-in zoom-in-90 duration-300 motion-reduce:animate-none">
         <CheckCircle2 size={48} className="text-primary mx-auto mb-4" />
-        <h2 className="font-serif text-2xl font-bold mb-2">{t.gesendetTitel}</h2>
+        <h2 ref={bestaetigung} tabIndex={-1} className="font-serif text-2xl font-bold mb-2 outline-none">{t.gesendetTitel}</h2>
         <p className="text-muted-foreground">
           {t.gesendetText}
         </p>
@@ -131,6 +138,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
 
   return (
     <form onSubmit={handleSubmit} className={kompakt ? "space-y-4" : "p-6 rounded-lg border bg-card space-y-4"}>
+      <p className="text-xs text-muted-foreground">{t.pflichtHinweis}</p>
       {/* Honigtopf – für Menschen unsichtbar, Bots füllen ihn aus. */}
       <input
         type="text"
@@ -145,7 +153,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
       <div>
         <label htmlFor="contact-name" className="text-sm font-medium mb-1.5 block">{t.name} *</label>
         <input
-          id="contact-name" type="text" required maxLength={100}
+          id="contact-name" type="text" required maxLength={100} autoComplete="name"
           value={form.name}
           onChange={(e) => setForm({ ...form, name: e.target.value })}
           className={EINGABE}
@@ -156,7 +164,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
       <div>
         <label htmlFor="contact-email" className="text-sm font-medium mb-1.5 block">{t.email} *</label>
         <input
-          id="contact-email" type="email" required maxLength={255}
+          id="contact-email" type="email" required maxLength={255} autoComplete="email"
           value={form.email}
           onChange={(e) => setForm({ ...form, email: e.target.value })}
           className={EINGABE}
@@ -165,13 +173,14 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
       </div>
 
       <div ref={editorOrt}>
-        <span className="text-sm font-medium mb-1.5 block">{t.nachricht} *</span>
+        <span aria-hidden="true" className="text-sm font-medium mb-1.5 block">{t.nachricht} *</span>
         {editorLaden ? (
           <Suspense fallback={<EditorPlatzhalter />}>
             <ForumEditor
               value={form.message}
               onChange={(html) => setForm((f) => ({ ...f, message: html }))}
               placeholder={t.deineNachricht}
+              beschriftung={t.nachricht}
               umfang="knapp"
             />
           </Suspense>

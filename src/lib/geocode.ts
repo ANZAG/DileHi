@@ -38,7 +38,7 @@ export function leseTreffer(antwort: unknown): Koordinaten | null {
 
 const ohneDoppelte = (texte: string[]) => [...new Set(texte.map((t) => t.trim()).filter(Boolean))];
 
-/** Fragen für einen Wohnort: „68159 Mannheim", dann „Mannheim", dann „68159". */
+/** Fragen für einen Wohnort: „68159 Mannheim“, dann „Mannheim“, dann „68159“. */
 export function ortKandidaten(plz: string | null | undefined, ort: string | null | undefined): string[] {
   const p = (plz ?? "").trim();
   const o = (ort ?? "").trim();
@@ -46,7 +46,7 @@ export function ortKandidaten(plz: string | null | undefined, ort: string | null
 }
 
 // Wortgrenzen von Hand: `\b` kennt nur a–z, 0–9 und _, fände also vor
-// „Österreich" keine Grenze. Ohne Lookbehind, das kennen ältere Safari nicht.
+// „Österreich“ keine Grenze. Ohne Lookbehind, das kennen ältere Safari nicht.
 const VOR = "(^|[^\\p{L}\\p{N}])";
 const NACH = "(?![\\p{L}\\p{N}])";
 const wort = (muster: string, schalter: string) => new RegExp(`${VOR}(${muster})${NACH}`, schalter);
@@ -94,7 +94,7 @@ export function adressKandidaten(roh: string): string[] {
 
 /**
  * Die Reihenfolge der Anfragen. Mit `deutschlandZuerst` laufen erst alle Fragen
- * auf Deutschland beschränkt – „Burg Reichenstein" gibt es auch in Österreich –
+ * auf Deutschland beschränkt – „Burg Reichenstein“ gibt es auch in Österreich –
  * und danach noch einmal weltweit.
  */
 export function suchfolge(kandidaten: string[], deutschlandZuerst = false): Suchschritt[] {
@@ -132,7 +132,7 @@ async function frage(schritt: Suchschritt, signal?: AbortSignal): Promise<Koordi
   if (gemerkt.has(url)) return gemerkt.get(url)!;
   await warteBisFrei();
   const antwort = await fetch(url, { signal });
-  // Eine Störung (etwa 429) ist kein „nicht gefunden"; weitere Fragen
+  // Eine Störung (etwa 429) ist kein „nicht gefunden“; weitere Fragen
   // hinterherzuschicken machte es nur schlimmer.
   if (!antwort.ok) throw new Error(`Nominatim antwortet mit ${antwort.status}`);
   const treffer = leseTreffer(await antwort.json());

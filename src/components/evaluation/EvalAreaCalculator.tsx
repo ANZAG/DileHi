@@ -144,6 +144,7 @@ export default function EvalAreaCalculator({
             <div className="flex items-center gap-2 mt-1">
               <Button
                 variant="outline" size="icon" className="h-8 w-8 shrink-0"
+                aria-label="Abstand um 0,5 m verringern"
                 onClick={() => { const n = Math.max(0, +(spacing - 0.5).toFixed(1)); setSpacing(n); saveSettings({ spacing_m: n }); }}
                 disabled={spacing <= 0}
               >
@@ -152,6 +153,7 @@ export default function EvalAreaCalculator({
               <span className="text-sm font-medium w-12 text-center">{spacing.toFixed(1)}</span>
               <Button
                 variant="outline" size="icon" className="h-8 w-8 shrink-0"
+                aria-label="Abstand um 0,5 m erhöhen"
                 onClick={() => { const n = +(spacing + 0.5).toFixed(1); setSpacing(n); saveSettings({ spacing_m: n }); }}
               >
                 <span className="text-sm font-bold">+</span>
@@ -166,6 +168,7 @@ export default function EvalAreaCalculator({
               {CLUB_TENTS.map((ct) => (
                 <div key={ct.id} className="flex items-center gap-2">
                   <Checkbox
+                    id={`gemeinschaftszelt-${ct.id}`}
                     checked={selectedClubTents.includes(ct.id)}
                     onCheckedChange={(checked) => {
                       const next = checked
@@ -175,7 +178,7 @@ export default function EvalAreaCalculator({
                       saveSettings({ club_tents: next });
                     }}
                   />
-                  <Label className="font-normal cursor-pointer text-sm">
+                  <Label htmlFor={`gemeinschaftszelt-${ct.id}`} className="font-normal cursor-pointer text-sm py-1">
                     {ct.label}
                     <span className="text-muted-foreground ml-1">
                       ({calcClubTentArea(ct.id, spacing).toFixed(1)} m²)
@@ -200,7 +203,7 @@ export default function EvalAreaCalculator({
               <span>{totalArea.toFixed(0)} m²</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              Bounding-Box des aktuellen Layouts, inkl. Abspannseile und Laufwege.
+              Umrissfläche des gelegten Plans, mit Abspannseilen und Laufwegen.
             </p>
           </div>
         </div>

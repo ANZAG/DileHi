@@ -7,7 +7,7 @@ import { installation } from "./hilfe/buehne";
  * Wissensbibliothek in der Datenbank.
  *
  * Was nicht passieren darf: eine Karte ohne Fundstelle, ein Bild ohne
- * Rechtsstatus, und eine Suche, die auf der Veranstaltung „Karte 0042" nicht
+ * Rechtsstatus, und eine Suche, die auf der Veranstaltung „Karte 0042“ nicht
  * findet. Ausserdem darf ein unverändertes Einspielen keinen Eintrag im
  * Verlauf hinterlassen – sonst sieht man dort die echten Änderungen nicht mehr.
  *
@@ -85,8 +85,9 @@ describe("Das Modul", () => {
 
   it("gibt allen Rollen das Leserecht und der Leitung das Pflegerecht", async () => {
     const ohneLesen = await zeilen(
+      // Zusatzrollen stehen nie allein, das Leserecht kommt mit der Hauptrolle.
       `select rc.key from public.role_catalog rc
-       where not exists (select 1 from public.role_permissions rp
+       where not rc.is_addon and not exists (select 1 from public.role_permissions rp
                          where rp.role = rc.key and rp.permission = 'library.read' and rp.granted)`
     );
     expect(ohneLesen).toEqual([]);

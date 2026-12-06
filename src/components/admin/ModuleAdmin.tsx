@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Check, LayoutGrid, List, Loader2, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { LayoutGrid, List, Loader2 } from "lucide-react";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { Switch } from "@/components/ui/switch";
 import { einstellungSchluessel, schalteModul } from "@/daten/einstellungen";
 import { useToast } from "@/hooks/use-toast";
 import { useModule, type ModuleState } from "@/hooks/useModule";
@@ -86,7 +87,7 @@ export default function ModuleAdmin() {
   if (module.length === 0) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Module gefunden. Ist die Migration eingespielt?
+        Keine Module gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
@@ -105,8 +106,8 @@ export default function ModuleAdmin() {
       return "Erscheint erst, wenn unter Allgemeine Einstellungen → Erscheinungsbild „Gemeinnützig“ angekreuzt ist.";
     }
     // Eingeschaltet, aber wirkungslos: Das gehoert dazugesagt, sonst sucht
-    // jemand den Bereich, dessen Schalter auf „an" steht.
-    if (!m.active) return `Wirkt nicht, solange „${label(m.requires)}" abgeschaltet ist.`;
+    // jemand den Bereich, dessen Schalter auf „an“ steht.
+    if (!m.active) return `Wirkt nicht, solange „${label(m.requires)}“ abgeschaltet ist.`;
     return null;
   };
 
@@ -121,9 +122,7 @@ export default function ModuleAdmin() {
         <div>
           <h2 className="font-serif text-lg font-semibold">Module</h2>
           <p className="text-sm text-muted-foreground max-w-prose">
-            Was diese Installation anbietet. Abgeschaltet verschwindet ein Bereich
-            samt Menüpunkt, Kachel und Verwaltung. Die Daten bleiben und kommen
-            beim Wiedereinschalten zurück.
+            Schaltet ab, was ihr nicht braucht: Der Bereich verschwindet dann für alle aus Menü und Verwaltung. Eingetragenes bleibt gespeichert und ist beim Wiedereinschalten wieder da.
           </p>
         </div>
         <AnsichtWahl ansicht={ansicht} setze={setAnsicht} />
@@ -141,7 +140,7 @@ export default function ModuleAdmin() {
 
       <Liste
         titel="Zusätze"
-        hinweis="Erweiterungen eines anderen Moduls. Sie stammen aus unserer eigenen Praxis: Wer nicht auf Lagern übernachtet, braucht sie nicht."
+        hinweis="Ergänzungen zu einem der Bereiche oben für besondere Fälle, etwa Fahrten mit Übernachtung. Was ihr nicht kennt, braucht ihr vermutlich nicht."
         module={zusaetze}
         ansicht={ansicht}
         schalten={schalten}
@@ -150,9 +149,7 @@ export default function ModuleAdmin() {
       />
 
       <p className="text-xs text-muted-foreground mt-6 max-w-prose">
-        Mitglieder, Rollen und Rechte, das Erscheinungsbild und die öffentlichen
-        Seiten stehen nicht in dieser Liste: Eine Verwaltung ohne Mitglieder
-        wäre keine.
+        Mitglieder, Rollen, Erscheinungsbild und öffentliche Seiten fehlen hier mit Absicht: Sie gehören immer dazu.
       </p>
     </div>
   );
@@ -163,7 +160,7 @@ function Liste({ titel, hinweis, module, schalten, grund, haengtDran, ansicht }:
   hinweis: string;
   module: ModuleState[];
   ansicht: Ansicht;
-  schalten: { mutate: (m: ModuleState) => void; isPending: boolean; variables?: ModuleState };
+  schalten: Schalten;
   grund: (m: ModuleState) => string | null;
   haengtDran: (key: string) => string[];
 }) {
@@ -181,58 +178,99 @@ function Liste({ titel, hinweis, module, schalten, grund, haengtDran, ansicht }:
             : "divide-y rounded-lg border bg-card overflow-hidden"
         }
       >
-        {module.map((m) => {
-          const mit = haengtDran(m.key);
-          const warnung = grund(m);
-          return (
-            <li
-              key={m.key}
-              className={`${
-                ansicht === "kacheln"
-                  ? "flex flex-col gap-2 rounded-lg border bg-card p-3"
-                  : "flex flex-wrap items-start gap-2 p-3"
-              } ${m.active ? "" : "opacity-60"}`}
-            >
-              <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                <span className="font-medium text-sm">{m.label}</span>
-                {m.description && (
-                  <span className="block text-xs text-muted-foreground">{m.description}</span>
-                )}
-                {warnung && (
-                  <span className="block text-xs text-amber-700 dark:text-amber-500 mt-0.5">
-                    {warnung}
-                  </span>
-                )}
-                {m.enabled && mit.length > 0 && (
-                  <span className="block text-xs text-muted-foreground mt-0.5">
-                    Abschalten nimmt mit: {mit.join(", ")}
-                  </span>
-                )}
-              </span>
-
-              <Button
-                variant={m.enabled ? "ghost" : "outline"}
-                size="sm"
-                disabled={schalten.isPending}
-                onClick={() => {
-                  if (m.enabled && mit.length > 0 &&
-                      !confirm(`„${m.label}" abschalten? Damit verschwindet auch: ${mit.join(", ")}. Daten bleiben erhalten.`)) {
-                    return;
-                  }
-                  schalten.mutate(m);
-                }}
-              >
-                {schalten.isPending && schalten.variables?.key === m.key
-                  ? <Loader2 size={15} className="mr-1 animate-spin" />
-                  : m.enabled
-                  ? <Check size={15} className="mr-1" />
-                  : <X size={15} className="mr-1" />}
-                {m.enabled ? "an" : "aus"}
-              </Button>
-            </li>
-          );
-        })}
+        {module.map((m) => (
+          <ModulZeile
+            key={m.key}
+            modul={m}
+            ansicht={ansicht}
+            mit={haengtDran(m.key)}
+            warnung={grund(m)}
+            schalten={schalten}
+          />
+        ))}
       </ul>
     </div>
+  );
+}
+
+type Schalten = { mutate: (m: ModuleState) => void; isPending: boolean; variables?: ModuleState };
+
+/**
+ * Ein Modul mit seinem Schalter. Nimmt das Abschalten andere Module mit, fragt
+ * die Zeile vorher nach.
+ */
+function ModulZeile({ modul: m, ansicht, mit, warnung, schalten }: {
+  modul: ModuleState;
+  ansicht: Ansicht;
+  /** Eingeschaltete Module, die mit diesem verschwinden. */
+  mit: string[];
+  warnung: string | null;
+  schalten: Schalten;
+}) {
+  const nameId = useId();
+  const beschreibungId = useId();
+  const [nachfragen, setNachfragen] = useState(false);
+  const laeuft = schalten.isPending && schalten.variables?.key === m.key;
+
+  return (
+    <li
+      className={`${
+        ansicht === "kacheln"
+          ? "flex flex-col gap-2 rounded-lg border bg-card p-3"
+          : "flex flex-wrap items-start gap-2 p-3"
+      } ${m.active ? "" : "opacity-60"}`}
+    >
+      <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+        <span id={nameId} className="font-medium text-sm">{m.label}</span>
+        <span id={beschreibungId}>
+          {m.description && (
+            <span className="block text-xs text-muted-foreground">{m.description}</span>
+          )}
+          {warnung && (
+            <span className="block text-xs text-zustand-warnung mt-0.5">
+              {warnung}
+            </span>
+          )}
+          {m.enabled && mit.length > 0 && (
+            <span className="block text-xs text-muted-foreground mt-0.5">
+              Abschalten nimmt mit: {mit.join(", ")}
+            </span>
+          )}
+        </span>
+      </span>
+
+      {/* Der Schalter heißt wie das Modul; „an“ und „aus“ daneben sind nur
+          für das Auge, den Zustand liest der Screenreader am Schalter selbst. */}
+      <span className="inline-flex items-center gap-2 text-sm">
+        {laeuft && <Loader2 size={15} className="animate-spin text-muted-foreground" aria-hidden="true" />}
+        <span aria-hidden="true" className={m.enabled ? "font-medium" : "text-muted-foreground"}>
+          {m.enabled ? "an" : "aus"}
+        </span>
+        <Switch
+          checked={m.enabled}
+          disabled={schalten.isPending}
+          aria-labelledby={nameId}
+          aria-describedby={beschreibungId}
+          onCheckedChange={() => {
+            if (m.enabled && mit.length > 0) {
+              setNachfragen(!nachfragen);
+              return;
+            }
+            schalten.mutate(m);
+          }}
+        />
+      </span>
+
+      {nachfragen && (
+        <Rueckfrage
+          className="basis-full border-t pt-3"
+          frage={`„${m.label}“ abschalten?`}
+          hinweis={`Damit verschwindet auch: ${mit.join(", ")}. Daten bleiben erhalten.`}
+          bestaetigen="Ja, abschalten"
+          onBestaetigen={() => { setNachfragen(false); schalten.mutate(m); }}
+          onAbbrechen={() => setNachfragen(false)}
+        />
+      )}
+    </li>
   );
 }

@@ -67,7 +67,7 @@ export async function ladeSteckbriefeZurFreigabe(): Promise<SteckbriefMitBesitze
     supabase.from("profiles").select("id, display_name, first_name, last_name"),
   ]);
   if (steckbriefe.error) throw steckbriefe.error;
-  // Ohne Profile stünde über jedem Steckbrief „Unbekannt" – freigeben könnte man so nicht.
+  // Ohne Profile stünde über jedem Steckbrief „Unbekannt“ – freigeben könnte man so nicht.
   if (profile.error) throw profile.error;
   const nachId = new Map((profile.data ?? []).map((p) => [p.id, p]));
   return (steckbriefe.data ?? []).map((r) => ({ ...r, owner: besitzerName(nachId.get(r.user_id)) }));

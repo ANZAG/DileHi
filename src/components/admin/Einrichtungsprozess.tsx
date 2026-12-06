@@ -75,11 +75,10 @@ export default function Einrichtungsprozess({
     return (
       <div className="space-y-4 rounded-lg border bg-card p-4">
         <h3 className="flex items-center gap-2 font-serif text-lg font-semibold">
-          <CheckCircle2 className="text-emerald-600 dark:text-emerald-400" size={20} /> Fertig
+          <CheckCircle2 className="text-zustand-gut" size={20} /> Fertig
         </h3>
         <p className="text-sm text-muted-foreground">
-          Die Einrichtung steht. Was später noch fehlt oder sich ändert, sagt euch
-          die Kachel <strong>Einrichtung</strong> — sie prüft jederzeit nach.
+          Die Einrichtung steht. Beendest du den Durchlauf, verschwindet die Kachel „Einrichtung“; alles Eingestellte findest du weiter unter „Allgemeine Einstellungen“.
         </p>
         <Button onClick={() => merken(SCHRITTE.length, true)} disabled={laeuft}>
           <Check size={16} /> Durchlauf beenden
@@ -122,7 +121,7 @@ export default function Einrichtungsprozess({
         <div className="space-y-3 rounded-lg border bg-muted/30 p-3">
           <p className="text-sm">
             Das stellt ihr unter <strong>{bereichsname(schritt.bereich)}</strong> ein. Der
-            Knopf führt euch hin; danach kommt ihr über die Kachel „Einrichtung"
+            Knopf führt euch hin; danach kommt ihr über die Kachel „Einrichtung“
             hierher zurück.
           </p>
           <div className="flex flex-wrap gap-2">
@@ -145,8 +144,8 @@ export default function Einrichtungsprozess({
           </div>
           {schritt.pflicht && !isDone(schritt.id, befund) ? (
             <p className="text-xs text-muted-foreground">
-              Ohne diesen Schritt läuft die Installation nicht rund — aber er kann
-              warten, bis ihr die Angaben beisammen habt.
+              Diesen Schritt braucht es für den Betrieb. Er kann aber warten, bis ihr die Angaben beisammen habt.
+
             </p>
           ) : null}
         </div>

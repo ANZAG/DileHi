@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useParams } from "react-router-dom";
+import { useRechteschranke } from "@/hooks/useRechteschranke";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Puck, type Data } from "@puckeditor/core";
 import { ArrowLeft, CheckCheck, Eye, Languages, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { configFuer, rechteFuer } from "@/components/sitebuilder/puckConfig";
@@ -25,7 +27,7 @@ const ZURUECK = "/intern/verwaltung?reiter=sitepages";
 /**
  * Eine Seite in einer anderen Sprache bearbeiten, mit demselben Baukasten wie
  * das Original: dieselben Bausteine, andere Worte. Es gibt keinen Entwurf –
- * Gesichertes ist online; „Geprüft" vermerkt, dass jemand mit Sprachkenntnis
+ * Gesichertes ist online; „Geprüft“ vermerkt, dass jemand mit Sprachkenntnis
  * die Fassung gelesen hat.
  */
 export default function UebersetzungsEditor() {
@@ -57,6 +59,7 @@ export default function UebersetzungsEditor() {
   const [titel, setTitel] = useState("");
   const [suchtitel, setSuchtitel] = useState("");
   const [beschreibung, setBeschreibung] = useState("");
+  const [rueckfrage, setRueckfrage] = useState<"maschine" | "loeschen" | null>(null);
 
   // Nach dem eigenen Sichern nicht neu aufbauen – das nähme Auswahl und Schreibmarke weg.
   const selbstGesichert = useRef(false);
@@ -117,7 +120,8 @@ export default function UebersetzungsEditor() {
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
 
-  if (!darf) return <Navigate to="/intern" replace />;
+  const schranke = useRechteschranke(darf, ["site.content_edit", "site.layout_edit"]);
+  if (schranke) return schranke;
   if (!sprache) return <Navigate to={ZURUECK} replace />;
 
   if (seiteLaedt || fassungLaedt || (page && !stand)) {
@@ -164,6 +168,25 @@ export default function UebersetzungsEditor() {
             <Input id="fassung-beschreibung" lang={sprache} value={beschreibung} onChange={(e) => setBeschreibung(e.target.value)} placeholder={page.seo_description ?? "leer = erster Absatz"} />
           </div>
         </div>
+        {rueckfrage === "maschine" && (
+          <Rueckfrage
+            className="rounded-lg border bg-card p-3"
+            frage={`Fassung (${name}) von „${page.title}“ maschinell neu übersetzen?`}
+            hinweis="Die vorhandene Fassung wird durch eine neue maschinelle Übersetzung des Deutschen ersetzt – auch, was schon geprüft war."
+            bestaetigen="Ja, neu übersetzen"
+            onBestaetigen={() => { setRueckfrage(null); maschine.mutate(); }}
+            onAbbrechen={() => setRueckfrage(null)}
+          />
+        )}
+        {rueckfrage === "loeschen" && (
+          <Rueckfrage
+            className="rounded-lg border bg-card p-3"
+            frage={`Sprachfassung (${name}) von „${page.title}“ löschen?`}
+            hinweis="Unter ihrer Adresse erscheint dann wieder die deutsche Seite."
+            onBestaetigen={() => { setRueckfrage(null); entfernen.mutate(); }}
+            onAbbrechen={() => setRueckfrage(null)}
+          />
+        )}
       </div>
       <div className="flex-1 min-h-0" lang={sprache}>
         <Puck
@@ -185,11 +208,11 @@ export default function UebersetzungsEditor() {
               <Button
                 variant="outline" size="sm"
                 disabled={maschine.isPending}
+                aria-expanded={fassung ? rueckfrage === "maschine" : undefined}
                 onClick={() => {
                   // Die Maschine überschreibt, was da ist – auch Geprüftes.
-                  if (!fassung || confirm(`Die vorhandene Fassung (${name}) wird durch eine neue maschinelle Übersetzung des Deutschen ersetzt. Fortfahren?`)) {
-                    maschine.mutate();
-                  }
+                  if (fassung) setRueckfrage(rueckfrage === "maschine" ? null : "maschine");
+                  else maschine.mutate();
                 }}
               >
                 <Languages size={15} className="mr-1" />
@@ -224,9 +247,8 @@ export default function UebersetzungsEditor() {
                 <Button
                   variant="ghost" size="sm" className="text-muted-foreground"
                   disabled={entfernen.isPending}
-                  onClick={() => {
-                    if (confirm(`Die Sprachfassung (${name}) löschen? Unter ihrer Adresse erscheint dann wieder die deutsche Seite.`)) entfernen.mutate();
-                  }}
+                  aria-expanded={rueckfrage === "loeschen"}
+                  onClick={() => setRueckfrage(rueckfrage === "loeschen" ? null : "loeschen")}
                 >
                   <Trash2 size={15} className="mr-1" /> Löschen
                 </Button>

@@ -51,7 +51,7 @@ const tools: ToolAction[] = [
     const newText = text.slice(0, selStart) + rule + text.slice(selStart);
     return { text: newText, cursorStart: selStart + rule.length, cursorEnd: selStart + rule.length };
   }},
-  // Verschachteln: Tab oder zwei Leerzeichen vor dem „-".
+  // Verschachteln: Tab oder zwei Leerzeichen vor dem „-“.
   { icon: List,         label: "Stichpunkte  (- …)",                   action: prefixLine("- ", "Eintrag") },
   { icon: ListOrdered,  label: "Nummerierte Liste (1. …)",             action: prefixLine("1. ", "Eintrag") },
   { icon: Link,         label: "Link",                                  action: (text, selStart, selEnd) => {

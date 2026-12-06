@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { BadgeCheck, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import {
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type NachweisArt } from "@/hooks/useNachweise";
 import { Feld } from "@/components/ui/feld";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 interface Mitglied {
   id: string;
@@ -62,6 +63,7 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
   const [ansicht, setAnsicht] = useState<"aufmerksamkeit" | "alle">("aufmerksamkeit");
   const [suche, setSuche] = useState("");
   const [neu, setNeu] = useState<{ user_id: string; type_id: string; issued_on: string; valid_until: string } | null>(null);
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
 
   const artVon = (id: string) => arten.find((a) => a.id === id);
   const nameVon = (id: string) => mitglieder.find((m) => m.id === id)?.display_name ?? "Mitglied";
@@ -222,45 +224,59 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
             </thead>
             <tbody className="divide-y">
               {zeilen.map(({ n, art, name, stand }) => (
-                <tr key={n.id}>
-                  <td className="px-3 py-2 whitespace-nowrap">{name}</td>
-                  <td className="px-3 py-2">{art?.label ?? "Unbekannte Art"}</td>
-                  <td className="px-3 py-2">
-                    <span className={`inline-block text-xs px-2 py-0.5 rounded whitespace-nowrap ${STAND_FARBE[stand]}`}>
-                      {standText(n, art)}
-                    </span>
-                  </td>
-                  <td className="px-3 py-2">
-                    {darfVerwalten ? (
-                      <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={!!n.verified_at}
-                          onChange={(e) => pruefen.mutate({ id: n.id, geprueft: e.target.checked })}
-                          className="h-4 w-4 accent-primary"
-                        />
-                        {n.verified_at ? "geprüft" : "offen"}
-                      </label>
-                    ) : n.verified_at ? (
-                      <BadgeCheck size={16} className="text-primary" aria-label="geprüft" />
-                    ) : (
-                      <span className="text-xs text-muted-foreground">offen</span>
-                    )}
-                  </td>
-                  {darfVerwalten && (
-                    <td className="px-3 py-2 text-right">
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => confirm(`${art?.label ?? "Nachweis"} von ${name} löschen?`) && loeschen.mutate(n.id)}
-                        aria-label="Löschen"
-                      >
-                        <Trash2 size={14} />
-                      </Button>
+                <Fragment key={n.id}>
+                  <tr>
+                    <td className="px-3 py-2 whitespace-nowrap">{name}</td>
+                    <td className="px-3 py-2">{art?.label ?? "Unbekannte Art"}</td>
+                    <td className="px-3 py-2">
+                      <span className={`inline-block text-xs px-2 py-0.5 rounded whitespace-nowrap ${STAND_FARBE[stand]}`}>
+                        {standText(n, art)}
+                      </span>
                     </td>
+                    <td className="px-3 py-2">
+                      {darfVerwalten ? (
+                        <label className="inline-flex items-center gap-1.5 text-xs cursor-pointer">
+                          <input
+                            type="checkbox"
+                            checked={!!n.verified_at}
+                            onChange={(e) => pruefen.mutate({ id: n.id, geprueft: e.target.checked })}
+                            className="h-4 w-4 accent-primary"
+                          />
+                          {n.verified_at ? "geprüft" : "offen"}
+                        </label>
+                      ) : n.verified_at ? (
+                        <BadgeCheck size={16} className="text-primary" aria-label="geprüft" />
+                      ) : (
+                        <span className="text-xs text-muted-foreground">offen</span>
+                      )}
+                    </td>
+                    {darfVerwalten && (
+                      <td className="px-3 py-2 text-right">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                          onClick={() => setLoeschenId(loeschenId === n.id ? null : n.id)}
+                          aria-expanded={loeschenId === n.id}
+                          aria-label={`${art?.label ?? "Nachweis"} von ${name} löschen`}
+                        >
+                          <Trash2 size={14} />
+                        </Button>
+                      </td>
+                    )}
+                  </tr>
+                  {loeschenId === n.id && (
+                    <tr>
+                      <td colSpan={5} className="px-3 py-3">
+                        <Rueckfrage
+                          frage={`${art?.label ?? "Nachweis"} von ${name} löschen?`}
+                          onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(n.id); }}
+                          onAbbrechen={() => setLoeschenId(null)}
+                        />
+                      </td>
+                    </tr>
                   )}
-                </tr>
+                </Fragment>
               ))}
             </tbody>
           </table>
@@ -277,6 +293,7 @@ function Arten() {
   const { data: arten = [], isLoading } = useNachweisArten();
   const [aenderungen, setAenderungen] = useState<Record<string, Partial<NachweisArt>>>({});
   const [neuLabel, setNeuLabel] = useState("");
+  const [loeschenId, setLoeschenId] = useState<string | null>(null);
 
   const wert = <K extends keyof NachweisArt>(a: NachweisArt, feld: K): NachweisArt[K] =>
     (aenderungen[a.id]?.[feld] as NachweisArt[K] | undefined) ?? a[feld];
@@ -321,8 +338,8 @@ function Arten() {
         <h3 className="font-medium">Arten von Nachweisen</h3>
         <p className="text-sm text-muted-foreground max-w-prose">
           Welche Nachweise ihr führt, etwa Erste Hilfe, Pulverschein, Befähigungsnachweis nach dem
-          Sprengstoffgesetz, Anhänger-Führerschein oder Schaukampf-Einweisung. Die Gültigkeit schlägt beim
-          Eintragen das Ablaufdatum vor; leer heisst ohne Ablaufdatum.
+          Sprengstoffgesetz, Anhänger-Führerschein oder Schaukampf-Einweisung. Aus der Gültigkeit in Monaten
+          ergibt sich beim Eintragen das Ablaufdatum; bleibt sie leer, läuft der Nachweis nicht ab.
         </p>
       </div>
 
@@ -385,12 +402,21 @@ function Arten() {
                   size="icon"
                   variant="ghost"
                   className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  onClick={() => confirm(`„${a.label}" löschen?`) && loeschen.mutate(a.id)}
-                  aria-label="Löschen"
+                  onClick={() => setLoeschenId(loeschenId === a.id ? null : a.id)}
+                  aria-expanded={loeschenId === a.id}
+                  aria-label={`„${a.label}“ löschen`}
                 >
                   <Trash2 size={14} />
                 </Button>
               </div>
+              {loeschenId === a.id && (
+                <Rueckfrage
+                  className="sm:col-span-4 border-t pt-3"
+                  frage={`Nachweisart „${a.label}“ löschen?`}
+                  onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(a.id); }}
+                  onAbbrechen={() => setLoeschenId(null)}
+                />
+              )}
             </div>
           ))}
 

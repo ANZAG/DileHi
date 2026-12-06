@@ -8,7 +8,7 @@ import { einstellungSchluessel, ladeModulstand } from "@/daten/einstellungen";
  * Abstimmungen, Beiträge, Lagerlogistik. Abgeschaltet verschwindet er samt
  * Menüpunkt, Kachel, Verwaltungsreiter und Profilbereich – die Daten bleiben.
  *
- * Ein Modul hinzufügen – genau vier Stellen, am Beispiel „Inventar":
+ * Ein Modul hinzufügen – genau vier Stellen, am Beispiel „Inventar“:
  *
  *   1. Migration: die Tabellen des Moduls, dazu eine Zeile in `app_modules`
  *      mit key, label, description, sort_order und – falls es auf einem

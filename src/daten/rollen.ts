@@ -23,6 +23,8 @@ export type RolleMitStand = {
   max_holders: number | null;
   member_count: number;
   permission_count: number;
+  /** Zusatzrolle: kommt neben der Hauptrolle hinzu. */
+  is_addon?: boolean;
 };
 
 export const rollenSchluessel = {
@@ -101,7 +103,7 @@ export async function ladeRechteVon(userId: string): Promise<string[]> {
   return data ?? [];
 }
 
-/** Die erteilten Rechte einer Rolle – für „ansehen als". */
+/** Die erteilten Rechte einer Rolle – für „ansehen als“. */
 export async function ladeRechteDerRolle(rolle: string): Promise<string[]> {
   const { data, error } = await supabase.from("role_permissions").select("permission").eq("role", rolle).eq("granted", true);
   if (error) throw error;

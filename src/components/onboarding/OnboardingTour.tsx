@@ -56,7 +56,7 @@ export default function OnboardingTour({ ersterAufruf }: {
     [navigate, location.pathname]
   );
 
-  // Nur auf Aufforderung: über den Streifen „Neu hier?", das Fragezeichen im
+  // Nur auf Aufforderung: über den Streifen „Neu hier?“, das Fragezeichen im
   // Kopf eines Bereichs oder den Knopf im Profil.
   useEffect(() => {
     const starten = (e: Event) => {
