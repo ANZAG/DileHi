@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { betonung, maskiereHtml } from "@/lib/betonung";
 
@@ -73,7 +73,8 @@ describe("Verkabelung", () => {
       "src/components/epochs/EpochSources.tsx",
       "src/components/forum/PostBody.tsx",
       "src/components/admin/ContactMessages.tsx",
-      "src/components/sitebuilder/bausteine.tsx",
+      // Die Bausteine liegen seit Dezember 2026 in einem Ordner – alle lesen.
+      ...readdirSync("src/components/sitebuilder/bausteine").map((d) => `src/components/sitebuilder/bausteine/${d}`),
       "src/components/sitebuilder/bausteineStartseite.tsx",
       "src/components/sitebuilder/Hinweiskasten.tsx",
     ];
