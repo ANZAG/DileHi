@@ -14,10 +14,39 @@ import EventFormDialog from "@/components/events/EventFormDialog";
 import UpcomingEvents from "@/components/events/UpcomingEvents";
 import EventDetailDialog from "@/components/events/EventDetailDialog";
 import CalendarSyncDialog from "@/components/events/CalendarSyncDialog";
+import type { TerminAktionen } from "@/components/events/types";
 import { SEITE } from "@/lib/layout";
 
 const EventsPage = () => {
   const ev = useEvents();
+  const terminAktionen: TerminAktionen = {
+    eventAttendees: ev.eventAttendees,
+    isAttending: ev.isAttending,
+    hasDeclined: ev.hasDeclined,
+    canEdit: ev.canEdit,
+    formatTimeDisplay: ev.formatTimeDisplay,
+    openEdit: ev.openEdit,
+    deleteEvent: (id) => ev.deleteEvent.mutate(id),
+    toggleRSVP: (id) => ev.toggleRSVP.mutate({ eventId: id }),
+    declineEvent: (id) => ev.toggleRSVP.mutate({ eventId: id, decline: true }),
+    toggleRSVPPending: ev.toggleRSVP.isPending,
+    getFormForEvent: ev.getFormForEvent,
+    getThreadForEvent: ev.getThreadForEvent,
+    hasSubmittedForm: ev.hasSubmittedForm,
+  };
+  // Anlegen und Bearbeiten füllen dasselbe Formular.
+  const formularFelder = {
+    title: ev.title, setTitle: ev.setTitle,
+    description: ev.description, setDescription: ev.setDescription,
+    location: ev.location, setLocation: ev.setLocation,
+    startDate: ev.startDate, setStartDate: ev.setStartDate,
+    startTime: ev.startTime, setStartTime: ev.setStartTime,
+    endDate: ev.endDate, setEndDate: ev.setEndDate,
+    endTime: ev.endTime, setEndTime: ev.setEndTime,
+    allDay: ev.allDay, setAllDay: ev.setAllDay,
+    isPublic: ev.isPublic, setIsPublic: ev.setIsPublic,
+    canSetPublic: ev.canSetPublic,
+  };
 
   // Liegt hier, weil auch der Kalender ihn setzt: Ein Klick auf einen Tag
   // klappt den Termin dieses Tages auf.
@@ -147,19 +176,7 @@ const EventsPage = () => {
 
         <UpcomingEvents
           filteredEvents={ev.filteredEvents}
-          eventAttendees={ev.eventAttendees}
-          isAttending={ev.isAttending}
-          hasDeclined={ev.hasDeclined}
-          canEdit={ev.canEdit}
-          formatTimeDisplay={ev.formatTimeDisplay}
-          openEdit={ev.openEdit}
-          deleteEvent={(id) => ev.deleteEvent.mutate(id)}
-          toggleRSVP={(id) => ev.toggleRSVP.mutate({ eventId: id })}
-          declineEvent={(id) => ev.toggleRSVP.mutate({ eventId: id, decline: true })}
-          toggleRSVPPending={ev.toggleRSVP.isPending}
-          getFormForEvent={ev.getFormForEvent}
-          getThreadForEvent={ev.getThreadForEvent}
-          hasSubmittedForm={ev.hasSubmittedForm}
+          {...terminAktionen}
           showAllUpcoming={ev.showAllUpcoming}
           setShowAllUpcoming={ev.setShowAllUpcoming}
           expandedId={expandedId}
@@ -173,16 +190,7 @@ const EventsPage = () => {
             <DialogTitle>Neue Veranstaltung</DialogTitle>
           </DialogHeader>
           <EventFormDialog
-            title={ev.title} setTitle={ev.setTitle}
-            description={ev.description} setDescription={ev.setDescription}
-            location={ev.location} setLocation={ev.setLocation}
-            startDate={ev.startDate} setStartDate={ev.setStartDate}
-            startTime={ev.startTime} setStartTime={ev.setStartTime}
-            endDate={ev.endDate} setEndDate={ev.setEndDate}
-            endTime={ev.endTime} setEndTime={ev.setEndTime}
-            allDay={ev.allDay} setAllDay={ev.setAllDay}
-            isPublic={ev.isPublic} setIsPublic={ev.setIsPublic}
-            canSetPublic={ev.canSetPublic}
+            {...formularFelder}
             isEdit={false}
             wantForumThread={ev.wantForumThread}
             setWantForumThread={ev.setWantForumThread}
@@ -202,16 +210,7 @@ const EventsPage = () => {
             <DialogTitle>Veranstaltung bearbeiten</DialogTitle>
           </DialogHeader>
           <EventFormDialog
-            title={ev.title} setTitle={ev.setTitle}
-            description={ev.description} setDescription={ev.setDescription}
-            location={ev.location} setLocation={ev.setLocation}
-            startDate={ev.startDate} setStartDate={ev.setStartDate}
-            startTime={ev.startTime} setStartTime={ev.setStartTime}
-            endDate={ev.endDate} setEndDate={ev.setEndDate}
-            endTime={ev.endTime} setEndTime={ev.setEndTime}
-            allDay={ev.allDay} setAllDay={ev.setAllDay}
-            isPublic={ev.isPublic} setIsPublic={ev.setIsPublic}
-            canSetPublic={ev.canSetPublic}
+            {...formularFelder}
             isEdit={true}
             organizerId={ev.organizerId}
             setOrganizerId={ev.setOrganizerId}
@@ -229,19 +228,7 @@ const EventsPage = () => {
       <EventDetailDialog
         selectedEvent={ev.selectedEvent}
         onClose={() => ev.setSelectedEvent(null)}
-        eventAttendees={ev.eventAttendees}
-        isAttending={ev.isAttending}
-        hasDeclined={ev.hasDeclined}
-        canEdit={ev.canEdit}
-        formatTimeDisplay={ev.formatTimeDisplay}
-        openEdit={ev.openEdit}
-        deleteEvent={(id) => ev.deleteEvent.mutate(id)}
-        toggleRSVP={(id) => ev.toggleRSVP.mutate({ eventId: id })}
-        declineEvent={(id) => ev.toggleRSVP.mutate({ eventId: id, decline: true })}
-        toggleRSVPPending={ev.toggleRSVP.isPending}
-        getFormForEvent={ev.getFormForEvent}
-        getThreadForEvent={ev.getThreadForEvent}
-        hasSubmittedForm={ev.hasSubmittedForm}
+        {...terminAktionen}
       />
 
       <CalendarSyncDialog

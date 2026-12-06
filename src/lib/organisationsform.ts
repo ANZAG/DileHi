@@ -101,6 +101,18 @@ const IMMER = [
 /** Was ein Verein mit Mitgliedschaft dazu braucht. */
 const VEREINSSACHEN = ["applications", "contributions", "elections", "event_forms"];
 
+const VEREINSWOERTER: Grundwoerter = {
+  organisation: "Verein",
+  organisationGenitiv: "des Vereins",
+  organisationBestimmt: "Der Verein",
+  dokumente: "Vereinsdokumente",
+  leitungsgruppe: "Vereinsleitung",
+  satzung: "Satzung",
+  beitritt: "Mitglied werden",
+  mitgliedschaft: "Mitgliedschaft",
+  mitgliedsart: "Art der Mitgliedschaft",
+};
+
 export const FORMEN: Record<OrgForm, FormBeschreibung> = {
   registered_club: {
     key: "registered_club",
@@ -113,17 +125,7 @@ export const FORMEN: Record<OrgForm, FormBeschreibung> = {
     gemeinnuetzig: true,
     leitung: "Vorstand",
     mitglieder: "Mitglieder",
-    woerter: {
-      organisation: "Verein",
-      organisationGenitiv: "des Vereins",
-      organisationBestimmt: "Der Verein",
-      dokumente: "Vereinsdokumente",
-      leitungsgruppe: "Vereinsleitung",
-      satzung: "Satzung",
-      beitritt: "Mitglied werden",
-      mitgliedschaft: "Mitgliedschaft",
-      mitgliedsart: "Art der Mitgliedschaft",
-    },
+    woerter: VEREINSWOERTER,
   },
   club: {
     key: "club",
@@ -137,17 +139,7 @@ export const FORMEN: Record<OrgForm, FormBeschreibung> = {
     gemeinnuetzig: false,
     leitung: "Vorstand",
     mitglieder: "Mitglieder",
-    woerter: {
-      organisation: "Verein",
-      organisationGenitiv: "des Vereins",
-      organisationBestimmt: "Der Verein",
-      dokumente: "Vereinsdokumente",
-      leitungsgruppe: "Vereinsleitung",
-      satzung: "Satzung",
-      beitritt: "Mitglied werden",
-      mitgliedschaft: "Mitgliedschaft",
-      mitgliedsart: "Art der Mitgliedschaft",
-    },
+    woerter: VEREINSWOERTER,
   },
   interest_group: {
     key: "interest_group",

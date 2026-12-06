@@ -20,10 +20,9 @@ import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
 // Jeder Baustein wird erst beim ersten Öffnen seines Reiters geladen; zusammen
 // wären sie weit über ein Megabyte.
 const GalleryAdmin = lazyPage(() => import("@/components/admin/GalleryAdmin"));
-const SourcesAdmin = lazyPage(() => import("@/components/admin/SourcesAdmin"));
+const EpochenListeAdmin = lazyPage(() => import("@/components/admin/EpochenListeAdmin"));
 // Übersetzungen der kurzen öffentlichen Texte, gefiltert auf das, was der Reiter pflegt.
 const RahmentexteAdmin = lazyPage(() => import("@/components/admin/RahmentexteAdmin"));
-const VisitorHighlightsAdmin = lazyPage(() => import("@/components/admin/VisitorHighlightsAdmin"));
 const MemberRegistry = lazyPage(() => import("@/components/admin/MemberRegistry"));
 const ContactMessages = lazyPage(() => import("@/components/admin/ContactMessages"));
 const RolesPermissionsPanel = lazyPage(() => import("@/components/admin/RolesPermissionsPanel"));
@@ -304,10 +303,10 @@ const Admin = () => {
             <><GalleryAdmin /><RahmentexteAdmin arten={["gallery"]} titel="Bildbeschreibungen in anderen Sprachen" /></>
           )}
           {activeTab === "sources" && hasPermission("epoch_sources.manage") && (
-            <><SourcesAdmin /><RahmentexteAdmin arten={["source"]} titel="Quellen in anderen Sprachen" /></>
+            <><EpochenListeAdmin art="quellen" /><RahmentexteAdmin arten={["source"]} titel="Quellen in anderen Sprachen" /></>
           )}
           {activeTab === "visitor" && hasPermission("visitor_highlights.manage") && (
-            <><VisitorHighlightsAdmin /><RahmentexteAdmin arten={["visitor"]} titel="Diese Aufzählung in anderen Sprachen" /></>
+            <><EpochenListeAdmin art="besucherpunkte" /><RahmentexteAdmin arten={["visitor"]} titel="Diese Aufzählung in anderen Sprachen" /></>
           )}
           {activeTab === "personas" && hasPermission("personas.publish") && <PersonaPublishAdmin />}
           {activeTab === "embed" && hasPermission("system.integrations") && <EmbedAdmin />}

@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
-  aendereBesucherpunkt, epochenSchluessel, ladeBesucherpunkte, legeBesucherpunktAn, loescheBesucherpunkt, sortiereBesucherpunkte,
+  aendereBesucherpunkt, aendereEpochenquelle, epochenSchluessel, ladeBesucherpunkte, ladeEpochenquellen,
+  legeBesucherpunktAn, legeEpochenquelleAn, loescheBesucherpunkt, loescheEpochenquelle,
+  sortiereBesucherpunkte, sortiereEpochenquellen,
 } from "@/daten/epochen";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -9,7 +11,56 @@ import { Plus, Trash2, GripVertical, Pencil, Check, X } from "lucide-react";
 import { DragDropContext, Droppable, Draggable, type DropResult } from "@hello-pangea/dnd";
 import { useKategorien } from "@/hooks/useKategorien";
 
-const VisitorHighlightsAdmin = () => {
+type Zeile = { id: string; text: string; sort_order: number };
+
+/** Was eine der sortierbaren Listen je Kategorie ausmacht. */
+type Liste = {
+  schluessel: (epoch: string) => readonly string[];
+  /** Weitere Abfragen, die dieselben Zeilen lesen und mit aufgefrischt werden. */
+  auchAuffrischen: readonly (readonly string[])[];
+  laden: (epoch: string) => Promise<Zeile[]>;
+  anlegen: (zeile: { epoch: string; text: string; sort_order: number; created_by?: string }) => Promise<unknown>;
+  aendern: (id: string, text: string) => Promise<unknown>;
+  loeschen: (id: string) => Promise<unknown>;
+  sortieren: (plaetze: { id: string; sort_order: number }[]) => Promise<unknown>;
+  wort: string;
+  platzhalter: string;
+  leer: string;
+};
+
+const LISTEN = {
+  quellen: {
+    schluessel: epochenSchluessel.quellen,
+    auchAuffrischen: [epochenSchluessel.alleQuellen()],
+    laden: ladeEpochenquellen,
+    anlegen: legeEpochenquelleAn,
+    aendern: aendereEpochenquelle,
+    loeschen: loescheEpochenquelle,
+    sortieren: sortiereEpochenquellen,
+    wort: "Quelle",
+    platzhalter: "z. B. Bumke, Joachim: Höfische Kultur, München 1986",
+    leer: "Für diese Kategorie ist noch keine Quelle hinterlegt. Trag oben die erste ein.",
+  },
+  besucherpunkte: {
+    schluessel: epochenSchluessel.besucherpunkte,
+    auchAuffrischen: [],
+    laden: ladeBesucherpunkte,
+    anlegen: legeBesucherpunktAn,
+    aendern: aendereBesucherpunkt,
+    loeschen: loescheBesucherpunkt,
+    sortieren: sortiereBesucherpunkte,
+    wort: "Stichpunkt",
+    platzhalter: "z. B. Einblicke in Kleidung und Mode des 13. Jahrhunderts",
+    leer: "Für diese Kategorie steht noch nichts hier. Trag oben den ersten Stichpunkt ein, er erscheint dann auf der Website.",
+  },
+} satisfies Record<string, Liste>;
+
+/**
+ * Pflegt eine sortierbare Textliste je Kategorie: die Quellenangaben oder die
+ * Stichpunkte „Was Besucher erwartet“.
+ */
+const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
+  const liste: Liste = LISTEN[art];
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -21,65 +72,74 @@ const VisitorHighlightsAdmin = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editText, setEditText] = useState("");
 
-  const { data: items = [], isLoading } = useQuery({
-    queryKey: epochenSchluessel.besucherpunkte(selectedEpoch),
-    queryFn: () => ladeBesucherpunkte(selectedEpoch),
+  const { data: zeilen = [], isLoading } = useQuery({
+    queryKey: liste.schluessel(selectedEpoch),
+    queryFn: () => liste.laden(selectedEpoch),
   });
 
   const addMutation = useMutation({
     mutationFn: async () => {
-      const maxOrder = items.length > 0 ? Math.max(...items.map((s) => s.sort_order)) + 1 : 1;
-      await legeBesucherpunktAn({ epoch: selectedEpoch, text: newText, sort_order: maxOrder, created_by: user?.id });
+      const maxOrder = zeilen.length > 0 ? Math.max(...zeilen.map((s) => s.sort_order)) + 1 : 1;
+      await liste.anlegen({ epoch: selectedEpoch, text: newText, sort_order: maxOrder, created_by: user?.id });
     },
     onSuccess: () => {
       setNewText("");
       invalidate();
-      toast({ title: "Stichpunkt hinzugefügt" });
+      toast({ title: `${liste.wort} hinzugefügt` });
     },
-    onError: () => toast({ title: "Fehler", description: "Stichpunkt konnte nicht gespeichert werden.", variant: "destructive" }),
+    onError: () => toast({ title: "Fehler", description: `${liste.wort} konnte nicht gespeichert werden.`, variant: "destructive" }),
   });
 
   const deleteMutation = useMutation({
-    mutationFn: loescheBesucherpunkt,
+    mutationFn: liste.loeschen,
     onSuccess: () => {
       invalidate();
-      toast({ title: "Stichpunkt gelöscht" });
+      toast({ title: `${liste.wort} gelöscht` });
     },
   });
 
   const updateMutation = useMutation({
-    mutationFn: ({ id, text }: { id: string; text: string }) => aendereBesucherpunkt(id, text),
+    mutationFn: ({ id, text }: { id: string; text: string }) => liste.aendern(id, text),
     onSuccess: () => {
       setEditingId(null);
       invalidate();
-      toast({ title: "Stichpunkt aktualisiert" });
+      toast({ title: `${liste.wort} aktualisiert` });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const reorderMutation = useMutation({
-    mutationFn: sortiereBesucherpunkte,
-    onSuccess: () => invalidate(),
+    mutationFn: liste.sortieren,
+    onSuccess: () => {
+      invalidate();
+    },
     onError: () => toast({ title: "Fehler beim Sortieren", variant: "destructive" }),
   });
 
   const invalidate = () => {
-    // Öffentliche Seite und Verwaltung lesen dieselbe Liste.
-    queryClient.invalidateQueries({ queryKey: epochenSchluessel.besucherpunkte(selectedEpoch) });
+    queryClient.invalidateQueries({ queryKey: liste.schluessel(selectedEpoch) });
+    for (const schluessel of liste.auchAuffrischen) queryClient.invalidateQueries({ queryKey: schluessel });
   };
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || result.source.index === result.destination.index) return;
-    const list = Array.from(items);
-    const [moved] = list.splice(result.source.index, 1);
-    list.splice(result.destination.index, 0, moved);
-    const reordered = list.map((item, idx) => ({ id: item.id, sort_order: idx + 1 }));
-    queryClient.setQueryData(epochenSchluessel.besucherpunkte(selectedEpoch), list.map((item, idx) => ({ ...item, sort_order: idx + 1 })));
+    const items = Array.from(zeilen);
+    const [moved] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, moved);
+    const reordered = items.map((item, idx) => ({ id: item.id, sort_order: idx + 1 }));
+    queryClient.setQueryData(liste.schluessel(selectedEpoch), items.map((item, idx) => ({ ...item, sort_order: idx + 1 })));
     reorderMutation.mutate(reordered);
   };
 
-  const startEdit = (s: { id: string; text: string }) => { setEditingId(s.id); setEditText(s.text); };
-  const cancelEdit = () => { setEditingId(null); setEditText(""); };
+  const startEdit = (s: { id: string; text: string }) => {
+    setEditingId(s.id);
+    setEditText(s.text);
+  };
+
+  const cancelEdit = () => {
+    setEditingId(null);
+    setEditText("");
+  };
 
   return (
     <div className="space-y-4">
@@ -104,7 +164,7 @@ const VisitorHighlightsAdmin = () => {
           type="text"
           value={newText}
           onChange={(e) => setNewText(e.target.value)}
-          placeholder="z. B. Einblicke in Kleidung und Mode des 13. Jahrhunderts"
+          placeholder={liste.platzhalter}
           className="w-full px-3 py-2 rounded-md border bg-background text-sm"
         />
         <button
@@ -118,14 +178,14 @@ const VisitorHighlightsAdmin = () => {
 
       {isLoading ? (
         <p className="text-sm text-muted-foreground">Laden…</p>
-      ) : items.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Für diese Kategorie steht noch nichts hier. Trag oben den ersten Stichpunkt ein, er erscheint dann auf der Website.</p>
+      ) : zeilen.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{liste.leer}</p>
       ) : (
         <DragDropContext onDragEnd={handleDragEnd}>
-          <Droppable droppableId="visitor-items-list">
+          <Droppable droppableId={`${art}-liste`}>
             {(provided) => (
               <ul className="space-y-2" ref={provided.innerRef} {...provided.droppableProps}>
-                {items.map((s, index) => (
+                {zeilen.map((s, index) => (
                   <Draggable key={s.id} draggableId={s.id} index={index}>
                     {(provided, snapshot) => (
                       <li
@@ -138,6 +198,7 @@ const VisitorHighlightsAdmin = () => {
                         <div {...provided.dragHandleProps} className="mt-0.5 touch-none cursor-grab active:cursor-grabbing shrink-0">
                           <GripVertical size={14} className="text-muted-foreground/40" />
                         </div>
+
                         {editingId === s.id ? (
                           <div className="flex-1 flex flex-col gap-2">
                             <input
@@ -162,10 +223,18 @@ const VisitorHighlightsAdmin = () => {
                         ) : (
                           <>
                             <span className="flex-1 text-foreground break-words min-w-0">{s.text}</span>
-                            <button onClick={() => startEdit(s)} className="text-muted-foreground hover:text-foreground shrink-0" aria-label="Bearbeiten">
+                            <button
+                              onClick={() => startEdit(s)}
+                              className="text-muted-foreground hover:text-foreground shrink-0"
+                              aria-label="Bearbeiten"
+                            >
                               <Pencil size={14} />
                             </button>
-                            <button onClick={() => deleteMutation.mutate(s.id)} className="text-destructive hover:text-destructive/80 shrink-0" aria-label="Löschen">
+                            <button
+                              onClick={() => deleteMutation.mutate(s.id)}
+                              className="text-destructive hover:text-destructive/80 shrink-0"
+                              aria-label="Löschen"
+                            >
                               <Trash2 size={16} />
                             </button>
                           </>
@@ -184,4 +253,4 @@ const VisitorHighlightsAdmin = () => {
   );
 };
 
-export default VisitorHighlightsAdmin;
+export default EpochenListeAdmin;

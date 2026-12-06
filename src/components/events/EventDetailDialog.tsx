@@ -1,25 +1,11 @@
 import { Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { Event, Attendee } from "./types";
+import type { Event, TerminAktionen } from "./types";
 import EventBody from "./EventBody";
-import type { useEvents } from "./useEvents";
 
-interface Props {
+interface Props extends TerminAktionen {
   selectedEvent: Event | null;
   onClose: () => void;
-  eventAttendees: (id: string) => Attendee[];
-  isAttending: (id: string) => boolean;
-  hasDeclined: (id: string) => boolean;
-  canEdit: (ev: Event) => boolean;
-  formatTimeDisplay: (ev: Event) => string;
-  openEdit: (ev: Event) => void;
-  deleteEvent: (id: string) => void;
-  toggleRSVP: (id: string) => void;
-  declineEvent: (id: string) => void;
-  toggleRSVPPending: boolean;
-  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
-  getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
-  hasSubmittedForm: (formId: string) => boolean;
 }
 
 /**

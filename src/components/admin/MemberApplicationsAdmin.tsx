@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { aufnahmeSchluessel, entscheideAntrag, ladeAntraege } from "@/daten/aufnahme";
+import { aufnahmeSchluessel, entscheideAntrag, ladeAntraege, type Antrag } from "@/daten/aufnahme";
 import { mitgliedSchluessel } from "@/daten/mitglieder";
 import { invokeFunction } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
@@ -13,30 +13,6 @@ import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
-
-type Application = {
-  id: string;
-  created_at: string;
-  salutation: string | null;
-  first_name: string;
-  last_name: string;
-  email: string;
-  phone: string | null;
-  birthdate: string | null;
-  street: string | null;
-  zip: string | null;
-  city: string | null;
-  membership_type: string;
-  contribution_interval: string;
-  statutes_accepted: boolean;
-  data_processing_accepted: boolean;
-  /** Antworten auf die Zusatzfragen. Aus der Datenbank kommt schlichtes JSON –
-   *  die Form wird erst beim Anzeigen geprueft. */
-  extra: unknown;
-  status: string;
-  reviewed_at: string | null;
-  review_notes: string | null;
-};
 
 const statusBadge = (status: string) => {
   switch (status) {
@@ -75,7 +51,7 @@ const MemberApplicationsAdmin = () => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  const [selected, setSelected] = useState<Application | null>(null);
+  const [selected, setSelected] = useState<Antrag | null>(null);
   const [rejectNotes, setRejectNotes] = useState("");
   const [showReject, setShowReject] = useState(false);
   const [showPending, setShowPending] = useState(true);
@@ -86,14 +62,14 @@ const MemberApplicationsAdmin = () => {
 
   const { data: applications = [], isLoading } = useQuery({
     queryKey: aufnahmeSchluessel.antraege(),
-    queryFn: (): Promise<Application[]> => ladeAntraege(),
+    queryFn: ladeAntraege,
   });
 
   const pending = applications.filter((a) => a.status === "pending");
   const processed = applications.filter((a) => a.status !== "pending");
 
   const approveMutation = useMutation({
-    mutationFn: async (app: Application) => {
+    mutationFn: async (app: Antrag) => {
       // Die Edge Function erzeugt dabei auch das PDF, füllt das Profil vor und
       // hängt den Antrag an das Mitglied.
       const antwort = await invokeFunction<EinladungsAntwort>("invite-member", {
@@ -128,7 +104,7 @@ const MemberApplicationsAdmin = () => {
   });
 
   const rejectMutation = useMutation({
-    mutationFn: async (app: Application) => {
+    mutationFn: async (app: Antrag) => {
       await entscheideAntrag(app.id, { status: "rejected", von: user?.id, vermerk: rejectNotes || null });
     },
     onSuccess: () => {

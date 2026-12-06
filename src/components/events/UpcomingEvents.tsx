@@ -4,27 +4,13 @@ import { de } from "date-fns/locale";
 import { ChevronDown, Users, Check, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Event, Attendee } from "./types";
+import type { Event, TerminAktionen } from "./types";
 import Linkify from "./Linkify";
 import EventBody from "./EventBody";
 import { istNochAktuell } from "./nochAktuell";
-import type { useEvents } from "./useEvents";
 
-interface Props {
+interface Props extends TerminAktionen {
   filteredEvents: Event[];
-  eventAttendees: (id: string) => Attendee[];
-  isAttending: (id: string) => boolean;
-  hasDeclined: (id: string) => boolean;
-  canEdit: (ev: Event) => boolean;
-  formatTimeDisplay: (ev: Event) => string;
-  openEdit: (ev: Event) => void;
-  deleteEvent: (id: string) => void;
-  toggleRSVP: (id: string) => void;
-  declineEvent: (id: string) => void;
-  toggleRSVPPending: boolean;
-  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
-  getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
-  hasSubmittedForm: (formId: string) => boolean;
   showAllUpcoming: boolean;
   setShowAllUpcoming: (v: boolean) => void;
   /** Aufgeklappter Termin – liegt oben, damit der Kalender ihn setzen kann. */

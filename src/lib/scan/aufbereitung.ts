@@ -443,6 +443,19 @@ export interface AufbereitenOptionen {
 }
 
 /**
+ * Für jede Bildspalte die beiden benachbarten Gitterfelder und den Anteil
+ * dazwischen – einmal vorab, weil sie für alle Zeilen gleich sind.
+ */
+function spaltenImGitter(w: number, gw: number, feld: number) {
+  const xi = new Int32Array(w), xj = new Int32Array(w), xa = new Float32Array(w);
+  for (let x = 0; x < w; x++) {
+    const fx = Math.min(gw - 1, Math.max(0, x / feld - 0.5));
+    xi[x] = fx | 0; xj[x] = Math.min(gw - 1, xi[x] + 1); xa[x] = fx - xi[x];
+  }
+  return { xi, xj, xa };
+}
+
+/**
  * Ändert das Bild selbst: Beleuchtung ausgleichen, grau (oder farbig mit
  * Weissabgleich). Eine dunkle Seite (Einband) bleibt, wie sie ist.
  */
@@ -485,11 +498,7 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
     // in `hellAn` zwischen den Feldmitten gemittelt, aber die Lage in x
     // steht für alle Zeilen fest und wird nur einmal gerechnet.
     const { gw, gh, feld, hell } = hg;
-    const xi = new Int32Array(w), xj = new Int32Array(w), xa = new Float32Array(w);
-    for (let x = 0; x < w; x++) {
-      const fx = Math.min(gw - 1, Math.max(0, x / feld - 0.5));
-      xi[x] = fx | 0; xj[x] = Math.min(gw - 1, xi[x] + 1); xa[x] = fx - xi[x];
-    }
+    const { xi, xj, xa } = spaltenImGitter(w, gw, feld);
     const faktor = 1023 / 1.25;
     for (let y = 0, i = 0; y < h; y++) {
       const fy = Math.min(gh - 1, Math.max(0, y / feld - 0.5));
@@ -509,11 +518,7 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
   // nur den sanften Ausgleich der Beleuchtung.
   {
     const { gw, gh, feld, hell, bild: bildFeld, stichR, stichB } = hg;
-    const xi = new Int32Array(w), xj = new Int32Array(w), xa = new Float32Array(w);
-    for (let x = 0; x < w; x++) {
-      const fx = Math.min(gw - 1, Math.max(0, x / feld - 0.5));
-      xi[x] = fx | 0; xj[x] = Math.min(gw - 1, xi[x] + 1); xa[x] = fx - xi[x];
-    }
+    const { xi, xj, xa } = spaltenImGitter(w, gw, feld);
     const faktor = 1023 / 1.25;
     for (let y = 0, i = 0; y < h; y++) {
       const fy = Math.min(gh - 1, Math.max(0, y / feld - 0.5));

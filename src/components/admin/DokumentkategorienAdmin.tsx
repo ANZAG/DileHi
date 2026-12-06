@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Check, X, Lock } from "lucide-react";
+import { Plus, Trash2, Lock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { UmbenennenFeld } from "./UmbenennenFeld";
 import { Label } from "@/components/ui/label";
 import {
   Select,
@@ -207,26 +208,12 @@ export default function DokumentkategorienAdmin() {
               <li key={k.key} className="flex flex-wrap items-center gap-2 p-3">
                 <span className="min-w-0 flex-1 basis-full sm:basis-auto">
                   {bearbeitet === k.key ? (
-                    <span className="flex gap-1">
-                      <Input
-                        value={entwurf}
-                        autoFocus
-                        onChange={(e) => setEntwurf(e.target.value)}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter" && entwurf.trim()) umbenennen.mutate({ key: k.key, label: entwurf });
-                          if (e.key === "Escape") setBearbeitet(null);
-                        }}
-                      />
-                      <Button
-                        variant="ghost" size="icon" aria-label="Übernehmen"
-                        onClick={() => umbenennen.mutate({ key: k.key, label: entwurf })}
-                      >
-                        <Check size={15} />
-                      </Button>
-                      <Button variant="ghost" size="icon" aria-label="Abbrechen" onClick={() => setBearbeitet(null)}>
-                        <X size={15} />
-                      </Button>
-                    </span>
+                    <UmbenennenFeld
+                      wert={entwurf}
+                      setWert={setEntwurf}
+                      uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
+                      abbrechen={() => setBearbeitet(null)}
+                    />
                   ) : (
                     <button
                       type="button"

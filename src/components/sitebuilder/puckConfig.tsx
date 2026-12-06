@@ -48,6 +48,29 @@ const textFeld = {
   }) => <QuelltextFeld value={value} onChange={onChange} readOnly={readOnly} />,
 };
 
+const ausrichtungFeld = {
+  type: "radio" as const, label: "Ausrichtung",
+  options: [
+    { label: "Links", value: "links" },
+    { label: "Mittig", value: "mitte" },
+  ],
+};
+
+const oberzeileStrichFeld = {
+  type: "radio" as const, label: "Linie neben der Oberzeile",
+  options: [
+    { label: "Ohne", value: false },
+    { label: "Mit Linie", value: true },
+  ],
+};
+
+const UEBERSCHRIFT_GROESSEN = [
+  { label: "Riesig", value: "riesig" },
+  { label: "Groß", value: "gross" },
+  { label: "Mittel", value: "mittel" },
+  { label: "Klein", value: "klein" },
+];
+
 const gemeinsameFelder = {
   breite: { type: "select" as const, label: "Breite", options: BREITEN },
   abstandOben: { type: "select" as const, label: "Abstand oben", options: ABSTAENDE },
@@ -363,30 +386,13 @@ export const puckConfig: Config<{ components: Bausteine }> = {
           type: "text",
           label: "Oberzeile",
         },
-        oberzeileStrich: {
-          type: "radio", label: "Linie neben der Oberzeile",
-          options: [
-            { label: "Ohne", value: false },
-            { label: "Mit Linie", value: true },
-          ],
-        },
+        oberzeileStrich: oberzeileStrichFeld,
         text: { type: "text", label: "Text" },
         groesse: {
           type: "select", label: "Größe",
-          options: [
-            { label: "Riesig", value: "riesig" },
-            { label: "Groß", value: "gross" },
-            { label: "Mittel", value: "mittel" },
-            { label: "Klein", value: "klein" },
-          ],
+          options: UEBERSCHRIFT_GROESSEN,
         },
-        ausrichtung: {
-          type: "radio", label: "Ausrichtung",
-          options: [
-            { label: "Links", value: "links" },
-            { label: "Mittig", value: "mitte" },
-          ],
-        },
+        ausrichtung: ausrichtungFeld,
         stil: {
           type: "radio", label: "Form (nur Schlagwort ohne Text)",
           options: [
@@ -407,13 +413,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
       label: "Text",
       fields: {
         inhalt: textFeld,
-        ausrichtung: {
-          type: "radio", label: "Ausrichtung",
-          options: [
-            { label: "Links", value: "links" },
-            { label: "Mittig", value: "mitte" },
-          ],
-        },
+        ausrichtung: ausrichtungFeld,
         aufzaehlung: {
           type: "radio", label: "Aufzählungen",
           options: [
@@ -434,13 +434,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
           type: "text",
           label: "Oberzeile",
         },
-        oberzeileStrich: {
-          type: "radio", label: "Linie neben der Oberzeile",
-          options: [
-            { label: "Ohne", value: false },
-            { label: "Mit Linie", value: true },
-          ],
-        },
+        oberzeileStrich: oberzeileStrichFeld,
         stil: {
           type: "radio", label: "Form",
           options: [
@@ -453,20 +447,9 @@ export const puckConfig: Config<{ components: Bausteine }> = {
         text: textFeld,
         groesse: {
           type: "select", label: "Größe der Überschrift",
-          options: [
-            { label: "Riesig", value: "riesig" },
-            { label: "Groß", value: "gross" },
-            { label: "Mittel", value: "mittel" },
-            { label: "Klein", value: "klein" },
-          ],
+          options: UEBERSCHRIFT_GROESSEN,
         },
-        ausrichtung: {
-          type: "radio", label: "Ausrichtung",
-          options: [
-            { label: "Links", value: "links" },
-            { label: "Mittig", value: "mitte" },
-          ],
-        },
+        ausrichtung: ausrichtungFeld,
         ...gemeinsameFelder,
       },
       defaultProps: {
@@ -681,13 +664,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
             { label: "Mit", value: true },
           ],
         },
-        ausrichtung: {
-          type: "radio", label: "Ausrichtung",
-          options: [
-            { label: "Links", value: "links" },
-            { label: "Mittig", value: "mitte" },
-          ],
-        },
+        ausrichtung: ausrichtungFeld,
         breite: gemeinsameFelder.breite,
         flaeche: gemeinsameFelder.flaeche,
         abstandOben: gemeinsameFelder.abstandOben,

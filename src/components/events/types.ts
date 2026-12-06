@@ -1,3 +1,4 @@
+import type { useEvents } from "./useEvents";
 export interface Event {
   id: string;
   title: string;
@@ -29,3 +30,20 @@ export interface SpanSegment {
 export type VisibilityFilter = "all" | "public" | "internal";
 
 export const WEEKDAYS = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"];
+
+/** Was Liste und Kalender-Dialog mit einem Termin anzeigen und tun können. */
+export interface TerminAktionen {
+  eventAttendees: (id: string) => Attendee[];
+  isAttending: (id: string) => boolean;
+  hasDeclined: (id: string) => boolean;
+  canEdit: (ev: Event) => boolean;
+  formatTimeDisplay: (ev: Event) => string;
+  openEdit: (ev: Event) => void;
+  deleteEvent: (id: string) => void;
+  toggleRSVP: (id: string) => void;
+  declineEvent: (id: string) => void;
+  toggleRSVPPending: boolean;
+  getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
+  getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
+  hasSubmittedForm: (formId: string) => boolean;
+}
