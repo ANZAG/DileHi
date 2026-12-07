@@ -1,7 +1,9 @@
 name: Datenbank-Sicherung
 
 # Der Tarif enthält keine Backups. Diese Aktion holt täglich einen Abzug,
-# verschlüsselt ihn und legt ihn als Artefakt ab.
+# verschlüsselt ihn, legt ihn als Artefakt ab (7 Tage) und, wenn die
+# Dateiablage über SharePoint eingerichtet ist, zusätzlich dort im Ordner
+# „Sicherungen“ (90 Tage).
 #
 # Warum nicht pg_dump? Dafuer braeuchte GitHub das Datenbank-Passwort, und das
 # soll nirgends ausserhalb von Supabase liegen. Der Abzug entsteht
@@ -187,7 +189,7 @@ jobs:
               print(f"::warning::{fehlend} Datei(en) konnten nicht geladen werden.")
           PY
           # Die Adressen sind zeitlich begrenzt, gehören aber trotzdem nicht in
-          # ein Artefakt, das 90 Tage liegen bleibt.
+          # eine Sicherung, die wochenlang liegen bleibt.
           python3 - <<'PY'
           import json
           p = "backup/sicherung.json"
@@ -219,8 +221,59 @@ jobs:
         with:
           name: datenbank-sicherung
           path: dilehi-sicherung-*.gpg
-          # GitHub bewahrt Artefakte höchstens 90 Tage auf. Für eine längere
-          # Aufbewahrung sollte mindestens einmal im Quartal eine Sicherung
-          # heruntergeladen und außerhalb von GitHub abgelegt werden.
-          retention-days: 90
+          # Der kostenlose Actions-Speicher fasst nur 0,5 GB, eine Sicherung mit
+          # Anhängen allein rund 200 MB. Ältere Stände gehören deshalb
+          # heruntergeladen und außerhalb von GitHub abgelegt.
+          retention-days: 7
           if-no-files-found: error
+
+      # Nach dem Artefakt, damit eine Störung bei Microsoft die Sicherung bei
+      # GitHub nicht verhindert. Die Funktion gibt nur eine Hochladeadresse
+      # heraus; die Zugangsdaten für SharePoint bleiben bei Supabase.
+      - name: Nach SharePoint kopieren
+        env:
+          FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
+          BACKUP_TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 - dilehi-sicherung-*.gpg <<'PY'
+          import json, os, sys, urllib.error, urllib.request
+
+          datei = sys.argv[1]
+          anfrage = urllib.request.Request(
+              os.environ["FUNCTIONS_URL"].rstrip("/") + "/backup-export",
+              data=json.dumps({"teil": "ablage", "name": os.path.basename(datei)}).encode(),
+              method="POST",
+              headers={"x-backup-token": os.environ["BACKUP_TOKEN"], "Content-Type": "application/json"})
+          try:
+              with urllib.request.urlopen(anfrage, timeout=120) as antwort:
+                  ablage = json.load(antwort)
+          except urllib.error.HTTPError as fehler:
+              print(f"::error::SharePoint-Ablage nicht erreichbar (HTTP {fehler.code}): {fehler.read()[:500].decode('utf-8', 'replace')}")
+              sys.exit(1)
+
+          if not ablage.get("uploadUrl"):
+              print(f"::notice::Nicht nach SharePoint kopiert: {ablage.get('grund')}")
+              sys.exit(0)
+          for name in ablage.get("entfernt") or []:
+              print(f"Alte Sicherung entfernt: {name}")
+
+          # Graph nimmt höchstens 60 MiB je Stück, in Vielfachen von 320 KiB.
+          stueck = 320 * 1024 * 32
+          groesse = os.path.getsize(datei)
+          with open(datei, "rb") as fh:
+              ab = 0
+              while ab < groesse:
+                  daten = fh.read(stueck)
+                  bis = ab + len(daten) - 1
+                  put = urllib.request.Request(ablage["uploadUrl"], data=daten, method="PUT", headers={
+                      "Content-Length": str(len(daten)),
+                      "Content-Range": f"bytes {ab}-{bis}/{groesse}"})
+                  try:
+                      urllib.request.urlopen(put, timeout=300).close()
+                  except urllib.error.HTTPError as fehler:
+                      print(f"::error::Hochladen nach SharePoint fehlgeschlagen bei Byte {ab} (HTTP {fehler.code}): {fehler.read()[:500].decode('utf-8', 'replace')}")
+                      sys.exit(1)
+                  ab = bis + 1
+          print(f"Nach SharePoint kopiert: {ablage.get('ordner')}/{os.path.basename(datei)} ({groesse} Bytes)")
+          PY

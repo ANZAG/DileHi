@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeadersMit } from "../_shared/http.ts";
+import {
+  ensureFolder, graph, graphJson, graphReason, missingSecrets, resolveTarget, safeFileName, SICHERUNGEN,
+  type DriveItem,
+} from "../_shared/sharepoint.ts";
 
 /**
  * Vollständiger Abzug der Datenbank – ohne Datenbank-Passwort.
@@ -18,10 +22,16 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *   { "teil": "liste", "files": true|false }
  * und dann jede Tabelle Stück für Stück
  *   { "teil": "tabelle", "name": "…", "ab": 0 }
- * bis `weiter` null ist, und setzt sie selbst zusammen.
+ * bis `weiter` null ist, und setzt sie selbst zusammen. Die fertige,
+ * verschlüsselte Datei legt er über
+ *   { "teil": "ablage", "name": "dilehi-sicherung-….tar.gz.gpg" }
+ * zusätzlich in SharePoint ab, wenn die Dateiablage dort eingerichtet ist.
  */
 
 const corsHeaders = corsHeadersMit("x-backup-token");
+
+/** So lange bleiben Sicherungen in SharePoint liegen. */
+const AUFBEWAHRUNG_TAGE = 90;
 
 /** PostgREST liefert höchstens 1000 Zeilen je Anfrage. */
 const PAGE = 1000;
@@ -66,6 +76,14 @@ Deno.serve(async (req) => {
     Deno.env.get("SUPABASE_URL")!,
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
   );
+
+  if (body.teil === "ablage") {
+    try {
+      return json(await ablageOeffnen(admin, String(body.name ?? "")), 200);
+    } catch (err) {
+      return json({ error: err instanceof Error ? err.message : String(err) }, 502);
+    }
+  }
 
   const { data: manifest, error: manifestError } = await admin.rpc("backup_manifest");
   if (manifestError) {
@@ -162,6 +180,60 @@ async function abschnitt(admin: SupabaseClient, tabelle: Tabelle, ab: number) {
       return { name: tabelle.table_name, zeilen, weiter: von, warnungen };
     }
   }
+}
+
+/**
+ * Öffnet in SharePoint eine Hochladesitzung für die fertige Sicherung und
+ * räumt alte Sicherungen dort ab.
+ *
+ * Die Adresse der Sitzung gilt ohne Anmeldung. So lädt der Sicherungslauf die
+ * Datei direkt zu Microsoft, und die Zugangsdaten für SharePoint bleiben hier.
+ *
+ * @returns `uploadUrl` oder, wenn SharePoint nicht eingerichtet ist, `null`
+ *          mit dem Grund.
+ */
+async function ablageOeffnen(admin: SupabaseClient, name: string) {
+  if (!/^dilehi-sicherung-[\w.-]+\.gpg$/.test(name)) throw new Error(`Unerwarteter Dateiname: ${name}`);
+
+  const { data: settings } = await admin.from("app_settings").select("sharepoint_site_url").maybeSingle();
+  const siteUrl = (settings?.sharepoint_site_url as string | null) ?? "";
+  if (!siteUrl) return { uploadUrl: null, grund: "Keine SharePoint-Website eingetragen (Verwaltung → Dateiablage)." };
+  const fehlt = missingSecrets();
+  if (fehlt.length) return { uploadUrl: null, grund: `Bei Supabase fehlen die Geheimnisse ${fehlt.join(", ")}.` };
+
+  const target = await resolveTarget(siteUrl);
+  const ordner = await ensureFolder(target, SICHERUNGEN);
+  const entfernt = await alteSicherungenLoeschen(target.driveId, ordner.id);
+
+  const weg = `${encodeURIComponent(SICHERUNGEN)}/${encodeURIComponent(safeFileName(name))}`;
+  const session = await graphJson<{ uploadUrl: string }>(
+    `/drives/${target.driveId}/root:/${weg}:/createUploadSession`,
+    // Ein zweiter Lauf am selben Tag ersetzt den ersten, statt Kopien zu sammeln.
+    { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
+  );
+  return { uploadUrl: session.uploadUrl, ordner: `${target.siteName}/${SICHERUNGEN}`, entfernt };
+}
+
+/** Löscht Sicherungen im Ordner, die älter als AUFBEWAHRUNG_TAGE sind. */
+async function alteSicherungenLoeschen(driveId: string, ordnerId: string): Promise<string[]> {
+  const grenze = Date.now() - AUFBEWAHRUNG_TAGE * 24 * 60 * 60 * 1000;
+  const entfernt: string[] = [];
+  let adresse: string | undefined =
+    `/drives/${driveId}/items/${encodeURIComponent(ordnerId)}/children?$select=id,name,file,createdDateTime&$top=200`;
+  while (adresse) {
+    const seite: { value: (DriveItem & { createdDateTime?: string })[]; "@odata.nextLink"?: string } =
+      await graphJson(adresse);
+    for (const eintrag of seite.value) {
+      // Nur eigene Dateien: Was jemand von Hand dazulegt, bleibt.
+      if (!eintrag.file || !eintrag.name.startsWith("dilehi-sicherung-")) continue;
+      if (!eintrag.createdDateTime || Date.parse(eintrag.createdDateTime) >= grenze) continue;
+      const antwort = await graph(`/drives/${driveId}/items/${encodeURIComponent(eintrag.id)}`, { method: "DELETE" });
+      if (!antwort.ok && antwort.status !== 404) throw new Error(`SharePoint: ${await graphReason(antwort)}`);
+      entfernt.push(eintrag.name);
+    }
+    adresse = seite["@odata.nextLink"];
+  }
+  return entfernt;
 }
 
 /** Speicher-Ordner sind nicht rekursiv abfragbar – also selbst hinabsteigen. */

@@ -25,7 +25,10 @@ ihr Benutzer und Lizenzen verwaltet.
   `https://verein.sharepoint.com/sites/Vereinsablage`. Sie kommt in DING ins
   Feld **Adresse der SharePoint-Website**.
 
-Den Ordner „Quellensammlung" legt DING selbst an.
+Den Ordner „Quellensammlung" legt DING selbst an. Ebenso den Ordner
+„Sicherungen": Dorthin kopiert die tägliche Datenbank-Sicherung
+(`.github/workflows/backup.yml`) ihre verschlüsselte Datei und löscht dort
+Sicherungen, die älter als 90 Tage sind. Im Posteingang erscheint er nicht.
 
 ## 2. DING einen eigenen Zugang geben
 
