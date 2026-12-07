@@ -118,6 +118,29 @@ describe("Rand des Buches finden", () => {
     expect(v![1].x).toBeGreaterThan(0.82);
   });
 
+  it("Einband mit Bild und grosser Schrift: schneidet nichts ab", () => {
+    // Heller Einband auf dunklem Stoff. Links ein graues Haus über die halbe
+    // Höhe, unten eine rosa Brüstung, darauf grosse schwarze Schrift, darunter
+    // wieder hell. Beides macht Stufen, ist aber Teil des Bildes.
+    const STOFF: Farbe = [34, 38, 62];
+    const buch = { x0: 0.1, y0: 0.1, x1: 0.9, y1: 0.85 };
+    const bild = szene(STOFF, buch);
+    for (let y = 0; y < 800; y++) for (let x = 0; x < 600; x++) {
+      const bx = x / 600, by = y / 800;
+      if (bx < buch.x0 || bx >= buch.x1 || by < buch.y0 || by >= buch.y1) continue;
+      const haus = bx < 0.3 && by >= 0.25 && by < 0.65;
+      const bruestung = by >= 0.55 && by < 0.75;
+      const schrift = by >= 0.62 && by < 0.7 && bx >= 0.2 && bx < 0.85 && x % 40 < 24;
+      const f: Farbe | null = schrift ? [25, 25, 25] : haus ? [150, 145, 140] : bruestung ? [205, 140, 128] : null;
+      if (f) bild.daten.set([...f, 255], (y * 600 + x) * 4);
+    }
+    const v = seitenFinden(bild);
+    expect(v).not.toBeNull();
+    expect(v![0].x).toBeLessThan(0.11);
+    expect(v![1].x).toBeGreaterThan(0.89);
+    expect(v![2].y).toBeGreaterThan(0.84);
+  });
+
   it("meldet auf einem weissen Tisch nichts, statt eine Seite abzuschneiden", () => {
     expect(seitenFinden(szene(TISCH, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 }))).toBeNull();
   });
