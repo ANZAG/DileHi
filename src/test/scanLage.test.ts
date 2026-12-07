@@ -100,6 +100,15 @@ describe("Lage aus dem Bild", () => {
     expect(lageMitBild(90, null, true, null)).toBe(90);
   });
 
+  it("Oberfläche quer (Drehsperre aus): Doppelseite quer im Bild bleibt ungedreht", () => {
+    // Das Kamerabild ist schon gedreht; das Handy quer (Lage 90) heisst hier Foto 0°.
+    expect(fotoDrehung(lageMitBild(90, "quer", true, 90, 90), 90)).toBe(0);
+    expect(fotoDrehung(lageMitBild(270, "quer", true, null, 270), 270)).toBe(0);
+    // Flach gehalten, Sensor noch auf hochkant: das Bild entscheidet.
+    expect(fotoDrehung(lageMitBild(0, "quer", true, null, 90), 90)).toBe(0);
+    expect(fotoDrehung(lageMitBild(90, "hoch", true, null, 90), 90) % 180).toBe(90);
+  });
+
   it("schätzt grob auch bei fast flachem Handy", () => {
     expect(lageGrob(2, -6, null)).toBe(90);
     expect(lageGrob(0, 0, null)).toBeNull();
