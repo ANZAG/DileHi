@@ -5,7 +5,7 @@ import {
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Rahmen, StufeAbzeichen } from "@/components/bibliothek/Bausteine";
+import { Rahmen, StufeAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBildAdresse, useDarstellungen, useKarten, useSeiten, useSuche, useThemen,
   type Darstellung, type Treffer,
@@ -64,6 +64,9 @@ export default function BibliothekStart() {
   const weitere = seiten.filter((s) => s.slug !== "start");
   const methode = weitere.find((s) => s.slug === "methode");
   const suchtGerade = begriff.trim().length >= 2;
+  // Nur der erste Absatz: Er sagt, wofür die Bibliothek da ist. Der Rest der
+  // Seite „start“ erklärt die Belegstufen und steht unten als eigene Legende.
+  const einleitung = start?.body?.split(/\n\s*\n/)[0]?.trim() || null;
 
   const fragen = themen
     .flatMap((t) => offeneFragen(fuerLesende(abschnitt(t.body, "Offen"))).map((f) => ({ frage: f, thema: t })))
@@ -81,6 +84,7 @@ export default function BibliothekStart() {
         </Button>
       )}
     >
+      {einleitung && !suchtGerade && <Text inhalt={einleitung} lesetext className="mb-5 text-base" />}
       <div className="mb-8">
         <div className="relative">
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
