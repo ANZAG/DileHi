@@ -292,15 +292,19 @@ kommt: was trage ich, was tue ich, was sage ich am Stand. Angesprochen wird
 mit „du“, die Gruppe und ihre Entscheidungen mit „wir“. Ein Gedanke je Satz,
 möglichst unter 20 Wörtern; ein Fachwort (Kukulle, Verdeckband, Grangie) wird
 beim ersten Vorkommen in einem Halbsatz erklärt. Kartennummern stehen in
-Klammern am Satzende, dann zeigt die Seite sie als Fußnote. Entscheidungen der
+Klammern am Satzende, dann zeigt die Seite sie als Fußnote. Tafeln in
+Klammern werden ebenso zu Fußnoten, auch gemischt mit Karten
+(`(PI21-T25, PI21-0085)`); statt der Belegstufe trägt die Fußnote ein kleines
+Bildzeichen, der Tipp zeigt Titel und Datierung der Tafel. Entscheidungen der
 Gruppe stehen mit Datum unter „Unsere Darstellung“. Was jemand noch
 beschaffen oder prüfen muss, gehört in die Arbeitsliste, nicht unter „Offen“.
 
 **Historischer Hintergrund: keine neuen Fakten ohne Karte.** Jeder Satz nennt
 eine Karte oder Tafel (`PI21-0042`, `PI21-T27`) oder ist als redaktionelle
-Einordnung gekennzeichnet: entweder mit „(Einordnung)“ am Satzende oder als
-Absatz, der mit `**Einordnung:**` beginnt. Sätze ohne beides meldet das
-Einlesen als Hinweis.
+Einordnung gekennzeichnet: entweder mit „(Einordnung)“ am Satzende (vor oder
+nach dem Satzzeichen) oder als Absatz, der mit `**Einordnung:**` beginnt.
+Sätze ohne beides meldet das Einlesen als Hinweis. Lesende sehen beide
+Kennzeichen nicht; Pflegende sehen „(Einordnung)“ zurückgenommen im Text.
 
 Unter dem Text zeigt die Seite ihre Unterseiten und die Belege: zuerst die
 Karten aus `karten`, dann weitere Karten, die über `thema` auf die Seite
@@ -506,8 +510,9 @@ dort den Satz aus `text`; auf der grossen Karte der Startseite bleibt der Satz.
 Sobald ein Kapitel eine Einleitung zeigt, läuft das Kapitelbuch in einer
 Spalte: Wer es von vorn liest, bekommt die Erzählung Kapitel für Kapitel.
 
-- Kartennummern in Klammern werden wie auf Themenseiten zu Fußnoten mit
-  Belegstufe; Tafeln und Themenseiten (`PI21-ausruestung-mantel`) zu Links.
+- Karten und Tafeln in Klammern werden wie auf Themenseiten zu Fußnoten;
+  Themenseiten (`PI21-ausruestung-mantel`) zu Links. „(Einordnung)“ sehen
+  nur Pflegende.
 - Ein Absatz `**Offen:** …` erscheint wie „Was wir noch nicht wissen“.
 - Ein Absatz `**Arbeitsliste:** …` sehen nur Pflegende, eingeklappt.
 - Die Einleitung eines Kapitels mit `status: bereit` sehen alle. Bei jedem

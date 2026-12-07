@@ -2,13 +2,13 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronLeft, ChevronRight, Info, Loader2 } from "lucide-react";
 import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
-import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle, datierungText } from "@/components/bibliothek/Themen";
+import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/components/bibliothek/Themen";
 import {
   useBibliotheksrechte, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
   type Karte, type Thema,
 } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, fuerLesende, fuerRolle, kapitelDer, offeneFragen, themenBaum,
+  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, offeneFragen, themenBaum,
   type Abschnitt, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
 
