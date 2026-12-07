@@ -219,8 +219,8 @@ jobs:
         with:
           name: datenbank-sicherung
           path: dilehi-sicherung-*.gpg
-          # GitHub bewahrt Artefakte höchstens 90 Tage auf. Für eine längere
-          # Aufbewahrung sollte mindestens einmal im Quartal eine Sicherung
-          # heruntergeladen und außerhalb von GitHub abgelegt werden.
-          retention-days: 90
+          # Der kostenlose Actions-Speicher fasst nur 0,5 GB, eine Sicherung mit
+          # Anhängen allein rund 200 MB. Ältere Stände gehören deshalb
+          # heruntergeladen und außerhalb von GitHub abgelegt.
+          retention-days: 7
           if-no-files-found: error

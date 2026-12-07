@@ -159,6 +159,7 @@ jobs:
         with:
           name: quellen-bericht
           path: bericht.json
+          retention-days: 3
           if-no-files-found: ignore
 
       - name: Neue PDFs ablegen (probe)
@@ -167,5 +168,5 @@ jobs:
         with:
           name: quellen-neu
           path: neu/
-          retention-days: 14
+          retention-days: 3
           if-no-files-found: ignore
