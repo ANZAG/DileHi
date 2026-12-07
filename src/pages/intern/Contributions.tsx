@@ -4,10 +4,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { Link } from "react-router-dom";
 import { format } from "date-fns";
 import { de } from "date-fns/locale";
-import { ArrowLeft, Check, X, Pencil, Banknote, CalendarIcon, LayoutGrid, List } from "lucide-react";
+import { Check, X, Pencil, Banknote, CalendarIcon, LayoutGrid, List } from "lucide-react";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -252,10 +252,7 @@ const Contributions = () => {
     return (
       <div className={SEITE}>
         <div className={EINBLENDEN_SEITE}>
-          <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-            <ArrowLeft size={16} /> Zurück
-          </Link>
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold mb-6">Mein Beitragsstatus</h1>
+          <Seitenkopf titel="Mein Beitragsstatus" />
 
           <BankInfoCard />
 
@@ -296,24 +293,22 @@ const Contributions = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <div className="flex items-center justify-between mb-6 flex-wrap gap-3">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold">Beitragsübersicht</h1>
-          <div className="flex items-center gap-2">
-            <AnsichtSchalter ansicht={ansicht} setzeAnsicht={setzeAnsicht} />
-            <Select value={selectedYear} onValueChange={setSelectedYear}>
-              <SelectTrigger className="w-24" aria-label="Beitragsjahr"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {YEARS.map((y) => (
-                  <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
+        <Seitenkopf
+          titel="Beitragsübersicht"
+          aktion={
+            <>
+              <AnsichtSchalter ansicht={ansicht} setzeAnsicht={setzeAnsicht} />
+              <Select value={selectedYear} onValueChange={setSelectedYear}>
+                <SelectTrigger className="w-24" aria-label="Beitragsjahr"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {YEARS.map((y) => (
+                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </>
+          }
+        />
 
         <BankInfoCard />
 

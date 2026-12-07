@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { FileText, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
+import { NeuHier } from "@/components/onboarding/NeuHier";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { ArrowLeft, Plus, Download, Link as LinkIcon } from "lucide-react";
+import { Plus, Download, Link as LinkIcon } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
@@ -96,35 +97,32 @@ const EventsPage = () => {
           text="Zum ersten Mal hier? Kurz gezeigt, wie Zusagen und Anmeldungen laufen."
         />
 
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" asChild>
-              <Link to="/intern" aria-label="Zurück zum Mitgliederbereich"><ArrowLeft size={20} /></Link>
-            </Button>
-            <SeitenTitel tour="veranstaltungen">Veranstaltungen</SeitenTitel>
-          </div>
-          {/* Umbruch, weil die drei Knöpfe nebeneinander breiter sind als ein Handy. */}
-          <div className="flex flex-wrap gap-2">
-            <Button data-tour="knopf-kalender" variant="outline" size="sm" onClick={() => ev.setShowCalendarSync(true)}>
-              <LinkIcon size={16} className="mr-1" /> <span className="hidden sm:inline">Kalender </span>Abo
-            </Button>
-            <Button variant="outline" size="sm" asChild>
-              <a href={ev.icalDownloadUrl} download="veranstaltungen.ics">
-                <Download size={16} className="mr-1" /> iCal
-              </a>
-            </Button>
-            {/* Ein im Kalender ausgewählter Tag ist gleich vorbelegt. */}
-            <Button data-tour="knopf-termin-anlegen" size="sm" onClick={() => ev.openCreate(ev.selectedDate ?? undefined)}>
-              <Plus size={16} className="mr-1" />
-              Veranstaltung hinzufügen
-              {ev.selectedDate && (
-                <span className="hidden sm:inline ml-1 opacity-80">
-                  ({format(ev.selectedDate, "d. MMM", { locale: de })})
-                </span>
-              )}
-            </Button>
-          </div>
-        </div>
+        <Seitenkopf
+          titel="Veranstaltungen"
+          tour="veranstaltungen"
+          aktion={
+            <>
+              <Button data-tour="knopf-kalender" variant="outline" size="sm" onClick={() => ev.setShowCalendarSync(true)}>
+                <LinkIcon size={16} className="mr-1" /> <span className="hidden sm:inline">Kalender </span>Abo
+              </Button>
+              <Button variant="outline" size="sm" asChild>
+                <a href={ev.icalDownloadUrl} download="veranstaltungen.ics">
+                  <Download size={16} className="mr-1" /> iCal
+                </a>
+              </Button>
+              {/* Ein im Kalender ausgewählter Tag ist gleich vorbelegt. */}
+              <Button data-tour="knopf-termin-anlegen" size="sm" onClick={() => ev.openCreate(ev.selectedDate ?? undefined)}>
+                <Plus size={16} className="mr-1" />
+                Veranstaltung hinzufügen
+                {ev.selectedDate && (
+                  <span className="hidden sm:inline ml-1 opacity-80">
+                    ({format(ev.selectedDate, "d. MMM", { locale: de })})
+                  </span>
+                )}
+              </Button>
+            </>
+          }
+        />
 
         {/* Hinweis auf offene, noch nicht ausgefüllte Formulare */}
         {ev.openUnsubmittedForms.length > 0 && (
