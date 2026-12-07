@@ -293,7 +293,10 @@ export type Bausteine = {
   };
   Zeitstrahl: {
     ueberschrift?: string;
-    punkte: { titel: string; jahre: string; untertitel: string; bildSchluessel: string; ziel?: string }[];
+    punkte: {
+      titel: string; jahre: string; untertitel: string; bildSchluessel: string; ziel?: string;
+      text?: string; karte?: "" | "1300" | "1815" | "1916";
+    }[];
     hintergrund: Hintergrund;
     abstandOben: Abstand;
     abstandUnten: Abstand;
@@ -1164,9 +1167,19 @@ export const puckConfig: Config<{ components: Bausteine }> = {
               titel: { type: "text", label: "Titel" },
               jahre: { type: "text", label: "Zeitraum" },
               untertitel: { type: "text", label: "Untertitel" },
+              text: { type: "textarea", label: "Kurztext unter dem Titel" },
               bildSchluessel: {
                 type: "select", label: "Bild",
                 options: [{ label: "— wählen —", value: "" }, ...bilder],
+              },
+              karte: {
+                type: "select", label: "Lagekarte neben dem Bild",
+                options: [
+                  { label: "Keine – Bild in voller Breite", value: "" },
+                  { label: "Nassau um 1300", value: "1300" },
+                  { label: "Herzogtum Nassau 1816–1866", value: "1815" },
+                  { label: "Provinz Hessen-Nassau 1914", value: "1916" },
+                ],
               },
               ziel: {
                 type: "select", label: "Verweist auf",
@@ -1177,7 +1190,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
           },
           hintergrund: gemeinsameFelder.hintergrund,
           abstandOben: gemeinsameFelder.abstandOben,
-        abstandUnten: gemeinsameFelder.abstandUnten,
+          abstandUnten: gemeinsameFelder.abstandUnten,
         };
       },
       defaultProps: { ueberschrift: "Unsere Darstellungen", punkte: [], hintergrund: "karte", abstandOben: "weit", abstandUnten: "weit" },

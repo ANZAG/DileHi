@@ -112,8 +112,8 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     skizze: [["flaeche", 0, 20, 120, 32], ...drei((x): Skizze => [["titel", x + 10, 28, 20, 6], ["text", x + 7, 39, 26, 3]])],
   },
   Zeitstrahl: {
-    kurz: "Ereignisse auf einer Zeitlinie untereinander – etwa die Geschichte des Vereins.",
-    skizze: [["linie", 30, 6, 1, 62], ["wort", 10, 12, 14, 3], ["text", 38, 10, 70, 8], ["wort", 10, 32, 14, 3], ["text", 38, 30, 70, 8], ["wort", 10, 52, 14, 3], ["text", 38, 50, 70, 8]],
+    kurz: "Mehrere Zeiten mit großem Bild, auf Wunsch mit Lagekarte daneben; eine Zeitleiste darunter schaltet um.",
+    skizze: [["bild", 10, 6, 50, 40], ["flaeche", 60, 6, 50, 40], ["linie", 10, 56, 100, 1], ["wort", 8, 61, 14, 3], ["wort", 53, 61, 14, 3], ["wort", 98, 61, 14, 3]],
   },
   Aktionskaesten: {
     kurz: "Zwei oder drei farbige Kästen, die zu etwas auffordern: mitmachen, anfragen, vorbeikommen.",

@@ -1,13 +1,16 @@
 import DOMPurify from "dompurify";
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { Link } from "react-router-dom";
-import { Calendar, Users, MapPin, Star } from "lucide-react";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { ArrowRight, Calendar, Users, MapPin, Star } from "lucide-react";
 import { useSiteImage } from "@/hooks/useSiteImage";
 import { SpeicherBild } from "@/components/SpeicherBild";
 import { useBranding } from "@/hooks/useBranding";
 import { useSprache } from "@/hooks/useSprache";
+import { cn } from "@/lib/utils";
 import { FARBGRUND, abstandKlasse, flaechenKlasse, type Abstand, type Hintergrund } from "./gestaltung";
+import type { Zeitpunkt } from "./lagekarte/NassauKarte";
+
+const Lagekarte = lazy(() => import("./lagekarte/Lagekarte"));
 
 /*
  * Bausteine für den üblichen Aufbau einer Startseite: Willkommensbereich,
@@ -155,22 +158,26 @@ interface Punkt {
   untertitel: string;
   bildSchluessel: string;
   ziel?: string;
+  /** Kurzer Text unter dem Titel. */
+  text?: string;
+  /** Welche Lagekarte neben dem Bild steht; ohne Karte nimmt das Bild die ganze Breite. */
+  karte?: Zeitpunkt | "";
 }
 
 /**
- * Mehrere Darstellungszeiten nebeneinander, mit grossem Bild und Zeitleiste.
- *
- * Auf dem Handy als Liste: Eine Zeitleiste mit Punkten, die man treffen muss,
- * funktioniert dort nicht.
+ * Mehrere Darstellungszeiten mit Bild, auf Wunsch mit Lagekarte daneben, und
+ * einer Zeitleiste darunter, die beides umschaltet.
  */
 export function Zeitstrahl({
   ueberschrift, punkte, hintergrund, abstandOben, abstandUnten, abstand,
 }: Grund & { ueberschrift?: string; punkte: Punkt[] }) {
   const [aktiv, setAktiv] = useState(0);
-  const istHandy = useIsMobile();
+  const { t } = useSprache();
   const liste = punkte ?? [];
   if (liste.length === 0) return null;
   const gewaehlt = liste[Math.min(aktiv, liste.length - 1)];
+  const karte = gewaehlt.karte || null;
+  const quelle = karte ? [t.lagekarte[karte].quelle, t.lagekarte.quellen].filter(Boolean).join(" ") : "";
 
   return (
     <section className={`${flaechenKlasse(hintergrund ?? "karte")} ${abstandKlasse(abstandOben, abstandUnten, abstand ?? "weit")}`}>
@@ -178,53 +185,63 @@ export function Zeitstrahl({
         {ueberschrift && (
           <h2 className="font-serif text-2xl md:text-3xl font-semibold text-center mb-12">{ueberschrift}</h2>
         )}
-        <div className="max-w-4xl mx-auto">
-          {istHandy ? (
-            <div className="space-y-4">
-              {liste.map((p, i) => <Kachel key={i} punkt={p} />)}
-            </div>
-          ) : (
-            <>
-              <Kachel punkt={gewaehlt} gross />
-              <div className="relative mt-8">
-                <div className="absolute top-3 left-0 right-0 h-px bg-border" />
-                <div className="relative flex justify-between">
-                  {liste.map((p, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setAktiv(i)}
-                      onMouseEnter={() => setAktiv(i)}
-                      // Sichtbar steht nur die Jahreszahl; welche Darstellung
-                      // dahinter liegt und welche gerade oben steht, sagt das
-                      // Bild – für den Screenreader steht es hier.
-                      aria-pressed={i === aktiv}
-                      className="group flex flex-col items-center text-center cursor-pointer"
-                    >
-                      <span className="sr-only">{p.titel}, </span>
-                      <span
-                        aria-hidden="true"
-                        className={`block w-3 h-3 rounded-full border-2 transition-all duration-200 mb-3 ${
-                          i === aktiv
-                            ? "bg-primary border-primary scale-125"
-                            : "bg-background border-muted-foreground/40 group-hover:border-primary"
-                        }`}
-                      />
-                      <span className={`font-serif text-sm md:text-base font-semibold transition-colors ${
-                        i === aktiv ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
-                      }`}>
-                        {p.jahre}
-                      </span>
-                      <span className={`text-xs md:text-sm mt-0.5 transition-colors ${
-                        i === aktiv ? "text-foreground" : "text-muted-foreground/60 group-hover:text-muted-foreground"
-                      }`}>
-                        {p.untertitel}
-                      </span>
-                    </button>
-                  ))}
-                </div>
+        <div className="max-w-5xl mx-auto">
+          <div className={cn(
+            "grid overflow-hidden rounded-lg border bg-background md:aspect-[2/1]",
+            karte ? "md:grid-cols-2" : "aspect-[4/3]",
+          )}>
+            <Bildhaelfte punkt={gewaehlt} mitKarte={Boolean(karte)} />
+            {karte && (
+              <div className="relative aspect-[9/10] bg-card md:aspect-auto">
+                <Suspense fallback={null}>
+                  <Lagekarte zeit={karte} />
+                </Suspense>
               </div>
-            </>
+            )}
+          </div>
+
+          {liste.length > 1 && (
+            <div className="relative mt-8">
+              <div className="absolute top-3 left-0 right-0 h-px bg-border" />
+              <div className="relative flex justify-between">
+                {liste.map((p, i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setAktiv(i)}
+                    // Sichtbar steht nur die Jahreszahl; welche Darstellung
+                    // dahinter liegt, sagt das Bild – für den Screenreader
+                    // steht es hier.
+                    aria-pressed={i === aktiv}
+                    className="group flex min-h-11 cursor-pointer flex-col items-center px-2 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <span className="sr-only">{p.titel}, </span>
+                    <span
+                      aria-hidden="true"
+                      className={`block w-3 h-3 rounded-full border-2 transition-all duration-200 mb-3 ${
+                        i === aktiv
+                          ? "bg-primary border-primary scale-125"
+                          : "bg-background border-muted-foreground/40 group-hover:border-primary"
+                      }`}
+                    />
+                    <span className={`font-serif text-sm md:text-base font-semibold transition-colors ${
+                      i === aktiv ? "text-primary" : "text-muted-foreground group-hover:text-foreground"
+                    }`}>
+                      {p.jahre}
+                    </span>
+                    <span className={`text-xs md:text-sm mt-0.5 transition-colors ${
+                      i === aktiv ? "text-foreground" : "text-muted-foreground/60 group-hover:text-muted-foreground"
+                    }`}>
+                      {p.untertitel}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {quelle && (
+            <p className="mt-8 text-center text-[11px] leading-relaxed text-muted-foreground">{quelle}</p>
           )}
         </div>
       </div>
@@ -232,38 +249,43 @@ export function Zeitstrahl({
   );
 }
 
-function Kachel({ punkt, gross }: { punkt: Punkt; gross?: boolean }) {
+/** Das Bild der gewählten Darstellung mit Zeit, Titel, Kurztext und Verweis. */
+function Bildhaelfte({ punkt, mitKarte }: { punkt: Punkt; mitKarte: boolean }) {
   const bild = useSiteImage(punkt.bildSchluessel);
-  const inhalt = (
-    <>
-      {/* Leerer Alternativtext: Der Titel steht als Überschrift darunter,
-          und im Verweis hiesse es sonst zweimal dasselbe. */}
+  const { t } = useSprache();
+  return (
+    // Auf dem Handy stehen Bild und Karte untereinander; die Mindesthöhe
+    // lässt dem Text über dem Bild genug Raum.
+    <div className={cn("relative overflow-hidden", mitKarte && "min-h-[24rem] md:min-h-0")}>
+      {/* Leerer Alternativtext: Der Titel steht als Überschrift darüber. */}
       <SpeicherBild
         bild={bild}
         alt=""
         loading="lazy"
-        sizes="auto, (min-width: 896px) 896px, 100vw"
-        className="absolute inset-0 w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+        sizes={mitKarte ? "auto, (min-width: 768px) 512px, 100vw" : "auto, (min-width: 1024px) 1024px, 100vw"}
+        className="absolute inset-0 w-full h-full object-cover"
       />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/30 to-transparent" />
-      <div className={`absolute bottom-0 left-0 right-0 ${gross ? "p-6" : "p-4"}`}>
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
+      <div className="absolute bottom-0 left-0 right-0 p-6">
         {/* Die Vereinsfarbe selbst, nicht ihre Schriftfarbe: Die ist für
             hellen Grund gewählt und wäre auf dem dunklen Verlauf schlecht
             lesbar. */}
         <p className="text-xs text-[hsl(var(--primary))] font-medium uppercase tracking-wider mb-1 drop-shadow-md">
-          {punkt.untertitel}
-          {!gross && punkt.jahre ? ` · ${punkt.jahre}` : ""}
+          {[punkt.untertitel, punkt.jahre].filter(Boolean).join(" · ")}
         </p>
-        <h3 className={`font-serif font-bold text-white drop-shadow-lg ${gross ? "text-2xl md:text-3xl" : "text-xl"}`}>
-          {punkt.titel}
-        </h3>
+        <h3 className="font-serif font-bold text-white drop-shadow-lg text-2xl md:text-3xl">{punkt.titel}</h3>
+        {punkt.text && <p className="mt-2 max-w-md text-sm leading-relaxed text-white/85">{punkt.text}</p>}
+        {punkt.ziel && (
+          <Link
+            to={punkt.ziel}
+            className="mt-3 inline-flex items-center gap-1 text-sm font-medium text-white underline-offset-4 hover:underline"
+          >
+            {t.zurDarstellung} <ArrowRight className="h-4 w-4" aria-hidden />
+          </Link>
+        )}
       </div>
-    </>
+    </div>
   );
-  const klasse = "group block relative rounded-lg overflow-hidden aspect-[16/9]";
-  return punkt.ziel
-    ? <Link to={punkt.ziel} className={klasse}>{inhalt}</Link>
-    : <div className={klasse}>{inhalt}</div>;
 }
 
 /** Kästen mit Titel, Text und Knopf – meist der Abschluss einer Seite. */

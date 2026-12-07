@@ -18,6 +18,23 @@ import { SEITENTEXTE, type Sprache } from "@/lib/sprachen.mjs";
  * hier Worte stehen.
  */
 
+/**
+ * Legende und Beschreibung der Lagekarte zu einem Zeitpunkt. Was es zu einem
+ * Zeitpunkt nicht gibt – geteilter Besitz, ein umgebendes Reich, eine eigene
+ * Quelle –, fehlt, damit Legende und Quellenzeile es weglassen.
+ */
+type KartenTexte = {
+  nassau: string;
+  geteilt?: string;
+  rahmen?: string;
+  uebersicht: string;
+  ausschnitt: string;
+  quelle?: string;
+};
+
+/** Prüft die Karten-Texte auf Tippfehler in den Schlüsseln und gibt sie mit dem offenen Typ zurück. */
+const kartenTexte = (texte: KartenTexte): KartenTexte => texte;
+
 const de = {
   ...SEITENTEXTE.de,
 
@@ -115,6 +132,40 @@ const de = {
   uhrzeit: "{zeit} Uhr",
   /** Beschriftung und Wert in einer Zeile – im Französischen steht vor dem Doppelpunkt ein Leerzeichen. */
   beschriftet: "{name}: {wert}",
+
+  /** Verweis unter einem Bild im Zeitstrahl auf die Seite der Darstellung. */
+  zurDarstellung: "Zur Darstellung",
+  /**
+   * Lagekarte im Zeitstrahl der Startseite: Legende, Beschreibung für
+   * Screenreader und Quellen je Zeitpunkt. Leere Werte erscheinen nicht.
+   */
+  lagekarte: {
+    hessenHeute: "Hessen heute",
+    quellen: "Kartendaten: HistoGIS (ÖAW, CC BY 4.0), Natural Earth, © OpenStreetMap-Mitwirkende (ODbL).",
+    orte: {
+      burgNassau: "Burg Nassau", goellheim: "Göllheim 1298",
+      frankfurt: "Frankfurt", koblenz: "Koblenz", kassel: "Kassel",
+    },
+    "1300": kartenTexte({
+      nassau: "Walramische Linie",
+      geteilt: "Gemeinsam mit der ottonischen Linie",
+      rahmen: "Heiliges Römisches Reich",
+      uebersicht: "Karte Mitteleuropas um 1300: das Heilige Römische Reich, darin der Besitz der Grafen von Nassau.",
+      ausschnitt: "Ausschnitt um Rhein, Main und Lahn um 1300: walramischer Besitz um Weilburg und um Idstein und Wiesbaden, gemeinsamer Besitz beider Linien um Burg Nassau und auf dem Einrich.",
+      quelle: "Besitz um 1300 vereinfacht nach Geschichtlicher Atlas von Hessen, Karte 15a (HIL, CC BY-SA 4.0); Reichsgrenze um 1250 nach Droysens Handatlas, vektorisiert von Alphathon (Wikimedia Commons, CC BY-SA 4.0). Kartenebene 1300 unter CC BY-SA 4.0.",
+    }),
+    "1815": kartenTexte({
+      nassau: "Herzogtum Nassau",
+      uebersicht: "Karte Mitteleuropas nach 1815 mit den Staaten des Deutschen Bundes, darin das Herzogtum Nassau.",
+      ausschnitt: "Ausschnitt um Rhein, Main und Lahn mit dem Gebiet des Herzogtums Nassau 1816 bis 1866.",
+    }),
+    "1916": kartenTexte({
+      nassau: "Provinz Hessen-Nassau",
+      rahmen: "Deutsches Reich",
+      uebersicht: "Karte Mitteleuropas 1914 mit dem Deutschen Reich, darin die preußische Provinz Hessen-Nassau.",
+      ausschnitt: "Ausschnitt um Rhein, Main und Lahn mit dem Gebiet der Provinz Hessen-Nassau.",
+    }),
+  },
 
   // ── Pflichtangaben (Impressum, Datenschutz) ──
   // Nur die Beschriftungen. Was dahinter steht – Name, Anschrift, Register –
@@ -232,6 +283,35 @@ const en: Texte = {
   uhrzeit: "{zeit}",
   beschriftet: "{name}: {wert}",
 
+  zurDarstellung: "About this portrayal",
+  lagekarte: {
+    hessenHeute: "Hesse today",
+    quellen: "Map data: HistoGIS (ÖAW, CC BY 4.0), Natural Earth, © OpenStreetMap contributors (ODbL).",
+    orte: {
+      burgNassau: "Nassau Castle", goellheim: "Göllheim 1298",
+      frankfurt: "Frankfurt", koblenz: "Koblenz", kassel: "Kassel",
+    },
+    "1300": {
+      nassau: "Walramian line",
+      geteilt: "Shared with the Ottonian line",
+      rahmen: "Holy Roman Empire",
+      uebersicht: "Map of Central Europe around 1300: the Holy Roman Empire, with the lands of the Counts of Nassau.",
+      ausschnitt: "The area around the Rhine, Main and Lahn around 1300: Walramian lands around Weilburg and around Idstein and Wiesbaden, lands held jointly by both lines around Nassau Castle and on the Einrich.",
+      quelle: "Lands around 1300 simplified after Geschichtlicher Atlas von Hessen, map 15a (HIL, CC BY-SA 4.0); imperial border around 1250 after Droysen’s Handatlas, vectorised by Alphathon (Wikimedia Commons, CC BY-SA 4.0). Map layer 1300 licensed under CC BY-SA 4.0.",
+    },
+    "1815": {
+      nassau: "Duchy of Nassau",
+      uebersicht: "Map of Central Europe after 1815 with the states of the German Confederation, including the Duchy of Nassau.",
+      ausschnitt: "The area around the Rhine, Main and Lahn with the territory of the Duchy of Nassau from 1816 to 1866.",
+    },
+    "1916": {
+      nassau: "Province of Hesse-Nassau",
+      rahmen: "German Empire",
+      uebersicht: "Map of Central Europe in 1914 with the German Empire, including the Prussian Province of Hesse-Nassau.",
+      ausschnitt: "The area around the Rhine, Main and Lahn with the territory of the Province of Hesse-Nassau.",
+    },
+  },
+
   angabenDdg: "Information pursuant to Section 5 DDG (German Digital Services Act)",
   vereinsregister: "Register of associations",
   registergericht: "Register court",
@@ -338,6 +418,35 @@ const fr: Texte = {
   naechstesBild: "Image suivante",
   uhrzeit: "{zeit}",
   beschriftet: "{name} : {wert}",
+
+  zurDarstellung: "Voir la reconstitution",
+  lagekarte: {
+    hessenHeute: "Hesse actuelle",
+    quellen: "Données cartographiques : HistoGIS (ÖAW, CC BY 4.0), Natural Earth, © les contributeurs d’OpenStreetMap (ODbL).",
+    orte: {
+      burgNassau: "Château\nde Nassau", goellheim: "Göllheim 1298",
+      frankfurt: "Francfort", koblenz: "Coblence", kassel: "Cassel",
+    },
+    "1300": {
+      nassau: "Ligne walramienne",
+      geteilt: "En commun avec la ligne ottonienne",
+      rahmen: "Saint-Empire romain germanique",
+      uebersicht: "Carte de l’Europe centrale vers 1300 : le Saint-Empire romain germanique, avec les possessions des comtes de Nassau.",
+      ausschnitt: "La région du Rhin, du Main et de la Lahn vers 1300 : possessions walramiennes autour de Weilburg ainsi que d’Idstein et de Wiesbaden, possessions communes aux deux lignes autour du château de Nassau et sur l’Einrich.",
+      quelle: "Possessions vers 1300 simplifiées d’après le Geschichtlicher Atlas von Hessen, carte 15a (HIL, CC BY-SA 4.0) ; frontière de l’Empire vers 1250 d’après l’atlas de Droysen, vectorisée par Alphathon (Wikimedia Commons, CC BY-SA 4.0). Couche cartographique 1300 sous licence CC BY-SA 4.0.",
+    },
+    "1815": {
+      nassau: "Duché de Nassau",
+      uebersicht: "Carte de l’Europe centrale après 1815 avec les États de la Confédération germanique, dont le duché de Nassau.",
+      ausschnitt: "La région du Rhin, du Main et de la Lahn avec le territoire du duché de Nassau de 1816 à 1866.",
+    },
+    "1916": {
+      nassau: "Province de Hesse-Nassau",
+      rahmen: "Empire allemand",
+      uebersicht: "Carte de l’Europe centrale en 1914 avec l’Empire allemand, dont la province prussienne de Hesse-Nassau.",
+      ausschnitt: "La région du Rhin, du Main et de la Lahn avec le territoire de la province de Hesse-Nassau.",
+    },
+  },
 
   angabenDdg: "Informations conformément à l’article 5 de la DDG (loi allemande sur les services numériques)",
   vereinsregister: "Registre des associations",
