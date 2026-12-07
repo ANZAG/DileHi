@@ -148,6 +148,15 @@ describe("Qualitätsprüfung", () => {
     expect(seitePruefen(befund({ zeilen: 0.8, schaerfe: 2000 }), { sicherheit: 79, woerter: 29 }).art).toBe("gut");
   });
 
+  it("Titelei mit wenig Text (Widmung, Verlagsseite): kein „wenig Text“", () => {
+    // Werte aus einem Scan: Widmung 10 Wörter, Titelseite mit Signet 28, Schmutztitel 4.
+    expect(seitePruefen(befund({ tinte: 0.0081, zeilen: 2.65 }), { sicherheit: 94, woerter: 10 }).art).toBe("gut");
+    expect(seitePruefen(befund({ tinte: 0.0387, zeilen: 5.09 }), { sicherheit: 85, woerter: 28 }).art).toBe("gut");
+    expect(seitePruefen(befund({ tinte: 0.005, zeilen: 6.25 }), { sicherheit: 82, woerter: 4 }).art).toBe("gut");
+    // Volle Textseite, kaum gelesen: weiter eine Warnung.
+    expect(seitePruefen(befund({ tinte: 0.07, zeilen: 14 }), { sicherheit: 80, woerter: 12 }).gruende).toEqual(["wenig Text erkannt"]);
+  });
+
   it("leere Seite bleibt, ist aber als leer markiert", () => {
     expect(seitePruefen(befund({ leer: true, tinte: 0.001, zeilen: 0 }), { sicherheit: 0, woerter: 0 }).art).toBe("leer");
   });
