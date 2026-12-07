@@ -177,10 +177,12 @@ function BaumZweig({ knoten, offen, umschalten }: { knoten: BaumKnoten; offen: S
 }
 
 /** Die Themenseiten eines Kapitels als eingerückte Liste. */
-export function ThemenListe({ knoten, rolle, kapitelMitRolle }: {
+export function ThemenListe({ knoten, rolle, kapitelMitRolle, nurTitel = false }: {
   knoten: ThemaImBaum<Thema>[];
   rolle: string | null;
   kapitelMitRolle: boolean;
+  /** Ohne Kurzantwort – für das Inhaltsverzeichnis, das sonst zu lang würde. */
+  nurTitel?: boolean;
 }) {
   const sichtbar = knoten.filter((k) => !kapitelMitRolle || fuerRolle(k.thema.roles, rolle));
   if (!sichtbar.length) return null;
@@ -190,11 +192,11 @@ export function ThemenListe({ knoten, rolle, kapitelMitRolle }: {
         <li key={k.thema.id}>
           <Link to={`/intern/bibliothek/thema/${k.thema.id}`} className="-mx-2 block rounded-md px-2 py-1.5 hover:bg-muted/60">
             <span className="font-medium">{k.thema.title}</span>
-            {k.thema.summary && <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">{k.thema.summary}</span>}
+            {!nurTitel && k.thema.summary && <span className="mt-0.5 line-clamp-2 block text-sm text-muted-foreground">{k.thema.summary}</span>}
           </Link>
           {k.kinder.length > 0 && (
             <div className="ml-1 border-l pl-3">
-              <ThemenListe knoten={k.kinder} rolle={rolle} kapitelMitRolle={kapitelMitRolle} />
+              <ThemenListe knoten={k.kinder} rolle={rolle} kapitelMitRolle={kapitelMitRolle} nurTitel={nurTitel} />
             </div>
           )}
         </li>
@@ -204,41 +206,45 @@ export function ThemenListe({ knoten, rolle, kapitelMitRolle }: {
 }
 
 /**
- * Kapitel 1 bis 10 einer Darstellung: eine ruhige Liste, kein Kachelfeld. Je
- * Kapitel der Arbeitsstand in Worten und ein Satz, wenn Z0 einen gesetzt hat;
- * darunter die Themenseiten, nach Gruppen.
+ * Kapitel 1 bis 10 einer Darstellung als Inhaltsverzeichnis: zwei Spalten,
+ * die von oben nach unten gelesen werden, wie in einem Buch. Je Kapitel der
+ * Arbeitsstand in Worten und ein Satz, wenn Z0 einen gesetzt hat; darunter
+ * die Themenseiten nur mit Titel – die Kurzantwort steht auf der Seite selbst.
  */
-export function Kapiteluebersicht({ kapitel, themen, rolle }: {
+export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false }: {
   kapitel: { nr: number; titel: string; status?: string; text?: string }[];
   themen: Thema[];
   rolle: string | null;
+  /** Den Arbeitsstand („Im Entwurf“) zeigen – nur für die, die pflegen. */
+  mitStand?: boolean;
 }) {
   return (
-    <ol className="divide-y border-y">
+    <ol className="md:columns-2 md:gap-10 [&>li]:break-inside-avoid">
       {kapitel.map((k) => {
         const baum = themenBaum(themen, k.nr);
         const mitRolle = k.nr === KAPITEL_AUSRUESTUNG;
-        const nichtRelevant = k.status === "nicht-relevant";
+        const leer = k.status === "nicht-relevant" || !baum.length;
         const sichtbar = baum.filter((b) => !mitRolle || fuerRolle(b.thema.roles, rolle));
         return (
-          <li key={k.nr} id={`kapitel-${k.nr}`} className="grid scroll-mt-20 gap-x-6 gap-y-1 py-4 md:grid-cols-[16rem_minmax(0,1fr)]">
-            <div>
-              <h3 className={`font-serif text-lg font-bold leading-snug ${nichtRelevant || !baum.length ? "text-muted-foreground" : ""}`}>
-                <span className="mr-2 font-sans text-sm font-normal text-muted-foreground">{k.nr}</span>{k.titel}
-              </h3>
-              {k.status && KAPITEL_STATUS[k.status] && <p className="text-xs text-muted-foreground">{KAPITEL_STATUS[k.status]}</p>}
+          <li key={k.nr} id={`kapitel-${k.nr}`} className="scroll-mt-20 border-t pb-6 pt-4">
+            <h2 className={`flex items-baseline gap-3 font-serif text-lg font-bold leading-snug ${leer ? "text-muted-foreground" : ""}`}>
+              <span className="font-sans text-sm font-medium tabular-nums text-primary" aria-hidden>{String(k.nr).padStart(2, "0")}</span>
+              <span><span className="sr-only">Kapitel {k.nr}: </span>{k.titel}</span>
+            </h2>
+            <div className="pl-8">
+              {mitStand && k.status && KAPITEL_STATUS[k.status] && <p className="text-xs text-muted-foreground">{KAPITEL_STATUS[k.status]}</p>}
               {k.text && <p className="mt-1 text-sm text-muted-foreground">{k.text}</p>}
-            </div>
-            <div className="min-w-0">
-              {nachGruppe(baum).map((g) => (
-                <div key={g.gruppe ?? ""} className={g.gruppe ? "mt-3 first:mt-0" : ""}>
-                  {g.gruppe && <h4 className="mb-0.5 font-sans text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.gruppe}</h4>}
-                  <ThemenListe knoten={g.knoten} rolle={rolle} kapitelMitRolle={mitRolle} />
-                </div>
-              ))}
-              {mitRolle && rolle && baum.length > 0 && !sichtbar.length && (
-                <p className="text-sm text-muted-foreground">Für diese Rolle keine Seite.</p>
-              )}
+              <div className="mt-2">
+                {nachGruppe(baum).map((g) => (
+                  <div key={g.gruppe ?? ""} className={g.gruppe ? "mt-3 first:mt-0" : ""}>
+                    {g.gruppe && <h3 className="mb-0.5 font-sans text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.gruppe}</h3>}
+                    <ThemenListe knoten={g.knoten} rolle={rolle} kapitelMitRolle={mitRolle} nurTitel />
+                  </div>
+                ))}
+                {mitRolle && rolle && baum.length > 0 && !sichtbar.length && (
+                  <p className="text-sm text-muted-foreground">Für diese Rolle keine Seite.</p>
+                )}
+              </div>
             </div>
           </li>
         );
@@ -248,11 +254,13 @@ export function Kapiteluebersicht({ kapitel, themen, rolle }: {
 }
 
 /** „Ich stelle dar: …“ mit Weg zur Prüfliste. */
-export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true }: {
+export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true, zusatz }: {
   darstellung: Darstellung;
   rolle: string | null;
   waehlen: (r: string | null) => void;
   mitPruefliste?: boolean;
+  /** Weitere Wege neben der Prüfliste, etwa ins Kapitel Ausrüstung. */
+  zusatz?: React.ReactNode;
 }) {
   if (!darstellung.roles.length) return null;
   const KEINE = "__alle__";
@@ -269,12 +277,13 @@ export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true }
         </SelectContent>
       </Select>
       {mitPruefliste && (
-        <Button asChild size="sm" variant="outline" className="h-8">
+        <Button asChild size="sm" className="h-8">
           <Link to={`/intern/bibliothek/${darstellung.id}/pruefliste`}>
-            <ClipboardList size={15} className="mr-1" /> Prüfliste
+            <ClipboardList size={15} className="mr-1" /> Ausrüstung prüfen
           </Link>
         </Button>
       )}
+      {zusatz}
       {gewaehlt?.text && <p className="basis-full text-xs text-muted-foreground">{gewaehlt.text}</p>}
       {rolle && <p className="basis-full text-xs text-muted-foreground">Kapitel 8 zeigt nur, was für diese Rolle gilt.</p>}
     </div>

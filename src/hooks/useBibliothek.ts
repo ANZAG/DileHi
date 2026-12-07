@@ -286,3 +286,41 @@ export function useGewaehlteRolle(darstellung: string | undefined): [string | nu
   };
   return [rolle, waehlen];
 }
+
+const NUMMERN_SCHLUESSEL = "bibliothek-kartennummern";
+const NUMMERN_EREIGNIS = "bibliothek-kartennummern";
+const nummernLesen = () => {
+  try {
+    return localStorage.getItem(NUMMERN_SCHLUESSEL) === "ja";
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Ob Kartennummern im Lesetext ausgeschrieben stehen oder als Fußnote. Wer
+ * am Stand Nummern nennt, schaltet sie einmal ein; der Browser merkt es sich.
+ */
+export function useKartennummern(): [boolean, (zeigen: boolean) => void] {
+  const [zeigen, setZeigen] = useState(nummernLesen);
+  useEffect(() => {
+    const neu = () => setZeigen(nummernLesen());
+    window.addEventListener(NUMMERN_EREIGNIS, neu);
+    window.addEventListener("storage", neu);
+    return () => {
+      window.removeEventListener(NUMMERN_EREIGNIS, neu);
+      window.removeEventListener("storage", neu);
+    };
+  }, []);
+  const setzen = (z: boolean) => {
+    try {
+      if (z) localStorage.setItem(NUMMERN_SCHLUESSEL, "ja");
+      else localStorage.removeItem(NUMMERN_SCHLUESSEL);
+    } catch {
+      // Ohne Speicher gilt die Wahl nur auf dieser Seite.
+    }
+    setZeigen(z);
+    window.dispatchEvent(new Event(NUMMERN_EREIGNIS));
+  };
+  return [zeigen, setzen];
+}

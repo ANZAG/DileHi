@@ -88,6 +88,40 @@ export function kartenVerlinken(text: string): string {
   );
 }
 
+const KARTE = String.raw`\b[A-Z][A-Z0-9]{1,9}-\d{4}\b`;
+const KARTEN_IN_KLAMMERN = new RegExp(
+  String.raw`\s*\(\s*(${KARTE}(?:\s*(?:[,;]|und)\s*${KARTE})*)\s*\)`,
+  "g"
+);
+
+/**
+ * Macht aus Kartennummern im Lesetext Fußnoten: Eine Klammer, in der nur
+ * Kartennummern stehen, fällt weg, die Nummern rücken ans vorige Wort und
+ * werden als Fußnote verlinkt (Linktitel „fussnote“). Nummern, die Teil eines
+ * Satzes sind („PI21-0055 nennt …“), bleiben sichtbar – dort trägt die Nummer
+ * den Satz.
+ */
+export function belegeAlsFussnoten(text: string): string {
+  return text.replace(KARTEN_IN_KLAMMERN, (_ganz, liste: string) =>
+    (liste.match(new RegExp(KARTE, "g")) ?? [])
+      .map((id) => `[${id}](/intern/bibliothek/karte/${id} "fussnote")`)
+      .join("")
+  );
+}
+
+/**
+ * Nimmt Arbeitsvermerke aus dem Lesetext: die Herkunftszeile „Aus dem
+ * Themenpaket …“ und das Etikett „Einordnung:“ vor einem Absatz. Die Datei
+ * bleibt unverändert; die Prüfung braucht das Etikett weiter.
+ */
+export function fuerLesende(text: string | null | undefined): string {
+  return (text ?? "")
+    .replace(/^\s*\*?Aus dem Themenpaket[^\n]*$/gm, "")
+    .replace(/^\s*\*\*Einordnung:?\*\*:?\s*/gm, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 /** Die zehn Kapitel, wenn die Darstellung keine eigenen Bezeichnungen hat. */
 export const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
   { nr: 1, titel: "Region" },
@@ -152,6 +186,7 @@ export const ABSCHNITTE = [
   "Quellen",
   "Befund",
   "Offen",
+  "Arbeitsliste",
 ] as const;
 
 export type AbschnittName = (typeof ABSCHNITTE)[number];
@@ -168,6 +203,9 @@ const GLEICHWERTIG: Record<string, AbschnittName> = {
   "was sich in der realität findet": "Befund",
   "offen": "Offen",
   "offene fragen": "Offen",
+  // Recherche-Aufgaben (beschaffen, am Seitenbild prüfen). Sie bleiben in der
+  // Datei bei ihrer Seite, sind aber nur für die sichtbar, die pflegen.
+  "arbeitsliste": "Arbeitsliste",
 };
 
 /** Der Abschnitt, den eine Überschrift meint – oder null, wenn sie nicht zum Standard gehört. */

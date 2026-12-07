@@ -1,23 +1,24 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  BookMarked, BookOpenText, FileText, Image as ImageIcon, Library, Loader2, Search, Settings2,
+  BookMarked, BookOpenText, ClipboardCheck, FileText, Image as ImageIcon, Library, Loader2, Search, Settings2,
 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { Rahmen, StufeAbzeichen } from "@/components/bibliothek/Bausteine";
+import { Rahmen, StufeAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBildAdresse, useDarstellungen, useKarten, useSeiten, useSuche, useThemen,
   type Darstellung, type Treffer,
 } from "@/hooks/useBibliothek";
-import { STUFE, abschnitt, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
+import { STUFE, fuerLesende, abschnitt, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
 
-const ART: Record<Treffer["kind"], { label: string; pfad: (id: string) => string; icon: typeof FileText }> = {
-  topic: { label: "Themenseite", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
-  card: { label: "Karte", pfad: (id) => `/intern/bibliothek/karte/${id}`, icon: FileText },
-  source: { label: "Quelle", pfad: (id) => `/intern/bibliothek/quelle/${id}`, icon: BookMarked },
-  plate: { label: "Bildtafel", pfad: (id) => `/intern/bibliothek/tafel/${id}`, icon: ImageIcon },
+const ART: Record<Treffer["kind"], { label: string; mehrzahl: string; pfad: (id: string) => string; icon: typeof FileText }> = {
+  topic: { label: "Themenseite", mehrzahl: "Themenseiten", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
+  card: { label: "Karte", mehrzahl: "Belegkarten", pfad: (id) => `/intern/bibliothek/karte/${id}`, icon: FileText },
+  source: { label: "Quelle", mehrzahl: "Quellen", pfad: (id) => `/intern/bibliothek/quelle/${id}`, icon: BookMarked },
+  plate: { label: "Bildtafel", mehrzahl: "Bildtafeln", pfad: (id) => `/intern/bibliothek/tafel/${id}`, icon: ImageIcon },
 };
+const ARTEN = Object.keys(ART) as Treffer["kind"][];
 
 const ERKLAERUNG: Record<Stufe, string> = {
   Q: "Quelle oder Literatur mit Fundstelle.",
@@ -29,8 +30,8 @@ const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
 
 /**
  * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht“,
- * die Darstellungen, offene Fragen, zuletzt Ergänztes und die drei
- * Belegstufen. Der lange Text zur Methode steht auf seiner eigenen
+ * die Darstellungen als große Karten mit den Wegen „lesen“ und „prüfen“,
+ * offene Fragen, zuletzt Ergänztes und die drei Belegstufen. Der lange Text zur Methode steht auf seiner eigenen
  * Seite.
  *
  * Die Suche hat den Fokus nicht von selbst – auf dem Handy würde sonst
@@ -50,7 +51,11 @@ export default function BibliothekStart() {
     return () => clearTimeout(t);
   }, [eingabe, setParams]);
 
-  const { data: treffer = [], isFetching } = useSuche(begriff);
+  const { data: alleTreffer = [], isFetching } = useSuche(begriff);
+  const [art, setArt] = useState<Treffer["kind"] | null>(null);
+  const treffer = art ? alleTreffer.filter((t) => t.kind === art) : alleTreffer;
+  const artenMitTreffern = ARTEN.filter((a) => alleTreffer.some((t) => t.kind === a));
+  useEffect(() => setArt(null), [begriff]);
   const { data: darstellungen = [], isLoading } = useDarstellungen();
   const { data: karten = [] } = useKarten();
   const { data: themen = [] } = useThemen();
@@ -59,12 +64,14 @@ export default function BibliothekStart() {
   const weitere = seiten.filter((s) => s.slug !== "start");
   const methode = weitere.find((s) => s.slug === "methode");
   const suchtGerade = begriff.trim().length >= 2;
+  // Nur der erste Absatz: Er sagt, wofür die Bibliothek da ist. Der Rest der
+  // Seite „start“ erklärt die Belegstufen und steht unten als eigene Legende.
+  const einleitung = start?.body?.split(/\n\s*\n/)[0]?.trim() || null;
 
   const fragen = themen
-    .flatMap((t) => offeneFragen(abschnitt(t.body, "Offen")).map((f) => ({ frage: f, thema: t })))
+    .flatMap((t) => offeneFragen(fuerLesende(abschnitt(t.body, "Offen"))).map((f) => ({ frage: f, thema: t })))
     .slice(0, 5);
   const neu = [...karten].sort((a, b) => b.updated_at.localeCompare(a.updated_at)).slice(0, 5);
-
 
   return (
     <Rahmen
@@ -77,6 +84,7 @@ export default function BibliothekStart() {
         </Button>
       )}
     >
+      {einleitung && !suchtGerade && <Text inhalt={einleitung} lesetext className="mb-5 text-base" />}
       <div className="mb-8">
         <div className="relative">
           <Search size={18} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
@@ -106,8 +114,27 @@ export default function BibliothekStart() {
       {suchtGerade ? (
         <section aria-live="polite">
           <h2 className="mb-2 text-sm font-semibold text-muted-foreground">
-            {treffer.length === 0 && !isFetching ? "Nichts gefunden." : `${treffer.length}${treffer.length === 60 ? "+" : ""} Treffer`}
+            {alleTreffer.length === 0 && !isFetching ? "Nichts gefunden." : `${alleTreffer.length}${alleTreffer.length === 60 ? "+" : ""} Treffer`}
           </h2>
+          {artenMitTreffern.length > 1 && (
+            <div role="group" aria-label="Treffer nach Art" className="mb-3 flex flex-wrap gap-1.5 text-sm">
+              {[null, ...artenMitTreffern].map((a) => {
+                const n = a ? alleTreffer.filter((t) => t.kind === a).length : alleTreffer.length;
+                const aktiv = art === a;
+                return (
+                  <button
+                    key={a ?? "alle"}
+                    type="button"
+                    aria-pressed={art === a}
+                    onClick={() => setArt(a)}
+                    className={`rounded-full border px-3 py-1 ${aktiv ? "border-primary bg-primary text-primary-foreground" : "bg-card hover:bg-muted"}`}
+                  >
+                    {a ? ART[a].mehrzahl : "Alle"} <span className={aktiv ? "" : "text-muted-foreground"}>{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
           <ul className="divide-y rounded-lg border bg-card">
             {treffer.map((t) => {
               const art = ART[t.kind];
@@ -141,7 +168,7 @@ export default function BibliothekStart() {
                 Noch keine Darstellung angelegt.{pflegen && " Unter Verwaltung → „Wissensbibliothek“ lässt sich der Ordner der Bibliothek aus SharePoint einlesen."}
               </p>
             ) : (
-              <ul className="grid gap-3 md:grid-cols-2">
+              <ul className="grid gap-5 md:grid-cols-2">
                 {darstellungen.map((d) => (
                   <li key={d.id}>
                     <DarstellungsEintrag
@@ -159,7 +186,7 @@ export default function BibliothekStart() {
             <div className="grid gap-8 md:grid-cols-2">
               {fragen.length > 0 && (
                 <section>
-                  <h2 className="mb-2 font-serif text-xl font-bold">Offene Fragen</h2>
+                  <h2 className="mb-2 font-serif text-xl font-bold">Was wir noch nicht wissen</h2>
                   <ul className="divide-y border-y">
                     {fragen.map(({ frage, thema }, i) => (
                       <li key={i} className="py-2">
@@ -221,7 +248,8 @@ export default function BibliothekStart() {
 }
 
 /**
- * Eine Darstellung als Eintrag: Bild (Feld `bild`), Epoche, Titel, wie weit sie ist.
+ * Eine Darstellung als große Karte: Bild, Epoche, Titel, Stand und die zwei
+ * Wege, für die man meist kommt – lesen oder die eigene Ausrüstung prüfen.
  *
  * Die Adresse wird direkt zum Pfad angefragt. Die Edge Function kennt die
  * verzeichneten Bilder selbst; vorher erst die ganze Bildliste zu laden,
@@ -230,20 +258,33 @@ export default function BibliothekStart() {
 function DarstellungsEintrag({ d, themen, karten }: { d: Darstellung; themen: number; karten: number }) {
   const adresse = useBildAdresse(d.image || null);
   const src = adresse?.preview ?? adresse?.full;
+  const ziel = `/intern/bibliothek/${d.id}`;
   return (
-    <Link to={`/intern/bibliothek/${d.id}`} className="flex h-full overflow-hidden rounded-lg border bg-card hover:border-primary/50">
+    <article className="flex h-full flex-col overflow-hidden rounded-lg border bg-card">
       {d.image && (
-        <span className="w-28 shrink-0 bg-muted/40 sm:w-36">
-          {src ? <img src={src} alt="" aria-hidden className="h-full w-full object-cover" decoding="async" /> : <span className="block h-full w-full" />}
-        </span>
+        <Link to={ziel} tabIndex={-1} aria-hidden className="block aspect-[16/9] overflow-hidden bg-muted/40">
+          {src && <img src={src} alt="" className="h-full w-full object-cover" decoding="async" />}
+        </Link>
       )}
-      <span className="min-w-0 p-4">
-        <span className="block text-xs text-muted-foreground">{[d.epoch, d.period].filter(Boolean).join(" · ")}</span>
-        <span className="block font-semibold leading-snug">{d.title}</span>
-        <span className="mt-2 block text-xs text-muted-foreground">
+      <div className="flex flex-1 flex-col p-5">
+        <p className="text-xs text-muted-foreground">{[d.epoch, d.period].filter(Boolean).join(" · ")}</p>
+        <h3 className="mt-0.5 font-serif text-xl font-bold leading-snug">
+          <Link to={ziel} className="hover:underline">{d.title}</Link>
+        </h3>
+        <p className="mt-1 text-sm text-muted-foreground">
           {themen ? `${themen} ${themen === 1 ? "Themenseite" : "Themenseiten"}` : "Themenseiten folgen"} · {kartenZahl(karten)}
-        </span>
-      </span>
-    </Link>
+        </p>
+        <div className="mt-auto flex flex-wrap gap-2 pt-4">
+          <Button asChild size="sm">
+            <Link to={ziel}><BookOpenText size={15} className="mr-1.5" aria-hidden /> Kapitel lesen</Link>
+          </Button>
+          {d.roles.length > 0 && (
+            <Button asChild size="sm" variant="outline">
+              <Link to={`${ziel}/pruefliste`}><ClipboardCheck size={15} className="mr-1.5" aria-hidden /> Ausrüstung prüfen</Link>
+            </Button>
+          )}
+        </div>
+      </div>
+    </article>
   );
 }

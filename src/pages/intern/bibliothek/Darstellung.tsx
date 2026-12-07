@@ -4,37 +4,38 @@ import { Loader2 } from "lucide-react";
 import { KartenZeile, Rahmen, RechteAbzeichen, StatusAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import { Kapiteluebersicht, RollenWahl, datierungText } from "@/components/bibliothek/Themen";
 import {
-  useDarstellungen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
-  type Darstellung, type Karte,
+  useBibliotheksrechte, useBildAdresse, useDarstellungen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
+  type Darstellung, type Karte, type Thema,
 } from "@/hooks/useBibliothek";
-import { BEREICHE, LAGE, abschnitt, fuerRolle, kapitelDer, type Stufe } from "@/lib/bibliothek";
+import { BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, fuerLesende, abschnitt, fuerRolle, kapitelDer, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
 
-const REITER = [
-  { id: "themen", label: "Themen" },
-  { id: "belege", label: "Belege" },
-  { id: "tafeln", label: "Bildtafeln" },
-  { id: "quellen", label: "Quellen" },
-  { id: "offen", label: "Offen" },
+const ANSICHTEN = [
+  { id: "belege", label: "Belege", hinweis: "Alle Karten nach Sachbereich, mit Filter nach Belegstufe" },
+  { id: "tafeln", label: "Bildtafeln", hinweis: "Fotos und Abbildungen mit Datierung" },
+  { id: "quellen", label: "Quellen", hinweis: "Was die Karten dieser Darstellung zitieren" },
+  { id: "offen", label: "Was wir noch nicht wissen", hinweis: "Offene Fragen und unfertige Karten" },
 ] as const;
-type Reiter = (typeof REITER)[number]["id"];
+type Ansicht = (typeof ANSICHTEN)[number]["id"];
 
 /**
- * Eine Darstellung. Der Einstieg sind die zehn Kapitel mit ihren
- * Themenseiten; daneben die Belege nach Sachbereich, die Bildtafeln, die
- * zitierten Quellen und was offen ist.
+ * Eine Darstellung als Kapitelbuch: Kopf mit Bild und Beschreibung, die
+ * Rollenwahl, dann die zehn Kapitel als Inhaltsverzeichnis. Belege,
+ * Bildtafeln, Quellen und Offenes sind eigene Ansichten, erreichbar über
+ * Verweise mit ihrer Anzahl – nicht als gleichrangige Reiter, die den
+ * Einstieg zerfasern.
  *
- * Der Reiter steht in der Adresse, und die Reiter sind Links: „Zurück“ führt
- * zum vorigen Reiter, von einer Karte wieder zu den Belegen statt zu den
- * Kapiteln, und ein Reiter lässt sich in einem neuen Tab öffnen.
+ * Die Ansicht steht in der Adresse (`?reiter=`, damit alte Verweise
+ * weiter tragen): „Zurück“ führt aus den Belegen wieder ins Buch.
  */
 export default function BibliothekDarstellung() {
   const { darstellung: id } = useParams();
   const { hash } = useLocation();
   const [params] = useSearchParams();
-  const reiter = (REITER.some((r) => r.id === params.get("reiter")) ? params.get("reiter") : "themen") as Reiter;
+  const ansicht = ANSICHTEN.find((a) => a.id === params.get("reiter"))?.id as Ansicht | undefined;
   const { data: darstellungen = [], isLoading } = useDarstellungen();
   const { data: themen = [] } = useThemen();
   const [rolle, waehlen] = useGewaehlteRolle(id);
+  const { pflegen } = useBibliotheksrechte();
   const d = darstellungen.find((x) => x.id === id);
 
   // Ein Sprung zu „#kapitel-8“ oder „#bereich-3“ kommt vor den Daten an.
@@ -42,7 +43,7 @@ export default function BibliothekDarstellung() {
     if (!hash || !d) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
     return () => clearTimeout(t);
-  }, [hash, d, reiter]);
+  }, [hash, d, ansicht]);
 
   if (isLoading) return <Rahmen titel="Wissensbibliothek"><Loader2 className="animate-spin" /></Rahmen>;
   if (!d) {
@@ -53,6 +54,23 @@ export default function BibliothekDarstellung() {
     );
   }
   const eigene = themen.filter((t) => t.presentation_id === d.id);
+  const krumeBuch = { label: d.id, to: `/intern/bibliothek/${d.id}` };
+
+  if (ansicht) {
+    const a = ANSICHTEN.find((x) => x.id === ansicht)!;
+    return (
+      <Rahmen
+        krumen={[{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, krumeBuch, { label: a.label }]}
+        titel={a.label}
+        untertitel={d.title}
+      >
+        {ansicht === "belege" && <Belege d={d} rolle={rolle} />}
+        {ansicht === "tafeln" && <Bildtafeln d={d} />}
+        {ansicht === "quellen" && <Quellen d={d} />}
+        {ansicht === "offen" && <Offen d={d} />}
+      </Rahmen>
+    );
+  }
 
   return (
     <Rahmen
@@ -60,34 +78,119 @@ export default function BibliothekDarstellung() {
       titel={d.title}
       untertitel={[d.epoch, d.period].filter(Boolean).join(" · ")}
     >
-      {d.body && <Text inhalt={d.body} className="mb-4" />}
+      <Buchkopf d={d} themen={eigene.length} />
+      <div className="mb-8">
+        <RollenWahl
+          darstellung={d}
+          rolle={rolle}
+          waehlen={waehlen}
+          zusatz={eigene.some((t) => t.chapter === KAPITEL_AUSRUESTUNG) && (
+            <a href={`#kapitel-${KAPITEL_AUSRUESTUNG}`} className="text-sm text-primary hover:underline">Von Kopf bis Fuß</a>
+          )}
+        />
+      </div>
+      <Kapiteluebersicht kapitel={kapitelDer(d.chapters)} themen={eigene} rolle={rolle} mitStand={pflegen} />
+      <Weiterfuehrend d={d} themen={eigene} />
+    </Rahmen>
+  );
+}
 
-      <nav aria-label="Ansichten" className="mb-4 flex gap-1 overflow-x-auto border-b">
-        {REITER.map((r) => (
-          <Link
-            key={r.id}
-            to={{ search: r.id === "themen" ? "" : `?reiter=${r.id}` }}
-            aria-current={reiter === r.id ? "page" : undefined}
-            className={`-mb-px whitespace-nowrap border-b-2 px-2 py-2 text-sm sm:px-3 ${
-              reiter === r.id ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {r.label}
-          </Link>
-        ))}
-      </nav>
-
-      {reiter === "themen" && (
-        <div className="space-y-4">
-          <RollenWahl darstellung={d} rolle={rolle} waehlen={waehlen} />
-          <Kapiteluebersicht kapitel={kapitelDer(d.chapters)} themen={eigene} rolle={rolle} />
+/**
+ * Bild und Beschreibung der Darstellung. Die Beschreibung ist nach vier
+ * Zeilen gekürzt: Wer zum ersten Mal kommt, liest sie; wer wiederkommt,
+ * will zu den Kapiteln.
+ */
+function Buchkopf({ d, themen }: { d: Darstellung; themen: number }) {
+  const [ganz, setGanz] = useState(false);
+  const { data: karten = [] } = useKarten(d.id);
+  const adresse = useBildAdresse(d.image || null);
+  const src = adresse?.preview ?? adresse?.full;
+  return (
+    <div className={`mb-6 grid gap-5 ${d.image ? "sm:grid-cols-[minmax(0,1fr)_14rem]" : ""}`}>
+      <div className="min-w-0">
+        {d.body && (
+          <>
+            <div id="beschreibung" className={ganz ? "" : "line-clamp-4"}>
+              <Text inhalt={d.body} lesetext />
+            </div>
+            <button
+              type="button"
+              onClick={() => setGanz(!ganz)}
+              aria-expanded={ganz}
+              aria-controls="beschreibung"
+              className="mt-1 text-sm text-primary hover:underline"
+            >
+              {ganz ? "Weniger anzeigen" : "Ganze Beschreibung lesen"}
+            </button>
+          </>
+        )}
+        <p className="mt-3 text-sm text-muted-foreground">
+          {themen} {themen === 1 ? "Themenseite" : "Themenseiten"} · {kartenZahl(karten.length)}
+        </p>
+      </div>
+      {d.image && (
+        <div className="order-first aspect-[4/3] overflow-hidden rounded-lg bg-muted/40 sm:order-none">
+          {src && <img src={src} alt="" className="h-full w-full object-cover" decoding="async" />}
         </div>
       )}
-      {reiter === "belege" && <Belege d={d} rolle={rolle} />}
-      {reiter === "tafeln" && <Bildtafeln d={d} />}
-      {reiter === "quellen" && <Quellen d={d} />}
-      {reiter === "offen" && <Offen d={d} />}
-    </Rahmen>
+    </div>
+  );
+}
+
+/** Nach den Kapiteln: die übrigen Ansichten mit ihrer Anzahl, dann die ersten offenen Fragen. */
+function Weiterfuehrend({ d, themen }: { d: Darstellung; themen: Thema[] }) {
+  const { data: karten = [] } = useKarten(d.id);
+  const { data: tafeln = [] } = useTafeln();
+  const { data: verweise = [] } = useVerweise();
+  const anzahl: Record<Ansicht, number> = useMemo(() => {
+    const eigene = new Set(karten.map((k) => k.id));
+    const quellen = new Set(verweise.filter((v) => v.source_id && eigene.has(v.card_id)).map((v) => v.source_id));
+    const offen = themen.reduce((n, t) => n + offeneFragen(fuerLesende(abschnitt(t.body, "Offen"))).length, 0);
+    return {
+      belege: karten.length,
+      tafeln: tafeln.filter((t) => t.presentation_id === d.id).length,
+      quellen: quellen.size,
+      offen: offen + karten.filter((k) => k.status !== "checked").length,
+    };
+  }, [karten, tafeln, verweise, themen, d.id]);
+  const fragen = themen
+    .flatMap((t) => offeneFragen(fuerLesende(abschnitt(t.body, "Offen"))).map((f) => ({ frage: f, thema: t })))
+    .slice(0, 4);
+
+  return (
+    <div className="mt-4 space-y-8 border-t pt-6">
+      <nav aria-label="Weitere Ansichten">
+        <ul className="grid gap-3 sm:grid-cols-2">
+          {ANSICHTEN.map((a) => (
+            <li key={a.id}>
+              <Link
+                to={{ search: `?reiter=${a.id}` }}
+                className="flex h-full items-center justify-between gap-3 rounded-lg border bg-card px-4 py-3 hover:border-primary/50"
+              >
+                <span className="min-w-0">
+                  <span className="block font-semibold">{a.label}</span>
+                  <span className="block text-sm text-muted-foreground">{a.hinweis}</span>
+                </span>
+                <span className="shrink-0 text-lg font-semibold tabular-nums text-muted-foreground">{anzahl[a.id]}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      {fragen.length > 0 && (
+        <section>
+          <h2 className="mb-2 font-serif text-xl font-bold">Was wir noch nicht wissen</h2>
+          <ul className="divide-y border-y">
+            {fragen.map(({ frage, thema }, i) => (
+              <li key={i} className="py-2">
+                <Link to={`/intern/bibliothek/thema/${thema.id}#offen`} className="line-clamp-2 hover:underline">{frage.replace(/[*_`]/g, "")}</Link>
+                <span className="text-xs text-muted-foreground">{thema.title}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
   );
 }
 
@@ -109,7 +212,7 @@ function Belege({ d, rolle }: { d: Darstellung; rolle: string | null }) {
         <span className="text-muted-foreground">Stufe</span>
         {(["Q", "F", "A"] as Stufe[]).map((s) => (
           <button key={s} type="button" onClick={() => setStufe(stufe === s ? null : s)} aria-pressed={stufe === s} className={knopf(stufe === s)}>
-            {s}
+            {STUFE[s].label}
           </button>
         ))}
         {ebenenInGebrauch.length > 1 && (
