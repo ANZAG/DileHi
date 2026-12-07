@@ -1,4 +1,5 @@
 import { aufbereiten } from "./aufbereitung";
+import { leinwandFreigeben } from "./leinwand";
 import { createWorker, OEM, PSM, type Worker } from "tesseract.js";
 import type { Wort } from "./pdf";
 import { seitentextAufraeumen, spracheRaten } from "./text";
@@ -71,18 +72,32 @@ export interface OcrErgebnis {
 const MINDESTBREITE = 2400;
 
 /**
+ * Ein Handy: Safari lädt die Seite neu, wenn sie zu viel Speicher braucht,
+ * und dabei läuft auch noch die Kamera.
+ */
+const HANDY = typeof navigator !== "undefined" && /iPhone|iPod|Android.+Mobile/.test(navigator.userAgent);
+
+/**
  * Wie viele Seiten zugleich gelesen werden. Jeder Leser ist ein eigener
  * Web Worker mit eigenem Rechenkern; zwei lesen ein Buch fast doppelt so
  * schnell. Mehr als zwei lohnt kaum und kostet je Leser rund 150 MB
- * Arbeitsspeicher – auf einem Handy mit wenig Kernen bleibt es bei einem.
+ * Arbeitsspeicher – am Handy bleibt es deshalb bei einem.
  */
-export const LESER: number = typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1;
+export const LESER: number = !HANDY && typeof navigator !== "undefined" && (navigator.hardwareConcurrency ?? 2) >= 4 ? 2 : 1;
 
 const arbeiter = new Map<string, Promise<Worker>>();
 
 function arbeiterFuer(schrift: Schrift, platz = 0): Promise<Worker> {
   const fach = `${schrift}#${platz}`;
   let w = arbeiter.get(fach);
+  if (!w && HANDY) {
+    // Am Handy nur ein Modell im Speicher: Die Gegenprobe in der anderen
+    // Schrift ist selten, ein zweiter Worker kostete dauernd 150 MB.
+    for (const [anderes, alt] of arbeiter) {
+      arbeiter.delete(anderes);
+      void alt.then((x) => x.terminate()).catch(() => undefined);
+    }
+  }
   if (!w) {
     const basis = `${window.location.origin}/ocr`;
     w = createWorker(MODELL[schrift], OEM.LSTM_ONLY, {
@@ -128,6 +143,7 @@ async function vorbereiten(bild: Blob, breite: number, aufhellen: boolean, zusat
   const gross = await new Promise<Blob>((ok, fehler) =>
     canvas.toBlob((b) => (b ? ok(b) : fehler(new Error("Bild nicht vergrössert."))), "image/png")
   );
+  leinwandFreigeben(canvas);
   return { bild: gross, faktor };
 }
 
@@ -261,7 +277,9 @@ async function bildDrehen(bild: Blob, grad: 90 | 180 | 270): Promise<Blob> {
   ctx.rotate((grad * Math.PI) / 180);
   ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
   bmp.close();
-  return await new Promise((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/png"));
+  const gedreht = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/png"));
+  leinwandFreigeben(c);
+  return gedreht;
 }
 
 /**
