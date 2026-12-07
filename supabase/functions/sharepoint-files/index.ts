@@ -2,7 +2,7 @@ import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import {
   createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, listUnsorted,
-  missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, uploadBytes, type DriveItem,
+  missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, SICHERUNGEN, uploadBytes, type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
@@ -71,13 +71,13 @@ Deno.serve(async (req) => {
       return await resolveTarget(siteUrl);
     };
 
-    // Der Ordner der Wissensbibliothek, wenn er auf dieser Website liegt. Er
-    // gehört nicht in den Eingangskorb: Seine Dateien werden von der
-    // Bibliothek eingelesen, nicht einer Quelle zugeordnet.
+    // Die Sicherungen und der Ordner der Wissensbibliothek, wenn er auf dieser
+    // Website liegt, gehören nicht in den Eingangskorb: Seine Dateien werden
+    // von der Bibliothek eingelesen, nicht einer Quelle zugeordnet.
     const ausgenommen = async (): Promise<string[]> => {
       const { data } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
-      if (!data || !sameSite(data.site_url as string | null, siteUrl)) return [];
-      return [String(data.folder ?? "Bibliothek")];
+      if (!data || !sameSite(data.site_url as string | null, siteUrl)) return [SICHERUNGEN];
+      return [SICHERUNGEN, String(data.folder ?? "Bibliothek")];
     };
 
     const requireMember = async () => {

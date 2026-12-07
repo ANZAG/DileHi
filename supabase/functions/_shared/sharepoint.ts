@@ -16,6 +16,12 @@ export const FOLDER = "Quellensammlung";
  */
 export const INBOX = "Posteingang";
 
+/**
+ * Hier legt der Sicherungslauf die verschlüsselten Datenbank-Sicherungen ab.
+ * Nicht im Eingangskorb: Eine Sicherung ist keine Quelle.
+ */
+export const SICHERUNGEN = "Sicherungen";
+
 /** Stückgrösse beim Hochladen. Graph verlangt ein Vielfaches von 320 KiB. */
 export const CHUNK = 320 * 1024 * 32; // 10 MiB
 
