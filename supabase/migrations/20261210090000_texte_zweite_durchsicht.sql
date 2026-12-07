@@ -12,7 +12,7 @@
 -- JSON-Schreibweise des Textes, damit Anführungszeichen im Inhalt passen.
 -- Eine Stelle, die der Verein inzwischen selbst umgeschrieben hat, bleibt
 -- stehen und wird als Warnung gemeldet; eine fehlende Seite bleibt unberührt.
-create function pg_temp.tausche(seite text, paare text[][]) returns void
+create or replace function pg_temp.tausche(seite text, paare text[][]) returns void
 language plpgsql as $$
 declare
   inhalt text;
