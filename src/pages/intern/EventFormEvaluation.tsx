@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from "react";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ladeAnmeldungen,
@@ -16,7 +16,7 @@ import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon } from "lucide-react";
+import { ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup, FileText } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { readFormSettings, useFormSettings } from "@/components/event-forms/formSettings";
 import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fieldRoles";
@@ -51,13 +51,31 @@ import { antwortAlsText } from "@/components/event-forms/antwortText";
 import { Feld } from "@/components/ui/feld";
 import AuswertungAbschnitt from "@/components/evaluation/AuswertungAbschnitt";
 import { useOffeneAbschnitte } from "@/components/evaluation/abschnitte";
+import { Kennzahlenreihe, OffenePunkte } from "@/components/evaluation/AnmeldungsUebersicht";
+import { Reiterleiste, Reitertafel, type Reiter } from "@/components/ui/reiter";
 
 interface ProgramItem {
   point: string;
   person: string;
 }
 
-export default function EventFormEvaluation({ embedded = false }: { embedded?: boolean } = {}) {
+/** Die Reiter der Anmeldungsseite in der Gliederung „reiter“. */
+type Ansicht = "uebersicht" | "teilnehmende" | "versorgung" | "formular";
+
+/**
+ * Anmeldungen zu einer Veranstaltung auswerten.
+ *
+ * @param embedded   Als Teil von EventFormPage, die Kopf und Rahmen stellt.
+ * @param gliederung „abschnitte“ stapelt alles auf einer Seite; „reiter“
+ *                   verteilt es auf flache Reiter, die Adresse merkt sich
+ *                   den Reiter in `?reiter=`.
+ * @param formular   Inhalt des Reiters „Formular“ in der Gliederung „reiter“.
+ */
+export default function EventFormEvaluation({
+  embedded = false,
+  gliederung = "abschnitte",
+  formular,
+}: { embedded?: boolean; gliederung?: "abschnitte" | "reiter"; formular?: React.ReactNode } = {}) {
   const { eventId } = useParams<{ eventId: string }>();
   const { user, hasPermission } = useAuth();
   const canModerate = hasPermission("events.moderate");
@@ -66,8 +84,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-
-
+  const [suche, setSuche] = useSearchParams();
 
   // Zurück dorthin, woher man kam (Auswertungsliste oder Formular-Baukasten);
   // ohne Angabe zur Auswertungsliste.
@@ -572,6 +589,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
         {groupLink !== savedGroupLink && (
           <Button
             size="sm"
+            variant="outline"
             onClick={() => doSaveSettings({ group_link: groupLink.trim() })}
           >
             Gruppenlink speichern
@@ -590,7 +608,7 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
   }
 
   // Bis zur ersten Anmeldung stünden darunter nur Nullen und leere Rechner.
-  if (responses.length === 0) {
+  if (responses.length === 0 && gliederung === "abschnitte") {
     return (
       <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
         {verantwortlicheUndLinks}
@@ -612,13 +630,218 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
     onOffenChange: (auf: boolean) => setAbschnittOffen(id, auf),
   });
 
+  const csvKnopf = (
+    <Button data-tour="knopf-csv" variant="outline" size="sm" onClick={exportCSV}>
+      <Download size={14} className="mr-1" aria-hidden /> Als Tabelle herunterladen (CSV)
+    </Button>
+  );
+
+  const verpflegung = zeigeVerpflegung && (
+    <EvalCatering
+      days={summary.cateringDays}
+      dietOptions={summary.dietOptions}
+      allergies={summary.allergyNotes}
+      hasDiet={summary.hasDiet}
+    />
+  );
+
+  const helferUndFahrzeuge = (
+    <>
+      {zeigeHelfer && <EvalHelperTasks tasks={summary.helperResults} />}
+      {zeigeFahrzeuge && (
+        <EvalLogistics
+          carsCount={summary.carsCount}
+          canTowCount={summary.canTowCount}
+          trailerCount={summary.trailerCount}
+          shoppers={summary.shoppers}
+          kitchenHelpers={summary.kitchenHelpers}
+          hasTransport={summary.hasTransportFields}
+          hasKitchen={summary.hasKitchenFields}
+        />
+      )}
+    </>
+  );
+
+  const zeltpool = (
+    <div className="border rounded-lg p-4 mb-6 space-y-3">
+      <h3 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h3>
+      <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
+      <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
+        {allMemberTents.map((mt) => {
+          const ownerName = mt.profiles?.display_name || "Mitglied";
+          const typeLabel = TENT_TYPES.find((t) => t.value === mt.tent_type)?.label || mt.tent_type;
+          const dimStr = mt.shape === "circle" && mt.diameter
+            ? `Ø${mt.diameter}m`
+            : mt.length && mt.width ? `${mt.length}×${mt.width}m` : "";
+          const selectedByRespondent = responses.some((r) => {
+            const tentField = findFieldByRole(fields, "lodging.tent");
+            if (!tentField) return false;
+            const tv = alsAntwort<ZeltAntwort>(r.answers?.find((a) => a.field_id === tentField.id)?.value);
+            if (!tv?.tents) return false;
+            return tv.tents.some((t) => t.member_tent_id === mt.id);
+          });
+          return (
+            <div key={mt.id} className="flex items-center gap-2">
+              <Checkbox
+                id={`pool-zelt-${mt.id}`}
+                checked={poolTentIds.includes(mt.id)}
+                disabled={selectedByRespondent}
+                onCheckedChange={(checked) => {
+                  const next = checked
+                    ? [...poolTentIds, mt.id]
+                    : poolTentIds.filter((id: string) => id !== mt.id);
+                  setPoolTentIds(next);
+                  doSaveSettings({ pool_tent_ids: next });
+                }}
+              />
+              <Label
+                htmlFor={`pool-zelt-${mt.id}`}
+                className={`font-normal cursor-pointer text-sm py-1 ${selectedByRespondent ? "line-through text-muted-foreground" : ""}`}
+              >
+                {ownerName}: {typeLabel} {dimStr}
+                {selectedByRespondent && <span className="text-xs ml-1">(angemeldet)</span>}
+              </Label>
+            </div>
+          );
+        })}
+        {allMemberTents.length === 0 && (
+          <p className="text-xs text-muted-foreground col-span-full">Keine Mitgliederzelte im Pool vorhanden.</p>
+        )}
+      </div>
+    </div>
+  );
+
+  const lageplanUndRechner = (
+    <>
+      {/* Der Lageplan hinter dem Zeltplan; der Rechner darunter rechnet mit seinem Massstab. */}
+      {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
+        <EventMapSettings
+          eventId={eventId}
+          formId={form.id}
+          mapImagePath={readFormSettings(form).map_image_path}
+          mapScale={readFormSettings(form).map_scale}
+          onChange={(patch) => doSaveSettings(patch)}
+        />
+      )}
+
+      {moduleOn(module, "camp_logistics") && <EvalAreaCalculator
+        spacing={spacing}
+        setSpacing={setSpacing}
+        selectedClubTents={selectedClubTents}
+        setSelectedClubTents={setSelectedClubTents}
+        saveSettings={doSaveSettings}
+        memberTentArea={summary.memberTentArea}
+        clubTentArea={summary.clubTentArea}
+        totalArea={summary.totalArea}
+        tentItems={summary.tentItems}
+        vizHeight={vizHeight}
+        setVizHeight={setVizHeight}
+        resetLayout={resetLayout}
+        layoutVersion={layoutVersion}
+        savedPositions={readFormSettings(form).tent_positions}
+        onPositionsChange={(positions) => doSaveSettings({ tent_positions: positions })}
+        eventTitle={event?.title}
+        mapImagePath={readFormSettings(form).map_image_path}
+        mapScale={readFormSettings(form).map_scale}
+      />}
+    </>
+  );
+
+  const antworten = (
+    <EvalResponsesTable
+      fields={fields}
+      responses={responses}
+      canDelete={canModerate || event?.created_by === user?.id}
+      onDelete={(id) => deleteResponse.mutate(id)}
+      members={members}
+      formId={form?.id}
+      canAssign={canModerate || event?.created_by === user?.id}
+    />
+  );
+
+  if (gliederung === "reiter") {
+    // Der Reiter für Versorgung und Lager erscheint nur, wenn der Verein
+    // eines der Module dafür nutzt; sonst stünde er leer da.
+    const mitVersorgung = ["catering", "helpers", "carpools", "camp_logistics"].some((m) => moduleOn(module, m));
+    const reiter: Reiter<Ansicht>[] = [
+      { id: "uebersicht", label: "Übersicht", icon: LayoutDashboard },
+      { id: "teilnehmende", label: "Teilnehmende", icon: Users, zahl: responses.length },
+      ...(mitVersorgung ? [{ id: "versorgung" as const, label: "Versorgung & Lager", icon: Soup }] : []),
+      { id: "formular", label: "Formular", icon: FileText },
+    ];
+    const gewuenscht = suche.get("reiter") as Ansicht | null;
+    const aktiv = reiter.some((r) => r.id === gewuenscht) ? gewuenscht! : "uebersicht";
+    const wechsle = (id: Ansicht) => {
+      const naechste = new URLSearchParams(suche);
+      if (id === "uebersicht") naechste.delete("reiter");
+      else naechste.set("reiter", id);
+      setSuche(naechste, { replace: true, state: location.state });
+    };
+    const leer = responses.length === 0;
+    const nochNichts = (
+      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+        Noch keine Anmeldungen. Sobald die ersten eingehen, erscheinen sie hier.
+      </p>
+    );
+
+    return (
+      <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
+        <Reiterleiste reiter={reiter} aktiv={aktiv} onWechsel={wechsle} praefix="anmeldung" beschriftung="Bereiche der Anmeldung" />
+
+        <Reitertafel id="uebersicht" praefix="anmeldung" aktiv={aktiv === "uebersicht"}>
+          <div className="space-y-6">
+            {leer ? nochNichts : (
+              <>
+                <Kennzahlenreihe
+                  anmeldungen={responses.length}
+                  zelte={summary.tents.length}
+                  schlafplaetze={summary.totalCapacity}
+                  fahrzeuge={summary.carsCount}
+                  abgleich={summary.coverage}
+                />
+                <OffenePunkte
+                  abgleich={summary.coverage}
+                  aufgaben={moduleOn(module, "helpers") ? summary.helperResults : []}
+                  allergien={moduleOn(module, "catering") ? summary.allergyNotes : []}
+                  zurVersorgung={mitVersorgung ? () => wechsle("versorgung") : undefined}
+                />
+              </>
+            )}
+            {verantwortlicheUndLinks}
+          </div>
+        </Reitertafel>
+
+        <Reitertafel id="teilnehmende" praefix="anmeldung" aktiv={aktiv === "teilnehmende"}>
+          {leer ? nochNichts : (
+            <>
+              <div className="mb-3 flex justify-end">{csvKnopf}</div>
+              {antworten}
+            </>
+          )}
+        </Reitertafel>
+
+        {mitVersorgung && (
+          <Reitertafel id="versorgung" praefix="anmeldung" aktiv={aktiv === "versorgung"}>
+            {verpflegung}
+            {helferUndFahrzeuge}
+            {/* Den Pool ändern nur Moderierende; alle anderen sehen das Ergebnis im Zeltplan. */}
+            {canModerate && zeltpool}
+            {lageplanUndRechner}
+          </Reitertafel>
+        )}
+
+        <Reitertafel id="formular" praefix="anmeldung" aktiv={aktiv === "formular"}>
+          {formular}
+        </Reitertafel>
+      </Rahmen>
+    );
+  }
+
   return (
     <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
       <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
         <h2 className="font-semibold text-lg">Überblick</h2>
-        <Button data-tour="knopf-csv" variant="outline" size="sm" onClick={exportCSV}>
-          <Download size={14} className="mr-1" aria-hidden /> Als Tabelle herunterladen (CSV)
-        </Button>
+        {csvKnopf}
       </div>
 
       <EvalSummaryCards
@@ -636,125 +859,23 @@ export default function EventFormEvaluation({ embedded = false }: { embedded?: b
       {(summary.coverage.length > 0 || zeigeVerpflegung) && (
         <AuswertungAbschnitt titel="Bedarf und Verpflegung" {...abschnitt("bedarf")}>
           <EvalCoverage items={summary.coverage} />
-          {zeigeVerpflegung && (
-            <EvalCatering
-              days={summary.cateringDays}
-              dietOptions={summary.dietOptions}
-              allergies={summary.allergyNotes}
-              hasDiet={summary.hasDiet}
-            />
-          )}
+          {verpflegung}
         </AuswertungAbschnitt>
       )}
 
       {(zeigeHelfer || zeigeFahrzeuge) && (
         <AuswertungAbschnitt titel="Helfer und Fahrzeuge" {...abschnitt("helfer")}>
-          {zeigeHelfer && <EvalHelperTasks tasks={summary.helperResults} />}
-          {zeigeFahrzeuge && (
-            <EvalLogistics
-              carsCount={summary.carsCount}
-              canTowCount={summary.canTowCount}
-              trailerCount={summary.trailerCount}
-              shoppers={summary.shoppers}
-              kitchenHelpers={summary.kitchenHelpers}
-              hasTransport={summary.hasTransportFields}
-              hasKitchen={summary.hasKitchenFields}
-            />
-          )}
+          {helferUndFahrzeuge}
         </AuswertungAbschnitt>
       )}
 
       <AuswertungAbschnitt titel="Zeltplatz" {...abschnitt("zeltplatz")}>
-        <div className="border rounded-lg p-4 mb-6 space-y-3">
-          <h3 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h3>
-          <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
-          <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
-            {allMemberTents.map((mt) => {
-              const ownerName = mt.profiles?.display_name || "Mitglied";
-              const typeLabel = TENT_TYPES.find((t) => t.value === mt.tent_type)?.label || mt.tent_type;
-              const dimStr = mt.shape === "circle" && mt.diameter
-                ? `Ø${mt.diameter}m`
-                : mt.length && mt.width ? `${mt.length}×${mt.width}m` : "";
-              const selectedByRespondent = responses.some((r) => {
-                const tentField = findFieldByRole(fields, "lodging.tent");
-                if (!tentField) return false;
-                const tv = alsAntwort<ZeltAntwort>(r.answers?.find((a) => a.field_id === tentField.id)?.value);
-                if (!tv?.tents) return false;
-                return tv.tents.some((t) => t.member_tent_id === mt.id);
-              });
-              return (
-                <div key={mt.id} className="flex items-center gap-2">
-                  <Checkbox
-                    id={`pool-zelt-${mt.id}`}
-                    checked={poolTentIds.includes(mt.id)}
-                    disabled={selectedByRespondent}
-                    onCheckedChange={(checked) => {
-                      const next = checked
-                        ? [...poolTentIds, mt.id]
-                        : poolTentIds.filter((id: string) => id !== mt.id);
-                      setPoolTentIds(next);
-                      doSaveSettings({ pool_tent_ids: next });
-                    }}
-                  />
-                  <Label
-                    htmlFor={`pool-zelt-${mt.id}`}
-                    className={`font-normal cursor-pointer text-sm py-1 ${selectedByRespondent ? "line-through text-muted-foreground" : ""}`}
-                  >
-                    {ownerName}: {typeLabel} {dimStr}
-                    {selectedByRespondent && <span className="text-xs ml-1">(angemeldet)</span>}
-                  </Label>
-                </div>
-              );
-            })}
-            {allMemberTents.length === 0 && (
-              <p className="text-xs text-muted-foreground col-span-full">Keine Mitgliederzelte im Pool vorhanden.</p>
-            )}
-          </div>
-        </div>
-
-        {/* Der Lageplan hinter dem Zeltplan; der Rechner darunter rechnet mit seinem Massstab. */}
-        {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
-          <EventMapSettings
-            eventId={eventId}
-            formId={form.id}
-            mapImagePath={readFormSettings(form).map_image_path}
-            mapScale={readFormSettings(form).map_scale}
-            onChange={(patch) => doSaveSettings(patch)}
-          />
-        )}
-
-        {moduleOn(module, "camp_logistics") && <EvalAreaCalculator
-          spacing={spacing}
-          setSpacing={setSpacing}
-          selectedClubTents={selectedClubTents}
-          setSelectedClubTents={setSelectedClubTents}
-          saveSettings={doSaveSettings}
-          memberTentArea={summary.memberTentArea}
-          clubTentArea={summary.clubTentArea}
-          totalArea={summary.totalArea}
-          tentItems={summary.tentItems}
-          vizHeight={vizHeight}
-          setVizHeight={setVizHeight}
-          resetLayout={resetLayout}
-          layoutVersion={layoutVersion}
-          savedPositions={readFormSettings(form).tent_positions}
-          onPositionsChange={(positions) => doSaveSettings({ tent_positions: positions })}
-          eventTitle={event?.title}
-          mapImagePath={readFormSettings(form).map_image_path}
-          mapScale={readFormSettings(form).map_scale}
-        />}
+        {zeltpool}
+        {lageplanUndRechner}
       </AuswertungAbschnitt>
 
       <AuswertungAbschnitt titel="Alle Anmeldungen" zusatz={`(${responses.length})`} {...abschnitt("anmeldungen")}>
-        <EvalResponsesTable
-          fields={fields}
-          responses={responses}
-          canDelete={canModerate || event?.created_by === user?.id}
-          onDelete={(id) => deleteResponse.mutate(id)}
-          members={members}
-          formId={form?.id}
-          canAssign={canModerate || event?.created_by === user?.id}
-        />
+        {antworten}
       </AuswertungAbschnitt>
     </Rahmen>
   );

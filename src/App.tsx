@@ -201,6 +201,10 @@ const App = () => (
                 <Route path="/intern/zuwendungen" element={<ModuleRoute k="donation_receipts"><ProtectedRoute><Zuwendungen /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/veranstaltungen/:eventId/formular" element={<ModuleRoute k="event_forms"><ProtectedRoute><EventFormPage initialTab="formular" /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/veranstaltungen/:eventId/auswertung" element={<ModuleRoute k="event_forms"><ProtectedRoute><EventFormPage initialTab="anmeldungen" /></ProtectedRoute></ModuleRoute>} />
+                {/* Prototyp der Anmeldungsseite in flachen Reitern; nur lokal, bis er abgestimmt ist. */}
+                {import.meta.env.DEV && (
+                  <Route path="/intern/veranstaltungen/:eventId/anmeldungen-reiter" element={<ModuleRoute k="event_forms"><ProtectedRoute><EventFormPage initialTab="anmeldungen" gliederung="reiter" /></ProtectedRoute></ModuleRoute>} />
+                )}
                 <Route path="/intern/veranstaltungen/:eventId/anmeldung" element={<ModuleRoute k="event_forms"><ProtectedRoute><EventRegistrationInternal /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/auswertungen" element={<ModuleRoute k="event_forms"><ProtectedRoute><Auswertungen /></ProtectedRoute></ModuleRoute>} />
 

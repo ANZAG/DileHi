@@ -14,8 +14,18 @@ type Tab = "formular" | "anmeldungen";
 /**
  * Formular und Anmeldungen einer Veranstaltung – eine Seite, zwei Reiter.
  * Beide Adressen bleiben gültig und wählen nur den Reiter vor.
+ *
+ * @param gliederung „reiter“ zeigt die Anmeldungen in flachen Reitern
+ *                   (Übersicht, Teilnehmende, Versorgung & Lager, Formular)
+ *                   statt der zwei Reiter mit gestapelten Abschnitten.
  */
-export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
+export default function EventFormPage({
+  initialTab,
+  gliederung = "abschnitte",
+}: {
+  initialTab: Tab;
+  gliederung?: "abschnitte" | "reiter";
+}) {
   const { eventId } = useParams<{ eventId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -54,6 +64,17 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
 
   if (!eventId) return null;
 
+  if (gliederung === "reiter") {
+    return (
+      <div className={SEITE}>
+        <div className={EINBLENDEN_SEITE}>
+          <Kopf titel={event?.title} onBack={handleBack} />
+          <EventFormEvaluation embedded gliederung="reiter" formular={<EventFormBuilder embedded />} />
+        </div>
+      </div>
+    );
+  }
+
   const tabs: { id: Tab; label: string; icon: typeof FileText }[] = [
     { id: "formular", label: "Formular", icon: FileText },
     { id: "anmeldungen", label: "Anmeldungen", icon: ClipboardList },
@@ -62,17 +83,7 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <div className="flex items-center gap-3 mb-4">
-          <Button variant="ghost" size="icon" onClick={handleBack} aria-label="Zurück">
-            <ArrowLeft size={20} />
-          </Button>
-          <div className="flex-1 min-w-0">
-            <h1 className="font-serif text-xl sm:text-2xl font-bold truncate">
-              {event?.title ?? "Veranstaltung"}
-            </h1>
-            <p className="text-sm text-muted-foreground">Formular und Anmeldungen</p>
-          </div>
-        </div>
+        <Kopf titel={event?.title} onBack={handleBack} />
 
         <div className="flex gap-1 border-b mb-6" role="tablist">
           {tabs.map((t) => (
@@ -102,6 +113,22 @@ export default function EventFormPage({ initialTab }: { initialTab: Tab }) {
         <div id="tafel-anmeldungen" role="tabpanel" aria-labelledby="reiter-anmeldungen" hidden={tab !== "anmeldungen"}>
           <EventFormEvaluation embedded />
         </div>
+      </div>
+    </div>
+  );
+}
+
+function Kopf({ titel, onBack }: { titel?: string; onBack: () => void }) {
+  return (
+    <div className="flex items-center gap-3 mb-4">
+      <Button variant="ghost" size="icon" onClick={onBack} aria-label="Zurück">
+        <ArrowLeft size={20} />
+      </Button>
+      <div className="flex-1 min-w-0">
+        <h1 className="font-serif text-xl sm:text-2xl font-bold truncate">
+          {titel ?? "Veranstaltung"}
+        </h1>
+        <p className="text-sm text-muted-foreground">Formular und Anmeldungen</p>
       </div>
     </div>
   );
