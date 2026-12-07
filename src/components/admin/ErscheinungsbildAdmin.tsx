@@ -1,4 +1,4 @@
-import { ZWEISPALTIG } from "@/lib/layout";
+import { REIHE, SPALTE, ZWEISPALTIG } from "@/lib/layout";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Save } from "lucide-react";
@@ -7,7 +7,7 @@ import type { Erscheinungsbild } from "./erscheinungsbild/typen";
 import { Gemeinnuetzigkeit, Organisationsform, Verein } from "./erscheinungsbild/vereinsangaben";
 import { Aussehen } from "./erscheinungsbild/aussehen";
 import { Beitraege } from "./erscheinungsbild/beitraege";
-import { Versand } from "./erscheinungsbild/versand";
+import { Dateiablage, Mailversand } from "./erscheinungsbild/versand";
 
 /**
  * Verwaltungsseite für Vereinsdaten und Erscheinungsbild.
@@ -44,22 +44,28 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
   };
 
   return (
-    /*
-     * Zweispaltig ab dem grossen Bildschirm; `columns` statt Raster, damit die
-     * Aufteilung sich von selbst ausgleicht. Die Reihenfolge im Quelltext ist
-     * die auf dem Handy und die Lesereihenfolge am Desktop.
-     */
     <div>
-    <div className={ZWEISPALTIG}>
-      {teil === "erscheinungsbild" && (<>
-        <Organisationsform e={e} />
-        <Verein e={e} />
-        <Gemeinnuetzigkeit e={e} />
-        <Aussehen e={e} />
-      </>)}
-      {teil === "beitraege" && <Beitraege e={e} />}
-      {teil === "erscheinungsbild" && <Versand e={e} />}
-    </div>
+      {teil === "erscheinungsbild" && (
+        // Feste Spalten statt `columns`: „Aussehen“ ist so lang und lässt sich
+        // nicht teilen, dass der Ausgleich alles Folgende nach rechts schob.
+        <div className={REIHE}>
+          <div className={SPALTE}>
+            <Organisationsform e={e} />
+            <Verein e={e} />
+            <Gemeinnuetzigkeit e={e} />
+            <Dateiablage e={e} />
+          </div>
+          <div className={SPALTE}>
+            <Aussehen e={e} />
+            <Mailversand e={e} />
+          </div>
+        </div>
+      )}
+      {teil === "beitraege" && (
+        <div className={ZWEISPALTIG}>
+          <Beitraege e={e} />
+        </div>
+      )}
 
       {/* Der Knopf bleibt beim Scrollen sichtbar – die Seite ist lang, und ein
           Speichern-Knopf, den man erst suchen muss, wird vergessen. */}

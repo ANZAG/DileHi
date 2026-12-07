@@ -150,8 +150,10 @@ const Dashboard = () => {
                 data-tour={card.module ? `kachel-${card.module}` : undefined}
                 className="flex flex-col p-3 sm:p-6 rounded-lg border bg-card hover:shadow-md transition-shadow h-full overflow-hidden"
               >
-                <card.icon size={24} className="text-primary mb-2 shrink-0" />
-                <h2 className="font-serif text-sm sm:text-lg font-semibold mb-1 break-words hyphens-auto" lang="de">{card.title}</h2>
+                <span className="mb-1 flex items-center gap-2">
+                  <card.icon size={22} className="text-primary shrink-0" aria-hidden />
+                  <h2 className="min-w-0 font-serif text-sm sm:text-lg font-semibold break-words hyphens-auto" lang="de">{card.title}</h2>
+                </span>
                 <p className="text-xs sm:text-sm text-muted-foreground break-words">{card.desc}</p>
               </Link>
             </div>
