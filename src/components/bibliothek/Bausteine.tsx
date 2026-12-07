@@ -7,9 +7,11 @@ import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf, type Krume, type SeitenkopfProps } from "@/components/intern/Seitenkopf";
-import { RECHTE, STATUS, STUFE, kartenVerlinken, type KartenStatus, type Rechte, type Stufe } from "@/lib/bibliothek";
 import {
-  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useVerweise, type Bild,
+  RECHTE, STATUS, STUFE, belegeAlsFussnoten, fuerLesende, kartenVerlinken, type KartenStatus, type Rechte, type Stufe,
+} from "@/lib/bibliothek";
+import {
+  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useThemen, useVerweise, type Bild,
 } from "@/hooks/useBibliothek";
 
 export type { Krume };
@@ -42,20 +44,34 @@ export function Rahmen({
 }
 
 /**
- * Text aus der Bibliothek. Kartenkennungen werden zu Links, Links innerhalb
- * der Seite bleiben im selben Fenster.
+ * Text aus der Bibliothek. Kennungen werden zu Links, Links innerhalb der
+ * Seite bleiben im selben Fenster.
+ *
+ * Als Lesetext (`lesetext`) fallen Arbeitsvermerke weg, Kartennummern in
+ * Klammern werden zu Fußnoten – es sei denn, die Person hat die Nummern
+ * eingeschaltet – und Verweise auf Themenseiten zeigen deren Titel.
  */
-export function Text({ inhalt, className = "" }: { inhalt: string | null | undefined; className?: string }) {
+export function Text({ inhalt, className = "", lesetext = false }: {
+  inhalt: string | null | undefined;
+  className?: string;
+  lesetext?: boolean;
+}) {
+  const [nummernZeigen] = useKartennummern();
   if (!inhalt) return null;
+  const aufbereitet = lesetext
+    ? (nummernZeigen ? fuerLesende(inhalt) : belegeAlsFussnoten(fuerLesende(inhalt)))
+    : inhalt;
   return (
     <div className={`prose prose-sm dark:prose-invert max-w-[68ch] prose-p:my-2 prose-a:text-primary
       prose-table:my-3 prose-th:px-2 prose-td:px-2 prose-th:py-1 prose-td:py-1 prose-table:text-[0.8125rem] ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          a: ({ href, children }) =>
+          a: ({ href, title, children }) =>
             href?.startsWith("/intern/bibliothek/karte/") ? (
-              <KartenLink id={href.split("/").pop()!}>{children}</KartenLink>
+              <KartenLink id={href.split("/").pop()!} fussnote={title === "fussnote"}>{children}</KartenLink>
+            ) : href?.startsWith("/intern/bibliothek/thema/") && lesetext ? (
+              <ThemenVerweis id={href.split("/").pop()!}>{children}</ThemenVerweis>
             ) : href?.startsWith("/") ? (
               <Link to={href} className={href.startsWith("/intern/bibliothek/") ? "whitespace-nowrap" : undefined}>{children}</Link>
             ) : (
@@ -69,9 +85,20 @@ export function Text({ inhalt, className = "" }: { inhalt: string | null | undef
           ),
         }}
       >
-        {kartenVerlinken(inhalt)}
+        {kartenVerlinken(aufbereitet)}
       </ReactMarkdown>
     </div>
+  );
+}
+
+/** Ein Verweis auf eine Themenseite im Lesetext: mit ihrem Titel statt der Kennung. */
+function ThemenVerweis({ id, children }: { id: string; children: React.ReactNode }) {
+  const { data: themen = [] } = useThemen();
+  const thema = themen.find((t) => t.id === id);
+  return (
+    <Link to={`/intern/bibliothek/thema/${id}`} title={thema ? undefined : id}>
+      {thema ? `„${thema.title}“` : children}
+    </Link>
   );
 }
 
@@ -103,7 +130,12 @@ export function StufeAbzeichen({ stufe, gross = false, mitText = false }: {
  * ohne die Seite zu verlassen – wer liest, will meist nur kurz sehen, worauf
  * sich der Satz stützt.
  */
-export function KartenLink({ id, children }: { id: string; children?: React.ReactNode }) {
+export function KartenLink({ id, children, fussnote = false }: {
+  id: string;
+  children?: React.ReactNode;
+  /** Als hochgestellte Belegstufe statt als Nummer – für den Lesetext. */
+  fussnote?: boolean;
+}) {
   const [offen, setOffen] = useState(false);
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
@@ -112,6 +144,7 @@ export function KartenLink({ id, children }: { id: string; children?: React.Reac
   const zeigebild = verweise.find((v) => v.card_id === id && v.pointer_image)?.pointer_image ?? null;
 
   if (!karte) {
+    if (fussnote) return null;
     return <span className="whitespace-nowrap font-mono text-muted-foreground" title="Diese Karte gibt es (noch) nicht">{children ?? id}</span>;
   }
   return (
@@ -119,14 +152,27 @@ export function KartenLink({ id, children }: { id: string; children?: React.Reac
       {/* Ein Span statt eines Knopfs: Vor einem Knopf darf umbrochen werden,
           und „(“ stünde allein am Zeilenende. */}
       <PopoverTrigger asChild>
-        <span
-          role="button"
-          tabIndex={0}
-          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
-          className="cursor-pointer whitespace-nowrap font-mono text-primary underline decoration-dotted underline-offset-2 hover:decoration-solid"
-        >
-          {children ?? id}
-        </span>
+        {fussnote ? (
+          <sup
+            role="button"
+            tabIndex={0}
+            aria-label={`Beleg ${id}: ${STUFE[karte.grade].label}`}
+            title={`${id} – ${STUFE[karte.grade].label}`}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
+            className={`ml-px cursor-pointer rounded-sm px-0.5 text-[0.6875rem] font-semibold no-underline hover:bg-muted ${STUFE[karte.grade].farbe}`}
+          >
+            {STUFE[karte.grade].kurz}
+          </sup>
+        ) : (
+          <span
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
+            className="cursor-pointer whitespace-nowrap font-mono text-primary underline decoration-dotted underline-offset-2 hover:decoration-solid"
+          >
+            {children ?? id}
+          </span>
+        )}
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] space-y-2 p-3 text-sm" align="start">
         <div className="flex items-start gap-2">

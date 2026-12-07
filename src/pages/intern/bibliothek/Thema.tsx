@@ -1,13 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
-import { ChevronRight, Info, Loader2 } from "lucide-react";
+import { ChevronLeft, ChevronRight, Info, Loader2 } from "lucide-react";
 import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle, datierungText } from "@/components/bibliothek/Themen";
 import {
-  useDarstellungen, useGewaehlteRolle, useKarten, useTafeln, useThemen, type Karte, type Thema,
+  useBibliotheksrechte, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
+  type Karte, type Thema,
 } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, fuerRolle, kapitelDer, offeneFragen, type Abschnitt, type Stufe,
+  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, fuerLesende, fuerRolle, kapitelDer, offeneFragen, themenBaum,
+  type Abschnitt, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
 
 const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE") : null);
@@ -23,6 +25,40 @@ function elternKette(themen: Thema[], t: Thema): Thema[] {
     id = e.parent_id;
   }
   return kette;
+}
+
+/** Die Themenseiten eines Kapitels in Lesereihenfolge: jede Seite, dann ihre Unterseiten. */
+function leseFolge(baum: ThemaImBaum<Thema>[]): Thema[] {
+  return baum.flatMap((k) => [k.thema, ...leseFolge(k.kinder)]);
+}
+
+/**
+ * Der Abschnitt, der gerade gelesen wird: der oberste, dessen Überschrift das
+ * obere Drittel des Fensters erreicht hat.
+ */
+function useAktiverAbschnitt(anker: string[]): string | null {
+  const [aktiv, setAktiv] = useState<string | null>(null);
+  const schluessel = anker.join("|");
+  useEffect(() => {
+    const ziele = anker.map((a) => document.getElementById(a)).filter((e): e is HTMLElement => !!e);
+    if (!ziele.length || typeof IntersectionObserver === "undefined") return;
+    const sichtbar = new Set<string>();
+    const beobachter = new IntersectionObserver(
+      (eintraege) => {
+        for (const e of eintraege) {
+          if (e.isIntersecting) sichtbar.add(e.target.id);
+          else sichtbar.delete(e.target.id);
+        }
+        const erster = anker.find((a) => sichtbar.has(a));
+        if (erster) setAktiv(erster);
+      },
+      { rootMargin: "0px 0px -66% 0px" }
+    );
+    ziele.forEach((z) => beobachter.observe(z));
+    return () => beobachter.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [schluessel]);
+  return aktiv;
 }
 
 /**
@@ -42,6 +78,8 @@ export default function BibliothekThema() {
   const thema = themen.find((t) => t.id === id);
   const [rolle] = useGewaehlteRolle(thema?.presentation_id);
   const { hash } = useLocation();
+  const { pflegen } = useBibliotheksrechte();
+  const [nummernZeigen, nummernSetzen] = useKartennummern();
 
   // Ein Sprung zu „#offen“ (von der Startseite) kommt vor den Daten an.
   useEffect(() => {
@@ -95,14 +133,20 @@ export default function BibliothekThema() {
 
   const navigation = [
     kurz && ["kurz", "Kurzantwort"],
+    thema.tree?.length && ["gliederung", "Gliederung"],
     (rahmen.length || darstellungText) && ["darstellung", "Unsere Darstellung"],
-    quellen && ["quellen", "Quellen"],
-    (befund || zeigtHier.length) && ["befund", "Befund"],
-    offen && ["offen", "Offen"],
-    alleBelege.length && ["belege", "Belege"],
+    quellen && ["quellen", "Was die Quellen sagen"],
+    (befund || zeigtHier.length) && ["befund", "Was Fotos zeigen"],
+    offen && ["offen", "Was wir noch nicht wissen"],
+    (alleBelege.length || tafelListe.length) && ["belege", "Belege"],
   ].filter(Boolean) as [string, string][];
 
   const h2 = "font-serif text-2xl font-bold leading-tight";
+  const folge = leseFolge(themenBaum(themen.filter((t) => t.presentation_id === thema.presentation_id), thema.chapter))
+    .filter((t) => !mitRolle || fuerRolle(t.roles, rolle));
+  const stelle = folge.findIndex((t) => t.id === thema.id);
+  const vorige = stelle > 0 ? folge[stelle - 1] : null;
+  const naechste = stelle >= 0 && stelle < folge.length - 1 ? folge[stelle + 1] : null;
 
   return (
     <Rahmen
@@ -121,14 +165,15 @@ export default function BibliothekThema() {
       ].filter(Boolean).join(" · ")}
     >
       {navigation.length > 2 && (
-        <nav aria-label="Abschnitte" className="sticky top-0 z-10 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b bg-background px-4 text-sm">
+        <nav aria-label="Abschnitte" className="sticky top-0 z-10 -mx-4 mb-6 flex gap-1 overflow-x-auto border-b bg-background px-4 text-sm lg:hidden">
           {navigation.map(([anker, label]) => (
             <a key={anker} href={`#${anker}`} className="whitespace-nowrap px-2 py-2 text-muted-foreground hover:text-foreground">{label}</a>
           ))}
         </nav>
       )}
 
-      <div className="max-w-[48rem] space-y-10">
+      <div className="lg:grid lg:grid-cols-[minmax(0,48rem)_13rem] lg:gap-12">
+      <div className="min-w-0 space-y-10">
         {mitRolle && rolle && !fuerRolle(thema.roles, rolle) && (
           <p className="flex items-center gap-2 text-sm text-muted-foreground">
             <Info size={15} /> Diese Seite gilt nicht für „{rollenName(rolle)}“.
@@ -140,7 +185,7 @@ export default function BibliothekThema() {
             {kurz && (
               <section id="kurz" aria-label="Kurzantwort" className="scroll-mt-14 rounded-lg border bg-card p-5">
                 <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Kurzantwort</p>
-                <Text inhalt={kurz} className="mt-1 max-w-none text-[1.0625rem] leading-relaxed" />
+                <Text inhalt={kurz} lesetext className="mt-1 max-w-none text-[1.0625rem] leading-relaxed" />
               </section>
             )}
             {hintergrund && (
@@ -149,7 +194,7 @@ export default function BibliothekThema() {
                   <ChevronRight size={16} className="transition-transform group-open:rotate-90" aria-hidden />
                   Historischer Hintergrund
                 </summary>
-                <Text inhalt={hintergrund} className="mt-2 pl-6" />
+                <Text inhalt={hintergrund} lesetext className="mt-2 pl-6" />
               </details>
             )}
           </div>
@@ -157,7 +202,7 @@ export default function BibliothekThema() {
 
         {!!thema.tree?.length && (
           <section aria-labelledby="gliederung">
-            <h2 id="gliederung" className={h2}>Gliederung</h2>
+            <h2 id="gliederung" className={`${h2} scroll-mt-14`}>Gliederung</h2>
             <Gliederungsbaum baum={thema.tree} />
           </section>
         )}
@@ -173,38 +218,38 @@ export default function BibliothekThema() {
               )}
             </div>
             {rahmen.length > 0 && <RahmenTabelle rahmen={rahmen} rolle={mitRolle ? rolle : null} stufeVon={stufeVon} />}
-            {darstellungText && <Text inhalt={darstellungText} className={rahmen.length ? "mt-3" : ""} />}
+            {darstellungText && <Text inhalt={darstellungText} lesetext className={rahmen.length ? "mt-3" : ""} />}
           </section>
         )}
 
         {quellen && (
           <section id="quellen" aria-labelledby="quellen-t" className="scroll-mt-14">
-            <h2 id="quellen-t" className={h2}>Quellen</h2>
-            <Text inhalt={quellen} className="mt-2" />
+            <h2 id="quellen-t" className={h2}>Was die Quellen sagen</h2>
+            <Text inhalt={quellen} lesetext className="mt-2" />
           </section>
         )}
 
         {(befund || zeigtHier.length > 0) && (
           <section id="befund" aria-labelledby="befund-t" className="scroll-mt-14">
-            <h2 id="befund-t" className={h2}>Befund</h2>
+            <h2 id="befund-t" className={h2}>Was Fotos zeigen</h2>
             {zeigtHier.length > 0 && <Zaehltabelle thema={thema.id} tafeln={tafeln} darstellung={d} />}
-            <Text inhalt={befund} className="mt-2" />
+            <Text inhalt={befund} lesetext className="mt-2" />
           </section>
         )}
 
         {uebrige.map((a, i) => (
           <section key={`u-${i}`}>
             {a.titel && <h2 className={h2}>{a.titel}</h2>}
-            <Text inhalt={a.text} className="mt-2" />
+            <Text inhalt={a.text} lesetext className="mt-2" />
           </section>
         ))}
 
         {offen && (
           <section id="offen" aria-labelledby="offen-t" className="scroll-mt-14">
-            <h2 id="offen-t" className={h2}>Offen</h2>
+            <h2 id="offen-t" className={h2}>Was wir noch nicht wissen</h2>
             <ul className="mt-3 space-y-2">
-              {offeneFragen(offen).map((f, i) => (
-                <li key={i} className="rounded-lg border bg-card px-4 py-3"><Text inhalt={f} className="max-w-none prose-p:my-0" /></li>
+              {offeneFragen(fuerLesende(offen)).map((f, i) => (
+                <li key={i} className="rounded-lg border bg-card px-4 py-3"><Text inhalt={f} lesetext className="max-w-none prose-p:my-0" /></li>
               ))}
             </ul>
           </section>
@@ -225,10 +270,9 @@ export default function BibliothekThema() {
                         type="button"
                         aria-pressed={stufenFilter === s}
                         onClick={() => setStufenFilter(s as Stufe | null)}
-                        title={s ? STUFE[s as Stufe].label : undefined}
                         className={stufenFilter === s ? "font-semibold text-foreground" : "underline underline-offset-2 hover:text-foreground"}
                       >
-                        {s ? `${s} ${zaehl(s as Stufe)}` : `Alle ${alleBelege.length}`}
+                        {s ? `${STUFE[s as Stufe].label} ${zaehl(s as Stufe)}` : `Alle ${alleBelege.length}`}
                       </button>
                     </span>
                   ))}
@@ -271,15 +315,91 @@ export default function BibliothekThema() {
           </section>
         )}
 
-        <div className="flex flex-wrap justify-between gap-2 border-t pt-4 text-sm">
-          <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`} className="text-primary hover:underline">
-            ↑ Kapitel {thema.chapter}{kapitel ? ` · ${kapitel.titel}` : ""}
-          </Link>
-          <span className="text-xs text-muted-foreground">
-            <span className="font-mono">{thema.id}</span>{thema.as_of && <> · Stand {datum(thema.as_of)}</>}
-          </span>
-        </div>
+        <nav aria-label="Im Kapitel weiterlesen" className="grid gap-3 border-t pt-5 sm:grid-cols-2">
+          {vorige ? (
+            <Link to={`/intern/bibliothek/thema/${vorige.id}`} className="group rounded-lg border bg-card p-3 hover:border-primary/50">
+              <span className="flex items-center gap-1 text-xs text-muted-foreground"><ChevronLeft size={14} aria-hidden /> Vorige Seite</span>
+              <span className="mt-0.5 block font-medium leading-snug group-hover:underline">{vorige.title}</span>
+            </Link>
+          ) : <span className="hidden sm:block" />}
+          {naechste ? (
+            <Link to={`/intern/bibliothek/thema/${naechste.id}`} className="group rounded-lg border bg-card p-3 text-right hover:border-primary/50">
+              <span className="flex items-center justify-end gap-1 text-xs text-muted-foreground">Nächste Seite <ChevronRight size={14} aria-hidden /></span>
+              <span className="mt-0.5 block font-medium leading-snug group-hover:underline">{naechste.title}</span>
+            </Link>
+          ) : (
+            <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`} className="group rounded-lg border bg-card p-3 text-right hover:border-primary/50">
+              <span className="block text-xs text-muted-foreground">Ende des Kapitels</span>
+              <span className="mt-0.5 block font-medium leading-snug group-hover:underline">Zurück zum Inhaltsverzeichnis</span>
+            </Link>
+          )}
+        </nav>
+        {(pflegen || thema.as_of) && (
+          <p className="text-xs text-muted-foreground">
+            {pflegen && <span className="font-mono">{thema.id}</span>}
+            {pflegen && thema.as_of && " · "}
+            {thema.as_of && <>Stand {datum(thema.as_of)}</>}
+          </p>
+        )}
+      </div>
+      <Inhaltsverzeichnis
+        navigation={navigation}
+        nummernZeigen={nummernZeigen}
+        nummernSetzen={nummernSetzen}
+        hatBelege={alleBelege.length > 0}
+      />
       </div>
     </Rahmen>
+  );
+}
+
+/**
+ * Das mitlaufende Inhaltsverzeichnis auf breiten Bildschirmen: markiert den
+ * Abschnitt, der gerade gelesen wird. Darunter der Schalter für die
+ * Kartennummern – wer am Stand Nummern nennen will, braucht sie im Text.
+ */
+function Inhaltsverzeichnis({ navigation, nummernZeigen, nummernSetzen, hatBelege }: {
+  navigation: [string, string][];
+  nummernZeigen: boolean;
+  nummernSetzen: (zeigen: boolean) => void;
+  hatBelege: boolean;
+}) {
+  const aktiv = useAktiverAbschnitt(navigation.map(([anker]) => anker)) ?? navigation[0]?.[0];
+  return (
+    <aside className="hidden lg:block">
+      <div className="sticky top-20 space-y-5">
+        {navigation.length > 1 && (
+          <nav aria-label="Auf dieser Seite">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Auf dieser Seite</p>
+            <ul className="space-y-0.5 border-l text-sm">
+              {navigation.map(([anker, label]) => (
+                <li key={anker}>
+                  <a
+                    href={`#${anker}`}
+                    aria-current={aktiv === anker ? "location" : undefined}
+                    className={`-ml-px block border-l-2 py-1 pl-3 ${
+                      aktiv === anker ? "border-primary font-medium text-foreground" : "border-transparent text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    {label}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+        )}
+        {hatBelege && (
+          <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
+            <input
+              type="checkbox"
+              checked={nummernZeigen}
+              onChange={(e) => nummernSetzen(e.target.checked)}
+              className="mt-0.5"
+            />
+            <span>Kartennummern im Text zeigen</span>
+          </label>
+        )}
+      </div>
+    </aside>
   );
 }
