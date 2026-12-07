@@ -1,6 +1,6 @@
 import {
   Abstandhalter, Besucherhinweis, BildMitKasten, Bildnachweise, Darstellungen, EigenesHtml, FotoMitKarte,
-  FotoNebenKopf, TextMitEinzug, Einzelbild, Galerie, Karten, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
+  FotoNebenKopf, TextMitEinzug, Einzelbild, Galerie, Karten, Lagekarte, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
   Quellen, Rahmenkasten, Seitenkopf, Termine, Textabschnitt, Titelbild, Trennlinie,
   Ueberschrift, Veranstalteranfrage, ZweiSpalten,
 } from "./bausteine";
@@ -29,6 +29,7 @@ const BAUSTEINE: Record<string, BausteinKomponente> = {
   Personenbilder,
   Kennzahlen,
   Einzelbild,
+  Lagekarte,
   Karten,
   Knopf,
   Galerie,

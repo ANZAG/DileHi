@@ -2,7 +2,7 @@ import type { Config } from "@puckeditor/core";
 import {
   Abstandhalter, Besucherhinweis, BildMitKasten, Bildnachweise, Darstellungen, EigenesHtml, FotoMitKarte,
   FotoNebenKopf, TextMitEinzug,
-  Einzelbild, Galerie, Karten, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
+  Einzelbild, Galerie, Karten, Lagekarte, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
   Quellen, Rahmenkasten, Seitenkopf, Termine, Textabschnitt, Titelbild, Trennlinie,
   Ueberschrift, Veranstalteranfrage, ZweiSpalten,
 } from "./bausteine";
@@ -236,6 +236,11 @@ export type Bausteine = {
     bildunterschrift?: string;
     bildbreite: "voll" | "mittel" | "schmal";
   } & typeof layoutVorgaben;
+  Lagekarte: {
+    zeit: "1300" | "1815" | "1916";
+    bildunterschrift?: string;
+    kartenbreite: "voll" | "mittel" | "schmal";
+  } & typeof layoutVorgaben;
   Karten: {
     karten: { titel: string; text: string; bildSchluessel?: string; ziel?: string }[];
     spalten: "zwei" | "drei";
@@ -337,7 +342,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
       components: ["Ueberschrift", "Textabschnitt", "TextMitEinzug", "Rahmenkasten", "Hinweiskasten", "Kennzahlen"],
     },
     bildUndText: { title: "Bild und Text", components: ["ZweiSpalten", "BildMitKasten", "FotoMitKarte"] },
-    bilder: { title: "Bilder", components: ["Einzelbild", "Galerie", "Personenbilder", "Bildnachweise", "Logos"] },
+    bilder: { title: "Bilder", components: ["Einzelbild", "Lagekarte", "Galerie", "Personenbilder", "Bildnachweise", "Logos"] },
     startseite: { title: "Für die Startseite", components: ["Eckdaten", "Zeitstrahl", "Aktionskaesten"] },
     navigation: { title: "Verweise", components: ["Karten", "Knopf"] },
     vereinsdaten: {
@@ -802,6 +807,35 @@ export const puckConfig: Config<{ components: Bausteine }> = {
         abstandOben: "klein", abstandUnten: "klein",
       },
       render: Einzelbild,
+    },
+
+    Lagekarte: {
+      label: "Lagekarte",
+      fields: {
+        zeit: {
+          type: "select", label: "Karte",
+          options: [
+            { label: "Nassau um 1300", value: "1300" },
+            { label: "Herzogtum Nassau 1816–1866", value: "1815" },
+            { label: "Provinz Hessen-Nassau 1914", value: "1916" },
+          ],
+        },
+        bildunterschrift: { type: "text", label: "Bildunterschrift" },
+        kartenbreite: {
+          type: "radio", label: "Breite der Karte",
+          options: [
+            { label: "Volle Spalte", value: "voll" },
+            { label: "Mittel", value: "mittel" },
+            { label: "Schmal", value: "schmal" },
+          ],
+        },
+        ...layoutFelder,
+      },
+      defaultProps: {
+        ...layoutVorgaben, zeit: "1300", bildunterschrift: "", kartenbreite: "mittel",
+        abstandOben: "klein", abstandUnten: "klein",
+      },
+      render: Lagekarte,
     },
 
     Karten: {

@@ -89,6 +89,10 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
     kurz: "Ein einzelnes Bild, wahlweise mit Bildunterschrift.",
     skizze: [["bild", 24, 8, 72, 46], ["text", 34, 58, 52, 3]],
   },
+  Lagekarte: {
+    kurz: "Eine Karte Nassaus um 1300, 1816–1866 oder 1914, mit Übersicht, Legende und Quellen.",
+    skizze: [["flaeche", 35, 4, 50, 50], ["karte", 38, 7, 14, 12], ["farbe", 56, 26, 10, 9], ["linie", 35, 48, 50, 1], ["text", 35, 58, 50, 3]],
+  },
   Galerie: {
     kurz: "Mehrere Bilder im Raster; ein Klick zeigt sie groß.",
     skizze: [0, 1, 2, 3, 4, 5].map((i) => ["bild", 8 + (i % 3) * 36, 10 + Math.floor(i / 3) * 28, 32, 24] as [Form, number, number, number, number]),

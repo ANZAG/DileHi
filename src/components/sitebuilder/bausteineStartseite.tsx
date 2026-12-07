@@ -9,6 +9,7 @@ import { useSprache } from "@/hooks/useSprache";
 import { cn } from "@/lib/utils";
 import { FARBGRUND, abstandKlasse, flaechenKlasse, type Abstand, type Hintergrund } from "./gestaltung";
 import type { Zeitpunkt } from "./lagekarte/NassauKarte";
+import { kartenQuelle } from "./lagekarte/quelle";
 
 const Lagekarte = lazy(() => import("./lagekarte/Lagekarte"));
 
@@ -177,7 +178,7 @@ export function Zeitstrahl({
   if (liste.length === 0) return null;
   const gewaehlt = liste[Math.min(aktiv, liste.length - 1)];
   const karte = gewaehlt.karte || null;
-  const quelle = karte ? [t.lagekarte[karte].quelle, t.lagekarte.quellen].filter(Boolean).join(" ") : "";
+  const quelle = karte ? kartenQuelle(t, karte) : "";
 
   return (
     <section className={`${flaechenKlasse(hintergrund ?? "karte")} ${abstandKlasse(abstandOben, abstandUnten, abstand ?? "weit")}`}>

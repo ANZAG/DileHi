@@ -34,19 +34,39 @@ function Legende({ zeit }: { zeit: Zeitpunkt }) {
 }
 
 /**
- * Die Kartenhälfte des Zeitstrahls: der Ausschnitt um Rhein, Main und Lahn,
- * oben links die Übersicht Mitteleuropas, unten die Legende.
+ * Die Lagekarte: der Ausschnitt um Rhein, Main und Lahn, oben links die
+ * Übersicht Mitteleuropas, dazu die Legende.
  *
- * Eigene Datei, damit der Zeitstrahl sie nachlädt: Die Kartendaten sind gut
- * 190 KB groß und gehören nur auf Seiten, die eine Karte zeigen.
+ * Eigene Datei, damit Zeitstrahl und Kartenbaustein sie nachladen: Die
+ * Kartendaten sind gut 190 KB groß und gehören nur auf Seiten, die eine Karte
+ * zeigen.
+ *
+ * @param legendeDarunter Ohne Angabe füllt die Karte die umgebende Fläche und
+ *   die Legende liegt unten auf ihr. Mit Angabe ist die Karte quadratisch und
+ *   die Legende steht darunter, damit sie bei schmaler Karte keine Orte verdeckt.
  */
-export default function Lagekarte({ zeit }: { zeit: Zeitpunkt }) {
-  return (
+export default function Lagekarte({ zeit, legendeDarunter = false }: { zeit: Zeitpunkt; legendeDarunter?: boolean }) {
+  const karte = (
     <>
       <NassauKarte ansicht="ausschnitt" zeit={zeit} fuellen className="absolute inset-0" />
       <div className="absolute left-3 top-3 w-[32%] max-w-[10rem] overflow-hidden rounded-md border border-foreground/20 bg-card shadow-sm">
         <NassauKarte ansicht="uebersicht" zeit={zeit} className="rounded-none border-0" />
       </div>
+    </>
+  );
+  if (legendeDarunter) {
+    return (
+      <>
+        <div className="relative aspect-square">{karte}</div>
+        <div className="border-t px-4 py-2">
+          <Legende zeit={zeit} />
+        </div>
+      </>
+    );
+  }
+  return (
+    <>
+      {karte}
       <div className="absolute inset-x-0 bottom-0 bg-card/85 px-4 py-2 backdrop-blur-sm">
         <Legende zeit={zeit} />
       </div>

@@ -11,6 +11,7 @@
 export * from "./kopf";
 export * from "./text";
 export * from "./bilder";
+export * from "./karte";
 export * from "./personenUndKarten";
 export * from "./struktur";
 export * from "./anbindungen";
