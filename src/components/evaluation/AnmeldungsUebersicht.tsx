@@ -1,9 +1,26 @@
 import { AlertTriangle, Bed, Car, Check, Tent, Users } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import type { CoverageItem } from "./EvalCoverage";
 import type { HelperTaskResult } from "./EvalHelperTasks";
 import type { AllergyNote } from "./EvalCatering";
+
+/**
+ * Ein Bedarfsabgleich: Vorhandenes und Gebrauchtes nebeneinander, denn die
+ * Planungsfragen lauten fast alle „reicht X für Y?“, nicht „wie viele X“.
+ */
+export interface CoverageItem {
+  /** "beds" oder "seats"; danach wählt die Kennzahlenreihe die Kachel. */
+  key: string;
+  label: string;
+  /** Was vorhanden ist. */
+  have: number;
+  /** Was gebraucht wird. */
+  need: number;
+  /** Einheit im Klartext, z. B. "Schlafplätze". */
+  unit: string;
+  /** Woher die beiden Zahlen kommen – damit niemand raten muss. */
+  hint: string;
+}
 
 /**
  * Kennzahlen und Bedarfsabgleich in einer Reihe. Jede Zahl steht nur einmal:

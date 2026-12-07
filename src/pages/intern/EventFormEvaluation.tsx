@@ -23,7 +23,6 @@ import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fiel
 import EvalHelperTasks, { type HelperTaskResult } from "@/components/evaluation/EvalHelperTasks";
 import EvalCatering from "@/components/evaluation/EvalCatering";
 import { aggregateCatering } from "@/components/evaluation/aggregateCatering";
-import EvalCoverage, { type CoverageItem } from "@/components/evaluation/EvalCoverage";
 import LinkWithQr from "@/components/evaluation/LinkWithQr";
 import {
   CLUB_TENTS,
@@ -41,7 +40,6 @@ import {
 import { autoLayout, type TentItem } from "@/components/evaluation/TentVisualizer";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
 import { useModule, moduleOn } from "@/hooks/useModule";
-import EvalSummaryCards from "@/components/evaluation/EvalSummaryCards";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
@@ -49,9 +47,7 @@ import { SEITE } from "@/lib/layout";
 import { SeitenTitel } from "@/components/onboarding/NeuHier";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
 import { Feld } from "@/components/ui/feld";
-import AuswertungAbschnitt from "@/components/evaluation/AuswertungAbschnitt";
-import { useOffeneAbschnitte } from "@/components/evaluation/abschnitte";
-import { Kennzahlenreihe, OffenePunkte } from "@/components/evaluation/AnmeldungsUebersicht";
+import { Kennzahlenreihe, OffenePunkte, type CoverageItem } from "@/components/evaluation/AnmeldungsUebersicht";
 import { Reiterleiste, Reitertafel, type Reiter } from "@/components/ui/reiter";
 
 interface ProgramItem {
@@ -59,23 +55,25 @@ interface ProgramItem {
   person: string;
 }
 
-/** Die Reiter der Anmeldungsseite in der Gliederung „reiter“. */
-type Ansicht = "uebersicht" | "teilnehmende" | "versorgung" | "formular";
+/** Die Reiter der Anmeldungsseite. */
+export type Ansicht = "uebersicht" | "teilnehmende" | "versorgung" | "formular";
 
 /**
- * Anmeldungen zu einer Veranstaltung auswerten.
+ * Anmeldungen zu einer Veranstaltung in flachen Reitern: Übersicht,
+ * Teilnehmende, Versorgung & Lager und das Formular. Die Adresse merkt sich
+ * den Reiter in `?reiter=`.
  *
- * @param embedded   Als Teil von EventFormPage, die Kopf und Rahmen stellt.
- * @param gliederung „abschnitte“ stapelt alles auf einer Seite; „reiter“
- *                   verteilt es auf flache Reiter, die Adresse merkt sich
- *                   den Reiter in `?reiter=`.
- * @param formular   Inhalt des Reiters „Formular“ in der Gliederung „reiter“.
+ * @param embedded    Als Teil von EventFormPage, die Kopf und Rahmen stellt.
+ * @param formular    Inhalt des Reiters „Formular“.
+ * @param startReiter Reiter ohne `?reiter=` in der Adresse; so führen die
+ *                    Adressen …/formular und …/auswertung weiter dorthin,
+ *                    wohin sie immer geführt haben.
  */
 export default function EventFormEvaluation({
   embedded = false,
-  gliederung = "abschnitte",
   formular,
-}: { embedded?: boolean; gliederung?: "abschnitte" | "reiter"; formular?: React.ReactNode } = {}) {
+  startReiter = "uebersicht",
+}: { embedded?: boolean; formular?: React.ReactNode; startReiter?: Ansicht } = {}) {
   const { eventId } = useParams<{ eventId: string }>();
   const { user, hasPermission } = useAuth();
   const canModerate = hasPermission("events.moderate");
@@ -147,7 +145,6 @@ export default function EventFormEvaluation({
 
   const { data: members = [] } = useMitgliederverzeichnis();
   const laedt = formularLaedt || anmeldungenLaden;
-  const [offeneAbschnitte, setAbschnittOffen] = useOffeneAbschnitte(user?.id);
 
   // Nur die Änderung senden, nicht den ganzen settings-Blob aus dem Browser-Cache.
   const saveSettings = useFormSettings(form?.id, eventId);
@@ -607,28 +604,10 @@ export default function EventFormEvaluation({
     );
   }
 
-  // Bis zur ersten Anmeldung stünden darunter nur Nullen und leere Rechner.
-  if (responses.length === 0 && gliederung === "abschnitte") {
-    return (
-      <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
-        {verantwortlicheUndLinks}
-        <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          Noch keine Anmeldungen. Sobald die ersten eingehen, erscheinen hier die Kennzahlen,
-          Bedarf und Verpflegung, Helfer und Fahrzeuge, die Zeltplanung und die Liste aller Anmeldungen.
-        </p>
-      </Rahmen>
-    );
-  }
-
   const zeigeVerpflegung = moduleOn(module, "catering") && summary.cateringDays.length > 0;
   const zeigeHelfer = moduleOn(module, "helpers") && summary.helperResults.length > 0;
   const zeigeFahrzeuge =
     moduleOn(module, "carpools") && (summary.hasTransportFields || summary.hasKitchenFields);
-  const abschnitt = (id: string) => ({
-    id,
-    offen: offeneAbschnitte.has(id),
-    onOffenChange: (auf: boolean) => setAbschnittOffen(id, auf),
-  });
 
   const csvKnopf = (
     <Button data-tour="knopf-csv" variant="outline" size="sm" onClick={exportCSV}>
@@ -759,124 +738,80 @@ export default function EventFormEvaluation({
     />
   );
 
-  if (gliederung === "reiter") {
-    // Der Reiter für Versorgung und Lager erscheint nur, wenn der Verein
-    // eines der Module dafür nutzt; sonst stünde er leer da.
-    const mitVersorgung = ["catering", "helpers", "carpools", "camp_logistics"].some((m) => moduleOn(module, m));
-    const reiter: Reiter<Ansicht>[] = [
-      { id: "uebersicht", label: "Übersicht", icon: LayoutDashboard },
-      { id: "teilnehmende", label: "Teilnehmende", icon: Users, zahl: responses.length },
-      ...(mitVersorgung ? [{ id: "versorgung" as const, label: "Versorgung & Lager", icon: Soup }] : []),
-      { id: "formular", label: "Formular", icon: FileText },
-    ];
-    const gewuenscht = suche.get("reiter") as Ansicht | null;
-    const aktiv = reiter.some((r) => r.id === gewuenscht) ? gewuenscht! : "uebersicht";
-    const wechsle = (id: Ansicht) => {
-      const naechste = new URLSearchParams(suche);
-      if (id === "uebersicht") naechste.delete("reiter");
-      else naechste.set("reiter", id);
-      setSuche(naechste, { replace: true, state: location.state });
-    };
-    const leer = responses.length === 0;
-    const nochNichts = (
-      <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-        Noch keine Anmeldungen. Sobald die ersten eingehen, erscheinen sie hier.
-      </p>
-    );
-
-    return (
-      <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
-        <Reiterleiste reiter={reiter} aktiv={aktiv} onWechsel={wechsle} praefix="anmeldung" beschriftung="Bereiche der Anmeldung" />
-
-        <Reitertafel id="uebersicht" praefix="anmeldung" aktiv={aktiv === "uebersicht"}>
-          <div className="space-y-6">
-            {leer ? nochNichts : (
-              <>
-                <Kennzahlenreihe
-                  anmeldungen={responses.length}
-                  zelte={summary.tents.length}
-                  schlafplaetze={summary.totalCapacity}
-                  fahrzeuge={summary.carsCount}
-                  abgleich={summary.coverage}
-                />
-                <OffenePunkte
-                  abgleich={summary.coverage}
-                  aufgaben={moduleOn(module, "helpers") ? summary.helperResults : []}
-                  allergien={moduleOn(module, "catering") ? summary.allergyNotes : []}
-                  zurVersorgung={mitVersorgung ? () => wechsle("versorgung") : undefined}
-                />
-              </>
-            )}
-            {verantwortlicheUndLinks}
-          </div>
-        </Reitertafel>
-
-        <Reitertafel id="teilnehmende" praefix="anmeldung" aktiv={aktiv === "teilnehmende"}>
-          {leer ? nochNichts : (
-            <>
-              <div className="mb-3 flex justify-end">{csvKnopf}</div>
-              {antworten}
-            </>
-          )}
-        </Reitertafel>
-
-        {mitVersorgung && (
-          <Reitertafel id="versorgung" praefix="anmeldung" aktiv={aktiv === "versorgung"}>
-            {verpflegung}
-            {helferUndFahrzeuge}
-            {/* Den Pool ändern nur Moderierende; alle anderen sehen das Ergebnis im Zeltplan. */}
-            {canModerate && zeltpool}
-            {lageplanUndRechner}
-          </Reitertafel>
-        )}
-
-        <Reitertafel id="formular" praefix="anmeldung" aktiv={aktiv === "formular"}>
-          {formular}
-        </Reitertafel>
-      </Rahmen>
-    );
-  }
+  // Der Reiter für Versorgung und Lager erscheint nur, wenn der Verein
+  // eines der Module dafür nutzt; sonst stünde er leer da.
+  const mitVersorgung = ["catering", "helpers", "carpools", "camp_logistics"].some((m) => moduleOn(module, m));
+  const reiter: Reiter<Ansicht>[] = [
+    { id: "uebersicht", label: "Übersicht", icon: LayoutDashboard },
+    { id: "teilnehmende", label: "Teilnehmende", icon: Users, zahl: responses.length },
+    ...(mitVersorgung ? [{ id: "versorgung" as const, label: "Versorgung & Lager", icon: Soup }] : []),
+    { id: "formular", label: "Formular", icon: FileText },
+  ];
+  const gewuenscht = suche.get("reiter") as Ansicht | null;
+  const aktiv = reiter.some((r) => r.id === gewuenscht) ? gewuenscht!
+    : reiter.some((r) => r.id === startReiter) ? startReiter : "uebersicht";
+  const wechsle = (id: Ansicht) => {
+    const naechste = new URLSearchParams(suche);
+    if (id === startReiter) naechste.delete("reiter");
+    else naechste.set("reiter", id);
+    setSuche(naechste, { replace: true, state: location.state });
+  };
+  const leer = responses.length === 0;
+  const nochNichts = (
+    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
+      Noch keine Anmeldungen. Sobald die ersten eingehen, erscheinen sie hier.
+    </p>
+  );
 
   return (
     <Rahmen embedded={embedded} onBack={handleBack} untertitel={event?.title}>
-      <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-        <h2 className="font-semibold text-lg">Überblick</h2>
-        {csvKnopf}
-      </div>
+      <Reiterleiste reiter={reiter} aktiv={aktiv} onWechsel={wechsle} praefix="anmeldung" beschriftung="Bereiche der Anmeldung" />
 
-      <EvalSummaryCards
-        responsesCount={responses.length}
-        tentsCount={summary.tents.length}
-        totalCapacity={summary.totalCapacity}
-        carsCount={summary.carsCount}
-        totalSeats={summary.totalSeats}
-      />
+      <Reitertafel id="uebersicht" praefix="anmeldung" aktiv={aktiv === "uebersicht"}>
+        <div className="space-y-6">
+          {leer ? nochNichts : (
+            <>
+              <Kennzahlenreihe
+                anmeldungen={responses.length}
+                zelte={summary.tents.length}
+                schlafplaetze={summary.totalCapacity}
+                fahrzeuge={summary.carsCount}
+                abgleich={summary.coverage}
+              />
+              <OffenePunkte
+                abgleich={summary.coverage}
+                aufgaben={moduleOn(module, "helpers") ? summary.helperResults : []}
+                allergien={moduleOn(module, "catering") ? summary.allergyNotes : []}
+                zurVersorgung={mitVersorgung ? () => wechsle("versorgung") : undefined}
+              />
+            </>
+          )}
+          {verantwortlicheUndLinks}
+        </div>
+      </Reitertafel>
 
-      <AuswertungAbschnitt titel="Verantwortliche und Links" {...abschnitt("verantwortliche")}>
-        {verantwortlicheUndLinks}
-      </AuswertungAbschnitt>
+      <Reitertafel id="teilnehmende" praefix="anmeldung" aktiv={aktiv === "teilnehmende"}>
+        {leer ? nochNichts : (
+          <>
+            <div className="mb-3 flex justify-end">{csvKnopf}</div>
+            {antworten}
+          </>
+        )}
+      </Reitertafel>
 
-      {(summary.coverage.length > 0 || zeigeVerpflegung) && (
-        <AuswertungAbschnitt titel="Bedarf und Verpflegung" {...abschnitt("bedarf")}>
-          <EvalCoverage items={summary.coverage} />
+      {mitVersorgung && (
+        <Reitertafel id="versorgung" praefix="anmeldung" aktiv={aktiv === "versorgung"}>
           {verpflegung}
-        </AuswertungAbschnitt>
-      )}
-
-      {(zeigeHelfer || zeigeFahrzeuge) && (
-        <AuswertungAbschnitt titel="Helfer und Fahrzeuge" {...abschnitt("helfer")}>
           {helferUndFahrzeuge}
-        </AuswertungAbschnitt>
+          {/* Den Pool ändern nur Moderierende; alle anderen sehen das Ergebnis im Zeltplan. */}
+          {canModerate && zeltpool}
+          {lageplanUndRechner}
+        </Reitertafel>
       )}
 
-      <AuswertungAbschnitt titel="Zeltplatz" {...abschnitt("zeltplatz")}>
-        {zeltpool}
-        {lageplanUndRechner}
-      </AuswertungAbschnitt>
-
-      <AuswertungAbschnitt titel="Alle Anmeldungen" zusatz={`(${responses.length})`} {...abschnitt("anmeldungen")}>
-        {antworten}
-      </AuswertungAbschnitt>
+      <Reitertafel id="formular" praefix="anmeldung" aktiv={aktiv === "formular"}>
+        {formular}
+      </Reitertafel>
     </Rahmen>
   );
 }

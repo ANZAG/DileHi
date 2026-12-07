@@ -70,30 +70,35 @@ beforeEach(() => {
 
 /** Auswertung der Anmeldungen (pages/intern/EventFormEvaluation.tsx). */
 describe("EventFormEvaluation", () => {
-  it("zeigt vor der ersten Anmeldung nur Verantwortliche und Links", async () => {
+  it("zeigt vor der ersten Anmeldung in der Übersicht nur Verantwortliche und Links", async () => {
     zeichneSeite();
-    expect(await screen.findByText(/Noch keine Anmeldungen\. Sobald die ersten eingehen/)).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Verantwortliche" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Links" })).toBeInTheDocument();
+    // Jeder Reiter zeigt den Hinweis; sichtbar ist nur der in der Übersicht.
+    const hinweise = await screen.findAllByText(/Noch keine Anmeldungen\. Sobald die ersten eingehen/);
+    expect(hinweise.filter((h) => h.checkVisibility?.() ?? !h.closest("[hidden]"))).toHaveLength(1);
+    expect(screen.getByRole("tab", { name: "Übersicht" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("heading", { name: "Verantwortliche" })).toBeVisible();
+    expect(screen.getByRole("heading", { name: "Links" })).toBeVisible();
     expect(screen.queryByRole("button", { name: /CSV/ })).toBeNull();
-    expect(screen.queryByText("Zelte aus dem Pool")).toBeNull();
   });
 
-  it("gliedert die Auswertung in zuklappbare Abschnitte und merkt sie je Nutzer", async () => {
+  it("verteilt die Auswertung auf flache Reiter und nennt nur echte Allergien", async () => {
     daten.anmeldungen = [anmeldung("r1", "Anna", "Nüsse"), anmeldung("r2", "Ben", "–")];
     zeichneSeite();
 
-    const csv = await screen.findByRole("button", { name: "Als Tabelle herunterladen (CSV)" });
-    expect(csv.closest("div")).toContainElement(screen.getByRole("heading", { name: "Überblick" }));
+    expect(await screen.findByText(/Eine Person nennt Allergien/)).toBeVisible();
+    const teilnehmende = screen.getByRole("tab", { name: /Teilnehmende/ });
+    expect(teilnehmende).toHaveAttribute("aria-selected", "false");
+    expect(screen.getByRole("button", { name: "Als Tabelle herunterladen (CSV)", hidden: true })).not.toBeVisible();
 
-    const verantwortliche = screen.getByRole("button", { name: "Verantwortliche und Links" });
-    const alle = screen.getByRole("button", { name: /^Alle Anmeldungen/ });
-    expect(verantwortliche).toHaveAttribute("aria-expanded", "false");
-    expect(alle).toHaveAttribute("aria-expanded", "true");
+    fireEvent.click(teilnehmende);
+    expect(teilnehmende).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("button", { name: "Als Tabelle herunterladen (CSV)" })).toBeVisible();
 
-    fireEvent.click(verantwortliche);
-    expect(verantwortliche).toHaveAttribute("aria-expanded", "true");
-    expect(JSON.parse(localStorage.getItem("auswertung-abschnitte:nutzer-1")!)).toContain("verantwortliche");
+    // Pfeiltaste nach rechts: nächster Reiter, und der Fokus wandert mit.
+    fireEvent.keyDown(teilnehmende, { key: "ArrowRight" });
+    const versorgung = screen.getByRole("tab", { name: "Versorgung & Lager" });
+    expect(versorgung).toHaveAttribute("aria-selected", "true");
+    expect(versorgung).toHaveFocus();
   });
 });
 
