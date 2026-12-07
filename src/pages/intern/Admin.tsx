@@ -141,9 +141,6 @@ const Admin = () => {
     ...(hasPermission("site.content_edit") || hasPermission("gallery.manage") ? [
       { id: "kategorien" as const, gruppe: "website", label: "Kategorien", icon: Tags, desc: "Themen für Galerie, Quellen und Highlights" },
     ] : []),
-    ...(hasPermission("system.integrations") ? [
-      { id: "embed" as const, gruppe: "technik", label: "Einbindung", icon: Code2, desc: "Inhalte auf fremden Seiten zeigen" , module: "embedding"},
-    ] : []),
     ...(hasPermission("system.integrations") && dateiablage?.file_storage === "sharepoint" ? [
       { id: "ablage" as const, gruppe: "intern", label: "Eingangskorb", icon: Inbox, desc: "Dateien aus SharePoint zuordnen", module: "sources" },
     ] : []),
@@ -166,6 +163,9 @@ const Admin = () => {
     ] : []),
     ...(hasPermission("system.settings") ? [
       { id: "erscheinungsbild" as const, gruppe: "technik", label: "Erscheinungsbild", icon: Palette, desc: "Name, Logo, Farben, E-Mail, Dateiablage" },
+    ] : []),
+    ...(hasPermission("system.integrations") ? [
+      { id: "embed" as const, gruppe: "technik", label: "Einbindung", icon: Code2, desc: "Inhalte auf fremden Seiten zeigen" , module: "embedding"},
     ] : []),
     ...(canOrganisation ? [
       { id: "vorlagen" as const, gruppe: "system", label: "E-Mail-Vorlagen", icon: MailPlus, desc: "Texte der versendeten Mails" },
@@ -289,10 +289,12 @@ const Admin = () => {
                         : "bg-card hover:shadow-sm"
                     }`}
                   >
-                    <tab.icon size={20} className={activeTab === tab.id ? "text-primary" : "text-muted-foreground"} />
                     {/* Die gewählte Kachel ist am Rahmen und am Grund zu
                         erkennen; die Beschriftung bleibt dunkel. */}
-                    <span className="text-sm font-semibold mt-2">{tab.label}</span>
+                    <span className="flex items-center gap-2">
+                      <tab.icon size={18} aria-hidden className={`shrink-0 ${activeTab === tab.id ? "text-primary" : "text-muted-foreground"}`} />
+                      <span className="text-sm font-semibold">{tab.label}</span>
+                    </span>
                     <span className="text-xs text-muted-foreground mt-0.5 hidden sm:block">{tab.desc}</span>
                   </button>
                 ))}
