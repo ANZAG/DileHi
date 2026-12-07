@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { aggregateCatering, NO_DIET_ANSWER } from "@/components/evaluation/aggregateCatering";
+import { aggregateCatering, nenntAllergie, NO_DIET_ANSWER } from "@/components/evaluation/aggregateCatering";
 import type { FormField } from "@/components/event-forms/types";
 
 // Das ist die Zahl, nach der eingekauft wird. Ein Fehler darin faellt niemandem
@@ -88,4 +88,28 @@ describe("aggregateCatering", () => {
     );
     expect(allergies).toEqual([{ name: "Anna", text: "Nussallergie" }]);
   });
+
+  it("lässt Antworten weg, die nur „keine Allergie“ bedeuten", () => {
+    const { allergies } = aggregateCatering(
+      [
+        resp("Anna", ["2026-08-15"], "normal", "–"),
+        resp("Bert", ["2026-08-15"], "normal", "Keine."),
+        resp("Cem", ["2026-08-15"], "normal", "keine Nüsse"),
+      ],
+      tage, kost, allergien
+    );
+    expect(allergies).toEqual([{ name: "Cem", text: "keine Nüsse" }]);
+  });
+});
+
+describe("nenntAllergie", () => {
+  it.each(["-", "–", "—", "/", "keine", "Keine!", "kein", "keine bekannt", "Keine Allergien", "nein", "nichts", "k.A.", "k. a.", "n/a", "none", "  "])(
+    "„%s“ nennt keine Allergie",
+    (antwort) => expect(nenntAllergie(antwort)).toBe(false)
+  );
+
+  it.each(["Nussallergie", "keine Nüsse", "Laktose", "kein Schweinefleisch", "Nein zu Sellerie"])(
+    "„%s“ bleibt in der Liste",
+    (antwort) => expect(nenntAllergie(antwort)).toBe(true)
+  );
 });

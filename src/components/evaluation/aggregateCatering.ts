@@ -10,6 +10,21 @@ const answerFor = (resp: ResponseWithAnswers, fieldId: string): unknown =>
   resp.answers?.find((a) => a.field_id === fieldId)?.value;
 
 /**
+ * Antworten, die nur „keine Allergie“ bedeuten. Das Feld ist ein Freitext, und
+ * viele tragen lieber „keine“ oder einen Strich ein, als es leer zu lassen –
+ * in der Liste für die Küche stünden sie sonst neben echten Allergien.
+ * Verglichen wird die ganze Antwort, damit „keine Nüsse“ stehen bleibt.
+ */
+const KEINE_ALLERGIE =
+  /^(?:[-–—/.x0]+|kein(?:e|s)?(?: (?:bekannt|bekannten|allergien?|unverträglichkeiten?))?|nein|nichts|ohne|k\. ?a|n\/?a|none|no)$/i;
+
+/** Ob eine Allergie-Antwort etwas für die Küche enthält. */
+export function nenntAllergie(antwort: string): boolean {
+  const kern = antwort.trim().replace(/[.!]+$/, "").replace(/\s+/g, " ");
+  return kern !== "" && !KEINE_ALLERGIE.test(kern);
+}
+
+/**
  * Verpflegung je Tag: Anwesenheitstage kreuz Ernährungsweise, dazu die
  * genannten Allergien.
  *
@@ -46,7 +61,7 @@ export function aggregateCatering(
 
     if (allergyField) {
       const text = String(answerFor(resp, allergyField.id) ?? "").trim();
-      if (text) allergies.push({ name: resp.respondent_name, text });
+      if (nenntAllergie(text)) allergies.push({ name: resp.respondent_name, text });
     }
   }
 
