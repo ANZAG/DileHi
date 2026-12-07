@@ -4,13 +4,13 @@ import { Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { KartenZeile, Rahmen, RechteAbzeichen, StatusAbzeichen, Text } from "@/components/bibliothek/Bausteine";
-import { Kapiteluebersicht, RollenWahl, datierungText } from "@/components/bibliothek/Themen";
+import { Kapiteluebersicht, RollenWahl } from "@/components/bibliothek/Themen";
 import {
   useBibliotheksrechte, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
   type Darstellung, type Karte, type Thema,
 } from "@/hooks/useBibliothek";
 import {
-  BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitt, darstellungsText, fuerLesende, fuerRolle, kapitelDer, kartenZahl, offeneFragen,
+  BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitt, darstellungsText, datierungText, fuerLesende, fuerRolle, kapitelDer, kartenZahl, offeneFragen,
   sichtbareEinleitung, type Stufe,
 } from "@/lib/bibliothek";
 

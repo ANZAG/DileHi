@@ -2,16 +2,17 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ChevronRight, ImageOff, Maximize2 } from "lucide-react";
+import { ChevronRight, Image as BildZeichen, ImageOff, Maximize2 } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf, type Krume, type SeitenkopfProps } from "@/components/intern/Seitenkopf";
 import {
-  RECHTE, STATUS, STUFE, belegeAlsFussnoten, fuerLesende, kartenVerlinken, type KartenStatus, type Rechte, type Stufe,
+  EINORDNUNG_LINK, RECHTE, STATUS, STUFE, belegeAlsFussnoten, datierungText, fuerLesende, kartenVerlinken,
+  type KartenStatus, type Rechte, type Stufe,
 } from "@/lib/bibliothek";
 import {
-  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useThemen, useVerweise, type Bild,
+  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useTafeln, useThemen, useVerweise, type Bild,
 } from "@/hooks/useBibliothek";
 
 export type { Krume };
@@ -47,9 +48,10 @@ export function Rahmen({
  * Text aus der Bibliothek. Kennungen werden zu Links, Links innerhalb der
  * Seite bleiben im selben Fenster.
  *
- * Als Lesetext (`lesetext`) fallen Arbeitsvermerke weg, Kartennummern in
- * Klammern werden zu Fußnoten – es sei denn, die Person hat die Nummern
- * eingeschaltet – und Verweise auf Themenseiten zeigen deren Titel.
+ * Als Lesetext (`lesetext`) fallen Arbeitsvermerke weg – Pflegende sehen
+ * „(Einordnung)“ noch, aber zurückgenommen –, Karten und Tafeln in Klammern
+ * werden zu Fußnoten, es sei denn, die Person hat die Nummern eingeschaltet,
+ * und Verweise auf Themenseiten zeigen deren Titel.
  */
 export function Text({ inhalt, className = "", lesetext = false }: {
   inhalt: string | null | undefined;
@@ -57,10 +59,10 @@ export function Text({ inhalt, className = "", lesetext = false }: {
   lesetext?: boolean;
 }) {
   const [nummernZeigen] = useKartennummern();
+  const { pflegen } = useBibliotheksrechte();
   if (!inhalt) return null;
-  const aufbereitet = lesetext
-    ? (nummernZeigen ? fuerLesende(inhalt) : belegeAlsFussnoten(fuerLesende(inhalt)))
-    : inhalt;
+  const lesbar = lesetext ? fuerLesende(inhalt, { einordnungZeigen: pflegen }) : inhalt;
+  const aufbereitet = lesetext && !nummernZeigen ? belegeAlsFussnoten(lesbar) : lesbar;
   return (
     <div className={`prose prose-sm dark:prose-invert max-w-[68ch] prose-p:my-2 prose-a:text-primary
       prose-table:my-3 prose-th:px-2 prose-td:px-2 prose-th:py-1 prose-td:py-1 prose-table:text-[0.8125rem] ${className}`}>
@@ -68,7 +70,13 @@ export function Text({ inhalt, className = "", lesetext = false }: {
         remarkPlugins={[remarkGfm]}
         components={{
           a: ({ href, title, children }) =>
-            href?.startsWith("/intern/bibliothek/karte/") ? (
+            href === EINORDNUNG_LINK ? (
+              <span className="text-xs text-muted-foreground/80" title="Redaktionelle Einordnung, ohne Karte – nur für Pflegende sichtbar">
+                {children}
+              </span>
+            ) : href?.startsWith("/intern/bibliothek/tafel/") && title === "fussnote" ? (
+              <TafelFussnote id={href.split("/").pop()!} />
+            ) : href?.startsWith("/intern/bibliothek/karte/") ? (
               <KartenLink id={href.split("/").pop()!} fussnote={title === "fussnote"}>{children}</KartenLink>
             ) : href?.startsWith("/intern/bibliothek/thema/") && lesetext ? (
               <ThemenVerweis id={href.split("/").pop()!}>{children}</ThemenVerweis>
@@ -184,6 +192,42 @@ export function KartenLink({ id, children, fussnote = false }: {
         )}
         <Link to={`/intern/bibliothek/karte/${id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
           Karte <span className="font-mono">{id}</span> öffnen <ChevronRight size={14} />
+        </Link>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/**
+ * Eine Tafel als Fußnote im Lesetext: ein kleines Bildzeichen statt einer
+ * Belegstufe, die eine Tafel nicht hat. Antippen zeigt Titel und Datierung,
+ * ein zweiter Tipp öffnet die Tafel.
+ */
+function TafelFussnote({ id }: { id: string }) {
+  const [offen, setOffen] = useState(false);
+  const { data: tafeln = [] } = useTafeln();
+  const tafel = tafeln.find((t) => t.id === id);
+  if (!tafel) return null;
+  const datierung = datierungText(tafel);
+  return (
+    <Popover open={offen} onOpenChange={setOffen}>
+      <PopoverTrigger asChild>
+        <sup
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
+          aria-label={`Bildtafel ${id}: ${tafel.title}`}
+          title={`${id} – ${tafel.title}`}
+          className="ml-px inline-flex cursor-pointer rounded-sm px-0.5 align-super text-muted-foreground hover:bg-muted"
+        >
+          <BildZeichen size={11} aria-hidden />
+        </sup>
+      </PopoverTrigger>
+      <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] space-y-2 p-3 text-sm" align="start">
+        <p className="leading-snug">{tafel.title}</p>
+        {datierung && <p className="text-xs text-muted-foreground">{datierung}</p>}
+        <Link to={`/intern/bibliothek/tafel/${id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
+          Tafel <span className="font-mono">{id}</span> öffnen <ChevronRight size={14} />
         </Link>
       </PopoverContent>
     </Popover>

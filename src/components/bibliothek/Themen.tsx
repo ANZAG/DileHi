@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { KartenLink, StufeAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import type { Darstellung, Tafel, Thema } from "@/hooks/useBibliothek";
 import {
-  DATIERUNG, KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, LAGE, RAHMEN_STATUS, fuerRolle, nachGruppe, pfadZurEigenenEinheit, rahmenFuerRolle, rahmenStufe, themenBaum,
+  KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, LAGE, RAHMEN_STATUS, fuerRolle, nachGruppe, pfadZurEigenenEinheit, rahmenFuerRolle, rahmenStufe, themenBaum,
   zaehlen, zeitraumJahre, type BaumKnoten, type EinleitungsAbsatz, type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
 
@@ -352,8 +352,6 @@ export function Unterseiten({ themen, id, rolle, mitRolle }: { themen: Thema[]; 
   );
 }
 
-export const datierungText = (t: Pick<Tafel, "year" | "dating_origin">) =>
-  [t.year, t.dating_origin ? `aus ${DATIERUNG[t.dating_origin] ?? t.dating_origin}` : null].filter(Boolean).join(" ");
 
 const STATUS_ICON: Record<RahmenStatus, typeof Check> = {
   pflicht: CheckCheck,

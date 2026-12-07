@@ -88,36 +88,45 @@ export function kartenVerlinken(text: string): string {
   );
 }
 
-const KARTE = String.raw`\b[A-Z][A-Z0-9]{1,9}-\d{4}\b`;
-const KARTEN_IN_KLAMMERN = new RegExp(
-  String.raw`\s*\(\s*(${KARTE}(?:\s*(?:[,;]|und)\s*${KARTE})*)\s*\)`,
+const BELEG = String.raw`\b[A-Z][A-Z0-9]{1,9}-(?:\d{4}|T\d+)\b`;
+const BELEGE_IN_KLAMMERN = new RegExp(
+  String.raw`\s*\(\s*(${BELEG}(?:\s*(?:[,;]|und)\s*${BELEG})*)\s*\)`,
   "g"
 );
 
 /**
- * Macht aus Kartennummern im Lesetext Fußnoten: Eine Klammer, in der nur
- * Kartennummern stehen, fällt weg, die Nummern rücken ans vorige Wort und
- * werden als Fußnote verlinkt (Linktitel „fussnote“). Nummern, die Teil eines
- * Satzes sind („PI21-0055 nennt …“), bleiben sichtbar – dort trägt die Nummer
- * den Satz.
+ * Macht aus Kartennummern und Tafeln im Lesetext Fußnoten: Eine Klammer, in
+ * der nur Kennungen von Karten und Tafeln stehen, fällt weg, die Kennungen
+ * rücken ans vorige Wort und werden als Fußnote verlinkt (Linktitel
+ * „fussnote“). Kennungen, die Teil eines Satzes sind („PI21-0055 nennt …“),
+ * bleiben sichtbar – dort trägt die Kennung den Satz. Themenseiten in
+ * Klammern bleiben Links.
  */
 export function belegeAlsFussnoten(text: string): string {
-  return text.replace(KARTEN_IN_KLAMMERN, (_ganz, liste: string) =>
-    (liste.match(new RegExp(KARTE, "g")) ?? [])
-      .map((id) => `[${id}](/intern/bibliothek/karte/${id} "fussnote")`)
+  return text.replace(BELEGE_IN_KLAMMERN, (_ganz, liste: string) =>
+    (liste.match(new RegExp(BELEG, "g")) ?? [])
+      .map((id) => `[${id}](/intern/bibliothek/${/-T\d+$/.test(id) ? "tafel" : "karte"}/${id} "fussnote")`)
       .join("")
   );
 }
 
+/** Das Kennzeichen eines Satzes ohne Karte, wie es im Lesetext für Pflegende steht. */
+export const EINORDNUNG_LINK = "#einordnung";
+
 /**
  * Nimmt Arbeitsvermerke aus dem Lesetext: die Herkunftszeile „Aus dem
- * Themenpaket …“ und das Etikett „Einordnung:“ vor einem Absatz. Die Datei
- * bleibt unverändert; die Prüfung braucht das Etikett weiter.
+ * Themenpaket …“, das Etikett „Einordnung:“ vor einem Absatz und das
+ * Kennzeichen „(Einordnung)“ am Satz. Die Datei bleibt unverändert; die
+ * Prüfung beim Einlesen braucht beides weiter.
+ *
+ * @param einordnungZeigen Für Pflegende: „(Einordnung)“ bleibt als Link auf
+ *   `EINORDNUNG_LINK`, den der Lesetext dezent darstellt.
  */
-export function fuerLesende(text: string | null | undefined): string {
+export function fuerLesende(text: string | null | undefined, { einordnungZeigen = false } = {}): string {
   return (text ?? "")
     .replace(/^\s*\*?Aus dem Themenpaket[^\n]*$/gm, "")
     .replace(/^\s*\*\*Einordnung:?\*\*:?\s*/gm, "")
+    .replace(/[ \t]*\(Einordnung\)/g, einordnungZeigen ? ` [(Einordnung)](${EINORDNUNG_LINK})` : "")
     .replace(/\n{3,}/g, "\n\n")
     .trim();
 }
@@ -337,8 +346,11 @@ export function sichtbareEinleitung(
   return absaetze.filter((a) => a.art !== "arbeitsliste" || pflegen);
 }
 
-/** So kennzeichnet man einen Satz ohne Karte als redaktionelle Einordnung. */
-export const EINORDNUNG = /\(Einordnung\)\s*$|^\**Einordnung:?\**:?/;
+/**
+ * So kennzeichnet man einen Satz ohne Karte als redaktionelle Einordnung:
+ * „(Einordnung)“ am Satzende, vor oder nach dem Satzzeichen.
+ */
+export const EINORDNUNG = /\(Einordnung\)[.!?;:…"“”)]*\s*$|^\**Einordnung:?\**:?/;
 
 const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|bzw|usw|etc|ff)\.|\d\.)$/;
 
@@ -480,6 +492,10 @@ export function pfadZurEigenenEinheit(baum: BaumKnoten[] | null | undefined): st
   }
   return [];
 }
+
+/** Jahr und Herkunft der Datierung einer Tafel, z. B. „1916 aus Rückseite“. */
+export const datierungText = (t: { year: number | null; dating_origin: string | null }) =>
+  [t.year, t.dating_origin ? `aus ${DATIERUNG[t.dating_origin] ?? t.dating_origin}` : null].filter(Boolean).join(" ");
 
 /** Nur diese Herkunft einer Datierung trägt eine Zählung. */
 export const BELASTBAR = ["rueckseite", "aufschrift", "poststempel", "beschriftung"] as const;
