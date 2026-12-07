@@ -5,6 +5,7 @@ import { Ausloeser, unterschied } from "@/lib/scan/ausloeser";
 import { viereckAusAnzeige, viereckDrehenUm, viereckZurAnzeige, type Drehung, type Viereck } from "@/lib/scan/geometrie";
 import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageBrauchtErlaubnis, lageErlauben, lageGrob, lageMitBild, oberflaechenDrehung } from "@/lib/scan/lage";
 import { abstandVierecke, seitenFinden } from "@/lib/scan/seitenFinden";
+import { leinwandFreigeben } from "@/lib/scan/leinwand";
 import { zuschnittDrehen, type Zuschnitt } from "@/lib/scan/verarbeitungKern";
 import { ViereckEditor } from "./ViereckEditor";
 
@@ -356,6 +357,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     bestaetigen();
     ausloeser.current.aufgenommen();
     const roh = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+    leinwandFreigeben(c);
     if (roh) onAufnahme(roh);
   }, [onAufnahme]);
 

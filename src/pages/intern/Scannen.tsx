@@ -17,6 +17,7 @@ import { useTexterkennung } from "@/components/scan/useTexterkennung";
 import { abschliessen, seitenInReihenfolge, textExport, type Schritt } from "@/lib/scan/abschluss";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
+import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
 import { ocrBeenden, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
 import { nachName } from "@/lib/scan/ordner";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
@@ -52,7 +53,9 @@ async function randImBild(bild: Blob, doppel: boolean): Promise<Viereck | null> 
     ctx.drawImage(bmp, 0, 0, c.width, c.height);
     bmp.close();
     const daten = ctx.getImageData(0, 0, c.width, c.height).data;
-    return seitenFinden({ breite: c.width, hoehe: c.height, daten }, { doppel });
+    const v = seitenFinden({ breite: c.width, hoehe: c.height, daten }, { doppel });
+    leinwandFreigeben(c);
+    return v;
   } catch {
     return null;
   }
@@ -134,7 +137,7 @@ const Scannen = () => {
         const urls = new Map<string, string>();
         for (const s of gespeichert.aufnahmen.flatMap((a) => a.seiten)) {
           const b = await dateiLaden(s.bildId);
-          if (b) urls.set(s.bildId, URL.createObjectURL(b));
+          if (b) urls.set(s.bildId, URL.createObjectURL(await vorschauBild(b)));
         }
         if (!aktiv) return;
         setBilder(urls);
@@ -175,12 +178,14 @@ const Scannen = () => {
     try { localStorage.setItem(ZUSCHNITT_MERKER, JSON.stringify(z)); } catch { /* ohne Merker */ }
   }, [aendern]);
 
-  const bilderMerken = (paare: [string, Blob][]) =>
+  const bilderMerken = async (paare: [string, Blob][]) => {
+    const klein = await Promise.all(paare.map(async ([id, b]) => [id, await vorschauBild(b)] as const));
     setBilder((alt) => {
       const neu = new Map(alt);
-      for (const [id, b] of paare) neu.set(id, URL.createObjectURL(b));
+      for (const [id, b] of klein) neu.set(id, URL.createObjectURL(b));
       return neu;
     });
+  };
 
   const bilderVergessen = (ids: string[]) =>
     setBilder((alt) => {
@@ -208,7 +213,7 @@ const Scannen = () => {
       paare.push([bildId, f.bild]);
       seiten.push({ id: neueKennung(), bildId, breite: f.breite, hoehe: f.hoehe, befund: f.befund });
     }
-    bilderMerken(paare);
+    void bilderMerken(paare);
     return seiten;
   };
 
@@ -472,9 +477,10 @@ const Scannen = () => {
         ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
         bmp.close();
         const neu = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/jpeg", 0.85));
+        leinwandFreigeben(c);
         const bildId = neueKennung();
         await dateiSpeichern(bildId, neu);
-        bilderMerken([[bildId, neu]]);
+        void bilderMerken([[bildId, neu]]);
         aendern((s) => ({
           ...s,
           aufnahmen: s.aufnahmen.map((x) => (x.id !== aufnahmeId ? x : {
