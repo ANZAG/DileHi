@@ -60,7 +60,7 @@ export function Seitenkopf({
   return (
     <header className={`mb-6 ${className}`}>
       <nav aria-label="Pfad" className="mb-4 text-sm text-muted-foreground">
-        <Link to={eltern.to!} className="inline-flex items-center gap-1 hover:text-foreground sm:hidden">
+        <Link to={eltern.to!} className="inline-flex min-h-6 items-center gap-1 hover:text-foreground sm:hidden">
           <ArrowLeft size={16} aria-hidden /> {eltern.label}
         </Link>
         <ol className="hidden sm:flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0">
@@ -68,7 +68,7 @@ export function Seitenkopf({
             <li key={`${k.label}-${i}`} className="inline-flex items-center gap-1 min-w-0">
               {i > 0 && <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden />}
               {k.to ? (
-                <Link to={k.to} className="hover:text-foreground hover:underline truncate max-w-[16rem]">{k.label}</Link>
+                <Link to={k.to} className="inline-block py-0.5 hover:text-foreground hover:underline truncate max-w-[16rem]">{k.label}</Link>
               ) : (
                 <span aria-current="page" className="text-foreground truncate max-w-[20rem]">{k.label}</span>
               )}

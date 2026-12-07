@@ -68,14 +68,18 @@ export function Reiterleiste<T extends string>({
             onClick={() => onWechsel(r.id)}
             onKeyDown={(e) => taste(e, i)}
             className={cn(
-              "flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-2 px-4 text-sm transition-colors",
+              // Am Handy teilen sich die Reiter die Breite und brechen um, statt
+              // die Leiste seitlich rollen zu lassen: Ein angeschnittener Reiter
+              // am Rand wird leicht übersehen.
+              "flex min-h-11 min-w-0 flex-1 flex-wrap items-center justify-center gap-x-1.5 border-b-2 px-2 py-1 text-center text-xs leading-tight transition-colors",
+              "sm:flex-none sm:shrink-0 sm:flex-nowrap sm:justify-start sm:gap-2 sm:whitespace-nowrap sm:px-4 sm:py-0 sm:text-sm",
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
               an
                 ? "border-primary font-semibold text-foreground"
                 : "border-transparent font-medium text-muted-foreground hover:text-foreground",
             )}
           >
-            {r.icon && <r.icon size={16} aria-hidden />}
+            {r.icon && <r.icon size={16} aria-hidden className="hidden sm:block" />}
             {r.label}
             {r.zahl !== undefined && (
               <span className="rounded-full bg-muted px-1.5 text-xs tabular-nums text-muted-foreground">{r.zahl}</span>
