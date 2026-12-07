@@ -27,6 +27,14 @@ export interface Lesung {
 /** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
 const TEXTSEITE = 2;
 
+/**
+ * Wörter je Anteil Tinte, unter denen eine Seite als schlecht gelesen gilt.
+ * Eine volle Textseite liefert etwa 1700–2400 Wörter je Anteil Tinte,
+ * Titelei in grosser Schrift oder mit Signet etwa 700–1200. Erst deutlich
+ * darunter fehlt Text, der da ist.
+ */
+const WOERTER_JE_TINTE = 400;
+
 export function seitePruefen(befund: Befund | undefined, lesung: Lesung | undefined): Pruefung {
   if (befund?.leer && (!lesung || lesung.woerter < 10)) return { art: "leer", gruende: [], textseite: false };
   const gruende: string[] = [];
@@ -40,7 +48,10 @@ export function seitePruefen(befund: Befund | undefined, lesung: Lesung | undefi
     if (bildseite ? befund.schaerfeBild !== undefined && befund.schaerfeBild < SCHAERFE_GRENZE_BILD : textseite && befund.schaerfe < SCHAERFE_GRENZE) gruende.push("unscharf");
   }
   if (lesung && textseite) {
-    if (lesung.woerter < 40) gruende.push("wenig Text erkannt");
+    // Titelseite, Widmung, Verlagsseite: wenige Zeilen, also wenige Wörter.
+    // Gemessen an der Tinte auf der Seite ist das kein Fehler.
+    const erwartet = befund ? befund.tinte * WOERTER_JE_TINTE : Infinity;
+    if (lesung.woerter < 40 && lesung.woerter < erwartet) gruende.push("wenig Text erkannt");
     else if (lesung.sicherheit < 70) gruende.push(`Text unsicher (${Math.round(lesung.sicherheit)} %)`);
   }
   return { art: gruende.length ? "pruefen" : "gut", gruende, textseite };
