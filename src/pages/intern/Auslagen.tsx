@@ -1,5 +1,4 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -8,7 +7,8 @@ import {
   zaehleOffeneAuslagen, type AuslagenTermin,
 } from "@/daten/auslagen";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
-import { AlertTriangle, ArrowLeft, Check, FileImage, Loader2, Plus, Receipt, Trash2, Wallet, X } from "lucide-react";
+import { AlertTriangle, Check, FileImage, Loader2, Plus, Receipt, Trash2, Wallet, X } from "lucide-react";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -46,14 +46,10 @@ export default function Auslagen() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <div className="mb-6">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-none py-1">Auslagen</h1>
-          <p className="text-sm text-muted-foreground mt-1">Was du für den Verein bezahlt hast, mit Beleg einreichen und erstattet bekommen.</p>
-        </div>
+        <Seitenkopf
+          titel="Auslagen"
+          untertitel="Was du für den Verein bezahlt hast, mit Beleg einreichen und erstattet bekommen."
+        />
 
         {kasse && (
           <div className="mb-6 flex flex-wrap gap-1 border-b">

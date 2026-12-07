@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { Link } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ArrowLeft, Download, FileCheck2, HandCoins, Loader2, Plus, Trash2, Undo2 } from "lucide-react";
+import { AlertTriangle, Download, FileCheck2, HandCoins, Loader2, Plus, Trash2, Undo2 } from "lucide-react";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,14 +44,10 @@ export default function Zuwendungen() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Link to="/intern" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-6">
-          <ArrowLeft size={16} /> Zurück
-        </Link>
-
-        <div className="mb-6">
-          <h1 className="font-serif text-2xl sm:text-3xl font-bold leading-none py-1">Zuwendungen</h1>
-          <p className="text-sm text-muted-foreground mt-1">Zuwendungsbestätigungen nach amtlichem Muster, zum Ausdrucken oder als PDF.</p>
-        </div>
+        <Seitenkopf
+          titel="Zuwendungen"
+          untertitel="Zuwendungsbestätigungen nach amtlichem Muster, zum Ausdrucken oder als PDF."
+        />
 
         {kasse && (
           <div className="mb-6 flex flex-wrap gap-1 border-b">

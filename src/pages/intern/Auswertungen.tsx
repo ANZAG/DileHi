@@ -3,8 +3,8 @@ import { EINBLENDEN, EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery } from "@tanstack/react-query";
 import { ladeAuswertungsTermine, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useAuth } from "@/hooks/useAuth";
-import { ArrowLeft, ClipboardList, CalendarDays, Archive, ChevronDown, ChevronUp } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { ClipboardList, CalendarDays, Archive, ChevronDown, ChevronUp } from "lucide-react";
+import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { format, parseISO, isBefore, startOfDay } from "date-fns";
 import { de } from "date-fns/locale";
 import { useState } from "react";
@@ -92,15 +92,7 @@ const Auswertungen = () => {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <div className="flex items-center gap-3 mb-8">
-          <Button variant="ghost" size="icon" asChild>
-            <Link to="/intern" aria-label="Zurück zum Mitgliederbereich"><ArrowLeft size={20} /></Link>
-          </Button>
-          <div>
-            <h1 className="font-serif text-2xl sm:text-3xl font-bold">Anmeldungen</h1>
-            <p className="text-sm text-muted-foreground mt-0.5">Wer kommt, und was dafür gebraucht wird</p>
-          </div>
-        </div>
+        <Seitenkopf titel="Anmeldungen" untertitel="Wer kommt, und was dafür gebraucht wird" />
 
         {isLoading ? (
           <div className="text-sm text-muted-foreground py-12 text-center">Lade Veranstaltungen…</div>
