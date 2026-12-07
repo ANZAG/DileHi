@@ -1,13 +1,18 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { KartenZeile, Rahmen, RechteAbzeichen, StatusAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import { Kapiteluebersicht, RollenWahl, datierungText } from "@/components/bibliothek/Themen";
 import {
-  useBibliotheksrechte, useBildAdresse, useDarstellungen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
+  useBibliotheksrechte, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
   type Darstellung, type Karte, type Thema,
 } from "@/hooks/useBibliothek";
-import { BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, fuerLesende, abschnitt, fuerRolle, kapitelDer, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
+import {
+  BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitt, darstellungsText, fuerLesende, fuerRolle, kapitelDer, kartenZahl, offeneFragen,
+  sichtbareEinleitung, type Stufe,
+} from "@/lib/bibliothek";
 
 const ANSICHTEN = [
   { id: "belege", label: "Belege", hinweis: "Alle Karten nach Sachbereich, mit Filter nach Belegstufe" },
@@ -36,7 +41,9 @@ export default function BibliothekDarstellung() {
   const { data: themen = [] } = useThemen();
   const [rolle, waehlen] = useGewaehlteRolle(id);
   const { pflegen } = useBibliotheksrechte();
+  const [entwuerfe, entwuerfeSetzen] = useEntwuerfeZeigen();
   const d = darstellungen.find((x) => x.id === id);
+  const text = useMemo(() => darstellungsText(d?.body), [d?.body]);
 
   // Ein Sprung zu „#kapitel-8“ oder „#bereich-3“ kommt vor den Daten an.
   useEffect(() => {
@@ -55,6 +62,7 @@ export default function BibliothekDarstellung() {
   }
   const eigene = themen.filter((t) => t.presentation_id === d.id);
   const krumeBuch = { label: d.id, to: `/intern/bibliothek/${d.id}` };
+  const kapitel = kapitelDer(d.chapters);
 
   if (ansicht) {
     const a = ANSICHTEN.find((x) => x.id === ansicht)!;
@@ -78,7 +86,7 @@ export default function BibliothekDarstellung() {
       titel={d.title}
       untertitel={[d.epoch, d.period].filter(Boolean).join(" · ")}
     >
-      <Buchkopf d={d} themen={eigene.length} />
+      <Buchkopf d={d} beschreibung={text.beschreibung} themen={eigene.length} />
       <div className="mb-8">
         <RollenWahl
           darstellung={d}
@@ -89,7 +97,19 @@ export default function BibliothekDarstellung() {
           )}
         />
       </div>
-      <Kapiteluebersicht kapitel={kapitelDer(d.chapters)} themen={eigene} rolle={rolle} mitStand={pflegen} />
+      {pflegen && text.einleitungen.size > 0 && (
+        <div className="mb-3 flex items-center gap-2 text-sm text-muted-foreground">
+          <Switch id="entwuerfe" checked={entwuerfe} onCheckedChange={entwuerfeSetzen} />
+          <Label htmlFor="entwuerfe" className="font-normal">Entwürfe zeigen – Einleitungen von Kapiteln, die noch nicht bereit sind</Label>
+        </div>
+      )}
+      <Kapiteluebersicht
+        kapitel={kapitel}
+        themen={eigene}
+        rolle={rolle}
+        mitStand={pflegen}
+        einleitungen={new Map(kapitel.map((k) => [k.nr, sichtbareEinleitung(text.einleitungen.get(k.nr), k.status, { entwuerfe, pflegen })]))}
+      />
       <Weiterfuehrend d={d} themen={eigene} />
     </Rahmen>
   );
@@ -100,7 +120,7 @@ export default function BibliothekDarstellung() {
  * Zeilen gekürzt: Wer zum ersten Mal kommt, liest sie; wer wiederkommt,
  * will zu den Kapiteln.
  */
-function Buchkopf({ d, themen }: { d: Darstellung; themen: number }) {
+function Buchkopf({ d, beschreibung, themen }: { d: Darstellung; beschreibung: string | null; themen: number }) {
   const [ganz, setGanz] = useState(false);
   const { data: karten = [] } = useKarten(d.id);
   const adresse = useBildAdresse(d.image || null);
@@ -108,10 +128,10 @@ function Buchkopf({ d, themen }: { d: Darstellung; themen: number }) {
   return (
     <div className={`mb-6 grid gap-5 ${d.image ? "sm:grid-cols-[minmax(0,1fr)_14rem]" : ""}`}>
       <div className="min-w-0">
-        {d.body && (
+        {beschreibung && (
           <>
             <div id="beschreibung" className={ganz ? "" : "line-clamp-4"}>
-              <Text inhalt={d.body} lesetext />
+              <Text inhalt={beschreibung} lesetext />
             </div>
             <button
               type="button"

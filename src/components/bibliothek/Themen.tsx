@@ -7,7 +7,7 @@ import { KartenLink, StufeAbzeichen, Text } from "@/components/bibliothek/Bauste
 import type { Darstellung, Tafel, Thema } from "@/hooks/useBibliothek";
 import {
   DATIERUNG, KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, LAGE, RAHMEN_STATUS, fuerRolle, nachGruppe, pfadZurEigenenEinheit, rahmenFuerRolle, rahmenStufe, themenBaum,
-  zaehlen, zeitraumJahre, type BaumKnoten, type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum,
+  zaehlen, zeitraumJahre, type BaumKnoten, type EinleitungsAbsatz, type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
 
 /**
@@ -210,17 +210,25 @@ export function ThemenListe({ knoten, rolle, kapitelMitRolle, nurTitel = false }
  * die von oben nach unten gelesen werden, wie in einem Buch. Je Kapitel der
  * Arbeitsstand in Worten und ein Satz, wenn Z0 einen gesetzt hat; darunter
  * die Themenseiten nur mit Titel – die Kurzantwort steht auf der Seite selbst.
+ *
+ * Hat ein Kapitel eine Einleitung, steht sie statt des Satzes über den
+ * Themenseiten, und das Buch läuft in einer Spalte: Absätze, die man von vorn
+ * nach hinten liest, gehören nicht in ein zweispaltiges Verzeichnis.
  */
-export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false }: {
+export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false, einleitungen }: {
   kapitel: { nr: number; titel: string; status?: string; text?: string }[];
   themen: Thema[];
   rolle: string | null;
   /** Den Arbeitsstand („Im Entwurf“) zeigen – nur für die, die pflegen. */
   mitStand?: boolean;
+  /** Je Kapitel die Absätze, die zu sehen sind; schon nach Status und Recht gefiltert. */
+  einleitungen?: Map<number, EinleitungsAbsatz[]>;
 }) {
+  const alsBuch = kapitel.some((k) => einleitungen?.get(k.nr)?.length);
   return (
-    <ol className="md:columns-2 md:gap-10 [&>li]:break-inside-avoid">
+    <ol className={alsBuch ? "" : "md:columns-2 md:gap-10 [&>li]:break-inside-avoid"}>
       {kapitel.map((k) => {
+        const einleitung = einleitungen?.get(k.nr) ?? [];
         const baum = themenBaum(themen, k.nr);
         const mitRolle = k.nr === KAPITEL_AUSRUESTUNG;
         const leer = k.status === "nicht-relevant" || !baum.length;
@@ -233,8 +241,10 @@ export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false }: 
             </h2>
             <div className="pl-8">
               {mitStand && k.status && KAPITEL_STATUS[k.status] && <p className="text-xs text-muted-foreground">{KAPITEL_STATUS[k.status]}</p>}
-              {k.text && <p className="mt-1 text-sm text-muted-foreground">{k.text}</p>}
-              <div className="mt-2">
+              {einleitung.length > 0
+                ? <KapitelEinleitung absaetze={einleitung} />
+                : k.text && <p className="mt-1 text-sm text-muted-foreground">{k.text}</p>}
+              <div className={einleitung.length ? "mt-4" : "mt-2"}>
                 {nachGruppe(baum).map((g) => (
                   <div key={g.gruppe ?? ""} className={g.gruppe ? "mt-3 first:mt-0" : ""}>
                     {g.gruppe && <h3 className="mb-0.5 font-sans text-xs font-semibold uppercase tracking-wide text-muted-foreground">{g.gruppe}</h3>}
@@ -250,6 +260,32 @@ export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false }: 
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Die Einleitung eines Kapitels: Lesetext mit Belegen als Fußnoten, offene
+ * Fragen wie „Was wir noch nicht wissen“, die Arbeitsliste eingeklappt.
+ */
+function KapitelEinleitung({ absaetze }: { absaetze: EinleitungsAbsatz[] }) {
+  return (
+    <div className="mt-2 space-y-3">
+      {absaetze.map((a, i) =>
+        a.art === "offen" ? (
+          <div key={i} className="max-w-[68ch] rounded-lg border bg-card px-4 py-3">
+            <p className="text-xs font-medium text-muted-foreground">Was wir noch nicht wissen</p>
+            <Text inhalt={a.text} lesetext className="max-w-none prose-p:my-0" />
+          </div>
+        ) : a.art === "arbeitsliste" ? (
+          <details key={i} className="max-w-[68ch] rounded-lg border border-dashed px-4 py-3">
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">Arbeitsliste – nur für Pflegende sichtbar</summary>
+            <Text inhalt={a.text} className="mt-2" />
+          </details>
+        ) : (
+          <Text key={i} inhalt={a.text} lesetext />
+        )
+      )}
+    </div>
   );
 }
 

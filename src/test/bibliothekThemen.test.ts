@@ -205,7 +205,7 @@ describe("Einlesen von Themenseiten", () => {
 
   it("warnt bei Verweisen ins Leere, bricht aber nicht ab", () => {
     const { eintraege } = ordnerLesen([
-      datei("darstellungen/TST.md", kopf("id: TST\nebenen: [Armee, Kompanie]\nrollen:\n  - {id: pionier, titel: Pionier}")),
+      datei("darstellungen/TST.md", kopf("id: TST\nebenen: [Armee, Kompanie]\nrollen:\n  - {id: pionier, titel: Pionier}", "")),
       datei("themen/TST/TST-kopf.md", kopf(
         "id: TST-kopf\ndarstellung: TST\neltern: TST-ausruestung\nrollen: [pionier, major]\nkarten: [TST-0001, TST-0404]\ntafeln: [TST-T9]",
         "## Kurzantwort\n\nSiehe TST-0505 und TST-fussbekleidung.\n\n## Fazit\n\nX"
