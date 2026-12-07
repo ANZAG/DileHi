@@ -16,7 +16,7 @@ sich der Standard, wird er hier geändert.
 | Bereich | Inhalt | Stand |
 |---|---|---|
 | Start | Suche über alles (Themenseiten zuerst) mit „Häufig gesucht“, drei Einstiege (nachsehen, Darstellung erkunden, Ausrüstung prüfen), Darstellungen mit Bild, offene Fragen, zuletzt ergänzte Karten, die drei Belegstufen | da |
-| Darstellungen | je Darstellung zehn Kapitel mit Themenseiten; daneben die Reiter Belege (Karten nach Sachbereich), Bildtafeln, Quellen, Offen; Schalter „Ich stelle dar“ und Prüfliste je Rolle | da |
+| Darstellungen | je Darstellung zehn Kapitel mit Themenseiten; als Kapitelbuch; daneben die Ansichten Belege (Karten nach Sachbereich), Bildtafeln, Quellen, Was wir noch nicht wissen; Schalter „Ich stelle dar“ und Prüfliste je Rolle | da |
 | Quellen | gemeinsames Register aller Werke, Archivalien und Bildtafeln, filterbar nach Darstellung und Rechtsstatus | da |
 | Methode | freie Seiten (`seiten/*.md`): Belegstufen, Zitierstandard, Prüfregeln, Rechte | da, Inhalt fehlt noch |
 | Begriffe | gemeinsames Glossar mit Namensfallen | später |
@@ -245,11 +245,22 @@ früheren, längeren Überschriften gelten weiter und meinen denselben Abschnitt
 | `## Unsere Darstellung` | `## Was das für uns heißt` | Folgerung, Soll, Abweichungen. Mit `rahmen` steht darüber die Tabelle; der Text ergänzt sie |
 | `## Quellen` | `## Was die Quellen sagen` | Vorschrift, Regel, Literatur |
 | `## Befund` | `## Was sich in der Realität findet` | Fotos, Funde, Häufigkeit; darüber die Zähltabelle (Abschnitt 7) |
-| `## Offen` | `## Offene Fragen` | was nicht belegt ist, eine Frage je Absatz oder Listenpunkt. Erscheint als einzelne Fragen auf der Seite, im Reiter „Offen“ und auf der Startseite |
+| `## Offen` | `## Offene Fragen` | was nicht belegt ist, eine Frage je Absatz oder Listenpunkt, so formuliert, dass ein Mitglied sie versteht. Erscheint als „Was wir noch nicht wissen“ auf der Seite, in der Darstellung und auf der Startseite |
+| `## Arbeitsliste` | | Recherche-Aufgaben: beschaffen, am Seitenbild prüfen, Druckseite bestimmen. Nur für Pflegende sichtbar, eingeklappt am Ende der Seite |
 
 Andere Überschriften zeigt die Seite an, das Einlesen gibt aber einen Hinweis.
 Die Seite ordnet nach Antwort → Erklärung → Nachweis: Kurzantwort, Hintergrund,
 unsere Darstellung, dann Quellen, Befund, Offen und die Belege.
+
+**Schreiben für Mitglieder.** Die Themenseite ist Lesetext für Mitglieder,
+nicht Arbeitsstand. Der erste Satz beantwortet die Frage, mit der jemand
+kommt: was trage ich, was tue ich, was sage ich am Stand. Angesprochen wird
+mit „du“, die Gruppe und ihre Entscheidungen mit „wir“. Ein Gedanke je Satz,
+möglichst unter 20 Wörtern; ein Fachwort (Kukulle, Verdeckband, Grangie) wird
+beim ersten Vorkommen in einem Halbsatz erklärt. Kartennummern stehen in
+Klammern am Satzende, dann zeigt die Seite sie als Fußnote. Entscheidungen der
+Gruppe stehen mit Datum unter „Unsere Darstellung“. Was jemand noch
+beschaffen oder prüfen muss, gehört in die Arbeitsliste, nicht unter „Offen“.
 
 **Historischer Hintergrund: keine neuen Fakten ohne Karte.** Jeder Satz nennt
 eine Karte oder Tafel (`PI21-0042`, `PI21-T27`) oder ist als redaktionelle

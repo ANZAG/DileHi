@@ -186,6 +186,7 @@ export const ABSCHNITTE = [
   "Quellen",
   "Befund",
   "Offen",
+  "Arbeitsliste",
 ] as const;
 
 export type AbschnittName = (typeof ABSCHNITTE)[number];
@@ -202,6 +203,9 @@ const GLEICHWERTIG: Record<string, AbschnittName> = {
   "was sich in der realität findet": "Befund",
   "offen": "Offen",
   "offene fragen": "Offen",
+  // Recherche-Aufgaben (beschaffen, am Seitenbild prüfen). Sie bleiben in der
+  // Datei bei ihrer Seite, sind aber nur für die sichtbar, die pflegen.
+  "arbeitsliste": "Arbeitsliste",
 };
 
 /** Der Abschnitt, den eine Überschrift meint – oder null, wenn sie nicht zum Standard gehört. */

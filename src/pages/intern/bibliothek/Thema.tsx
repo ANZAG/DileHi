@@ -117,6 +117,7 @@ export default function BibliothekThema() {
   const quellen = teil("Quellen");
   const befund = teil("Befund");
   const offen = teil("Offen");
+  const arbeitsliste = pflegen ? teil("Arbeitsliste") : null;
   const uebrige = teile.filter((a) => !a.name && (a.titel || a.text));
   const zeigtHier = tafeln.filter((t) => t.shows.some((z) => z.thema === thema.id));
   const rahmen = thema.frame ?? [];
@@ -253,6 +254,15 @@ export default function BibliothekThema() {
               ))}
             </ul>
           </section>
+        )}
+
+        {arbeitsliste && (
+          <details className="rounded-lg border border-dashed p-4">
+            <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+              Arbeitsliste ({offeneFragen(arbeitsliste).length}) – nur für Pflegende sichtbar
+            </summary>
+            <Text inhalt={arbeitsliste} className="mt-2" />
+          </details>
         )}
 
         <Unterseiten themen={themen} id={thema.id} rolle={rolle} mitRolle={mitRolle} />
