@@ -82,14 +82,20 @@ export function buchForm(v: Viereck, breite: number, hoehe: number): "hoch" | "q
  * 270° (0° oder 180°) sind, bleibt offen; dafür gilt die grobe Schätzung
  * des Sensors, sonst 90° bzw. 0°. Steht die Seite danach auf dem Kopf,
  * dreht die Texterkennung sie nach der Aufnahme.
+ *
+ * Steht die Oberfläche quer (Drehsperre aus), liefert die Kamera ihr Bild
+ * schon gedreht. Ob das Foto quer liegt, entscheidet dann die Lage abzüglich
+ * dieser Drehung – nicht die Lage des Handys allein.
+ *
+ * @param oberflaeche Drehung der Oberfläche in Grad (siehe `oberflaechenDrehung`).
  */
-export function lageMitBild(lage: Drehung, form: "hoch" | "quer" | null, doppel: boolean, grob: Drehung | null): Drehung {
+export function lageMitBild(lage: Drehung, form: "hoch" | "quer" | null, doppel: boolean, grob: Drehung | null, oberflaeche = 0): Drehung {
   if (!form) return lage;
   const mussQuer = doppel ? form === "hoch" : form === "quer";
-  const quer = (l: Drehung) => l === 90 || l === 270;
+  const quer = (l: Drehung) => fotoDrehung(l, oberflaeche) % 180 !== 0;
   if (quer(lage) === mussQuer) return lage;
   if (grob !== null && quer(grob) === mussQuer) return grob;
-  return mussQuer ? 90 : 0;
+  return (((mussQuer ? 90 : 0) + oberflaeche) % 360) as Drehung;
 }
 
 /**

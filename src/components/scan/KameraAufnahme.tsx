@@ -175,7 +175,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
    * nachgedreht, etwa bei einem Buch im Querformat.
    */
   const lageWirksam: Drehung = lageAuto && (zuschnitt.drehungVersatz ?? 0) % 180 === 0
-    ? lageMitBild(lage, form, zuschnitt.doppelseite, grob) : lage;
+    ? lageMitBild(lage, form, zuschnitt.doppelseite, grob, oberflaechenDrehung()) : lage;
   /** So weit drehen sich die Symbole, damit sie für den, der das Handy hält, aufrecht stehen. */
   const symbolDrehung = roh ? fotoDrehung(lageWirksam, oberflaechenDrehung()) : 0;
 
