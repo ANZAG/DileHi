@@ -101,12 +101,15 @@ const BankInfoCard = () => {
 const RateEditor = ({
   year,
   category,
+  stufe,
   rate,
   canEdit,
 }: {
   year: number;
   /** Ein Satz haengt an Jahr und Mitgliedsart. */
   category: string;
+  /** Name der Mitgliedsart, für die Beschriftung der Knöpfe. */
+  stufe: string;
   rate: number | null;
   canEdit: boolean;
 }) => {
@@ -138,14 +141,15 @@ const RateEditor = ({
           type="number"
           value={value}
           onChange={(e) => setValue(e.target.value)}
+          aria-label={`Beitragssatz ${year}, ${stufe}, in Euro`}
           className="w-20 h-7 text-xs"
           step="0.01"
         />
         <span className="text-xs">€</span>
-        <Button size="sm" className="h-7 text-xs" onClick={() => value && mutation.mutate(parseFloat(value))}>
+        <Button size="sm" className="h-7 text-xs" aria-label="Beitragssatz speichern" onClick={() => value && mutation.mutate(parseFloat(value))}>
           <Check size={12} />
         </Button>
-        <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setEditing(false)}>
+        <Button size="sm" variant="ghost" className="h-7 text-xs" aria-label="Abbrechen" onClick={() => setEditing(false)}>
           <X size={12} />
         </Button>
       </div>
@@ -156,7 +160,11 @@ const RateEditor = ({
     <div className="flex items-center gap-2">
       <span className="text-sm font-medium">{rate != null ? `${Number(rate).toFixed(2)} €` : "–"}</span>
       {canEditThis && (
-        <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => { setValue(rate ? String(rate) : ""); setEditing(true); }}>
+        <Button
+          size="sm" variant="ghost" className="h-6 w-6 p-0"
+          aria-label={`Beitragssatz ${year}, ${stufe}, bearbeiten`}
+          onClick={() => { setValue(rate ? String(rate) : ""); setEditing(true); }}
+        >
           <Pencil size={12} />
         </Button>
       )}
@@ -688,6 +696,7 @@ function Beitragssaetze({ jahr, saetze, canEdit }: {
             <RateEditor
               year={jahr}
               category={stufe.key}
+              stufe={stufe.label}
               rate={satzVon(stufe.key)}
               canEdit={canEdit}
             />
