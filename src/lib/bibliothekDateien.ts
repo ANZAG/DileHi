@@ -1,5 +1,5 @@
 import { parse as yamlLesen } from "yaml";
-import { KERNSATZ_HINWEIS, abschnitt, abschnitte, hintergrundOhneBeleg, kennungenImText } from "@/lib/bibliothek";
+import { KERNSATZ_HINWEIS, abschnitt, abschnitte, darstellungsText, hintergrundOhneBeleg, kennungenImText } from "@/lib/bibliothek";
 
 /**
  * Den Ordner der Wissensbibliothek lesen, so wie er in SharePoint liegt.
@@ -231,11 +231,24 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
     fehlend("Tafel", "Text", funde.tafel, tafeln, e);
     fehlend("Themenseite", "Text", funde.thema, themen, e);
   };
+  const ohneBelegMelden = (e: Eintrag, wo: string, ohneBeleg: string[]) => {
+    if (!ohneBeleg.length) return;
+    const anfang = ohneBeleg[0].length > 70 ? `${ohneBeleg[0].slice(0, 70)} …` : ohneBeleg[0];
+    melden(e, `${wo}: ${ohneBeleg.length} ${ohneBeleg.length === 1 ? "Satz" : "Sätze"} ohne Karte und ohne „(Einordnung)“, etwa „${anfang}“.`);
+  };
 
   for (const e of eintraege) {
     if (e.art === "darstellung") {
       const bild = e.daten.bild == null ? "" : String(e.daten.bild).trim();
       if (bild && bilder && !bilder.has(bild)) melden(e, `bild: ${bild} liegt nicht im Ordner bilder/.`);
+      imText(e);
+      const { einleitungen, ausserhalb, fremde } = darstellungsText(e.text);
+      if (ausserhalb.length) melden(e, `${ausserhalb.map((u) => `„## ${u}“`).join(", ")}: Kapitel gibt es nur von 1 bis 10; der Text erscheint nicht.`);
+      if (fremde.length) melden(e, `Überschriften ausser „## Kapitel <nr>“: ${fremde.join(", ")}.`);
+      for (const [nr, absaetze] of einleitungen) {
+        const text = absaetze.filter((a) => a.art === "text").map((a) => a.text).join("\n\n");
+        ohneBelegMelden(e, `Einleitung Kapitel ${nr}`, hintergrundOhneBeleg(text));
+      }
     } else if (e.art === "thema") {
       const eltern = e.daten.eltern == null ? "" : String(e.daten.eltern).trim();
       if (eltern && !themen.has(eltern)) {
@@ -248,11 +261,7 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
       if (!abschnitt(e.text, "Kurzantwort")) melden(e, "Ohne „## Kurzantwort“.");
       const fremde = abschnitte(e.text).filter((a) => a.titel && !a.name).map((a) => a.titel);
       if (fremde.length) melden(e, `Abschnitte ausserhalb des Standards: ${fremde.join(", ")}.`);
-      const ohneBeleg = hintergrundOhneBeleg(abschnitt(e.text, "Historischer Hintergrund"));
-      if (ohneBeleg.length) {
-        const anfang = ohneBeleg[0].length > 70 ? `${ohneBeleg[0].slice(0, 70)} …` : ohneBeleg[0];
-        melden(e, `Historischer Hintergrund: ${ohneBeleg.length} ${ohneBeleg.length === 1 ? "Satz" : "Sätze"} ohne Karte und ohne „(Einordnung)“, etwa „${anfang}“.`);
-      }
+      ohneBelegMelden(e, "Historischer Hintergrund", hintergrundOhneBeleg(abschnitt(e.text, "Historischer Hintergrund")));
       const rahmen = Array.isArray(e.daten.rahmen) ? (e.daten.rahmen as { karten?: unknown; rollen?: unknown }[]) : [];
       fehlend("Karte", "rahmen.karten", rahmen.flatMap((z) => liste(z?.karten)), karten, e);
       const dRollen = darstellungen.get(String(e.daten.darstellung ?? ""))?.rollen ?? [];

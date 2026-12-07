@@ -253,6 +253,90 @@ export function offeneFragen(text: string | null | undefined): string[] {
     .filter(Boolean);
 }
 
+/** Ein Absatz der Einleitung eines Kapitels, nach seiner Art. */
+export interface EinleitungsAbsatz {
+  /** `offen` erscheint wie „Was wir noch nicht wissen“, `arbeitsliste` sehen nur Pflegende. */
+  art: "text" | "offen" | "arbeitsliste";
+  /** Markdown, bei `offen` und `arbeitsliste` ohne das Etikett davor. */
+  text: string;
+}
+
+/** Der Text einer Darstellungsdatei, zerlegt in Beschreibung und Einleitungen der Kapitel. */
+export interface DarstellungsText {
+  /** Alles vor dem ersten „## Kapitel“. */
+  beschreibung: string | null;
+  /** Je Kapitelnummer (1–10) die Absätze der Einleitung. */
+  einleitungen: Map<number, EinleitungsAbsatz[]>;
+  /** Überschriften „## Kapitel n“ mit n ausserhalb 1–10; ihr Text erscheint nirgends. */
+  ausserhalb: string[];
+  /** Andere Überschriften „## …“; sie bleiben im Text, in dem sie stehen. */
+  fremde: string[];
+}
+
+const KAPITEL_UEBERSCHRIFT = /^Kapitel\s+(\d+)(?!\d|\.\d)/i;
+const ETIKETT = /^\s*\*\*(Offen|Arbeitsliste):?\*\*:?\s*/i;
+
+/** Teilt eine Einleitung in Absätze; aufeinanderfolgende Textabsätze bleiben ein Block. */
+export function einleitungsAbsaetze(text: string): EinleitungsAbsatz[] {
+  const liste: EinleitungsAbsatz[] = [];
+  for (const roh of text.split(/\n\s*\n/)) {
+    const absatz = roh.trim();
+    if (!absatz) continue;
+    const etikett = absatz.match(ETIKETT);
+    const art = etikett ? (etikett[1].toLowerCase() as "offen" | "arbeitsliste") : "text";
+    const inhalt = etikett ? absatz.slice(etikett[0].length).trim() : absatz;
+    const vorher = liste[liste.length - 1];
+    if (art === "text" && vorher?.art === "text") vorher.text += `\n\n${inhalt}`;
+    else if (inhalt) liste.push({ art, text: inhalt });
+  }
+  return liste;
+}
+
+/**
+ * Zerlegt den Text einer Darstellung an den Überschriften „## Kapitel <nr>“.
+ * Ein Titel nach der Nummer („## Kapitel 8: Ausrüstung“) zählt nicht; der
+ * Name des Kapitels kommt aus `kapitel`.
+ */
+export function darstellungsText(body: string | null | undefined): DarstellungsText {
+  const teile: { kapitel: number | null; ueberschrift: string; text: string }[] = [{ kapitel: null, ueberschrift: "", text: "" }];
+  const ausserhalb: string[] = [];
+  const fremde: string[] = [];
+  for (const zeile of (body ?? "").replace(/\r\n/g, "\n").split("\n")) {
+    const m = zeile.match(/^##\s+(.+?)\s*$/);
+    const nr = m?.[1].match(KAPITEL_UEBERSCHRIFT);
+    if (m && nr) {
+      const n = Number(nr[1]);
+      if (n < 1 || n > 10) ausserhalb.push(m[1]);
+      teile.push({ kapitel: n >= 1 && n <= 10 ? n : -1, ueberschrift: m[1], text: "" });
+      continue;
+    }
+    if (m) fremde.push(m[1]);
+    teile[teile.length - 1].text += `${zeile}\n`;
+  }
+  const einleitungen = new Map<number, EinleitungsAbsatz[]>();
+  for (const t of teile) {
+    if (t.kapitel == null || t.kapitel < 0) continue;
+    const absaetze = einleitungsAbsaetze(t.text);
+    // Steht ein Kapitel zweimal in der Datei, gilt beides, in dieser Reihenfolge.
+    if (absaetze.length) einleitungen.set(t.kapitel, [...(einleitungen.get(t.kapitel) ?? []), ...absaetze]);
+  }
+  return { beschreibung: teile[0].text.trim() || null, einleitungen, ausserhalb, fremde };
+}
+
+/**
+ * Was von der Einleitung eines Kapitels zu sehen ist. Ist das Kapitel nicht
+ * `bereit`, nur bei eingeschalteten Entwürfen – so lässt sich eine Einleitung
+ * schreiben und ansehen, bevor das Kapitel freigegeben ist.
+ */
+export function sichtbareEinleitung(
+  absaetze: EinleitungsAbsatz[] | undefined,
+  status: string | undefined,
+  { entwuerfe, pflegen }: { entwuerfe: boolean; pflegen: boolean }
+): EinleitungsAbsatz[] {
+  if (!absaetze?.length || (status !== "bereit" && !entwuerfe)) return [];
+  return absaetze.filter((a) => a.art !== "arbeitsliste" || pflegen);
+}
+
 /** So kennzeichnet man einen Satz ohne Karte als redaktionelle Einordnung. */
 export const EINORDNUNG = /\(Einordnung\)\s*$|^\**Einordnung:?\**:?/;
 

@@ -148,6 +148,40 @@ Schlüssel und Werte sind deutsch.
 `zeitraum` dient auch der Zählung (Abschnitt 7): Alle vierstelligen Jahre darin
 ergeben den Darstellungszeitraum, ein Jahr Luft auf jeder Seite.
 
+Der Text unter den Kopfdaten hat zwei Teile:
+
+- **Beschreibung:** alles vor der ersten Überschrift `## Kapitel`. Sie steht
+  oben im Kapitelbuch neben dem Bild.
+- **Einleitungen der Kapitel:** je Kapitel ein Abschnitt `## Kapitel <nr>`,
+  `nr` von 1 bis 10. Ein Titel nach der Nummer ist erlaubt und wird ignoriert
+  (`## Kapitel 8: Ausrüstung`); der Name kommt aus `kapitel`. Zwei bis vier
+  Absätze, Markdown wie auf Themenseiten. Die Einleitungen zusammen erzählen
+  die Darstellung Kapitel für Kapitel (Abschnitt 7, Kapitel).
+
+```markdown
+Wir stellen Pioniere der 3. Kompanie dar …
+
+## Kapitel 1: Region
+
+Das Bataillon stand in Mainz und Kastel in Garnison (PI21-0042). …
+
+**Offen:** Wo lag das Ersatz-Bataillon im Winter 1916/17?
+
+**Arbeitsliste:** Garnisonsliste 1914 beschaffen.
+```
+
+In einer Einleitung gilt dieselbe Regel wie im Historischen Hintergrund einer
+Themenseite: Jeder Satz nennt eine Karte oder Tafel oder trägt „(Einordnung)“
+(oder steht in einem Absatz, der mit `**Einordnung:**` beginnt). Ein Absatz,
+der mit `**Offen:**` beginnt, ist eine offene Frage; einer, der mit
+`**Arbeitsliste:**` beginnt, eine Recherche-Aufgabe nur für Pflegende. Für
+beide gilt die Regel nicht.
+
+Beim Einlesen sind Hinweise: Sätze ohne Karte und ohne Einordnung, unbekannte
+Karten, Tafeln oder Themenseiten im Text, `## Kapitel <nr>` mit `nr` ausserhalb
+1–10 (dieser Text erscheint nicht) und andere `##`-Überschriften (sie bleiben
+im Text, in dem sie stehen).
+
 ### Quelle (`quellen/hiss-ir116-1924.md`)
 
 | Feld | Pflicht | Inhalt |
@@ -465,6 +499,24 @@ Die Darstellung zeigt die zehn Kapitel als ruhige Liste: Nummer, Name, der
 Arbeitsstand in Worten (`status`) und ein Satz (`text`), wenn gesetzt;
 daneben die Themenseiten, nach `gruppe` geordnet. Ein Kapitel ohne Seite heisst
 nie „fehlt“.
+
+**Einleitung.** Hat ein Kapitel eine Einleitung (Abschnitt 4, Darstellung),
+steht sie unter Nummer und Name, vor der Liste der Themenseiten, und ersetzt
+dort den Satz aus `text`; auf der grossen Karte der Startseite bleibt der Satz.
+Sobald ein Kapitel eine Einleitung zeigt, läuft das Kapitelbuch in einer
+Spalte: Wer es von vorn liest, bekommt die Erzählung Kapitel für Kapitel.
+
+- Kartennummern in Klammern werden wie auf Themenseiten zu Fußnoten mit
+  Belegstufe; Tafeln und Themenseiten (`PI21-ausruestung-mantel`) zu Links.
+- Ein Absatz `**Offen:** …` erscheint wie „Was wir noch nicht wissen“.
+- Ein Absatz `**Arbeitsliste:** …` sehen nur Pflegende, eingeklappt.
+- Die Einleitung eines Kapitels mit `status: bereit` sehen alle. Bei jedem
+  anderen Status (auch ohne Status) nur Pflegende, die im Kapitelbuch
+  „Entwürfe zeigen“ einschalten. So lässt sich eine Einleitung schreiben und
+  ansehen, bevor das Kapitel freigegeben ist.
+
+Die Einleitungen ersetzen den geplanten Rundgang: Eine eigene Rundgang-Seite
+gibt es nicht.
 
 ### Rollen
 
