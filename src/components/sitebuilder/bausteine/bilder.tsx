@@ -14,6 +14,7 @@ import {
 } from "../gestaltung";
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
 import { fliesstextKlassen } from "./text";
+import { sicheresZiel } from "@/lib/linkziel";
 
 /* Bilder: Einzelbild, zwei Spalten, Fotos mit Kasten oder Karte, Galerie, Logos. */
 
@@ -557,6 +558,7 @@ function LogoBild({ bildSchluessel, name, ziel, hoehe }: {
         hover:opacity-100 hover:grayscale-0 transition-all`}
     />
   );
-  if (!ziel) return img;
-  return <a href={ziel} target="_blank" rel="noreferrer" title={name}>{img}</a>;
+  const sicher = sicheresZiel(ziel);
+  if (!sicher) return img;
+  return <a href={sicher} target="_blank" rel="noreferrer" title={name}>{img}</a>;
 }

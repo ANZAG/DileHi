@@ -4,6 +4,7 @@ import { useSiteImage } from "@/hooks/useSiteImage";
 import { SpeicherBild } from "@/components/SpeicherBild";
 import { abstandKlasse, breitenKlasse, flaechenKlasse, type Breite, type Hintergrund } from "../gestaltung";
 import { type Gemeinsam, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
+import { istFremdeAdresse, sicheresZiel } from "@/lib/linkziel";
 
 /* Personen mit Bild und Karten mit Verweis. */
 
@@ -222,12 +223,13 @@ function Karte({ titel, text, bildSchluessel, ziel }: {
     </div>
   );
 
-  if (!ziel) return inhalt;
+  const sicher = sicheresZiel(ziel);
+  if (!sicher) return inhalt;
   // Fremde Adressen als normaler Link, eigene über den Router – sonst lädt die
   // ganze Anwendung bei jedem internen Klick neu.
-  return ziel.startsWith("http") ? (
-    <a href={ziel} target="_blank" rel="noreferrer">{inhalt}</a>
+  return istFremdeAdresse(sicher) ? (
+    <a href={sicher} target="_blank" rel="noreferrer">{inhalt}</a>
   ) : (
-    <Link to={ziel}>{inhalt}</Link>
+    <Link to={sicher}>{inhalt}</Link>
   );
 }

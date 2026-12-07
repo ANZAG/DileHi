@@ -2,6 +2,7 @@ import DOMPurify from "dompurify";
 import { Link } from "react-router-dom";
 import { abstandKlasse, breitenKlasse, flaechenKlasse, type Breite, type Hintergrund } from "../gestaltung";
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SCHRIFTGRAD } from "./gemeinsam";
+import { istFremdeAdresse, sicheresZiel } from "@/lib/linkziel";
 
 /* Text: Fließtext, Überschrift, Kennzahlen, Kästen und Knopf. */
 
@@ -428,6 +429,7 @@ export function Knopf({
     verweis: "text-primary hover:underline",
   };
   const lage = { links: "justify-start", mitte: "justify-center", rechts: "justify-end" };
+  const sicher = sicheresZiel(ziel);
   // „Verweis“ ist ein Link im Fliesstext, kein Knopf: keine Polsterung, keine
   // kleinere Schrift.
   const klasse =
@@ -440,10 +442,10 @@ export function Knopf({
   return (
     <div className={`${breitenKlasse(breite)} ${abstandKlasse(abstandOben, abstandUnten, abstand ?? "klein")}`}>
       <div className={`flex ${lage[ausrichtung] ?? lage.links}`}>
-        {ziel?.startsWith("http") ? (
-          <a href={ziel} target="_blank" rel="noreferrer" className={klasse}>{beschriftung}</a>
+        {sicher && istFremdeAdresse(sicher) ? (
+          <a href={sicher} target="_blank" rel="noreferrer" className={klasse}>{beschriftung}</a>
         ) : (
-          <Link to={ziel || "/"} className={klasse}>{beschriftung}</Link>
+          <Link to={sicher ?? "/"} className={klasse}>{beschriftung}</Link>
         )}
       </div>
     </div>
