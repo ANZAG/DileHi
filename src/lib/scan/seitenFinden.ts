@@ -514,6 +514,8 @@ function einzelSeiteSchneiden(punkte: number[], papierhaft: Uint8Array, w: numbe
     const stufe = profil[c + 2] - profil[c - 2];
     if (aussen > t * 0.5 && aussen < innen * 0.85 && stufe > innen * 0.15 && innen - aussen > beste) { beste = innen - aussen; links = c; }
   }
+  if (rechts !== x1 && !stufeDurchgehend(papierhaft, w, "x", rechts, x1, y0, y1)) rechts = x1;
+  if (links !== x0 && !stufeDurchgehend(papierhaft, w, "x", links, x0, y0, y1)) links = x0;
   if (links === x0 && rechts === x1) return;
   p(`Einzelseite: geschnitten bei ${links}…${rechts} (Fläche ${x0}…${x1})`);
   let j = 0;
@@ -566,10 +568,43 @@ function bisZurStufe(ding: number[], kern: number[], hell: Uint8Array, w: number
     return bis;
   };
   const px = profil("x"), py = profil("y");
-  const x0 = grenze(px, k.x0 + 2, d.x0, -1), x1 = grenze(px, k.x1 - 2, d.x1, 1);
-  const y0 = grenze(py, k.y0 + 2, d.y0, -1), y1 = grenze(py, k.y1 - 2, d.y1, 1);
+  const durchgehend = (achse: "x" | "y", c: number, bis: number) =>
+    c === bis || stufeDurchgehend(hell, w, achse, c, bis, achse === "x" ? k.y0 : k.x0, achse === "x" ? k.y1 : k.x1) ? c : bis;
+  const x0 = durchgehend("x", grenze(px, k.x0 + 2, d.x0, -1), d.x0), x1 = durchgehend("x", grenze(px, k.x1 - 2, d.x1, 1), d.x1);
+  const y0 = durchgehend("y", grenze(py, k.y0 + 2, d.y0, -1), d.y0), y1 = durchgehend("y", grenze(py, k.y1 - 2, d.y1, 1), d.y1);
   p(`Einzelseite im Schatten: ${x0}…${x1} × ${y0}…${y1} (Gegenstand ${d.x0}…${d.x1} × ${d.y0}…${d.y1}, Papier ${k.x0}…${k.x1} × ${k.y0}…${k.y1})`);
   return ding.filter((q) => { const x = q % w, y = (q - x) / w; return x >= x0 && x <= x1 && y >= y0 && y <= y1; });
+}
+
+/**
+ * Ist die Stufe bei `c` eine Kante quer über die ganze Seite – Bund, Schnitt
+ * oder Rand eines Schattens? Dann zeigt sie sich in fast allen von fünf
+ * Bändern, und jenseits bleibt es bis `bis` dunkler. Eine Abbildung oder
+ * eine Zeile grosser Schrift auf einem Einband macht nur stellenweise eine
+ * Stufe, oder dahinter wird es wieder hell – dort wird nicht geschnitten.
+ *
+ * @param achse  Richtung, in der geschnitten wird: „x“ für links/rechts.
+ * @param bis    Rand der Fläche jenseits der Stufe.
+ * @param querVon Ausdehnung der Seite quer zur Achse (bis `querBis`), aufgeteilt in die Bänder.
+ */
+function stufeDurchgehend(werte: Uint8Array, w: number, achse: "x" | "y", c: number, bis: number, querVon: number, querBis: number): boolean {
+  const r = bis > c ? 1 : -1;
+  if ((bis - (c + 2 * r)) * r < 0) return true;
+  const wert = (laengs: number, quer: number) => (achse === "x" ? werte[quer * w + laengs] : werte[laengs * w + quer]);
+  const BAENDER = 5;
+  let mit = 0;
+  for (let b = 0; b < BAENDER; b++) {
+    const qa = Math.round(querVon + ((querBis - querVon) * b) / BAENDER);
+    const qb = Math.max(qa, Math.round(querVon + ((querBis - querVon) * (b + 1)) / BAENDER) - 1);
+    const mittel = (a: number, e: number) => {
+      let s = 0, n = 0;
+      for (let l = Math.min(a, e); l <= Math.max(a, e); l++) for (let q = qa; q <= qb; q++) { s += wert(l, q); n++; }
+      return n ? s / n : 0;
+    };
+    const innen = mittel(c - 3 * r, c - r), aussen = mittel(c + 2 * r, bis);
+    if (innen > 0 && aussen < innen * 0.85) mit++;
+  }
+  return mit >= BAENDER - 1;
 }
 
 interface Kante {
