@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { FARBGRUND, abstandKlasse, flaechenKlasse, type Abstand, type Hintergrund } from "./gestaltung";
 import type { Zeitpunkt } from "./lagekarte/NassauKarte";
 import { kartenQuelle } from "./lagekarte/quelle";
+import { istFremdeAdresse, sicheresZiel } from "@/lib/linkziel";
 
 const Lagekarte = lazy(() => import("./lagekarte/Lagekarte"));
 
@@ -33,10 +34,11 @@ function Aktionsknopf({ beschriftung, ziel, klasse }: {
   const k = `inline-flex items-center px-6 py-3 rounded-md font-medium transition-colors ${klasse}`;
   // Ohne Ziel kein Knopf: Etwas, das wie ein Knopf aussieht und nichts tut,
   // lässt Besucher an der Seite zweifeln.
-  if (!ziel) return null;
-  return ziel.startsWith("http")
-    ? <a href={ziel} target="_blank" rel="noreferrer" className={k}>{beschriftung}<span className="sr-only"> {t.neuesFenster}</span></a>
-    : <Link to={ziel} className={k}>{beschriftung}</Link>;
+  const sicher = sicheresZiel(ziel);
+  if (!sicher) return null;
+  return istFremdeAdresse(sicher)
+    ? <a href={sicher} target="_blank" rel="noreferrer" className={k}>{beschriftung}<span className="sr-only"> {t.neuesFenster}</span></a>
+    : <Link to={sicher} className={k}>{beschriftung}</Link>;
 }
 
 /**
