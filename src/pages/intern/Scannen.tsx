@@ -15,6 +15,7 @@ import { Seitenliste } from "@/components/scan/Seitenliste";
 import { pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
+import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTitelVorschlag";
 import { abschliessen, seitenInReihenfolge, textExport, type Schritt } from "@/lib/scan/abschluss";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
@@ -85,10 +86,38 @@ const SCHRITT_TEXT: Record<Schritt, string> = {
   fertig: "Fertig",
 };
 
+/**
+ * Zeigt, was aus dem Buch gelesen wurde und beim Hochladen in leere Felder
+ * kommt – damit man einen Lesefehler noch vorher sieht.
+ */
+function TitelHinweis({ vorschlag, angaben, startTitel, onUebernehmen }: {
+  vorschlag: TitelVorschlag;
+  angaben: { titel?: string; autor?: string; jahr?: string };
+  startTitel?: string;
+  onUebernehmen: () => void;
+}) {
+  const titelKommt = !angaben.titel && !startTitel ? vorschlag.titel : undefined;
+  const autorKommt = !angaben.autor ? vorschlag.autor : undefined;
+  const jahrKommt = !angaben.jahr ? vorschlag.jahr : undefined;
+  if (!titelKommt && !autorKommt && !jahrKommt) return null;
+  return (
+    <div className="text-sm rounded-md border border-primary/30 bg-primary/5 px-3 py-2 space-y-1">
+      <p>
+        <span className="text-muted-foreground">{vorschlag.quelle ? `Aus dem Katalog (${vorschlag.quelle}, ISBN ${vorschlag.isbn})` : "Von der Titelseite gelesen"}:</span>{" "}
+        {[titelKommt && `„${titelKommt}“`, autorKommt, jahrKommt].filter(Boolean).join(" · ")}
+      </p>
+      <p className="text-xs text-muted-foreground">
+        Kommt beim Hochladen in die leeren Felder.{" "}
+        <button type="button" onClick={onUebernehmen} className="underline hover:text-foreground">Jetzt übernehmen und prüfen</button>
+      </p>
+    </div>
+  );
+}
+
 function zielText(w: Weiche): string {
   if (w.art === "quelle") return `an die Quelle „${w.titel}“`;
-  if (w.art === "neu") return `als neue Quelle „${w.titel}“`;
-  return `in den Posteingang („${w.titel}“)`;
+  if (w.art === "neu") return w.titel ? `als neue Quelle „${w.titel}“` : "als neue Quelle";
+  return w.titel ? `in den Posteingang („${w.titel}“)` : "in den Posteingang";
 }
 
 const Scannen = () => {
@@ -101,6 +130,7 @@ const Scannen = () => {
   const [bilder, setBilder] = useState<Map<string, string>>(new Map());
   const [inArbeit, setInArbeit] = useState(0);
   const [weicheZeigen, setWeicheZeigen] = useState(false);
+  const [angabenOffen, setAngabenOffen] = useState(false);
   // Am Handy läuft die Kamera im Vollbild: Dort verdeckt das Kamerabild sonst
   // alle Knöpfe. Ausserhalb steht statt der Vorschau nur ein Knopf, damit die
   // Seitenliste zu sehen ist.
@@ -180,6 +210,7 @@ const Scannen = () => {
     (id, grad) => kopfstand(id, grad),
     istHandy && vollbild,
   );
+  const vorschlag = useTitelVorschlag(sitzung, ocr.stand);
 
   const zuschnittSetzen = useCallback((z: Zuschnitt) => {
     aendern((s) => ({ ...s, zuschnitt: z }));
@@ -563,8 +594,25 @@ const Scannen = () => {
   };
 
   const hochladen = async () => {
-    const s = sitzungRef.current;
-    if (!s?.weiche) return;
+    const gespeichert = sitzungRef.current;
+    const weiche = gespeichert?.weiche;
+    if (!gespeichert || !weiche) return;
+    // Was der Nutzer nicht eingetragen hat, kommt aus dem Buch; ein beim
+    // Start getippter Titel geht dem gelesenen vor.
+    const a = gespeichert.angaben ?? {};
+    const angaben = {
+      ...a,
+      ...(!a.titel && !weiche.titel && vorschlag?.titel ? { titel: vorschlag.titel } : {}),
+      ...(!a.autor && vorschlag?.autor ? { autor: vorschlag.autor } : {}),
+      ...(!a.jahr && vorschlag?.jahr ? { jahr: vorschlag.jahr } : {}),
+    };
+    if (!angaben.titel && !weiche.titel) {
+      setAngabenOffen(true);
+      setFehler("Der Titel liess sich nicht aus dem Buch lesen. Trag ihn bitte unter „Angaben fürs PDF“ ein.");
+      return;
+    }
+    const s = { ...gespeichert, angaben };
+    aendern((x) => ({ ...x, angaben }));
     setFehler(null);
     setLauf({ schritt: "pdf", anteil: 0 });
     try {
@@ -573,7 +621,7 @@ const Scannen = () => {
         aendern((x) => ({ ...x, abschluss: st }));
       });
       const markdown = await textExport(s).then((t) => t.markdown).catch(() => undefined);
-      setFertig({ name: stand.dateiName ?? s.weiche.titel, eingang: s.weiche.art === "eingang", markdown });
+      setFertig({ name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
       setSitzung(leereSitzung(s.zuschnitt));
@@ -820,7 +868,18 @@ const Scannen = () => {
                       )}
                     </div>
                   )}
-                  <details className="text-sm rounded-md border px-3 py-2">
+                  {vorschlag && (
+                    <TitelHinweis
+                      vorschlag={vorschlag}
+                      angaben={sitzung.angaben ?? {}}
+                      startTitel={sitzung.weiche?.titel}
+                      onUebernehmen={() => {
+                        aendern((x) => ({ ...x, angaben: { ...x.angaben, ...(vorschlag.titel ? { titel: vorschlag.titel } : {}), ...(vorschlag.autor ? { autor: vorschlag.autor } : {}), ...(vorschlag.jahr ? { jahr: vorschlag.jahr } : {}) } }));
+                        setAngabenOffen(true);
+                      }}
+                    />
+                  )}
+                  <details open={angabenOffen} onToggle={(e) => setAngabenOffen(e.currentTarget.open)} className="text-sm rounded-md border px-3 py-2">
                     <summary className="cursor-pointer select-none">
                       Angaben fürs PDF <span className="text-muted-foreground">(freiwillig: Titel, Autor, Jahr, Seitenzählung wie im Buch)</span>
                     </summary>
@@ -830,7 +889,7 @@ const Scannen = () => {
                         <input
                           value={sitzung.angaben?.titel ?? ""}
                           onChange={(e) => aendern((x) => ({ ...x, angaben: { ...x.angaben, titel: e.target.value || undefined } }))}
-                          placeholder={sitzung.weiche?.titel ?? ""}
+                          placeholder={sitzung.weiche?.titel || vorschlag?.titel || ""}
                           className="w-full h-9 rounded-md border border-input bg-background px-2"
                         />
                       </label>
@@ -839,6 +898,7 @@ const Scannen = () => {
                         <input
                           value={sitzung.angaben?.autor ?? ""}
                           onChange={(e) => aendern((x) => ({ ...x, angaben: { ...x.angaben, autor: e.target.value || undefined } }))}
+                          placeholder={vorschlag?.autor ?? ""}
                           className="w-full h-9 rounded-md border border-input bg-background px-2"
                         />
                       </label>
@@ -847,6 +907,7 @@ const Scannen = () => {
                         <input
                           value={sitzung.angaben?.jahr ?? ""}
                           onChange={(e) => aendern((x) => ({ ...x, angaben: { ...x.angaben, jahr: e.target.value || undefined } }))}
+                          placeholder={vorschlag?.jahr ?? ""}
                           className="w-full h-9 rounded-md border border-input bg-background px-2"
                         />
                       </label>

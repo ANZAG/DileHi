@@ -51,7 +51,7 @@ export function WeicheWahl({ vorgabe, epochVorgabe, ordnerVorgabe, onWahl }: Pro
   });
 
   const bereit =
-    art === "quelle" ? !!gewaehlt : art === "neu" ? !!titel.trim() && !!aktiveEpoche : !!titel.trim();
+    art === "quelle" ? !!gewaehlt : art === "neu" ? !!aktiveEpoche : true;
 
   const weiter = () => {
     if (!bereit) return;
@@ -83,14 +83,14 @@ export function WeicheWahl({ vorgabe, epochVorgabe, ordnerVorgabe, onWahl }: Pro
       </div>
 
       <div className="grid gap-3 sm:grid-cols-3">
-        {karte("neu", BookPlus, "Neue Quelle", "Titel und Epoche angeben – die Quelle wird beim Hochladen angelegt.")}
+        {karte("neu", BookPlus, "Neue Quelle", "Epoche wählen – die Quelle wird beim Hochladen angelegt.")}
         {karte("quelle", Link2, "Vorhandene Quelle", "Die Quelle ist schon eingetragen, hat aber noch keine Datei.")}
         {karte("eingang", Inbox, "Weiß ich noch nicht", "In den Posteingang. Im Eingangskorb später einer Quelle zuordnen.")}
       </div>
 
       {art !== "quelle" && (
         <label className="block space-y-1">
-          <span className="text-sm font-medium">Titel</span>
+          <span className="text-sm font-medium">Titel <span className="font-normal text-muted-foreground">(freiwillig – sonst wird er nach dem Scannen aus Titelseite oder ISBN gelesen)</span></span>
           <input
             value={titel}
             onChange={(e) => setTitel(e.target.value)}

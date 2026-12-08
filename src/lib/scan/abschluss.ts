@@ -78,7 +78,7 @@ export async function textExport(sitzung: Sitzung): Promise<{ texte: string[]; m
     unsicher.push(!!ocr && seitePruefen(s.befund, { sicherheit: ocr.sicherheit, woerter: ocr.woerter.length }).art === "pruefen");
   }
   const markdown = markdownBauen({
-    titel: a.titel ?? sitzung.weiche?.titel ?? "Scan", autor: a.autor, jahr: a.jahr, zaehlung: a.zaehlung,
+    titel: a.titel || sitzung.weiche?.titel || "Scan", autor: a.autor, jahr: a.jahr, zaehlung: a.zaehlung,
     datum: heuteIso(),
     seiten: texte.map((text, i) => ({ text, unsicher: unsicher[i] })),
   });
@@ -105,6 +105,8 @@ export async function abschliessen(
   const st: AbschlussStand = { ...stand };
 
   const a = sitzung.angaben ?? {};
+  const titel = a.titel || weiche.titel;
+  if (!titel) throw new Error("Der Titel fehlt.");
   const { texte, markdown } = await textExport(sitzung);
   if (!st.driveItemId) {
     const pdfSeiten: PdfSeite[] = [];
@@ -116,16 +118,16 @@ export async function abschliessen(
       melden("pdf", (i + 1) / seiten.length / 2, st);
     }
     const bytes = await pdfBauen(pdfSeiten, {
-      titel: a.titel ?? weiche.titel,
+      titel,
       autor: a.autor,
-      thema: [a.autor, a.titel ?? weiche.titel, a.jahr].filter(Boolean).join(", "),
+      thema: [a.autor, titel, a.jahr].filter(Boolean).join(", "),
       stichwoerter: ["DileHi", "Quellensammlung", ...(weiche.art !== "eingang" ? [weiche.epoch] : []), ...(a.jahr ? [a.jahr] : [])],
       schrift: await schriftLaden(),
       zaehlung: a.zaehlung,
     });
     melden("pdf", 1, st);
 
-    const datei = new File([bytes as BlobPart], dateiname(weiche.titel), { type: "application/pdf" });
+    const datei = new File([bytes as BlobPart], dateiname(titel), { type: "application/pdf" });
     const item: DriveItem = await uploadToSharePoint(
       datei,
       weiche.art === "eingang" ? "" : weiche.epoch,
@@ -142,7 +144,7 @@ export async function abschliessen(
   // Im Posteingang erschiene es als weitere Datei ohne Quelle.
   if (!st.markdownErledigt && weiche.art !== "eingang") {
     try {
-      const name = (st.dateiName ?? dateiname(weiche.titel)).replace(/\.pdf$/i, "") + ".md";
+      const name = (st.dateiName ?? dateiname(titel)).replace(/\.pdf$/i, "") + ".md";
       await uploadToSharePoint(new File([markdown], name, { type: "text/markdown" }), weiche.epoch, () => undefined, fetch, false);
     } catch { /* ohne Markdown */ }
     st.markdownErledigt = true;
@@ -152,7 +154,7 @@ export async function abschliessen(
     melden("zuordnen", 0, st);
     if (weiche.art === "neu") {
       const { id } = await registerSource({
-        driveItemId: st.driveItemId!, title: weiche.titel, epoch: weiche.epoch, folderId: weiche.folderId,
+        driveItemId: st.driveItemId!, title: titel, epoch: weiche.epoch, folderId: weiche.folderId,
       });
       st.quelleId = id;
     } else if (weiche.art === "quelle") {
