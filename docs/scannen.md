@@ -9,8 +9,8 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 ## Ablauf
 
 1. **Wohin gehört das Buch?** Die Weiche vor dem Scannen:
-   - *Neue Quelle* – Titel, Epoche, Ordner. Die Quelle wird beim Hochladen
-     angelegt.
+   - *Neue Quelle* – Epoche und Ordner; der Titel ist freiwillig (siehe
+     *Titel aus dem Buch*). Die Quelle wird beim Hochladen angelegt.
    - *Vorhandene Quelle* – eine Quelle, die schon eingetragen ist, aber noch
      keine Datei hat. Anhängen darf, wer sie angelegt hat oder die
      Dateiablage verwaltet.
@@ -143,7 +143,14 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 4. **Prüfen.** Unter der Kamera stehen die Seiten in ihrer Reihenfolge, mit
    der Sicherheit der Texterkennung.
 
-   **Kopfstehende Seiten** richtet die Seite selbst: Liest die Erkennung eine
+   **Kopfstehende Seiten** erkennt schon die Aufbereitung, ohne Texterkennung:
+   In jeder Zeile ragen mehr Buchstaben nach oben aus der Mittellänge (b d h
+   k l, Grossbuchstaben) als nach unten (g p q y). Steht eine Aufnahme
+   danach deutlich auf dem Kopf (alle messbaren Seiten, im Mittel unter
+   −0,15; Bildseiten zählen nicht), wird sie sofort gedreht neu verarbeitet –
+   bei einer Doppelseite stimmt so auch die Reihenfolge der Hälften. An 74
+   Seiten eines echten Scans gab es keinen Fehlalarm. Als zweite Stufe gilt
+   weiter die Texterkennung: Liest die Erkennung eine
    Seite mit Text schlecht (unter 45 %), liest sie sie auch auf dem Kopf und
    notfalls quer. Ist eine Richtung deutlich besser (mindestens 15 Punkte und
    50 %), wird die Aufnahme gedreht neu verarbeitet – und steht die Kamera
@@ -152,7 +159,9 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    jeder Richtung schlecht und bleiben, wie sie sind. Von Hand: *Alle Seiten
    um 180° drehen* über der Seitenliste, der Drehknopf oben links an jeder
    Seite (um 90°, etwa für eine quer gedruckte Tafel; der Text wird neu
-   gelesen), oder *Neu zuschneiden* je Aufnahme. Aufnahmen lassen sich verschieben, neu
+   gelesen), oder *Neu zuschneiden* je Aufnahme. Je Aufnahme dreht *180°*
+   sie ganz (die Hälften einer Doppelseite tauschen dabei die Plätze), und
+   der Tauschknopf tauscht nur die beiden Hälften. Aufnahmen lassen sich verschieben, neu
    zuschneiden und löschen, einzelne Seiten (eine leere Rückseite) entfernen.
 
    **Seiten neu aufnehmen.** Ist eine Seite unscharf, schief oder schlecht
@@ -184,6 +193,17 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    ×0,8 und ×1,2 vergrössert; die Lesung mit den wenigsten unsicheren
    Wörtern gilt. Tesseract findet die Zeilen leicht gewölbter Seiten je
    nach Bildgrösse verschieden gut (Stein S. 26).
+
+   **Titel aus dem Buch.** Sind die vorderen Seiten gelesen, sucht der
+   Scanner die ISBN im Impressum (nur mit stimmender Prüfziffer) und fragt
+   über die Edge Function `buchangaben` die Deutsche Nationalbibliothek,
+   sonst Open Library. Ohne ISBN liest er die Titelseite: die Seite unter
+   den ersten acht mit der grössten Schrift im Verhältnis zur Brotschrift;
+   Titel sind die Zeilen in fast dieser Grösse (ohne Verlagszeile), Autor
+   die Namen darüber oder „von …“ darunter, das Jahr unten auf der Seite
+   oder „©“ im Impressum. Ein Hinweis zeigt, was gefunden wurde; beim
+   Hochladen füllt es die leeren Felder. Ein beim Start getippter Titel geht
+   vor. Findet sich gar kein Titel, fragt der Scanner danach.
 
    Unter *Angaben fürs PDF* (freiwillig): Titel (wie auf dem Titelblatt,
    statt des kurzen Namens fürs Ablegen), Autor (voller Name), Jahr und die
