@@ -551,7 +551,9 @@ Ist eine Seite einer Quelle schlecht (unscharf, Finger, abgeschnitten),
 fotografiert man sie neu – ohne GitHub und ohne Kennungen:
 
 1. In der Quellensammlung die **Vorschau** der Quelle öffnen. Unter dem
-   PDF steht „Seite schlecht? PDF-Seite [ ] **Neu fotografieren**“. Die
+   PDF steht „Seite schlecht? PDF-Seite [ ] **Neu fotografieren**“ – für
+   den, der die Quelle angelegt hat, und die Dateiablage-Verwaltung (wie
+   Umbenennen; die Datenbank prüft das beim Auftrag). Die
    Nummer ist die der Vorschau (PDF-Seite), nicht die gedruckte; aus einer
    Fundstelle der Volltextsuche ist sie schon eingetragen. Mehrere Seiten
    gehen auch: `26, 38` oder `26-27`.

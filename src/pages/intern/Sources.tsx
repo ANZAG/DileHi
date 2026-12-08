@@ -353,7 +353,9 @@ const Sources = () => {
   };
 
   const previewSourceFile = async (s: SourceRow, seite?: number) => {
-    setTauschQuelle(s.drive_item_id && getFileExtension(fileLabel(s)) === "pdf" ? s.id : null);
+    // Ersetzen ändert die Datei: wie Umbenennen nur für den, der sie angelegt hat.
+    const darfErsetzen = s.created_by === user?.id || canManageStorage;
+    setTauschQuelle(s.drive_item_id && darfErsetzen && getFileExtension(fileLabel(s)) === "pdf" ? s.id : null);
     setTauschEingabe(seite ? String(seite) : "");
     if (s.drive_item_id) {
       try {

@@ -28,9 +28,18 @@ create policy "Members can see page jobs" on public.source_page_jobs
   for select to authenticated
   using (public.is_member(auth.uid()));
 
+-- Seiten ersetzen ändert die Datei der Quelle: also nur, wer sie auch sonst
+-- ändern darf – wer sie angelegt hat, oder die Dateiablage-Verwaltung.
 create policy "Members can order page jobs" on public.source_page_jobs
   for insert to authenticated
-  with check (public.is_member(auth.uid()) and created_by = auth.uid());
+  with check (
+    public.is_member(auth.uid())
+    and created_by = auth.uid()
+    and (
+      exists (select 1 from public.sources s where s.id = source_id and s.created_by = auth.uid())
+      or public.has_permission(auth.uid(), 'system.integrations')
+    )
+  );
 
 -- Wer bestellt hat, darf einen gescheiterten Auftrag wieder wegnehmen.
 create policy "Members can drop own page jobs" on public.source_page_jobs
