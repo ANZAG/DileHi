@@ -1,7 +1,7 @@
 import { attachFile, registerSource, uploadToSharePoint, type DriveItem } from "@/lib/sharePointFiles";
 import { pdfBauen, type PdfSeite, type Wort } from "./pdf";
 import { seitePruefen } from "./pruefung";
-import { legeTextAb } from "@/daten/quellen";
+import { legeTextAb, textNachtsBestellen } from "@/daten/quellen";
 import { dateiLaden, textLaden, type Sitzung } from "./speicher";
 import { lesetext, markdownBauen } from "./text";
 import { alsIso, heuteIso } from "@/lib/datum";
@@ -15,6 +15,8 @@ export interface AbschlussStand {
   textAbgelegt?: boolean;
   /** Der Text als Markdown liegt neben dem PDF (oder ging nicht – dann nicht noch einmal). */
   markdownErledigt?: boolean;
+  /** Das Lesen der übrigen Seiten ist beim Server bestellt. */
+  nachtsBestellt?: boolean;
 }
 
 /** Längste Seite eines Bildes im PDF: gut 300 ppi bei einer A5-Seite. */
@@ -92,11 +94,15 @@ export async function textExport(sitzung: Sitzung): Promise<{ texte: string[]; m
  *
  * Die Schritte vermerken sich in `stand`: Scheitert etwa das Anlegen der
  * Quelle, wird beim nächsten Versuch nicht ein zweites Mal hochgeladen.
+ *
+ * @param nachts Seiten ohne Text liest nachts der Server: Die Datei wird
+ *               dafür vorgemerkt.
  */
 export async function abschliessen(
   sitzung: Sitzung,
   stand: AbschlussStand,
-  melden: (schritt: Schritt, anteil: number, stand: AbschlussStand) => void
+  melden: (schritt: Schritt, anteil: number, stand: AbschlussStand) => void,
+  nachts = false
 ): Promise<AbschlussStand> {
   const weiche = sitzung.weiche;
   if (!weiche) throw new Error("Es ist nicht festgelegt, wohin der Scan gehört.");
@@ -170,6 +176,10 @@ export async function abschliessen(
     // Trennungen zusammengeführt, damit „wurde“ auch das gedruckte „wur-⏎de“ findet.
     if (texte.some((t) => t.trim())) await legeTextAb(st.driveItemId!, texte.map(lesetext));
     st.textAbgelegt = true;
+  }
+  if (nachts && !st.nachtsBestellt && texte.some((t) => !t.trim())) {
+    await textNachtsBestellen(st.driveItemId!);
+    st.nachtsBestellt = true;
   }
   melden("fertig", 1, st);
   return st;

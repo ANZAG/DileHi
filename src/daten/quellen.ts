@@ -206,6 +206,17 @@ export async function legeTextAb(fileKey: string, seiten: string[]): Promise<voi
   if (error) throw new Error(`Der Text liess sich nicht speichern: ${error.message}`);
 }
 
+/**
+ * Den Text einer Datei nachts vom Server lesen lassen (Modus „nachts“ von
+ * „Quellen nachbearbeiten“). Ein zweiter Auftrag für dieselbe Datei ändert
+ * nichts.
+ */
+export async function textNachtsBestellen(fileKey: string): Promise<void> {
+  const { error } = await supabase.from("source_text_jobs").insert({ file_key: fileKey });
+  // 23505: schon bestellt.
+  if (error && error.code !== "23505") throw new Error(`Das Lesen auf dem Server liess sich nicht bestellen: ${error.message}`);
+}
+
 /** Sucht im Text aller Quellen, höchstens 60 Fundstellen. */
 export async function sucheImText(begriff: string): Promise<TextTreffer[]> {
   const { data, error } = await supabase.rpc("source_text_search", { _q: begriff, _max: 60 });
