@@ -1,7 +1,7 @@
 name: Datenbank-Sicherung
 
 # Der Tarif enthält keine Backups. Diese Aktion holt täglich einen Abzug,
-# verschlüsselt ihn, legt ihn als Artefakt ab (7 Tage) und, wenn die
+# verschlüsselt ihn, legt ihn als Artefakt ab (1 Tag) und, wenn die
 # Dateiablage über SharePoint eingerichtet ist, zusätzlich dort im Ordner
 # „Sicherungen“ (90 Tage).
 #
@@ -221,10 +221,11 @@ jobs:
         with:
           name: datenbank-sicherung
           path: dilehi-sicherung-*.gpg
-          # Der kostenlose Actions-Speicher fasst nur 0,5 GB, eine Sicherung mit
-          # Anhängen allein rund 200 MB. Ältere Stände gehören deshalb
-          # heruntergeladen und außerhalb von GitHub abgelegt.
-          retention-days: 7
+          # Nur als Rückfall, falls SharePoint ausfällt: Die Sicherungen bleiben
+          # dort 90 Tage. GitHub rechnet den Speicher stundengenau über den
+          # Monat ab, und 0,5 GB frei reichen nicht einmal für eine Woche
+          # täglicher Sicherungen.
+          retention-days: 1
           if-no-files-found: error
 
       # Nach dem Artefakt, damit eine Störung bei Microsoft die Sicherung bei
