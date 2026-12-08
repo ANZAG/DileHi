@@ -49,6 +49,11 @@ export interface Befund {
   bildseite: boolean;
   /** Das Bild ist farbig gespeichert (Bildseite oder „Farbig“ eingeschaltet). */
   farbig?: boolean;
+  /**
+   * Wie aufrecht der Text steht (siehe `textAufrecht`): deutlich unter null
+   * heisst „auf dem Kopf“. Nur bei Textseiten mit genug Zeilen gemessen.
+   */
+  aufrecht?: number;
 }
 
 const lum = (d: Uint8ClampedArray, i: number) => (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) / 256;
@@ -674,6 +679,76 @@ export function textLage(bild: Pixel): { tinte: number; schraeg: number; quer: b
   return { tinte: anteil, schraeg: quer ? 0 : beste, quer, zeilen };
 }
 
+/** Unter so vielen Zeilen ist der Unterschied oben/unten Zufall. */
+const AUFRECHT_MIN_ZEILEN = 5;
+/** Erst darunter gilt eine Seite als verkehrt; aufrechte Textseiten liegen fast alle über 0,1. */
+const KOPF_GRENZE = -0.15;
+
+/**
+ * Steht eine Aufnahme auf dem Kopf? Entschieden wird über alle ihre Seiten
+ * gemeinsam, weil beide Hälften einer Doppelseite gleich liegen: im Mittel
+ * deutlich verkehrt, und keine Seite deutlich aufrecht. Bildseiten und
+ * Seiten mit wenig Text zählen nicht mit.
+ *
+ * @returns `true` nur, wenn mindestens eine Seite messbar war und alle
+ *          messbaren dafür sprechen.
+ */
+export function stehtAufDemKopf(befunde: (Befund | undefined)[]): boolean {
+  const werte = befunde.map((b) => b?.aufrecht).filter((w): w is number => w !== undefined);
+  if (werte.length === 0) return false;
+  const mittel = werte.reduce((a, b) => a + b, 0) / werte.length;
+  return mittel < KOPF_GRENZE && werte.every((w) => w < 0.1);
+}
+
+/**
+ * Steht der Text aufrecht oder auf dem Kopf? Ohne Texterkennung, an den
+ * Zeilen selbst: Über die Mittellänge ragen viel mehr Buchstaben hinaus
+ * (Grossbuchstaben, b d f h k l t, in Fraktur dazu ſ) als darunter (g j p
+ * q y). In jeder Zeile steht deshalb oberhalb des dichten Kerns mehr Tinte
+ * als unterhalb – auf dem Kopf ist es umgekehrt.
+ *
+ * Erwartet eine aufbereitete, gerade gerichtete Seite mit waagrechten Zeilen.
+ *
+ * @returns −1 … 1: deutlich über 0 aufrecht, deutlich unter 0 auf dem Kopf,
+ *          nahe 0 oder bei zu wenig Zeilen unklar. `zeilen` ist die Zahl der
+ *          ausgewerteten Zeilen.
+ */
+export function textAufrecht(bild: Pixel): { wert: number; zeilen: number } {
+  const { g, w, h } = verkleinern(bild, 1000, true);
+  const rx = Math.round(w * 0.05);
+  const profil = new Float32Array(h);
+  for (let y = 0; y < h; y++) {
+    let n = 0;
+    for (let x = rx; x < w - rx; x++) if (g[y * w + x] < 128) n++;
+    profil[y] = n;
+  }
+  let maxZeile = 0;
+  for (const v of profil) if (v > maxZeile) maxZeile = v;
+  // Zwischen den Zeilen ist (fast) keine Tinte; ein Rest von Flecken bleibt darunter.
+  const leer = Math.max(2, maxZeile * 0.04);
+  let oben = 0, unten = 0, zeilen = 0;
+  for (let y = 0; y < h; ) {
+    if (profil[y] <= leer) { y++; continue; }
+    const anfang = y;
+    while (y < h && profil[y] > leer) y++;
+    const ende = y - 1;
+    const hoehe = ende - anfang + 1;
+    if (hoehe < 5 || hoehe > h * 0.15) continue;
+    let spitze = 0;
+    for (let i = anfang; i <= ende; i++) spitze = Math.max(spitze, profil[i]);
+    // Kern: die Mittellänge, wo die Zeile am dichtesten ist.
+    let k0 = anfang, k1 = ende;
+    while (k0 < ende && profil[k0] < spitze * 0.5) k0++;
+    while (k1 > anfang && profil[k1] < spitze * 0.5) k1--;
+    if (k1 <= k0) continue;
+    for (let i = anfang; i < k0; i++) oben += profil[i];
+    for (let i = k1 + 1; i <= ende; i++) unten += profil[i];
+    zeilen++;
+  }
+  if (zeilen < 3 || oben + unten === 0) return { wert: 0, zeilen };
+  return { wert: (oben - unten) / (oben + unten), zeilen };
+}
+
 /** Um einen kleinen Winkel drehen (Grad, im Uhrzeigersinn), Ecken weiss. */
 export function geradeDrehen(bild: Pixel, grad: number): Pixel {
   if (Math.abs(grad) < 0.2) return bild;
@@ -877,11 +952,13 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // helle Flecken in den Ecken.
   if (!dunkel && bildAnteil <= 0.6) randSaeubern(bild);
   const sm = schaerfeMessen(bild);
+  const aufrecht = bildseite ? null : textAufrecht(bild);
   return {
     bild,
     befund: {
       dunkel, leer: !dunkel && lage.tinte < 0.004, tinte: lage.tinte, schaerfe: sm.text, schaerfeBild: sm.bild, schaerfeFelder: sm.felder,
       schraeg: lage.schraeg, quer: lage.quer, zeilen: lage.zeilen, bildseite, farbig,
+      ...(aufrecht && aufrecht.zeilen >= AUFRECHT_MIN_ZEILEN ? { aufrecht: Math.round(aufrecht.wert * 100) / 100 } : {}),
     },
   };
 }
