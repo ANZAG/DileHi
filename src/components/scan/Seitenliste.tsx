@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, Camera, Crop, Loader2, RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Camera, Crop, Loader2, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import type { Aufnahme } from "@/lib/scan/speicher";
 import { SCHRIFT_NAME } from "@/lib/scan/ocr";
 import { pruefungFuer, type Pruefung } from "@/lib/scan/pruefung";
@@ -20,6 +20,10 @@ interface Props {
   onSeiteLoeschen: (aufnahmeId: string, seiteId: string) => void;
   onZuschneiden: (aufnahmeId: string) => void;
   onSeiteDrehen: (aufnahmeId: string, seiteId: string) => void;
+  /** Die ganze Aufnahme um 180° drehen und neu verarbeiten. */
+  onUmdrehen?: (aufnahmeId: string) => void;
+  /** Die beiden Seiten einer Doppelseite tauschen. */
+  onTauschen?: (aufnahmeId: string) => void;
   onNeuLesen: (seiteId: string) => void;
   /** Die unsicher gelesenen Wörter einer Seite durchsehen. */
   onGegenlesen?: (seite: { id: string; bildId: string; nummer: number }) => void;
@@ -54,7 +58,7 @@ function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung
   );
 }
 
-export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert }: Props) {
+export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onUmdrehen, onTauschen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert }: Props) {
   let nummer = 0;
   return (
     <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -146,6 +150,16 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
               </button>
             </div>
             <div className="flex gap-1">
+              {onTauschen && a.seiten.length === 2 && (
+                <button type="button" onClick={() => onTauschen(a.id)} aria-label="Seiten tauschen" title="Linke und rechte Seite tauschen" className="h-7 w-7 inline-flex items-center justify-center rounded border hover:bg-muted">
+                  <ArrowLeftRight size={14} />
+                </button>
+              )}
+              {onUmdrehen && (
+                <button type="button" onClick={() => onUmdrehen(a.id)} aria-label="Aufnahme umdrehen" title="Auf dem Kopf? Um 180° drehen – bei einer Doppelseite tauschen die Seiten dabei die Plätze" className="h-7 px-1.5 inline-flex items-center gap-0.5 rounded border hover:bg-muted text-[11px]">
+                  <RotateCw size={12} />180°
+                </button>
+              )}
               {a.seiten.length > 1 && (
                 <button type="button" onClick={() => onErsetzen(a.id)} aria-label="Doppelseite neu aufnehmen" title="Beide Seiten neu aufnehmen" className="h-7 w-7 inline-flex items-center justify-center rounded border hover:bg-muted">
                   <Camera size={14} />

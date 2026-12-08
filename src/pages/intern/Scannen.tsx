@@ -28,6 +28,7 @@ import {
 } from "@/lib/scan/speicher";
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
 import { zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
+import { stehtAufDemKopf } from "@/lib/scan/aufbereitung";
 import { useToast } from "@/hooks/use-toast";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 
@@ -224,6 +225,37 @@ const Scannen = () => {
     return seiten;
   };
 
+  /**
+   * Die Kamera stand wohl auch für die nächsten Seiten so wie bei dieser
+   * Aufnahme: Der Zuschnitt dreht mit – aber nur, wenn ihn inzwischen
+   * nichts anderes gedreht hat, sonst drehte er doppelt.
+   */
+  const kameraMitdrehen = (bisher: Zuschnitt, grad: 90 | 180 | 270) => {
+    const s = sitzungRef.current;
+    if (!s || s.zuschnitt.drehung !== bisher.drehung) return;
+    zuschnittSetzen({ ...zuschnittDrehen(s.zuschnitt, grad), drehungVersatz: ((s.zuschnitt.drehungVersatz ?? 0) + grad) % 360 });
+    toast({
+      title: grad === 180 ? "Die Seiten standen auf dem Kopf" : "Die Seiten lagen quer",
+      description: "Gedreht – auch für die nächsten Aufnahmen. Mit „Drehen“ lässt es sich ändern.",
+    });
+  };
+
+  /**
+   * Seiten einer frischen Aufnahme, die auf dem Kopf steht, gleich gedreht
+   * neu machen – ohne auf die Texterkennung zu warten. Bei einer Doppelseite
+   * stimmt damit auch die Reihenfolge der beiden Hälften wieder.
+   */
+  const aufrechtMachen = async (roh: Blob, zuschnitt: Zuschnitt, seiten: Aufnahme["seiten"]) => {
+    if (!stehtAufDemKopf(seiten.map((x) => x.befund))) return { zuschnitt, seiten, ausgerichtet: false };
+    const gedreht = zuschnittDrehen(zuschnitt, 180);
+    const neu = await seitenMachen(roh, gedreht);
+    for (const x of seiten) await dateiLoeschen(x.bildId);
+    bilderVergessen(seiten.map((x) => x.bildId));
+    // Eine Seite, deren Zeilen die Aufbereitung quer vorfand, sagt nichts über die Kamera.
+    if (!seiten.some((x) => x.befund?.quer)) kameraMitdrehen(zuschnitt, 180);
+    return { zuschnitt: gedreht, seiten: neu, ausgerichtet: true };
+  };
+
   /** `vorher`: den Zuschnitt erst in der Reihe bestimmen (Rand eines übernommenen Fotos). */
   const aufnahmeHinzufuegen = (roh: Blob, zuschnittFest: Zuschnitt, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>) => {
     setInArbeit((n) => n + 1);
@@ -232,9 +264,11 @@ const Scannen = () => {
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
-        const seiten = await seitenMachen(roh, zuschnitt);
+        const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
+        const { seiten } = fertig;
         const id = neueKennung();
-        aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, { id, rohId, zuschnitt, seiten }] }));
+        const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
         if (seiten.some((x) => seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
         }
@@ -254,8 +288,8 @@ const Scannen = () => {
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
-        const seiten = await seitenMachen(roh, zuschnitt);
-        const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt, seiten };
+        const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
+        const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
         const s = sitzungRef.current;
         const e = s ? ersetzenIn(s.aufnahmen, ziel, neu) : null;
         if (!e) {
@@ -444,15 +478,21 @@ const Scannen = () => {
     aufnahmeNeu(aufnahmeId, zuschnittDrehen(a.zuschnitt, grad), { ausgerichtet: true });
     // Lag nur der Text dieser Seite quer (von der Aufbereitung gedreht), gilt
     // das nicht für die Kamera.
-    const nurDieSeite = a.seiten.some((x) => x.befund?.quer);
-    if (!nurDieSeite && s.zuschnitt.drehung === a.zuschnitt.drehung) {
-      zuschnittSetzen({ ...zuschnittDrehen(s.zuschnitt, grad), drehungVersatz: ((s.zuschnitt.drehungVersatz ?? 0) + grad) % 360 });
-      toast({
-        title: grad === 180 ? "Die Seiten standen auf dem Kopf" : "Die Seiten lagen quer",
-        description: "Gedreht – auch für die nächsten Aufnahmen. Mit „Drehen“ lässt es sich ändern.",
-      });
-    }
+    if (!a.seiten.some((x) => x.befund?.quer)) kameraMitdrehen(a.zuschnitt, grad);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  /** Eine Aufnahme von Hand umdrehen: Beide Hälften einer Doppelseite drehen und tauschen dabei die Plätze. */
+  const aufnahmeUmdrehen = (aufnahmeId: string) => {
+    const a = sitzungRef.current?.aufnahmen.find((x) => x.id === aufnahmeId);
+    if (a) aufnahmeNeu(aufnahmeId, zuschnittDrehen(a.zuschnitt, 180), { ausgerichtet: true });
+  };
+
+  /** Die beiden Seiten einer Doppelseite tauschen, ohne neu zu verarbeiten; der gelesene Text bleibt. */
+  const seitenTauschen = (aufnahmeId: string) =>
+    aendern((s) => ({
+      ...s,
+      aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, seiten: [...a.seiten].reverse() } : a)),
+    }));
 
   const alleDrehen = () => {
     const s = sitzungRef.current;
@@ -738,6 +778,8 @@ const Scannen = () => {
               onGegenlesen={setGegenlesen}
               onZuschneiden={(id) => void zuschneidenOeffnen(id)}
               onSeiteDrehen={seiteDrehen}
+              onUmdrehen={aufnahmeUmdrehen}
+              onTauschen={seitenTauschen}
               onNeuLesen={(id) => void ocr.seiteNeu(id)}
               onErsetzen={ersetzenStarten}
               ersetztWird={ersetzen?.aufnahmeId}
