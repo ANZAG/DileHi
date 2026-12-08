@@ -37,6 +37,8 @@ export interface Wort {
   y0: number;
   x1: number;
   y1: number;
+  /** Sicherheit der Erkennung, 0…100 (fehlt bei älteren Lesungen). */
+  sicher?: number;
 }
 
 export interface PdfSeite {

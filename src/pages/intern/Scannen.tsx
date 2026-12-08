@@ -9,6 +9,7 @@ import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
 import { KameraAufnahme } from "@/components/scan/KameraAufnahme";
 import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
+import { WoerterPruefen } from "@/components/scan/WoerterPruefen";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
@@ -111,6 +112,7 @@ const Scannen = () => {
   const [fehler, setFehler] = useState<string | null>(null);
   const [verwerfenFragen, setVerwerfenFragen] = useState(false);
   const [fertig, setFertig] = useState<{ name: string; eingang: boolean; markdown?: string } | null>(null);
+  const [gegenlesen, setGegenlesen] = useState<{ id: string; bildId: string; nummer: number } | null>(null);
   /** Die nächste Aufnahme ersetzt diese Seite(n); `doppelVorher` stellt die Einstellung danach wieder her. */
   const [ersetzen, setErsetzen] = useState<(ErsetzenZiel & { text: string; doppelVorher: boolean }) | null>(null);
   const ersetzenRef = useRef(ersetzen);
@@ -733,6 +735,7 @@ const Scannen = () => {
               onVerschieben={verschieben}
               onAufnahmeLoeschen={aufnahmeLoeschen}
               onSeiteLoeschen={seiteLoeschen}
+              onGegenlesen={setGegenlesen}
               onZuschneiden={(id) => void zuschneidenOeffnen(id)}
               onSeiteDrehen={seiteDrehen}
               onNeuLesen={(id) => void ocr.seiteNeu(id)}
@@ -859,6 +862,7 @@ const Scannen = () => {
         onSchliessen={() => setZuschneiden(null)}
         onUebernehmen={zuschneidenUebernehmen}
       />
+      <WoerterPruefen seite={gegenlesen} onSchliessen={() => setGegenlesen(null)} onGeaendert={ocr.gegengelesen} />
     </div>
   );
 };

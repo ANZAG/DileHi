@@ -218,6 +218,7 @@ async function einmalLesen(bild: Blob, breite: number, schrift: Schrift, o: Lese
             y0: w.bbox.y0 / faktor,
             x1: w.bbox.x1 / faktor,
             y1: w.bbox.y1 / faktor,
+            sicher: Math.round(w.confidence),
           });
         }
       }

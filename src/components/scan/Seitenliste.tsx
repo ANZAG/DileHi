@@ -21,6 +21,8 @@ interface Props {
   onZuschneiden: (aufnahmeId: string) => void;
   onSeiteDrehen: (aufnahmeId: string, seiteId: string) => void;
   onNeuLesen: (seiteId: string) => void;
+  /** Die unsicher gelesenen Wörter einer Seite durchsehen. */
+  onGegenlesen?: (seite: { id: string; bildId: string; nummer: number }) => void;
   /** Neu aufnehmen: eine Seite (seiteId) oder die ganze Aufnahme. */
   onErsetzen: (aufnahmeId: string, seiteId?: string) => void;
   /** Wartet gerade auf Ersatz (Aufnahme, ggf. nur diese Seite). */
@@ -52,7 +54,7 @@ function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung
   );
 }
 
-export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onNeuLesen, onErsetzen, ersetztWird, ersetztSeite, markiert }: Props) {
+export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert }: Props) {
   let nummer = 0;
   return (
     <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
@@ -105,6 +107,21 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
                     <span className="font-medium">S. {nummer}</span>
                     <Lesestand z={ocr[s.id]} pruefung={pruefung} onNeu={() => onNeuLesen(s.id)} />
                   </div>
+                  {(() => {
+                    const z = ocr[s.id];
+                    if (!onGegenlesen || z?.zustand !== "fertig" || !z.zweifelhaft || pruefung?.art === "leer") return null;
+                    const seite = { id: s.id, bildId: s.bildId, nummer };
+                    return (
+                      <button
+                        type="button"
+                        onClick={() => onGegenlesen(seite)}
+                        className="w-full text-left text-[11px] leading-tight text-muted-foreground hover:text-foreground hover:underline"
+                        title="Die unsicher gelesenen Wörter dieser Seite durchsehen"
+                      >
+                        {z.zweifelhaft} {z.zweifelhaft === 1 ? "Wort" : "Wörter"} gegenlesen
+                      </button>
+                    );
+                  })()}
                   {pruefung?.art === "pruefen" && (
                     <button
                       type="button"
