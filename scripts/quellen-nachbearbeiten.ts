@@ -23,6 +23,11 @@
  *   MODUS=verbessern  dasselbe, und ist es besser (mindestens so viel
  *                     echter Text, nicht grösser), ersetzt es die Datei in
  *                     SharePoint. Die alte Fassung bleibt im Versionsverlauf.
+ *   MODUS=nachts      der nächtliche Lauf: nur Scans, deren Lesen der
+ *                     Scanner am Handy dem Server aufgetragen hat
+ *                     (source_text_jobs). Die Seiten ohne Text bekommen
+ *                     eine Textebene, die Bilder bleiben; danach ist der
+ *                     Auftrag erledigt.
  *
  * Eingaben (Umgebung):
  *   FUNCTIONS_URL, QUELLEN_TOKEN   Zugang zur Edge Function
@@ -53,7 +58,8 @@ import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/texte
 import { fuerSalatPruefung, istZeichensalat, ohneWiederkehrendeZeilen, spracheRaten, textMasse, wortartig, zaehlungBereiche, zaehlungFinden, type Bereich } from "../src/lib/scan/text";
 
 const MODUS = (process.env.MODUS ?? "pruefen").trim();
-const NEU_BAUEN = MODUS === "probe" || MODUS === "verbessern" || MODUS.startsWith("austauschen");
+const NACHTS = MODUS === "nachts";
+const NEU_BAUEN = MODUS === "probe" || MODUS === "verbessern" || NACHTS || MODUS.startsWith("austauschen");
 const LIEST = MODUS === "text" || NEU_BAUEN;
 const NEU = process.env.NEU === "true";
 const GRENZE = Number(process.env.GRENZE ?? "0") || 0;
@@ -90,6 +96,8 @@ interface Quelle {
   file_size: number | null;
   mime_type: string | null;
   textSeiten: number;
+  /** Der Scanner hat das Lesen dem nächtlichen Lauf aufgetragen. */
+  nachts?: boolean;
   epoch?: string | null;
 }
 
@@ -513,12 +521,14 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
     // Lauf. Nur um eine Textebene ergänzte dürfen erneut ergänzt werden.
     const erzeuger = dokument(datei).erzeuger;
     const ergaenzt = erzeuger.startsWith("DileHi Quellensammlung (Textebene");
-    const schonBearbeitet = NEU_BAUEN && erzeuger.startsWith("DileHi Quellensammlung") && !ergaenzt;
+    // Im nächtlichen Lauf kommt nur eine Textebene dazu; die Bilder des
+    // Scanners bleiben, also darf auch ein von uns gebautes PDF.
+    const schonBearbeitet = NEU_BAUEN && !NACHTS && erzeuger.startsWith("DileHi Quellensammlung") && !ergaenzt;
     if (schonBearbeitet) bericht.ersetzen = "nein – schon bearbeitet";
     // WEG=textebene: auch Handyfotos nur um eine Textebene ergänzen – für
     // PDFs, deren Neubau grösser würde (die Bilder bleiben, der Text kommt dazu).
     const weg = NEU_BAUEN && !schonBearbeitet
-      ? (nurTextebene || ergaenzt ? "textebene" : wegFuer(datei, zahl, zuLesen.length === zahl && zahl > 0))
+      ? (nurTextebene || ergaenzt || NACHTS ? "textebene" : wegFuer(datei, zahl, zuLesen.length === zahl && zahl > 0))
       : null;
     const bauen = weg === "neu";
     // Textebene auf Seiten ohne Text – und auf Seiten, deren alte Erkennung
@@ -871,6 +881,7 @@ async function main() {
   if (AUSSER.length) auswahl = auswahl.filter((q) => !AUSSER.includes(q.id));
   // Wenige Seiten mit Text: wahrscheinlich ein abgebrochener Lauf – noch einmal.
   if (!NEU && MODUS === "text") auswahl = auswahl.filter((q) => q.textSeiten < 20);
+  if (NACHTS) auswahl = auswahl.filter((q) => q.nachts);
   if (GRENZE > 0) auswahl = auswahl.slice(0, GRENZE);
   console.log(`${auswahl.length} von ${quellen.length} Quellen werden bearbeitet (${MODUS}).`);
 
@@ -1113,13 +1124,17 @@ async function main() {
         // Das Original daneben – zum Vergleichen.
         copyFileSync(datei, join("neu", `${name}.original.pdf`));
       }
-      if (pdf && MODUS === "verbessern" && bericht.ersetzen === "ja" && !bericht.fehler) {
+      if (pdf && (MODUS === "verbessern" || NACHTS) && bericht.ersetzen === "ja" && !bericht.fehler) {
         const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("ersetzen-sitzung", { sourceId: q.id });
         await hochladen(uploadUrl, pdf);
         await werkstatt("ersetzt", { sourceId: q.id });
         if (texte.some((t) => t.trim())) await werkstatt("text", { sourceId: q.id, seiten: texte });
         console.log(`  ersetzt: ${bericht.megabyte} MB → ${bericht.neuMegabyte} MB`);
       }
+      // Erledigt ist der Auftrag auch, wenn es nichts zu ergänzen gab (alles
+      // schon gelesen, nicht lesbar); nur bei einem Fehler versucht es die
+      // nächste Nacht noch einmal.
+      if (NACHTS && !bericht.fehler) await werkstatt("auftrag-erledigt", { sourceId: q.id });
       zeilen.push(bericht);
       console.log(`  ${bericht.seiten} Seiten: ${bericht.ausPdf} aus dem PDF, ${bericht.gelesen} gelesen, ${bericht.woerter} Wörter${bericht.fehler ? ` – Fehler: ${bericht.fehler}` : ""}`);
     } catch (err) {

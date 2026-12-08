@@ -16,6 +16,7 @@ import { pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
 import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTitelVorschlag";
+import { MASS_SEITEN } from "@/lib/scan/titelei";
 import { abschliessen, seitenInReihenfolge, textExport, type Schritt } from "@/lib/scan/abschluss";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
@@ -204,11 +205,15 @@ const Scannen = () => {
     return () => window.removeEventListener("beforeunload", warnen);
   }, [inArbeit, lauf]);
 
+  // Am Handy liest der Server nachts; hier nur die Seiten, aus denen sich
+  // Titel und Autor ergeben.
+  const textNachts = sitzung?.textNachts ?? istHandy;
   const ocr = useTexterkennung(
     sitzung,
     (schrift) => aendern((s) => ({ ...s, schrift })),
     (id, grad) => kopfstand(id, grad),
     istHandy && vollbild,
+    textNachts ? MASS_SEITEN : undefined,
   );
   const vorschlag = useTitelVorschlag(sitzung, ocr.stand);
 
@@ -619,7 +624,7 @@ const Scannen = () => {
       const stand = await abschliessen(s, s.abschluss ?? {}, (schritt, anteil, st) => {
         setLauf({ schritt, anteil });
         aendern((x) => ({ ...x, abschluss: st }));
-      });
+      }, textNachts);
       const markdown = await textExport(s).then((t) => t.markdown).catch(() => undefined);
       setFertig({ name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
       await allesLoeschen();
@@ -791,6 +796,17 @@ const Scannen = () => {
                 {(Object.keys(SCHRIFT_NAME) as Schrift[]).map((s) => <option key={s} value={s}>{SCHRIFT_NAME[s]}</option>)}
               </select>
             </label>
+            <label className="inline-flex items-center gap-2" title="Die Texterkennung des ganzen Buches kostet am Handy Akku und Speicher. Nachts liest sie der Server; hier werden dann nur die ersten Seiten gelesen (für Titel und Autor).">
+              Text lesen
+              <select
+                value={textNachts ? "nachts" : "hier"}
+                onChange={(e) => aendern((s) => ({ ...s, textNachts: e.target.value === "nachts" }))}
+                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+              >
+                <option value="hier">hier, sofort</option>
+                <option value="nachts">nachts auf dem Server</option>
+              </select>
+            </label>
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
             „Bilder übernehmen“ nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
@@ -941,8 +957,10 @@ const Scannen = () => {
                   </details>
                   <p className="text-sm text-muted-foreground">
                     {ocr.offen > 0
-                      ? `Die Texterkennung liest noch ${ocr.offen} ${ocr.offen === 1 ? "Seite" : "Seiten"}. Wer jetzt hochlädt, bekommt für diese Seiten keinen Text.`
-                      : `Alle ${seitenZahl} Seiten sind gelesen.`}
+                      ? `Die Texterkennung liest noch ${ocr.offen} ${ocr.offen === 1 ? "Seite" : "Seiten"}. Wer jetzt hochlädt, bekommt für diese Seiten ${textNachts ? "den Text erst nachts vom Server" : "keinen Text"}.`
+                      : ocr.nachts > 0
+                        ? `${ocr.nachts} ${ocr.nachts === 1 ? "Seite liest" : "Seiten liest"} heute Nacht der Server; bis dahin sind sie im PDF ohne Text.`
+                        : `Alle ${seitenZahl} Seiten sind gelesen.`}
                   </p>
                   <button
                     type="button"

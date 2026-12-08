@@ -51,6 +51,11 @@ export interface Sitzung {
   abschluss?: AbschlussStand;
   /** Freiwillige Angaben fürs PDF und den Text-Export. */
   angaben?: BuchAngaben;
+  /**
+   * Den Text liest nachts der Server; hier nur die ersten Seiten (für Titel
+   * und Autor). Fehlt der Wert, gilt: am Handy ja, am Rechner nein.
+   */
+  textNachts?: boolean;
 }
 
 export interface BuchAngaben {

@@ -29,3 +29,32 @@ describe("Seitenliste: Gegenlesen", () => {
     expect(gegenlesen).toHaveBeenCalledWith({ id: "s1", bildId: "b1", nummer: 1 });
   });
 });
+
+/** Doppelseiten: tauschen und umdrehen; Seiten, die nachts der Server liest. */
+describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
+  const doppel = [
+    { id: "a1", seiten: [{ id: "s1", bildId: "b1", breite: 100, hoehe: 140 }, { id: "s2", bildId: "b2", breite: 100, hoehe: 140 }] },
+    { id: "a2", seiten: [{ id: "s3", bildId: "b3", breite: 100, hoehe: 140 }] },
+  ] as unknown as Aufnahme[];
+  const leer = () => undefined;
+
+  it("tauscht nur bei Doppelseiten, dreht jede Aufnahme und zeigt „nachts“", () => {
+    const tauschen = vi.fn();
+    const umdrehen = vi.fn();
+    render(
+      <Seitenliste
+        aufnahmen={doppel}
+        bilder={new Map()}
+        ocr={{ s1: { zustand: "fertig", sicherheit: 90, schrift: "antiqua", woerter: 300, zweifelhaft: 0 }, s2: { zustand: "nachts" }, s3: { zustand: "nachts" } }}
+        onVerschieben={leer} onAufnahmeLoeschen={leer} onSeiteLoeschen={leer} onZuschneiden={leer}
+        onSeiteDrehen={leer} onNeuLesen={leer} onErsetzen={leer} onTauschen={tauschen} onUmdrehen={umdrehen}
+      />
+    );
+    expect(screen.getAllByLabelText("Seiten tauschen")).toHaveLength(1);
+    fireEvent.click(screen.getByLabelText("Seiten tauschen"));
+    expect(tauschen).toHaveBeenCalledWith("a1");
+    fireEvent.click(screen.getAllByLabelText("Aufnahme umdrehen")[1]);
+    expect(umdrehen).toHaveBeenCalledWith("a2");
+    expect(screen.getAllByText("Text: nachts")).toHaveLength(2);
+  });
+});

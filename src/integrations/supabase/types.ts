@@ -3933,6 +3933,24 @@ export type Database = {
         }
         Relationships: []
       }
+      source_text_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          file_key: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          file_key: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          file_key?: string
+        }
+        Relationships: []
+      }
       sources: {
         Row: {
           content: string | null

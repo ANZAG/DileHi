@@ -391,6 +391,16 @@ Handschriften liest Tesseract nicht (dafür bräuchte es ein eigenes
 Handschriftenmodell, etwa Kraken mit CATMuS Medieval); die Nachbearbeitung
 erkennt sie an der geringen Sicherheit und lässt sie aus.
 
+**Text nachts auf dem Server** (am Handy voreingestellt, umschaltbar unter
+*Text lesen*): Der Scanner liest nur die ersten 16 Seiten – genug für Titel
+und Autor – und merkt die Datei beim Hochladen in `source_text_jobs` vor.
+Jede Nacht um 3:17 liest „Quellen nachbearbeiten“ (Modus `nachts`) die
+übrigen Seiten, setzt eine Textebene ins PDF (die Bilder bleiben) und legt
+den Suchtext ab; danach ist der Auftrag erledigt. Ein Scan im Posteingang
+wartet, bis er einer Quelle zugeordnet ist. Bis dahin sind diese Seiten im
+PDF ohne Text, und die Prüfungen der Texterkennung („wenig Text“,
+Gegenlesen) gibt es für sie nicht.
+
 Gelesen wird im Hintergrund, während weiter gescannt wird – am Rechner gut
 zwei Sekunden je Seite, am Handy länger. Seiten schmaler als 2400 Punkte
 werden für die Erkennung vergrössert; Tesseract liest am besten, wenn ein

@@ -14,6 +14,8 @@ import { seitenInReihenfolge } from "@/lib/scan/abschluss";
 
 export type OcrZustand =
   | { zustand: "wartet" }
+  /** Liest nachts der Server (Sitzung.textNachts). */
+  | { zustand: "nachts" }
   | { zustand: "liest" }
   | { zustand: "fertig"; sicherheit: number; schrift: Schrift; woerter: number; zweifelhaft: number }
   | { zustand: "fehler"; fehler: string };
@@ -22,6 +24,9 @@ export type OcrZustand =
  * `onKopfstand`: Eine Seite steht auf dem Kopf (oder quer) – die Aufnahme
  * soll um `grad` gedreht neu verarbeitet werden. Gefragt wird je Aufnahme
  * nur einmal (Aufnahme.ausgerichtet).
+ *
+ * `nurVorne`: nur so viele Seiten vorne lesen – den Rest liest nachts der
+ * Server. Diese Seiten stehen auf „nachts“ und zählen nicht als offen.
  *
  * `pausiert`: keine neue Seite anfangen (eine angefangene liest zu Ende).
  * Am Handy, solange die Kamera offen ist: Dort teilen sich Kamera und
@@ -32,7 +37,8 @@ export function useTexterkennung(
   sitzung: Sitzung | null,
   onSchrift: (s: Schrift) => void,
   onKopfstand?: (aufnahmeId: string, grad: 90 | 180 | 270) => void,
-  pausiert = false
+  pausiert = false,
+  nurVorne?: number
 ) {
   const [stand, setStand] = useState<Record<string, OcrZustand>>({});
   /**
@@ -53,7 +59,8 @@ export function useTexterkennung(
     if (!sitzung || pausiert) return;
     const zugleich = schrift ? LESER : 1;
     if (inArbeit.current.size >= zugleich) return;
-    const naechste = seiten.find((s) => !inArbeit.current.has(s.id) && (!stand[s.id] || stand[s.id].zustand === "wartet"));
+    const naechste = seiten.find((s, i) =>
+      (nurVorne === undefined || i < nurVorne) && !inArbeit.current.has(s.id) && (!stand[s.id] || stand[s.id].zustand === "wartet"));
     if (!naechste) return;
     const belegt = new Set(inArbeit.current.values());
     let platz = 0;
@@ -104,10 +111,20 @@ export function useTexterkennung(
     })();
     // seiten ergibt sich aus sitzung; runde stösst die nächste Seite an.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sitzung, stand, runde, schrift, pausiert]);
+  }, [sitzung, stand, runde, schrift, pausiert, nurVorne]);
 
-  const offen = seiten.filter((s) => {
+  // Was schon gelesen ist, bleibt gelesen – auch hinter der Grenze.
+  const anzeige: Record<string, OcrZustand> = { ...stand };
+  let nachts = 0;
+  for (const [i, s] of seiten.entries()) {
     const z = stand[s.id]?.zustand;
+    if (nurVorne !== undefined && i >= nurVorne && (!z || z === "wartet")) {
+      anzeige[s.id] = { zustand: "nachts" };
+      nachts++;
+    }
+  }
+  const offen = seiten.filter((s) => {
+    const z = anzeige[s.id]?.zustand;
     return !z || z === "wartet" || z === "liest";
   }).length;
 
@@ -130,5 +147,5 @@ export function useTexterkennung(
       return z?.zustand === "fertig" ? { ...alt, [seiteId]: { ...z, zweifelhaft } } : alt;
     });
 
-  return { stand, offen, alleNeu, seiteNeu, gegengelesen };
+  return { stand: anzeige, offen, nachts, alleNeu, seiteNeu, gegengelesen };
 }

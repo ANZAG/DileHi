@@ -36,6 +36,10 @@ name: Quellen nachbearbeiten
 #   angaben  Titel, Autor, Jahr, Thema und Seitenbeschriftung ins PDF der
 #            genannten Quelle schreiben (Seiten bleiben, neue Fassung)
 #   leeren   den Suchtext der genannten Quellen entfernen (Datei bleibt)
+#   nachts   (jede Nacht von selbst) Scans vom Handy lesen, deren Text der
+#            Scanner dem Server aufgetragen hat: Textebene auf die Seiten
+#            ohne Text, Suchtext, Auftrag erledigt. Ohne Aufträge ist der
+#            Lauf nach wenigen Minuten fertig.
 #   doppelt  die genannten Quellen löschen, wenn es eine ältere mit gleichem
 #            Titel und gleicher Grösse gibt (Datei in den Papierkorb).
 #
@@ -55,12 +59,16 @@ name: Quellen nachbearbeiten
 # `quellen-werkstatt` kann Text setzen und Dateien ersetzen.
 
 on:
+  # Nachts um 3:17 (MEZ), wenn niemand scannt; nicht zur vollen Stunde, da
+  # drängeln sich bei GitHub die geplanten Läufe.
+  schedule:
+    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       modus:
         description: "pruefen = nur nachsehen, text = durchsuchbar machen, probe = neue PDFs zum Ansehen, verbessern = PDFs ersetzen"
         type: choice
-        options: [pruefen, text, probe, verbessern, zurueck, doppelt, austauschen-probe, austauschen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
+        options: [pruefen, text, probe, verbessern, nachts, zurueck, doppelt, austauschen-probe, austauschen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
         default: pruefen
       quellen:
         description: "Nur diese Quellen (Kennungen, durch Komma getrennt; leer = alle)"
@@ -140,7 +148,8 @@ jobs:
         env:
           FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
           QUELLEN_TOKEN: ${{ secrets.QUELLEN_TOKEN }}
-          MODUS: ${{ inputs.modus }}
+          # Ein geplanter Lauf hat keine Eingaben.
+          MODUS: ${{ inputs.modus || 'nachts' }}
           QUELLEN: ${{ inputs.quellen }}
           NEU: ${{ inputs.neu }}
           GRENZE: ${{ inputs.grenze }}

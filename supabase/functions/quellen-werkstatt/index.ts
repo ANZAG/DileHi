@@ -19,7 +19,10 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *
  * Aktionen (POST, JSON mit `action`):
  *   liste             Alle Quellen mit Datei in SharePoint, mit der Zahl der
- *                     Seiten, die schon Text in der Suche haben.
+ *                     Seiten, die schon Text in der Suche haben, und ob der
+ *                     Scanner das Lesen dem Server aufgetragen hat
+ *                     (`nachts`, Tabelle source_text_jobs).
+ *   auftrag-erledigt  Den Auftrag „nachts lesen“ einer Quelle löschen.
  *   download          Download-Adresse der Datei einer Quelle.
  *   text              Text je Seite in die Suche (ersetzt, was da war).
  *   ersetzen-sitzung  Hochladeadresse für eine neue Fassung der Datei.
@@ -83,7 +86,23 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const { data: dateien } = await admin.rpc("source_text_files");
         const seiten = new Map(((dateien ?? []) as { file_key: string; pages: number }[]).map((d) => [d.file_key, d.pages]));
-        return json(200, { quellen: (quellen ?? []).map((q) => ({ ...q, textSeiten: seiten.get(q.drive_item_id as string) ?? 0 })) });
+        const { data: auftraege, error: auftragFehler } = await admin.from("source_text_jobs").select("file_key");
+        if (auftragFehler) throw auftragFehler;
+        const nachts = new Set((auftraege ?? []).map((a) => a.file_key as string));
+        return json(200, {
+          quellen: (quellen ?? []).map((q) => ({
+            ...q,
+            textSeiten: seiten.get(q.drive_item_id as string) ?? 0,
+            nachts: nachts.has(q.drive_item_id as string),
+          })),
+        });
+      }
+
+      case "auftrag-erledigt": {
+        const q = await quelle();
+        const { error } = await admin.from("source_text_jobs").delete().eq("file_key", q.drive_item_id);
+        if (error) throw error;
+        return json(200, { ok: true });
       }
 
       case "download": {
