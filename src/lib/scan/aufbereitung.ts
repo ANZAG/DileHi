@@ -228,6 +228,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   const farbe = new Float32Array(gw * gh * 3);
   const bunt = new Float32Array(gw * gh);
   const mitte = new Float32Array(gw * gh);
+  const tinte = new Float32Array(gw * gh);
   const stichRFeld = new Float32Array(gw * gh), stichBFeld = new Float32Array(gw * gh);
   const gesamt = new Uint32Array(64);
   const verteilung = new Uint32Array(64);
@@ -249,6 +250,8 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     // schwarz auf weiss (wenig dazwischen), eine Abbildung fast nur dazwischen.
     let mt = 0;
     for (let q = Math.ceil(b * 0.45); q <= Math.floor(b * 0.8); q++) mt += verteilung[q];
+    let ti = 0;
+    for (let q = 0; q < b * 0.45; q++) ti += verteilung[q];
     let m = 0, sr = 0, sg = 0, sb = 0, sc = 0;
     const [stichR, stichB] = stich((fx + 0.5) * feld, (fy + 0.5) * feld);
     for (let y = fy * feld; y < y1; y += 2) for (let x = fx * feld; x < x1; x += 2) {
@@ -265,6 +268,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     farbe[k * 3] = sr / (m || 1); farbe[k * 3 + 1] = sg / (m || 1); farbe[k * 3 + 2] = sb / (m || 1);
     bunt[k] = sc / (m || 1);
     mitte[k] = mt / (n || 1);
+    tinte[k] = ti / (n || 1);
     stichRFeld[k] = stichR; stichBFeld[k] = stichB;
   }
   let alle = 0;
@@ -318,10 +322,30 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   // Papier aus und würden weiss gewaschen; ein weicher Schatten folgt der
   // Fläche und bleibt Papier.
   const sollHell = beleuchtungsFlaeche(hg);
+  // Schatten am Bund: ein senkrechtes Band, über die ganze Höhe dunkler,
+  // als die Fläche es erwartet (ein Polynom folgt dem steilen Abfall nicht).
+  // Je Spalte der Median über das Papier; ein Schatten zieht ihn herunter,
+  // eine Abbildung, die nur einen Teil der Höhe füllt, nicht.
+  const spalteSchatten = new Float32Array(gw).fill(1);
+  if (sollHell) {
+    const werte: number[] = [];
+    for (let x = 0; x < gw; x++) {
+      werte.length = 0;
+      for (let y = 0; y < gh; y++) {
+        const k = y * gw + x;
+        if (bunt[k] < 48 && p90[k] >= papierHell * 0.42) werte.push(p90[k] / sollHell((x + 0.5) * feld, (y + 0.5) * feld));
+      }
+      if (werte.length < gh * 0.5) continue;
+      werte.sort((a, b) => a - b);
+      spalteSchatten[x] = Math.min(1, werte[werte.length >> 1]);
+    }
+  }
   const roh01 = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const k = y * gw + x;
-    const zuDunkel = sollHell ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * 0.88 : false;
+    // Schrift im Schatten am Bund ist auch dunkler als die Fläche (sie folgt
+    // dem Schatten nicht), aber sie hat Tinte: Sie bleibt Papier und Schrift.
+    const zuDunkel = sollHell && tinte[k] < 0.03 ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * spalteSchatten[x] * 0.88 : false;
     roh01[k] = bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4 || zuDunkel ? 1 : 0;
   }
   // Nur, wo mehrere beisammenliegen: Ein einzelnes Feld ist eher eine fette
