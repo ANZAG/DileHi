@@ -57,8 +57,8 @@ describe("textAufrecht", () => {
   });
 
   it("die Aufbereitung trägt den Wert in den Befund ein", () => {
-    const { befund: gerade } = seiteAufbereiten(schriftseite(), {});
-    const { befund: kopf } = seiteAufbereiten(umdrehen(schriftseite()), {});
+    const { befund: gerade } = seiteAufbereiten(schriftseite(), { farbig: false });
+    const { befund: kopf } = seiteAufbereiten(umdrehen(schriftseite()), { farbig: false });
     expect(gerade.aufrecht).toBeGreaterThan(0.3);
     expect(kopf.aufrecht).toBeLessThan(-0.3);
     expect(stehtAufDemKopf([gerade])).toBe(false);
