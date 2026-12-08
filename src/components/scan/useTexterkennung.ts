@@ -21,11 +21,17 @@ export type OcrZustand =
  * `onKopfstand`: Eine Seite steht auf dem Kopf (oder quer) – die Aufnahme
  * soll um `grad` gedreht neu verarbeitet werden. Gefragt wird je Aufnahme
  * nur einmal (Aufnahme.ausgerichtet).
+ *
+ * `pausiert`: keine neue Seite anfangen (eine angefangene liest zu Ende).
+ * Am Handy, solange die Kamera offen ist: Dort teilen sich Kamera und
+ * Texterkennung Rechenzeit und Speicher, und Safari lädt die Seite neu,
+ * wenn es zu viel wird.
  */
 export function useTexterkennung(
   sitzung: Sitzung | null,
   onSchrift: (s: Schrift) => void,
-  onKopfstand?: (aufnahmeId: string, grad: 90 | 180 | 270) => void
+  onKopfstand?: (aufnahmeId: string, grad: 90 | 180 | 270) => void,
+  pausiert = false
 ) {
   const [stand, setStand] = useState<Record<string, OcrZustand>>({});
   /**
@@ -43,7 +49,7 @@ export function useTexterkennung(
     sitzung?.schriftWahl && sitzung.schriftWahl !== "auto" ? sitzung.schriftWahl : sitzung?.schrift ?? null;
 
   useEffect(() => {
-    if (!sitzung) return;
+    if (!sitzung || pausiert) return;
     const zugleich = schrift ? LESER : 1;
     if (inArbeit.current.size >= zugleich) return;
     const naechste = seiten.find((s) => !inArbeit.current.has(s.id) && (!stand[s.id] || stand[s.id].zustand === "wartet"));
@@ -97,7 +103,7 @@ export function useTexterkennung(
     })();
     // seiten ergibt sich aus sitzung; runde stösst die nächste Seite an.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [sitzung, stand, runde, schrift]);
+  }, [sitzung, stand, runde, schrift, pausiert]);
 
   const offen = seiten.filter((s) => {
     const z = stand[s.id]?.zustand;
