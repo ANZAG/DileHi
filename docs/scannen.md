@@ -391,12 +391,14 @@ Handschriften liest Tesseract nicht (dafür bräuchte es ein eigenes
 Handschriftenmodell, etwa Kraken mit CATMuS Medieval); die Nachbearbeitung
 erkennt sie an der geringen Sicherheit und lässt sie aus.
 
-**Text nachts auf dem Server** (am Handy voreingestellt, umschaltbar unter
+**Text auf dem Server** (am Handy voreingestellt, umschaltbar unter
 *Text lesen*): Der Scanner liest nur die ersten 16 Seiten – genug für Titel
 und Autor – und merkt die Datei beim Hochladen in `source_text_jobs` vor.
-Jede Nacht um 3:17 liest „Quellen nachbearbeiten“ (Modus `nachts`) die
-übrigen Seiten, setzt eine Textebene ins PDF (die Bilder bleiben) und legt
-den Suchtext ab; danach ist der Auftrag erledigt. Ein Scan im Posteingang
+Alle Viertelstunde sieht „Quellen nachbearbeiten“ (Modus `auftraege`) nach,
+ob etwas wartet; wenn ja, liest es die übrigen Seiten, setzt eine
+Textebene ins PDF (die Bilder bleiben) und legt den Suchtext ab; danach ist
+der Auftrag erledigt. Scheitert das Lesen, versucht es der Lauf erst am
+nächsten Tag wieder (`tried_at`). Ein Scan im Posteingang
 wartet, bis er einer Quelle zugeordnet ist. Bis dahin sind diese Seiten im
 PDF ohne Text, und die Prüfungen der Texterkennung („wenig Text“,
 Gegenlesen) gibt es für sie nicht.
@@ -498,7 +500,8 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   oft Tafeln und Titelblätter; schlechte Einzelseiten fallen einzeln weg,
   der Zeichensalat-Test bleibt.
 - **austauschen:** einzelne Seiten einer Quelle ersetzen, etwa unscharf
-  fotografierte. Die Seiten mit der App als kleinen Scan aufnehmen und in
+  fotografierte. Für Mitglieder geht das ohne GitHub (siehe *Seiten neu
+  fotografieren* unten); von Hand: die Seiten mit der App als kleinen Scan aufnehmen und in
   den **Posteingang** hochladen; dann den Lauf mit *quellen* (genau eine
   Quelle), *seiten* (die PDF-Seiten des Buches in der Reihenfolge des
   Scans, etwa `26,38,72`) und *eingang* (Name der Datei; leer = die
@@ -541,6 +544,35 @@ Functions → Secrets). Ein eigenes Geheimnis, nicht das der Sicherung.
 Am Stein-Buch (12 Seiten): alle als Scans erkannt und neu gelesen, 2948
 Wörter, S. 14 vollständig, die quer liegende S. 27 aufrecht; ein am
 Rechner erstelltes PDF behält seinen Text, ohne gelesen zu werden.
+
+## Seiten neu fotografieren
+
+Ist eine Seite einer Quelle schlecht (unscharf, Finger, abgeschnitten),
+fotografiert man sie neu – ohne GitHub und ohne Kennungen:
+
+1. In der Quellensammlung die **Vorschau** der Quelle öffnen. Unter dem
+   PDF steht „Seite schlecht? PDF-Seite [ ] **Neu fotografieren**“. Die
+   Nummer ist die der Vorschau (PDF-Seite), nicht die gedruckte; aus einer
+   Fundstelle der Volltextsuche ist sie schon eingetragen. Mehrere Seiten
+   gehen auch: `26, 38` oder `26-27`.
+2. Der Scanner öffnet sich mit dem Auftrag („Jetzt Seite 26 fotografieren,
+   1 von 2“). Doppelseite ist nur eingeschaltet, wenn die Seiten paarweise
+   nebeneinander liegen. Ziel, Titel und Texterkennung gibt es hier nicht;
+   den Text liest der Server beim Einsetzen. Am Handy schliesst sich die
+   Kamera, sobald alle Seiten da sind.
+3. **Seiten ersetzen** lädt die Fotos als kleines PDF in den Posteingang
+   (der Eingangskorb zeigt es nicht) und trägt den Auftrag in
+   `source_page_jobs` ein. Passt die Zahl der Fotos nicht, bleibt der
+   Knopf aus und ein Hinweis sagt, was fehlt oder zu viel ist.
+4. Der nächste Lauf von „Quellen nachbearbeiten“ (alle Viertelstunde,
+   Modus `auftraege`) setzt die Seiten ein wie *austauschen*, löscht das
+   PDF im Posteingang und den Auftrag. An der Quelle steht bis dahin
+   „Seite 26 wird gerade ersetzt“. Scheitert es (etwa: die Seite gibt es
+   im PDF nicht), steht der Grund an der Quelle, und der Lauf versucht es
+   nicht noch einmal; wer bestellt hat, kann den Hinweis ausblenden.
+
+Liegt im Scanner noch ein anderes, nicht hochgeladenes Buch, fragt er
+zuerst, ob das fertig gemacht oder verworfen werden soll.
 
 ## Volltextsuche
 

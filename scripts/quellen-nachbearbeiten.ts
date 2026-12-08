@@ -23,8 +23,9 @@
  *   MODUS=verbessern  dasselbe, und ist es besser (mindestens so viel
  *                     echter Text, nicht grösser), ersetzt es die Datei in
  *                     SharePoint. Die alte Fassung bleibt im Versionsverlauf.
- *   MODUS=nachts      der nächtliche Lauf: nur Scans, deren Lesen der
- *                     Scanner am Handy dem Server aufgetragen hat
+ *   MODUS=auftraege   der Lauf alle Viertelstunde: zuerst neu fotografierte
+ *                     Seiten einsetzen (source_page_jobs), dann Scans lesen,
+ *                     deren Lesen der Scanner dem Server aufgetragen hat
  *                     (source_text_jobs). Die Seiten ohne Text bekommen
  *                     eine Textebene, die Bilder bleiben; danach ist der
  *                     Auftrag erledigt.
@@ -58,7 +59,8 @@ import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/texte
 import { fuerSalatPruefung, istZeichensalat, ohneWiederkehrendeZeilen, spracheRaten, textMasse, wortartig, zaehlungBereiche, zaehlungFinden, type Bereich } from "../src/lib/scan/text";
 
 const MODUS = (process.env.MODUS ?? "pruefen").trim();
-const NACHTS = MODUS === "nachts";
+// „nachts“ ist der alte Name: Der Lauf geht inzwischen alle Viertelstunde.
+const NACHTS = MODUS === "auftraege" || MODUS === "nachts";
 const NEU_BAUEN = MODUS === "probe" || MODUS === "verbessern" || NACHTS || MODUS.startsWith("austauschen");
 const LIEST = MODUS === "text" || NEU_BAUEN;
 const NEU = process.env.NEU === "true";
@@ -96,7 +98,7 @@ interface Quelle {
   file_size: number | null;
   mime_type: string | null;
   textSeiten: number;
-  /** Der Scanner hat das Lesen dem nächtlichen Lauf aufgetragen. */
+  /** Der Scanner hat das Lesen dem Server aufgetragen (Modus auftraege). */
   nachts?: boolean;
   epoch?: string | null;
 }
@@ -770,12 +772,15 @@ async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<void> {
  * (übrige Seiten, Seitenbeschriftung, Angaben). Der Text der Seiten kommt
  * in die Suche.
  */
-async function austauschen(q: Quelle, ordner: string): Promise<void> {
-  const nummern = (process.env.SEITEN ?? "").split(/[\s,;]+/).filter(Boolean).map(Number);
-  if (!nummern.length || nummern.some((n) => !Number.isInteger(n) || n < 1)) throw new Error(`SEITEN ist keine Liste von Seitenzahlen: „${process.env.SEITEN ?? ""}“`);
+async function austauschen(
+  q: Quelle,
+  ordner: string,
+  nummern = (process.env.SEITEN ?? "").split(/[\s,;]+/).filter(Boolean).map(Number),
+  suche = (process.env.EINGANG ?? "").trim(),
+): Promise<void> {
+  if (!nummern.length || nummern.some((n) => !Number.isInteger(n) || n < 1)) throw new Error(`Keine Liste von Seitenzahlen: „${nummern.join(", ")}“`);
   const { dateien } = await werkstatt<{ dateien: { id: string; name: string; size: number | null; zeit: string | null }[] }>("eingang");
   console.log(`Posteingang: ${dateien.map((d) => `${d.name} (${d.zeit})`).join(" | ") || "leer"}`);
-  const suche = (process.env.EINGANG ?? "").trim();
   const neu = suche ? dateien.find((d) => d.id === suche || d.name === suche) ?? dateien.find((d) => d.name.includes(suche)) : dateien[0];
   if (!neu) throw new Error(suche ? `Im Posteingang gibt es kein PDF „${suche}“.` : "Im Posteingang liegt kein PDF.");
   console.log(`Neue Seiten aus: ${neu.name}`);
@@ -789,10 +794,10 @@ async function austauschen(q: Quelle, ordner: string): Promise<void> {
   await laden((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url, altDatei);
   await laden((await werkstatt<{ url: string }>("eingang-download", { itemId: neu.id })).url, neuDatei);
   const zahl = seitenZahl(neuDatei);
-  if (zahl !== nummern.length) throw new Error(`Das PDF im Posteingang hat ${zahl} Seiten, angegeben sind ${nummern.length} (${nummern.join(", ")}).`);
+  if (zahl !== nummern.length) throw new Error(`Fotografiert sind ${zahl} Seiten, ersetzt werden sollten ${nummern.length} (${nummern.join(", ")}).`);
   const alt = await PDFDocument.load(readFileSync(altDatei), { updateMetadata: false });
   const zuViel = nummern.filter((n) => n > alt.getPageCount());
-  if (zuViel.length) throw new Error(`Das Buch hat nur ${alt.getPageCount()} Seiten (${zuViel.join(", ")}).`);
+  if (zuViel.length) throw new Error(`Das PDF hat nur ${alt.getPageCount()} Seiten, ${zuViel.length > 1 ? "die Seiten" : "Seite"} ${zuViel.join(", ")} gibt es nicht.`);
 
   const schrift = new Uint8Array(readFileSync(join(OCR, "NotoSans-Regular.ttf")));
   const texte: Record<string, string> = {};
@@ -843,6 +848,31 @@ async function austauschen(q: Quelle, ordner: string): Promise<void> {
   console.log(`  ersetzt; Seiten ${nummern.join(", ")} ausgetauscht. Das PDF im Posteingang („${neu.name}“) kann gelöscht werden.`);
 }
 
+/**
+ * Aufträge „Seiten ersetzen“ aus der App abarbeiten (Modus auftraege). Ein
+ * gescheiterter Auftrag bekommt seinen Grund und wird nicht wiederholt: Die
+ * App zeigt ihn an der Quelle, und wer bestellt hat, fotografiert neu.
+ */
+async function seitenAuftraegeAbarbeiten(quellen: Quelle[]): Promise<void> {
+  const { auftraege } = await werkstatt<{ auftraege: { id: string; sourceId: string; seiten: number[]; eingang: string }[] }>("seiten-auftraege");
+  for (const a of auftraege) {
+    const q = quellen.find((x) => x.id === a.sourceId);
+    const ordner = mkdtempSync(join(tmpdir(), "quellen-"));
+    try {
+      if (!q) throw new Error("Die Quelle hat keine Datei in SharePoint.");
+      console.log(`${q.title}: Seiten ${a.seiten.join(", ")} ersetzen`);
+      await austauschen(q, ordner, a.seiten, a.eingang);
+      await werkstatt("seiten-erledigt", { auftragId: a.id });
+    } catch (err) {
+      const grund = err instanceof Error ? err.message : String(err);
+      console.log(`  Fehler: ${grund}`);
+      await werkstatt("seiten-fehler", { auftragId: a.id, fehler: grund }).catch(() => undefined);
+    } finally {
+      rmSync(ordner, { recursive: true, force: true });
+    }
+  }
+}
+
 function berichtSchreiben(zeilen: Bericht[], zuLesen: Map<string, number>) {
   if (NEU_BAUEN) {
     const md = `## Quellen nachbearbeiten (${MODUS})\n\n| Quelle | Seiten | Weg | MB vorher | MB neu | Wörter vorher | Wörter neu | unsicher | Ersetzen |\n|---|---:|---|---:|---:|---:|---:|---:|---|\n${zeilen.map((b) =>
@@ -881,7 +911,11 @@ async function main() {
   if (AUSSER.length) auswahl = auswahl.filter((q) => !AUSSER.includes(q.id));
   // Wenige Seiten mit Text: wahrscheinlich ein abgebrochener Lauf – noch einmal.
   if (!NEU && MODUS === "text") auswahl = auswahl.filter((q) => q.textSeiten < 20);
-  if (NACHTS) auswahl = auswahl.filter((q) => q.nachts);
+  if (NACHTS) {
+    // Erst die kleinen Aufträge: Wer eine Seite neu fotografiert hat, wartet darauf.
+    await seitenAuftraegeAbarbeiten(quellen);
+    auswahl = auswahl.filter((q) => q.nachts);
+  }
   if (GRENZE > 0) auswahl = auswahl.slice(0, GRENZE);
   console.log(`${auswahl.length} von ${quellen.length} Quellen werden bearbeitet (${MODUS}).`);
 
@@ -1132,14 +1166,15 @@ async function main() {
         console.log(`  ersetzt: ${bericht.megabyte} MB → ${bericht.neuMegabyte} MB`);
       }
       // Erledigt ist der Auftrag auch, wenn es nichts zu ergänzen gab (alles
-      // schon gelesen, nicht lesbar); nur bei einem Fehler versucht es die
-      // nächste Nacht noch einmal.
-      if (NACHTS && !bericht.fehler) await werkstatt("auftrag-erledigt", { sourceId: q.id });
+      // schon gelesen, nicht lesbar); nach einem Fehler versucht es der Lauf
+      // erst am nächsten Tag noch einmal.
+      if (NACHTS) await werkstatt(bericht.fehler ? "auftrag-gescheitert" : "auftrag-erledigt", { sourceId: q.id });
       zeilen.push(bericht);
       console.log(`  ${bericht.seiten} Seiten: ${bericht.ausPdf} aus dem PDF, ${bericht.gelesen} gelesen, ${bericht.woerter} Wörter${bericht.fehler ? ` – Fehler: ${bericht.fehler}` : ""}`);
     } catch (err) {
       zeilen.push({ titel: q.title, seiten: 0, ausPdf: 0, gelesen: 0, leer: 0, unsicher: 0, woerter: 0, schrift: "–", megabyte: 0, sekunden: 0, fehler: err instanceof Error ? err.message : String(err) });
       console.log(`  Fehler: ${err instanceof Error ? err.message : String(err)}`);
+      if (NACHTS) await werkstatt("auftrag-gescheitert", { sourceId: q.id }).catch(() => undefined);
     } finally {
       rmSync(datei, { force: true });
     }

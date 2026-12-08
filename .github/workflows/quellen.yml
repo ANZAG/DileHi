@@ -36,10 +36,11 @@ name: Quellen nachbearbeiten
 #   angaben  Titel, Autor, Jahr, Thema und Seitenbeschriftung ins PDF der
 #            genannten Quelle schreiben (Seiten bleiben, neue Fassung)
 #   leeren   den Suchtext der genannten Quellen entfernen (Datei bleibt)
-#   nachts   (jede Nacht von selbst) Scans vom Handy lesen, deren Text der
-#            Scanner dem Server aufgetragen hat: Textebene auf die Seiten
-#            ohne Text, Suchtext, Auftrag erledigt. Ohne Aufträge ist der
-#            Lauf nach wenigen Minuten fertig.
+#   auftraege  (alle Viertelstunde von selbst, wenn die App etwas
+#            aufgetragen hat) zuerst neu fotografierte Seiten in ihre Quelle
+#            einsetzen, dann Scans vom Handy lesen, deren Text der Scanner
+#            dem Server aufgetragen hat: Textebene auf die Seiten ohne Text,
+#            Suchtext, Auftrag erledigt.
 #   doppelt  die genannten Quellen löschen, wenn es eine ältere mit gleichem
 #            Titel und gleicher Grösse gibt (Datei in den Papierkorb).
 #
@@ -59,16 +60,17 @@ name: Quellen nachbearbeiten
 # `quellen-werkstatt` kann Text setzen und Dateien ersetzen.
 
 on:
-  # Nachts um 3:17 (MEZ), wenn niemand scannt; nicht zur vollen Stunde, da
-  # drängeln sich bei GitHub die geplanten Läufe.
+  # Alle Viertelstunde nachsehen, ob die App etwas aufgetragen hat (Seiten
+  # ersetzen, Text lesen). Nicht zur vollen Stunde, da drängeln sich bei
+  # GitHub die geplanten Läufe. Ohne Auftrag endet der Lauf nach Sekunden.
   schedule:
-    - cron: "17 2 * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
     inputs:
       modus:
         description: "pruefen = nur nachsehen, text = durchsuchbar machen, probe = neue PDFs zum Ansehen, verbessern = PDFs ersetzen"
         type: choice
-        options: [pruefen, text, probe, verbessern, nachts, zurueck, doppelt, austauschen-probe, austauschen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
+        options: [pruefen, text, probe, verbessern, auftraege, zurueck, doppelt, austauschen-probe, austauschen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
         default: pruefen
       quellen:
         description: "Nur diese Quellen (Kennungen, durch Komma getrennt; leer = alle)"
@@ -110,14 +112,42 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: quellen-nachbearbeiten
-  cancel-in-progress: false
-
 jobs:
+  # Ein geplanter Lauf ohne Auftrag soll weder Werkzeuge installieren noch
+  # auf einen langen Lauf warten.
+  auftraege:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      los: ${{ steps.offen.outputs.los }}
+    steps:
+      - name: Aufträge da?
+        id: offen
+        env:
+          FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
+          QUELLEN_TOKEN: ${{ secrets.QUELLEN_TOKEN }}
+        run: |
+          # Eine kurze Störung soll nicht alle Viertelstunde eine Fehlermail
+          # schicken; der nächste Lauf fragt wieder.
+          if ! antwort=$(curl -sS --fail-with-body --retry 2 -X POST "$FUNCTIONS_URL/quellen-werkstatt" \
+            -H "Content-Type: application/json" -H "x-quellen-token: $QUELLEN_TOKEN" \
+            -d '{"action":"offen"}'); then
+            echo "::warning::Aufträge nicht abfragbar: $antwort"
+            exit 0
+          fi
+          echo "$antwort"
+          zahl=$(echo "$antwort" | jq '(.text // 0) + (.seiten // 0)')
+          if [ "$zahl" -gt 0 ]; then echo "los=ja" >> "$GITHUB_OUTPUT"; fi
+
   nachbearbeiten:
+    needs: auftraege
+    if: ${{ !cancelled() && (github.event_name == 'workflow_dispatch' || needs.auftraege.outputs.los == 'ja') }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
+    concurrency:
+      group: quellen-nachbearbeiten
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
 
@@ -149,7 +179,7 @@ jobs:
           FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
           QUELLEN_TOKEN: ${{ secrets.QUELLEN_TOKEN }}
           # Ein geplanter Lauf hat keine Eingaben.
-          MODUS: ${{ inputs.modus || 'nachts' }}
+          MODUS: ${{ inputs.modus || 'auftraege' }}
           QUELLEN: ${{ inputs.quellen }}
           NEU: ${{ inputs.neu }}
           GRENZE: ${{ inputs.grenze }}

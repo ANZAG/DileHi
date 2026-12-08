@@ -61,6 +61,9 @@ export const quellenSchluessel = {
   eingangskorb: () => ["quellen", "eingangskorb"] as const,
 
   textsuche: (begriff: string) => ["quellen", "textsuche", begriff] as const,
+
+  /** Bestellte Austausche von Seiten. */
+  seitenAuftraege: () => ["quellen", "seiten-auftraege"] as const,
 };
 
 export async function ladeOrdner(epoch: string): Promise<Quellenordner[]> {
@@ -207,14 +210,51 @@ export async function legeTextAb(fileKey: string, seiten: string[]): Promise<voi
 }
 
 /**
- * Den Text einer Datei nachts vom Server lesen lassen (Modus „nachts“ von
- * „Quellen nachbearbeiten“). Ein zweiter Auftrag für dieselbe Datei ändert
- * nichts.
+ * Den Text einer Datei vom Server lesen lassen (Modus „auftraege“ von
+ * „Quellen nachbearbeiten“, alle Viertelstunde). Ein zweiter Auftrag für
+ * dieselbe Datei ändert nichts.
  */
 export async function textNachtsBestellen(fileKey: string): Promise<void> {
   const { error } = await supabase.from("source_text_jobs").insert({ file_key: fileKey });
   // 23505: schon bestellt.
   if (error && error.code !== "23505") throw new Error(`Das Lesen auf dem Server liess sich nicht bestellen: ${error.message}`);
+}
+
+/** Ein bestellter Austausch von Seiten einer Quelle. */
+export interface SeitenAuftrag {
+  id: string;
+  sourceId: string;
+  /** PDF-Seiten der Quelle, in der Reihenfolge der neuen Fotos. */
+  seiten: number[];
+  /** Gesetzt, wenn der Server den Austausch nicht geschafft hat. */
+  fehler: string | null;
+  createdBy: string | null;
+}
+
+/**
+ * Neu fotografierte Seiten in eine Quelle einsetzen lassen. Die Fotos liegen
+ * als PDF im Posteingang (`eingangItemId`); der Server setzt sie in der
+ * Reihenfolge von `seiten` ein und liest ihren Text.
+ */
+export async function seitenTauschBestellen(sourceId: string, seiten: number[], eingangItemId: string): Promise<void> {
+  const { error } = await supabase.from("source_page_jobs").insert({ source_id: sourceId, pages: seiten, inbox_item_id: eingangItemId });
+  if (error) throw new Error(`Der Austausch liess sich nicht bestellen: ${error.message}`);
+}
+
+/** Alle offenen oder gescheiterten Austausch-Aufträge. */
+export async function ladeSeitenAuftraege(): Promise<SeitenAuftrag[]> {
+  const { data, error } = await supabase
+    .from("source_page_jobs")
+    .select("id, source_id, pages, error, created_by")
+    .order("created_at");
+  if (error) throw error;
+  return (data ?? []).map((a) => ({ id: a.id, sourceId: a.source_id, seiten: a.pages, fehler: a.error, createdBy: a.created_by }));
+}
+
+/** Einen gescheiterten Auftrag wegnehmen (nur den eigenen). */
+export async function verwerfeSeitenAuftrag(id: string): Promise<void> {
+  const { error } = await supabase.from("source_page_jobs").delete().eq("id", id);
+  if (error) throw error;
 }
 
 /** Sucht im Text aller Quellen, höchstens 60 Fundstellen. */

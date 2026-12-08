@@ -214,7 +214,12 @@ Deno.serve(async (req) => {
         const dateien = await listUnsorted(t, 300, await ausgenommen());
         const { data: belegt } = await admin.from("sources")
           .select("drive_item_id").not("drive_item_id", "is", null);
-        const bekannt = new Set((belegt ?? []).map((z) => z.drive_item_id as string));
+        // Neue Fotos für Seiten einer Quelle warten hier nur auf den Server.
+        const { data: tausch } = await admin.from("source_page_jobs").select("inbox_item_id");
+        const bekannt = new Set([
+          ...(belegt ?? []).map((z) => z.drive_item_id as string),
+          ...(tausch ?? []).map((z) => z.inbox_item_id as string),
+        ]);
         return json(200, { ordner: INBOX, dateien: dateien.filter((d) => !bekannt.has(d.id)) });
       }
 

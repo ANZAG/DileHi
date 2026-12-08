@@ -19,7 +19,9 @@ import type { AbschlussStand } from "./abschluss";
 export type Weiche =
   | { art: "quelle"; sourceId: string; titel: string; epoch: string }
   | { art: "neu"; titel: string; epoch: string; folderId: string | null }
-  | { art: "eingang"; titel: string };
+  | { art: "eingang"; titel: string }
+  /** Neue Fotos für einzelne PDF-Seiten einer Quelle, in dieser Reihenfolge. */
+  | { art: "ersetzen"; sourceId: string; titel: string; seiten: number[] };
 
 export interface ScanSeite {
   id: string;
@@ -52,7 +54,7 @@ export interface Sitzung {
   /** Freiwillige Angaben fürs PDF und den Text-Export. */
   angaben?: BuchAngaben;
   /**
-   * Den Text liest nachts der Server; hier nur die ersten Seiten (für Titel
+   * Den Text liest nach dem Hochladen der Server; hier nur die ersten Seiten (für Titel
    * und Autor). Fehlt der Wert, gilt: am Handy ja, am Rechner nein.
    */
   textNachts?: boolean;

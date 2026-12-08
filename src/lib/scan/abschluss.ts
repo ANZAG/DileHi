@@ -1,7 +1,7 @@
 import { attachFile, registerSource, uploadToSharePoint, type DriveItem } from "@/lib/sharePointFiles";
 import { pdfBauen, type PdfSeite, type Wort } from "./pdf";
 import { seitePruefen } from "./pruefung";
-import { legeTextAb, textNachtsBestellen } from "@/daten/quellen";
+import { legeTextAb, seitenTauschBestellen, textNachtsBestellen } from "@/daten/quellen";
 import { dateiLaden, textLaden, type Sitzung } from "./speicher";
 import { lesetext, markdownBauen } from "./text";
 import { alsIso, heuteIso } from "@/lib/datum";
@@ -89,14 +89,14 @@ export async function textExport(sitzung: Sitzung): Promise<{ texte: string[]; m
 
 /**
  * Macht aus den Aufnahmen eine Quelle: PDF bauen, nach SharePoint laden, der
- * Weiche folgen (an eine Quelle hängen, neue Quelle, Posteingang) und den
- * erkannten Text für die Suche ablegen.
+ * Weiche folgen (an eine Quelle hängen, neue Quelle, Posteingang, Seiten einer
+ * Quelle ersetzen) und den erkannten Text für die Suche ablegen.
  *
  * Die Schritte vermerken sich in `stand`: Scheitert etwa das Anlegen der
  * Quelle, wird beim nächsten Versuch nicht ein zweites Mal hochgeladen.
  *
- * @param nachts Seiten ohne Text liest nachts der Server: Die Datei wird
- *               dafür vorgemerkt.
+ * @param nachts Seiten ohne Text liest der Server: Die Datei wird dafür
+ *               vorgemerkt.
  */
 export async function abschliessen(
   sitzung: Sitzung,
@@ -110,9 +110,15 @@ export async function abschliessen(
   if (seiten.length === 0) throw new Error("Es gibt noch keine Seiten.");
   const st: AbschlussStand = { ...stand };
 
+  if (weiche.art === "ersetzen" && seiten.length !== weiche.seiten.length) {
+    throw new Error(`Fotografiert sind ${seiten.length} Seiten, ersetzt werden sollen ${weiche.seiten.length}.`);
+  }
+
   const a = sitzung.angaben ?? {};
-  const titel = a.titel || weiche.titel;
+  const titel = weiche.art === "ersetzen" ? `${weiche.titel} – neue Seiten ${weiche.seiten.join(", ")}` : a.titel || weiche.titel;
   if (!titel) throw new Error("Der Titel fehlt.");
+  // Die neuen Seiten gehen über den Posteingang; den Text liest der Server beim Einsetzen.
+  const imEingang = weiche.art === "eingang" || weiche.art === "ersetzen";
   const { texte, markdown } = await textExport(sitzung);
   if (!st.driveItemId) {
     const pdfSeiten: PdfSeite[] = [];
@@ -127,7 +133,7 @@ export async function abschliessen(
       titel,
       autor: a.autor,
       thema: [a.autor, titel, a.jahr].filter(Boolean).join(", "),
-      stichwoerter: ["DileHi", "Quellensammlung", ...(weiche.art !== "eingang" ? [weiche.epoch] : []), ...(a.jahr ? [a.jahr] : [])],
+      stichwoerter: ["DileHi", "Quellensammlung", ...("epoch" in weiche ? [weiche.epoch] : []), ...(a.jahr ? [a.jahr] : [])],
       schrift: await schriftLaden(),
       zaehlung: a.zaehlung,
     });
@@ -136,10 +142,10 @@ export async function abschliessen(
     const datei = new File([bytes as BlobPart], dateiname(titel), { type: "application/pdf" });
     const item: DriveItem = await uploadToSharePoint(
       datei,
-      weiche.art === "eingang" ? "" : weiche.epoch,
+      "epoch" in weiche ? weiche.epoch : "",
       (anteil) => melden("hochladen", anteil, st),
       fetch,
-      weiche.art === "eingang"
+      imEingang
     );
     st.driveItemId = item.id;
     st.dateiName = item.name;
@@ -148,7 +154,7 @@ export async function abschliessen(
 
   // Das Markdown ist eine Zugabe und darf den Scan nicht scheitern lassen.
   // Im Posteingang erschiene es als weitere Datei ohne Quelle.
-  if (!st.markdownErledigt && weiche.art !== "eingang") {
+  if (!st.markdownErledigt && !imEingang) {
     try {
       const name = (st.dateiName ?? dateiname(titel)).replace(/\.pdf$/i, "") + ".md";
       await uploadToSharePoint(new File([markdown], name, { type: "text/markdown" }), weiche.epoch, () => undefined, fetch, false);
@@ -166,18 +172,21 @@ export async function abschliessen(
     } else if (weiche.art === "quelle") {
       await attachFile(weiche.sourceId, st.driveItemId!);
       st.quelleId = weiche.sourceId;
+    } else if (weiche.art === "ersetzen") {
+      await seitenTauschBestellen(weiche.sourceId, weiche.seiten, st.driveItemId!);
+      st.quelleId = weiche.sourceId;
     }
     st.zugeordnet = true;
     melden("zuordnen", 1, st);
   }
 
-  if (!st.textAbgelegt) {
+  if (!st.textAbgelegt && weiche.art !== "ersetzen") {
     melden("text", 0, st);
     // Trennungen zusammengeführt, damit „wurde“ auch das gedruckte „wur-⏎de“ findet.
     if (texte.some((t) => t.trim())) await legeTextAb(st.driveItemId!, texte.map(lesetext));
     st.textAbgelegt = true;
   }
-  if (nachts && !st.nachtsBestellt && texte.some((t) => !t.trim())) {
+  if (nachts && weiche.art !== "ersetzen" && !st.nachtsBestellt && texte.some((t) => !t.trim())) {
     await textNachtsBestellen(st.driveItemId!);
     st.nachtsBestellt = true;
   }
