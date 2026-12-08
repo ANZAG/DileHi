@@ -58,6 +58,12 @@ name: Quellen nachbearbeiten
 #
 # Ein eigenes Geheimnis, nicht das der Sicherung: Die Edge Function
 # `quellen-werkstatt` kann Text setzen und Dateien ersetzen.
+#
+# Damit die App einen Lauf sofort anstossen kann (statt auf den Zeitplan
+# zu warten, den GitHub oft Stunden verspätet startet), bei Supabase
+# zusätzlich: GITHUB_REPO (etwa `Besitzer/Name`) und GITHUB_ACTIONS_TOKEN
+# (fein abgestufter Schlüssel, nur dieses Repository, „Actions: Read and
+# write“). Ohne sie bleibt es beim Zeitplan.
 
 on:
   # Alle Viertelstunde nachsehen, ob die App etwas aufgetragen hat (Seiten

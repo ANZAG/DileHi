@@ -218,6 +218,16 @@ export async function textNachtsBestellen(fileKey: string): Promise<void> {
   const { error } = await supabase.from("source_text_jobs").insert({ file_key: fileKey });
   // 23505: schon bestellt.
   if (error && error.code !== "23505") throw new Error(`Das Lesen auf dem Server liess sich nicht bestellen: ${error.message}`);
+  auftragAnstossen();
+}
+
+/**
+ * Den Server gleich an die Arbeit schicken, statt auf seinen Zeitplan zu
+ * warten. Ohne await und Fehlerbehandlung: Der Auftrag steht schon in der
+ * Datenbank, und der Zeitplan holt ihn notfalls ab.
+ */
+function auftragAnstossen(): void {
+  void supabase.functions.invoke("quellen-anstossen").catch(() => undefined);
 }
 
 /** Ein bestellter Austausch von Seiten einer Quelle. */
@@ -239,6 +249,7 @@ export interface SeitenAuftrag {
 export async function seitenTauschBestellen(sourceId: string, seiten: number[], eingangItemId: string): Promise<void> {
   const { error } = await supabase.from("source_page_jobs").insert({ source_id: sourceId, pages: seiten, inbox_item_id: eingangItemId });
   if (error) throw new Error(`Der Austausch liess sich nicht bestellen: ${error.message}`);
+  auftragAnstossen();
 }
 
 /** Alle offenen oder gescheiterten Austausch-Aufträge. */

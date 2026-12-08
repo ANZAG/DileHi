@@ -566,8 +566,10 @@ fotografiert man sie neu – ohne GitHub und ohne Kennungen:
    (der Eingangskorb zeigt es nicht) und trägt den Auftrag in
    `source_page_jobs` ein. Passt die Zahl der Fotos nicht, bleibt der
    Knopf aus und ein Hinweis sagt, was fehlt oder zu viel ist.
-4. Der nächste Lauf von „Quellen nachbearbeiten“ (alle Viertelstunde,
-   Modus `auftraege`) setzt die Seiten ein wie *austauschen*, löscht das
+4. Die App stösst „Quellen nachbearbeiten“ gleich an (Edge Function
+   `quellen-anstossen`, Modus `auftraege`); der Zeitplan alle
+   Viertelstunde ist nur der Rückhalt, denn GitHub startet geplante Läufe
+   oft Stunden zu spät. Der Lauf setzt die Seiten ein wie *austauschen*, löscht das
    PDF im Posteingang und den Auftrag. An der Quelle steht bis dahin
    „Seite 26 wird gerade ersetzt“. Scheitert es (etwa: die Seite gibt es
    im PDF nicht), steht der Grund an der Quelle, und der Lauf versucht es
