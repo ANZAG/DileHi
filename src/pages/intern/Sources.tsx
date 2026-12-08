@@ -1,14 +1,16 @@
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
-  benenneQuelleUm, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, legeOrdnerAn, legeQuelleAn, loescheOrdner,
-  loescheQuelle, quellenSchluessel, verschiebeQuelle,
+  benenneQuelleUm, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
+  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeSeitenAuftrag, type SeitenAuftrag,
 } from "@/daten/quellen";
+import { seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine } from "lucide-react";
+import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera } from "lucide-react";
 import {
   attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
@@ -99,9 +101,25 @@ const Sources = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState("");
   const [previewIsImage, setPreviewIsImage] = useState(false);
+  /** Die Quelle in der Vorschau, wenn sich ihre Seiten neu fotografieren lassen. */
+  const [tauschQuelle, setTauschQuelle] = useState<string | null>(null);
+  const [tauschEingabe, setTauschEingabe] = useState("");
+  const navigate = useNavigate();
   const canManageStorage = hasPermission("system.integrations");
 
   const activeEpoch = epochFilter || kategorien[0]?.value || "";
+
+  const { data: seitenAuftraege = [] } = useQuery({
+    queryKey: quellenSchluessel.seitenAuftraege(),
+    queryFn: ladeSeitenAuftraege,
+    // Der Server arbeitet die Aufträge alle Viertelstunde ab.
+    refetchInterval: (q) => ((q.state.data ?? []).some((a) => !a.fehler) ? 60_000 : false),
+  });
+  const auftraegeVon = (id: string) => seitenAuftraege.filter((a) => a.sourceId === id);
+  const auftragVerwerfen = useMutation({
+    mutationFn: verwerfeSeitenAuftrag,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.seitenAuftraege() }),
+  });
 
   // Wohin neue Dateien gehen. Eingestellt unter Verwaltung → Dateiablage.
   const { data: fileStorage = "supabase" } = useDateiablage({ staleTime: 5 * 60 * 1000 });
@@ -334,7 +352,11 @@ const Sources = () => {
     }, 3000);
   };
 
-  const previewSourceFile = async (s: SourceRow) => {
+  const previewSourceFile = async (s: SourceRow, seite?: number) => {
+    // Ersetzen ändert die Datei: wie Umbenennen nur für den, der sie angelegt hat.
+    const darfErsetzen = s.created_by === user?.id || canManageStorage;
+    setTauschQuelle(s.drive_item_id && darfErsetzen && getFileExtension(fileLabel(s)) === "pdf" ? s.id : null);
+    setTauschEingabe(seite ? String(seite) : "");
     if (s.drive_item_id) {
       try {
         // Bilder direkt: Sie sind klein, und ein Bild zeigt der Browser auch
@@ -427,7 +449,7 @@ const Sources = () => {
       toast({ title: "Quelle nicht gefunden", variant: "destructive" });
       return;
     }
-    await previewSourceFile({ ...data, title: `${data.title} – PDF-Seite ${seite}` });
+    await previewSourceFile({ ...data, title: `${data.title} – PDF-Seite ${seite}` }, seite);
   };
 
   const searchResults = search
@@ -579,7 +601,7 @@ const Sources = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{searchResults.length} Ergebnis{searchResults.length !== 1 ? "se" : ""}</p>
             {searchResults.map((s: SourceRow) => (
-              <SourceItem key={s.id} source={s} user={user} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+              <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
             ))}
             <TextTrefferListe
               suche={search}
@@ -659,7 +681,7 @@ const Sources = () => {
                   </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
-                    <SourceItem key={s.id} source={s} user={user} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+                    <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
                   ))
                 )}
               </div>
@@ -713,6 +735,29 @@ const Sources = () => {
                 <iframe src={previewUrl} className="w-full h-[70vh] border rounded" title={previewTitle} allow="fullscreen" />
               )
             )}
+            {previewUrl && tauschQuelle && (
+              <form
+                className="flex flex-wrap items-center gap-2 text-sm"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const seiten = seitenLesen(tauschEingabe);
+                  if (seiten) navigate(`/intern/quellen/scannen?ersetzen=${tauschQuelle}&seiten=${seiten.join(",")}`);
+                }}
+              >
+                <label htmlFor="tausch-seiten" className="text-muted-foreground">Seite schlecht? PDF-Seite</label>
+                <input
+                  id="tausch-seiten"
+                  value={tauschEingabe}
+                  onChange={(e) => setTauschEingabe(e.target.value)}
+                  placeholder="z. B. 26"
+                  inputMode="decimal"
+                  className="w-28 h-9 rounded-md border border-input bg-background px-2"
+                />
+                <Button type="submit" size="sm" disabled={!seitenLesen(tauschEingabe)}>
+                  <Camera size={16} /> Neu fotografieren
+                </Button>
+              </form>
+            )}
           </DialogContent>
         </Dialog>
       </div>
@@ -726,6 +771,9 @@ interface SourceItemProps {
   onDelete: (id: string) => void;
   onDownload: (s: SourceRow) => void;
   onPreview: (s: SourceRow) => void;
+  /** Bestellte Austausche von Seiten dieser Quelle. */
+  auftraege: SeitenAuftrag[];
+  onAuftragVerwerfen: (id: string) => void;
   /** Gesetzt, wenn hier eine fehlende Datei nachgereicht werden darf. */
   onAttach?: (s: SourceRow, file: File) => void;
   onEdit: (id: string, title: string) => void;
@@ -738,7 +786,7 @@ interface SourceItemProps {
   onMove: (id: string, folderId: string | null) => void;
 }
 
-const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
+const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
   const [loeschenOffen, setLoeschenOffen] = useState(false);
   const hasFile = !!(s.drive_item_id || s.file_path) && !s.file_missing;
@@ -849,6 +897,18 @@ const SourceItem = ({ source: s, user, onDelete, onDownload, onPreview, onAttach
               <FileText size={12} /> Herunterladen
             </button>
           )}
+          {auftraege.map((a) => a.fehler ? (
+            <span key={a.id} className="basis-full inline-flex flex-wrap items-center gap-1 text-xs text-amber-700">
+              <AlertTriangle size={12} /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "liessen" : "liess"} sich nicht ersetzen: {a.fehler}
+              {a.createdBy === user?.id && (
+                <button onClick={() => onAuftragVerwerfen(a.id)} className="text-primary hover:underline">Ausblenden</button>
+              )}
+            </span>
+          ) : (
+            <span key={a.id} className="basis-full inline-flex items-center gap-1 text-xs text-muted-foreground">
+              <Loader2 size={12} className="animate-spin" /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "werden" : "wird"} gerade ersetzt (meist in der nächsten halben Stunde).
+            </span>
+          ))}
           {s.file_missing && (
             <span className="inline-flex items-center gap-1 text-xs text-amber-700">
               Die Datei fehlt.

@@ -1,4 +1,4 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { deleteFile, fileInFolder, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget, type DriveItem } from "../_shared/sharepoint.ts";
 import { corsHeadersMit } from "../_shared/http.ts";
 
@@ -22,7 +22,17 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *                     Seiten, die schon Text in der Suche haben, und ob der
  *                     Scanner das Lesen dem Server aufgetragen hat
  *                     (`nachts`, Tabelle source_text_jobs).
- *   auftrag-erledigt  Den Auftrag „nachts lesen“ einer Quelle löschen.
+ *   auftrag-erledigt  Den Auftrag „Text lesen“ einer Quelle löschen.
+ *   auftrag-gescheitert  Das Lesen ging schief: erst morgen wieder versuchen.
+ *   offen             Wie viele Aufträge warten (Text lesen, Seiten
+ *                     ersetzen) – damit der Lauf alle Viertelstunde ohne
+ *                     Arbeit gleich wieder aufhört.
+ *   seiten-auftraege  Die Aufträge „Seiten ersetzen“ (Tabelle
+ *                     source_page_jobs), ohne gescheiterte.
+ *   seiten-erledigt   Einen Auftrag „Seiten ersetzen“ löschen, samt seinem
+ *                     PDF im Posteingang.
+ *   seiten-fehler     Einen Auftrag als gescheitert markieren (mit Grund);
+ *                     er wird nicht noch einmal versucht.
  *   download          Download-Adresse der Datei einer Quelle.
  *   text              Text je Seite in die Suche (ersetzt, was da war).
  *   ersetzen-sitzung  Hochladeadresse für eine neue Fassung der Datei.
@@ -50,6 +60,19 @@ import { corsHeadersMit } from "../_shared/http.ts";
  */
 
 const corsHeaders = corsHeadersMit("x-quellen-token");
+
+/** Ein gescheitertes Lesen wartet so lange, bevor der Lauf es noch einmal versucht. */
+const NEUER_VERSUCH_MS = 20 * 60 * 60 * 1000;
+
+/** Aufträge „Text lesen“, die jetzt dran sind. */
+async function textAuftraege(admin: SupabaseClient): Promise<Set<string>> {
+  const { data, error } = await admin.from("source_text_jobs").select("file_key, tried_at");
+  if (error) throw error;
+  const grenze = Date.now() - NEUER_VERSUCH_MS;
+  return new Set((data ?? [])
+    .filter((a) => !a.tried_at || Date.parse(a.tried_at as string) < grenze)
+    .map((a) => a.file_key as string));
+}
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -86,9 +109,7 @@ Deno.serve(async (req) => {
         if (error) throw error;
         const { data: dateien } = await admin.rpc("source_text_files");
         const seiten = new Map(((dateien ?? []) as { file_key: string; pages: number }[]).map((d) => [d.file_key, d.pages]));
-        const { data: auftraege, error: auftragFehler } = await admin.from("source_text_jobs").select("file_key");
-        if (auftragFehler) throw auftragFehler;
-        const nachts = new Set((auftraege ?? []).map((a) => a.file_key as string));
+        const nachts = await textAuftraege(admin);
         return json(200, {
           quellen: (quellen ?? []).map((q) => ({
             ...q,
@@ -101,6 +122,61 @@ Deno.serve(async (req) => {
       case "auftrag-erledigt": {
         const q = await quelle();
         const { error } = await admin.from("source_text_jobs").delete().eq("file_key", q.drive_item_id);
+        if (error) throw error;
+        return json(200, { ok: true });
+      }
+
+      case "auftrag-gescheitert": {
+        const q = await quelle();
+        const { error } = await admin.from("source_text_jobs").update({ tried_at: new Date().toISOString() }).eq("file_key", q.drive_item_id);
+        if (error) throw error;
+        return json(200, { ok: true });
+      }
+
+      case "offen": {
+        const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege] = await Promise.all([
+          admin.from("sources").select("drive_item_id").not("drive_item_id", "is", null),
+          admin.from("source_page_jobs").select("id", { count: "exact", head: true }).is("error", null),
+          textAuftraege(admin),
+        ]);
+        if (e1 || e2) throw e1 ?? e2;
+        // Ein Scan im Posteingang wartet, bis er einer Quelle gehört.
+        const text = (quellen ?? []).filter((q) => auftraege.has(q.drive_item_id as string)).length;
+        return json(200, { text, seiten: seiten ?? 0 });
+      }
+
+      case "seiten-auftraege": {
+        const { data, error } = await admin.from("source_page_jobs")
+          .select("id, source_id, pages, inbox_item_id").is("error", null).order("created_at");
+        if (error) throw error;
+        return json(200, {
+          auftraege: (data ?? []).map((a) => ({ id: a.id, sourceId: a.source_id, seiten: a.pages, eingang: a.inbox_item_id })),
+        });
+      }
+
+      case "seiten-erledigt": {
+        const { data: auftrag, error } = await admin.from("source_page_jobs")
+          .select("id, inbox_item_id").eq("id", String(body.auftragId ?? "")).maybeSingle();
+        if (error) throw error;
+        if (!auftrag) return json(200, { ok: true });
+        const t = await target();
+        const r = await graph(`/drives/${t.driveId}/items/${encodeURIComponent(auftrag.inbox_item_id)}`);
+        if (r.ok) {
+          const item = await r.json() as DriveItem;
+          // Nur aus dem Posteingang löschen – nie eine Datei einer Quelle.
+          if (isInFolder(item.parentReference?.path, INBOX)) {
+            const weg = await graph(`/drives/${t.driveId}/items/${encodeURIComponent(item.id)}`, { method: "DELETE" });
+            if (!weg.ok && weg.status !== 404) throw new Error(`SharePoint: ${await graphReason(weg)}`);
+          }
+        } else if (r.status !== 404) throw new Error(`SharePoint: ${await graphReason(r)}`);
+        const { error: loeschen } = await admin.from("source_page_jobs").delete().eq("id", auftrag.id);
+        if (loeschen) throw loeschen;
+        return json(200, { ok: true });
+      }
+
+      case "seiten-fehler": {
+        const { error } = await admin.from("source_page_jobs")
+          .update({ error: String(body.fehler ?? "unbekannt").slice(0, 500) }).eq("id", String(body.auftragId ?? ""));
         if (error) throw error;
         return json(200, { ok: true });
       }

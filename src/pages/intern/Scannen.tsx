@@ -3,7 +3,7 @@ import { Link, useSearchParams } from "react-router-dom";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDateiablage } from "@/daten/einstellungen";
-import { quellenSchluessel } from "@/daten/quellen";
+import { ladeQuelleFuerVorschau, quellenSchluessel } from "@/daten/quellen";
 import { Camera, CheckCircle2, FileUp, ImagePlus, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
@@ -31,6 +31,7 @@ import {
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
 import { zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
 import { stehtAufDemKopf } from "@/lib/scan/aufbereitung";
+import { doppelseitenFuer, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import { useToast } from "@/hooks/use-toast";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 
@@ -116,13 +117,14 @@ function TitelHinweis({ vorschlag, angaben, startTitel, onUebernehmen }: {
 }
 
 function zielText(w: Weiche): string {
+  if (w.art === "ersetzen") return `für „${w.titel}“`;
   if (w.art === "quelle") return `an die Quelle „${w.titel}“`;
   if (w.art === "neu") return w.titel ? `als neue Quelle „${w.titel}“` : "als neue Quelle";
   return w.titel ? `in den Posteingang („${w.titel}“)` : "in den Posteingang";
 }
 
 const Scannen = () => {
-  const [params] = useSearchParams();
+  const [params, setParams] = useSearchParams();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const [sitzung, setSitzung] = useState<Sitzung | null>(null);
@@ -143,7 +145,9 @@ const Scannen = () => {
   const [lauf, setLauf] = useState<{ schritt: Schritt; anteil: number } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [verwerfenFragen, setVerwerfenFragen] = useState(false);
-  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; markdown?: string } | null>(null);
+  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; markdown?: string; ersetzt?: string } | null>(null);
+  /** Aus der Vorschau einer Quelle bestellt, aber hier liegt noch ein anderes Buch. */
+  const [tauschWartet, setTauschWartet] = useState<Extract<Weiche, { art: "ersetzen" }> | null>(null);
   const [gegenlesen, setGegenlesen] = useState<{ id: string; bildId: string; nummer: number } | null>(null);
   /** Die nächste Aufnahme ersetzt diese Seite(n); `doppelVorher` stellt die Einstellung danach wieder her. */
   const [ersetzen, setErsetzen] = useState<(ErsetzenZiel & { text: string; doppelVorher: boolean }) | null>(null);
@@ -188,6 +192,31 @@ const Scannen = () => {
 
   useEffect(() => () => { for (const u of bilder.values()) URL.revokeObjectURL(u); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Aus der Vorschau einer Quelle: „Seiten neu fotografieren“.
+  const tauschQuelle = params.get("ersetzen");
+  const tauschSeiten = params.get("seiten");
+  const geladen = sitzung !== null;
+  useEffect(() => {
+    if (!geladen || !tauschQuelle) return;
+    let aktiv = true;
+    (async () => {
+      const seiten = seitenLesen(tauschSeiten ?? "");
+      const quelle = await ladeQuelleFuerVorschau(tauschQuelle).catch(() => null);
+      if (!aktiv) return;
+      // Neu laden soll den Auftrag nicht noch einmal stellen.
+      setParams({}, { replace: true });
+      if (!seiten || !quelle) {
+        setFehler(!quelle ? "Die Quelle wurde nicht gefunden." : "Die Seitenzahlen sind nicht zu lesen.");
+        return;
+      }
+      const weiche: Weiche = { art: "ersetzen", sourceId: quelle.id, titel: quelle.title, seiten };
+      const jetzt = sitzungRef.current;
+      if (jetzt && jetzt.aufnahmen.length > 0) setTauschWartet(weiche);
+      else tauschBeginnen(weiche);
+    })();
+    return () => { aktiv = false; };
+  }, [geladen, tauschQuelle]); // eslint-disable-line react-hooks/exhaustive-deps
+
   useEffect(() => {
     if (!sitzung) return;
     sitzungSpeichern(sitzung).catch(() => {
@@ -205,17 +234,26 @@ const Scannen = () => {
     return () => window.removeEventListener("beforeunload", warnen);
   }, [inArbeit, lauf]);
 
-  // Am Handy liest der Server nachts; hier nur die Seiten, aus denen sich
+  // Am Handy liest der Server; hier nur die Seiten, aus denen sich
   // Titel und Autor ergeben.
+  const tausch = sitzung?.weiche?.art === "ersetzen" ? sitzung.weiche : null;
   const textNachts = sitzung?.textNachts ?? istHandy;
   const ocr = useTexterkennung(
     sitzung,
     (schrift) => aendern((s) => ({ ...s, schrift })),
     (id, grad) => kopfstand(id, grad),
     istHandy && vollbild,
-    textNachts ? MASS_SEITEN : undefined,
+    // Neue Seiten liest der Server beim Einsetzen.
+    tausch ? 0 : textNachts ? MASS_SEITEN : undefined,
   );
   const vorschlag = useTitelVorschlag(sitzung, ocr.stand);
+
+  // Sind alle neuen Seiten da, die Kamera am Handy schliessen: Darunter
+  // wartet nur noch „Seiten ersetzen“.
+  const tauschZahl = sitzung ? seitenInReihenfolge(sitzung).length : 0;
+  useEffect(() => {
+    if (tausch && istHandy && tauschZahl === tausch.seiten.length) setVollbild(false);
+  }, [tauschZahl]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zuschnittSetzen = useCallback((z: Zuschnitt) => {
     aendern((s) => ({ ...s, zuschnitt: z }));
@@ -594,8 +632,22 @@ const Scannen = () => {
     setVerwerfenFragen(false);
     await allesLoeschen();
     bilderVergessen([...bilder.keys()]);
-    setSitzung(leereSitzung(sitzung?.zuschnitt ?? gemerkterZuschnitt()));
+    setSitzung(leereSitzung(sitzung?.weiche?.art === "ersetzen" ? gemerkterZuschnitt() : sitzung?.zuschnitt ?? gemerkterZuschnitt()));
     setFehler(null);
+  };
+
+  /**
+   * Eine leere Sitzung nur für die neuen Seiten. Doppelseiten nur, wenn die
+   * Seiten paarweise nebeneinander liegen; gemerkt wird die Einstellung
+   * nicht, das nächste Buch soll wie gewohnt starten.
+   */
+  const tauschBeginnen = (weiche: Extract<Weiche, { art: "ersetzen" }>) => {
+    setTauschWartet(null);
+    setFertig(null);
+    setSitzung((s) => ({
+      ...leereSitzung({ ...(s?.zuschnitt ?? gemerkterZuschnitt()), doppelseite: doppelseitenFuer(weiche.seiten) }),
+      weiche,
+    }));
   };
 
   const hochladen = async () => {
@@ -611,7 +663,7 @@ const Scannen = () => {
       ...(!a.autor && vorschlag?.autor ? { autor: vorschlag.autor } : {}),
       ...(!a.jahr && vorschlag?.jahr ? { jahr: vorschlag.jahr } : {}),
     };
-    if (!angaben.titel && !weiche.titel) {
+    if (weiche.art !== "ersetzen" && !angaben.titel && !weiche.titel) {
       setAngabenOffen(true);
       setFehler("Der Titel liess sich nicht aus dem Buch lesen. Trag ihn bitte unter „Angaben fürs PDF“ ein.");
       return;
@@ -626,10 +678,12 @@ const Scannen = () => {
         aendern((x) => ({ ...x, abschluss: st }));
       }, textNachts);
       const markdown = await textExport(s).then((t) => t.markdown).catch(() => undefined);
-      setFertig({ name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
+      setFertig(weiche.art === "ersetzen"
+        ? { name: weiche.titel, eingang: false, ersetzt: seitenText(weiche.seiten) }
+        : { name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
-      setSitzung(leereSitzung(s.zuschnitt));
+      setSitzung(leereSitzung(weiche.art === "ersetzen" ? gemerkterZuschnitt() : s.zuschnitt));
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.alle });
     } catch (err) {
       setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; „Hochladen“ versucht es noch einmal.`);
@@ -657,15 +711,19 @@ const Scannen = () => {
         <div className="mb-6 p-4 rounded-lg border border-green-600/40 bg-green-600/5 flex items-start gap-3">
           <CheckCircle2 className="text-green-600 shrink-0 mt-0.5" size={20} />
           <div className="text-sm space-y-1 flex-1">
-            <p className="font-medium">„{fertig.name}“ ist hochgeladen.</p>
+            <p className="font-medium">
+              {fertig.ersetzt ? `Die Fotos für ${fertig.ersetzt} aus „${fertig.name}“ sind hochgeladen.` : `„${fertig.name}“ ist hochgeladen.`}
+            </p>
             <p className="text-muted-foreground">
-              {fertig.eingang
-                ? "Die Datei liegt im Posteingang. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
-                : "Die Quelle steht in der Quellensammlung; ihr Text ist dort durchsuchbar."}
+              {fertig.ersetzt
+                ? "Der Server setzt sie meist in der nächsten halben Stunde ins PDF ein und liest ihren Text. Die alte Fassung bleibt in SharePoint erhalten."
+                : fertig.eingang
+                  ? "Die Datei liegt im Posteingang. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
+                  : "Die Quelle steht in der Quellensammlung; ihr Text ist dort durchsuchbar."}
             </p>
             <div className="flex gap-3 pt-1">
               <Link to="/intern/quellen" className="text-primary hover:underline">Zur Quellensammlung</Link>
-              {fertig.markdown && (
+              {fertig.markdown && !fertig.ersetzt && (
                 <a
                   href={`data:text/markdown;charset=utf-8,${encodeURIComponent(fertig.markdown)}`}
                   download={fertig.name.replace(/\.pdf$/i, "") + ".md"}
@@ -674,7 +732,9 @@ const Scannen = () => {
                   Text als Markdown
                 </a>
               )}
-              <button type="button" onClick={() => setFertig(null)} className="text-primary hover:underline">Nächstes Buch</button>
+              {!fertig.ersetzt && (
+                <button type="button" onClick={() => setFertig(null)} className="text-primary hover:underline">Nächstes Buch</button>
+              )}
             </div>
           </div>
         </div>
@@ -694,6 +754,25 @@ const Scannen = () => {
           Scannen braucht die Dateiablage in SharePoint – Scans ganzer Bücher sind zu gross für den Speicher von Supabase.
           Einrichten unter Verwaltung → Allgemeine Einstellungen → Erscheinungsbild → Dateiablage.
         </p>
+      ) : tauschWartet ? (
+        <div className="p-4 rounded-lg border bg-card space-y-3 text-sm">
+          <p>
+            Hier liegen noch {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {sitzung.weiche ? zielText(sitzung.weiche) : ""}, die nicht hochgeladen {seitenZahl === 1 ? "ist" : "sind"}.
+            Was soll zuerst?
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={() => setTauschWartet(null)} className="px-3 py-2 rounded-md bg-primary text-primary-foreground">
+              Erst diese Seiten fertig machen
+            </button>
+            <button
+              type="button"
+              onClick={() => { const w = tauschWartet; void neuAnfangen().then(() => tauschBeginnen(w)); }}
+              className="px-3 py-2 rounded-md border hover:bg-muted"
+            >
+              Verwerfen und {seitenText(tauschWartet.seiten)} neu fotografieren
+            </button>
+          </div>
+        </div>
       ) : !sitzung.weiche || weicheZeigen ? (
         <WeicheWahl
           vorgabe={sitzung.weiche}
@@ -708,14 +787,30 @@ const Scannen = () => {
         />
       ) : (
         <div className="space-y-6">
+          {tausch && (
+            <div className="p-4 rounded-lg border border-primary bg-primary/10 space-y-1">
+              <p className="text-base font-medium">
+                {seitenZahl < tausch.seiten.length
+                  ? `Fotografiere jetzt ${seitenText([tausch.seiten[seitenZahl]])} aus „${tausch.titel}“.`
+                  : `Alle neuen Seiten für „${tausch.titel}“ sind da.`}
+              </p>
+              <p className="text-sm text-muted-foreground">
+                {seitenZahl < tausch.seiten.length
+                  ? `${seitenText(tausch.seiten)} werden ersetzt, in dieser Reihenfolge – ${seitenZahl} von ${tausch.seiten.length} fotografiert.`
+                  : "Unten auf „Seiten ersetzen“ tippen."}
+              </p>
+            </div>
+          )}
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border bg-card text-sm">
             <span>
               {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {zielText(sitzung.weiche)}
             </span>
             <span className="flex gap-3">
-              <button type="button" onClick={() => setWeicheZeigen(true)} className="inline-flex items-center gap-1 text-primary hover:underline">
-                <Pencil size={14} /> Ziel ändern
-              </button>
+              {!tausch && (
+                <button type="button" onClick={() => setWeicheZeigen(true)} className="inline-flex items-center gap-1 text-primary hover:underline">
+                  <Pencil size={14} /> Ziel ändern
+                </button>
+              )}
               <button
                 type="button"
                 aria-expanded={sitzung.aufnahmen.length > 0 ? verwerfenFragen : undefined}
@@ -760,7 +855,11 @@ const Scannen = () => {
             onAufnahme={vonKamera}
             seitenZahl={seitenZahl}
             letzteSeite={letzteSeite}
-            auftrag={ersetzen ? { text: `Nächste Aufnahme ersetzt ${ersetzen.text}`, onAbbrechen: ersetzenBeenden } : undefined}
+            auftrag={ersetzen
+              ? { text: `Nächste Aufnahme ersetzt ${ersetzen.text}`, onAbbrechen: ersetzenBeenden }
+              : tausch && seitenZahl < tausch.seiten.length
+                ? { text: `Jetzt ${seitenText([tausch.seiten[seitenZahl]])} fotografieren (${seitenZahl + 1} von ${tausch.seiten.length})` }
+                : undefined}
             warnung={warnung && !ersetzen ? {
               text: warnung.text,
               onErsetzen: () => { const w = warnung; setWarnung(null); ersetzenStarten(w.aufnahmeId); },
@@ -796,7 +895,8 @@ const Scannen = () => {
                 {(Object.keys(SCHRIFT_NAME) as Schrift[]).map((s) => <option key={s} value={s}>{SCHRIFT_NAME[s]}</option>)}
               </select>
             </label>
-            <label className="inline-flex items-center gap-2" title="Die Texterkennung des ganzen Buches kostet am Handy Akku und Speicher. Nachts liest sie der Server; hier werden dann nur die ersten Seiten gelesen (für Titel und Autor).">
+            {!tausch && (
+            <label className="inline-flex items-center gap-2" title="Die Texterkennung des ganzen Buches kostet am Handy Akku und Speicher. Dann liest sie der Server; hier werden nur die ersten Seiten gelesen (für Titel und Autor).">
               Text lesen
               <select
                 value={textNachts ? "nachts" : "hier"}
@@ -804,9 +904,10 @@ const Scannen = () => {
                 className="h-9 rounded-md border border-input bg-background px-2 text-sm"
               >
                 <option value="hier">hier, sofort</option>
-                <option value="nachts">nachts auf dem Server</option>
+                <option value="nachts">auf dem Server</option>
               </select>
             </label>
+            )}
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
             „Bilder übernehmen“ nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
@@ -884,7 +985,7 @@ const Scannen = () => {
                       )}
                     </div>
                   )}
-                  {vorschlag && (
+                  {vorschlag && !tausch && (
                     <TitelHinweis
                       vorschlag={vorschlag}
                       angaben={sitzung.angaben ?? {}}
@@ -895,6 +996,7 @@ const Scannen = () => {
                       }}
                     />
                   )}
+                  {!tausch && (
                   <details open={angabenOffen} onToggle={(e) => setAngabenOffen(e.currentTarget.open)} className="text-sm rounded-md border px-3 py-2">
                     <summary className="cursor-pointer select-none">
                       Angaben fürs PDF <span className="text-muted-foreground">(freiwillig: Titel, Autor, Jahr, Seitenzählung wie im Buch)</span>
@@ -955,20 +1057,31 @@ const Scannen = () => {
                       </div>
                     </div>
                   </details>
+                  )}
+                  {tausch ? (
+                    seitenZahl !== tausch.seiten.length && (
+                      <p className="text-sm text-amber-700 dark:text-amber-400">
+                        {seitenZahl > tausch.seiten.length
+                          ? `Du hast ${seitenZahl} Seiten fotografiert, ersetzt werden sollen ${tausch.seiten.length}. Lösch die überzähligen in der Liste oben.`
+                          : `Es fehlen noch ${tausch.seiten.length - seitenZahl} von ${tausch.seiten.length} Seiten.`}
+                      </p>
+                    )
+                  ) : (
                   <p className="text-sm text-muted-foreground">
                     {ocr.offen > 0
-                      ? `Die Texterkennung liest noch ${ocr.offen} ${ocr.offen === 1 ? "Seite" : "Seiten"}. Wer jetzt hochlädt, bekommt für diese Seiten ${textNachts ? "den Text erst nachts vom Server" : "keinen Text"}.`
+                      ? `Die Texterkennung liest noch ${ocr.offen} ${ocr.offen === 1 ? "Seite" : "Seiten"}. Wer jetzt hochlädt, bekommt für diese Seiten ${textNachts ? "den Text kurz darauf vom Server" : "keinen Text"}.`
                       : ocr.nachts > 0
-                        ? `${ocr.nachts} ${ocr.nachts === 1 ? "Seite liest" : "Seiten liest"} heute Nacht der Server; bis dahin sind sie im PDF ohne Text.`
+                        ? `${ocr.nachts} ${ocr.nachts === 1 ? "Seite liest" : "Seiten liest"} nach dem Hochladen der Server (meist in der nächsten halben Stunde); bis dahin sind sie im PDF ohne Text.`
                         : `Alle ${seitenZahl} Seiten sind gelesen.`}
                   </p>
+                  )}
                   <button
                     type="button"
                     onClick={() => void hochladen()}
-                    disabled={inArbeit > 0}
-                    className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 ${ocr.offen > 0 ? "border hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                    disabled={inArbeit > 0 || (!!tausch && seitenZahl !== tausch.seiten.length)}
+                    className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 ${ocr.offen > 0 && !tausch ? "border hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
                   >
-                    <FileUp size={16} /> {ocr.offen > 0 ? "Trotzdem hochladen" : "PDF bauen und hochladen"}
+                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : ocr.offen > 0 ? "Trotzdem hochladen" : "PDF bauen und hochladen"}
                   </button>
                 </>
               )}

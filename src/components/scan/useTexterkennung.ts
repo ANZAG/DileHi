@@ -14,7 +14,7 @@ import { seitenInReihenfolge } from "@/lib/scan/abschluss";
 
 export type OcrZustand =
   | { zustand: "wartet" }
-  /** Liest nachts der Server (Sitzung.textNachts). */
+  /** Liest der Server nach dem Hochladen (Sitzung.textNachts). */
   | { zustand: "nachts" }
   | { zustand: "liest" }
   | { zustand: "fertig"; sicherheit: number; schrift: Schrift; woerter: number; zweifelhaft: number }
@@ -25,7 +25,7 @@ export type OcrZustand =
  * soll um `grad` gedreht neu verarbeitet werden. Gefragt wird je Aufnahme
  * nur einmal (Aufnahme.ausgerichtet).
  *
- * `nurVorne`: nur so viele Seiten vorne lesen – den Rest liest nachts der
+ * `nurVorne`: nur so viele Seiten vorne lesen – den Rest liest später der
  * Server. Diese Seiten stehen auf „nachts“ und zählen nicht als offen.
  *
  * `pausiert`: keine neue Seite anfangen (eine angefangene liest zu Ende).

@@ -45,7 +45,7 @@ interface Props {
   /** Am Handy: Vorschau ungedreht und bildschirmfüllend, Drehung aus dem Lagesensor. */
   handy?: boolean;
   /** Wartet eine Seite auf Ersatz? Dann steht das gut sichtbar über dem Bild. */
-  auftrag?: { text: string; onAbbrechen: () => void };
+  auftrag?: { text: string; onAbbrechen?: () => void };
   /** Die letzte Aufnahme ist unscharf: anbieten, sie gleich zu ersetzen. */
   warnung?: { text: string; onErsetzen: () => void; onSchliessen: () => void };
 }
@@ -586,7 +586,9 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
           {auftrag && (
             <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-primary text-primary-foreground text-sm font-medium pl-3 pr-1 py-1 shadow">
               <Camera size={15} /> {auftrag.text}
-              <button type="button" onClick={auftrag.onAbbrechen} className="rounded-full bg-black/25 px-2 py-0.5 text-xs">Abbrechen</button>
+              {auftrag.onAbbrechen && (
+                <button type="button" onClick={auftrag.onAbbrechen} className="rounded-full bg-black/25 px-2 py-0.5 text-xs">Abbrechen</button>
+              )}
             </span>
           )}
           {warnung && (
@@ -706,7 +708,9 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
       {auftrag && (
         <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm">
           <Camera size={16} className="text-primary" /> <span className="font-medium">{auftrag.text}</span>
-          <button type="button" onClick={auftrag.onAbbrechen} className="ml-auto text-muted-foreground hover:text-foreground underline">Abbrechen</button>
+          {auftrag.onAbbrechen && (
+            <button type="button" onClick={auftrag.onAbbrechen} className="ml-auto text-muted-foreground hover:text-foreground underline">Abbrechen</button>
+          )}
         </div>
       )}
       <div ref={buehne} className="relative rounded-lg overflow-hidden border bg-black">

@@ -3933,21 +3933,62 @@ export type Database = {
         }
         Relationships: []
       }
+      source_page_jobs: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          error: string | null
+          id: string
+          inbox_item_id: string
+          pages: number[]
+          source_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          inbox_item_id: string
+          pages: number[]
+          source_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          error?: string | null
+          id?: string
+          inbox_item_id?: string
+          pages?: number[]
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_page_jobs_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       source_text_jobs: {
         Row: {
           created_at: string
           created_by: string | null
           file_key: string
+          tried_at: string | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           file_key: string
+          tried_at?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
           file_key?: string
+          tried_at?: string | null
         }
         Relationships: []
       }

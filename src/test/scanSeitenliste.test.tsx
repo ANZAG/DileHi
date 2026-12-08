@@ -30,7 +30,7 @@ describe("Seitenliste: Gegenlesen", () => {
   });
 });
 
-/** Doppelseiten: tauschen und umdrehen; Seiten, die nachts der Server liest. */
+/** Doppelseiten: tauschen und umdrehen; Seiten, die der Server liest. */
 describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
   const doppel = [
     { id: "a1", seiten: [{ id: "s1", bildId: "b1", breite: 100, hoehe: 140 }, { id: "s2", bildId: "b2", breite: 100, hoehe: 140 }] },
@@ -38,7 +38,7 @@ describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
   ] as unknown as Aufnahme[];
   const leer = () => undefined;
 
-  it("tauscht nur bei Doppelseiten, dreht jede Aufnahme und zeigt „nachts“", () => {
+  it("tauscht nur bei Doppelseiten, dreht jede Aufnahme und zeigt „Server“", () => {
     const tauschen = vi.fn();
     const umdrehen = vi.fn();
     render(
@@ -55,6 +55,6 @@ describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
     expect(tauschen).toHaveBeenCalledWith("a1");
     fireEvent.click(screen.getAllByLabelText("Aufnahme umdrehen")[1]);
     expect(umdrehen).toHaveBeenCalledWith("a2");
-    expect(screen.getAllByText("Text: nachts")).toHaveLength(2);
+    expect(screen.getAllByText("Text: Server")).toHaveLength(2);
   });
 });

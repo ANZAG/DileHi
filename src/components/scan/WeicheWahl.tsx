@@ -13,16 +13,20 @@ import type { Weiche } from "@/lib/scan/speicher";
  *   Posteingang             noch unklar; der Eingangskorb ordnet später zu
  */
 
+/** Die Ziele, unter denen man hier wählt; „Seiten ersetzen“ beginnt in der Vorschau einer Quelle. */
+type Wahl = Exclude<Weiche, { art: "ersetzen" }>;
+
 interface Props {
   vorgabe: Weiche | null;
   epochVorgabe: string;
   ordnerVorgabe: string | null;
-  onWahl: (w: Weiche) => void;
+  onWahl: (w: Wahl) => void;
 }
 
-type Art = Weiche["art"];
+type Art = Wahl["art"];
 
-export function WeicheWahl({ vorgabe, epochVorgabe, ordnerVorgabe, onWahl }: Props) {
+export function WeicheWahl({ vorgabe: alleVorgabe, epochVorgabe, ordnerVorgabe, onWahl }: Props) {
+  const vorgabe = alleVorgabe?.art === "ersetzen" ? null : alleVorgabe;
   const kategorien = useKategorien();
   const [art, setArt] = useState<Art>(vorgabe?.art ?? "neu");
   const [titel, setTitel] = useState(vorgabe?.titel ?? "");

@@ -38,7 +38,7 @@ interface Props {
 
 function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung: Pruefung | null; onNeu: () => void }) {
   if (!z || z.zustand === "wartet") return <span className="text-muted-foreground">Text: wartet</span>;
-  if (z.zustand === "nachts") return <span className="text-muted-foreground" title="Den Text dieser Seite liest nachts der Server.">Text: nachts</span>;
+  if (z.zustand === "nachts") return <span className="text-muted-foreground" title="Den Text dieser Seite liest nach dem Hochladen der Server.">Text: Server</span>;
   if (z.zustand === "liest") return <span className="inline-flex items-center gap-1 text-muted-foreground"><Loader2 size={10} className="animate-spin" /> liest</span>;
   if (z.zustand === "fehler") {
     return (
