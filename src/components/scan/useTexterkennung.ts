@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ausrichtungFinden, erkennenMitGegenprobe, LESER, schriftErkennen, type Schrift } from "@/lib/scan/ocr";
+import { zweifelhafteWoerter } from "@/lib/scan/korrektur";
 import { dateiLaden, textLaden, textLoeschen, textSpeichern, type Sitzung } from "@/lib/scan/speicher";
 import { seitenInReihenfolge } from "@/lib/scan/abschluss";
 
@@ -14,7 +15,7 @@ import { seitenInReihenfolge } from "@/lib/scan/abschluss";
 export type OcrZustand =
   | { zustand: "wartet" }
   | { zustand: "liest" }
-  | { zustand: "fertig"; sicherheit: number; schrift: Schrift; woerter: number }
+  | { zustand: "fertig"; sicherheit: number; schrift: Schrift; woerter: number; zweifelhaft: number }
   | { zustand: "fehler"; fehler: string };
 
 /**
@@ -67,7 +68,7 @@ export function useTexterkennung(
         const deutsch = (x: Schrift | null | undefined) => x === "antiqua" || x === "fraktur";
         const passt = !schrift || schon?.schrift === schrift || (deutsch(schon?.schrift) && deutsch(schrift));
         if (schon && passt && (!schon.bildId || schon.bildId === naechste.bildId)) {
-          setze({ zustand: "fertig", sicherheit: schon.sicherheit, schrift: schon.schrift, woerter: schon.woerter?.length ?? 0 });
+          setze({ zustand: "fertig", sicherheit: schon.sicherheit, schrift: schon.schrift, woerter: schon.woerter?.length ?? 0, zweifelhaft: zweifelhafteWoerter(schon.woerter ?? []).length });
           return;
         }
         setze({ zustand: "liest" });
@@ -88,7 +89,7 @@ export function useTexterkennung(
         }
         if (!schrift) onSchrift(ergebnis.schrift);
         await textSpeichern(naechste.id, { ...ergebnis, bildId: naechste.bildId });
-        setze({ zustand: "fertig", sicherheit: ergebnis.sicherheit, schrift: ergebnis.schrift, woerter: ergebnis.woerter.length });
+        setze({ zustand: "fertig", sicherheit: ergebnis.sicherheit, schrift: ergebnis.schrift, woerter: ergebnis.woerter.length, zweifelhaft: zweifelhafteWoerter(ergebnis.woerter).length });
         const aufnahme = sitzung.aufnahmen.find((a) => a.seiten.some((x) => x.id === naechste.id));
         if (onKopfstand && aufnahme && !aufnahme.ausgerichtet) {
           const grad = await ausrichtungFinden(bild, naechste.breite, naechste.hoehe, ergebnis, lesen);
@@ -122,5 +123,12 @@ export function useTexterkennung(
     setStand((alt) => ({ ...alt, [seiteId]: { zustand: "wartet" } }));
   };
 
-  return { stand, offen, alleNeu, seiteNeu };
+  /** Nach dem Gegenlesen: wie viele zweifelhafte Wörter auf der Seite noch übrig sind. */
+  const gegengelesen = (seiteId: string, zweifelhaft: number) =>
+    setStand((alt) => {
+      const z = alt[seiteId];
+      return z?.zustand === "fertig" ? { ...alt, [seiteId]: { ...z, zweifelhaft } } : alt;
+    });
+
+  return { stand, offen, alleNeu, seiteNeu, gegengelesen };
 }
