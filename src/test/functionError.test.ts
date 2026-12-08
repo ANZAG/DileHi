@@ -66,6 +66,8 @@ describe("Aufrufe von Edge Functions", () => {
     //   notify-contact, confirm-registration – Beiwerk; die Nachricht bzw. die
     //     Anmeldung ist schon gespeichert, eine fehlende Mail darf das nicht
     //     rückgängig machen.
+    //   quellen-anstossen – ebenso Beiwerk: Der Auftrag ist gespeichert, und
+    //     der Zeitplan holt ihn ab, wenn das Anstossen nicht klappt.
     //   send-reset-email – sagt absichtlich nie, ob eine Adresse existiert.
     //   mail-test – zeigt die Meldung des Mailservers selbst an.
     // Wer hier eine neue Zeile ergänzen will, braucht einen ebenso guten Grund.
@@ -82,6 +84,7 @@ describe("Aufrufe von Edge Functions", () => {
       "src/components/admin/erscheinungsbild/teile.tsx: mail-test",
       "src/components/kontakt/KontaktFelder.tsx: notify-contact",
       "src/components/kontakt/VeranstalterFelder.tsx: notify-contact",
+      "src/daten/quellen.ts: quellen-anstossen",
       "src/pages/EventRegistration.tsx: confirm-registration",
       "src/pages/Login.tsx: send-reset-email",
     ]);
