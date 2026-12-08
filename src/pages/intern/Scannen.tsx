@@ -171,7 +171,12 @@ const Scannen = () => {
     return () => window.removeEventListener("beforeunload", warnen);
   }, [inArbeit, lauf]);
 
-  const ocr = useTexterkennung(sitzung, (schrift) => aendern((s) => ({ ...s, schrift })), (id, grad) => kopfstand(id, grad));
+  const ocr = useTexterkennung(
+    sitzung,
+    (schrift) => aendern((s) => ({ ...s, schrift })),
+    (id, grad) => kopfstand(id, grad),
+    istHandy && vollbild,
+  );
 
   const zuschnittSetzen = useCallback((z: Zuschnitt) => {
     aendern((s) => ({ ...s, zuschnitt: z }));
