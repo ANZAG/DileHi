@@ -359,4 +359,35 @@ describe("Aufbereitung: Vollbild und Buchschnitt", () => {
     expect(hell(b, 572, 205)).toBeGreaterThan(200);
     expect(hell(b, 15, 105)).toBeLessThan(100);
   });
+
+  it("lässt eine Abbildung, die an den Rand stösst, ohne Zacken stehen", () => {
+    const breite = 600, hoehe = 800;
+    const d = new Uint8ClampedArray(breite * hoehe * 4).fill(255);
+    const malen = (x0: number, y0: number, x1: number, y1: number, v: number) => {
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * breite + x) * 4; d[i] = d[i + 1] = d[i + 2] = v; }
+    };
+    // Unterlage als schmaler Rahmen rund um das Blatt.
+    malen(0, 0, breite, 6, 20); malen(0, hoehe - 6, breite, hoehe, 20);
+    malen(0, 0, 6, hoehe, 20); malen(breite - 6, 0, breite, hoehe, 20);
+    // Abbildung bis an den linken Rand, mit hellen Stellen nahe am Rand.
+    malen(0, 200, 300, 500, 40);
+    for (let y = 220; y < 480; y += 40) malen(24, y, 32, y + 8, 240);
+    const b = { breite, hoehe, daten: d };
+    randSaeubern(b);
+    expect(hell(b, 10, 223)).toBeLessThan(100);
+    expect(hell(b, 2, 100)).toBeGreaterThan(200);
+  });
+
+  it("übermalt in einer geschützten Abbildung nichts", () => {
+    const breite = 600, hoehe = 800;
+    const d = new Uint8ClampedArray(breite * hoehe * 4).fill(255);
+    for (let y = 0; y < hoehe; y++) for (let x = 0; x < 20; x++) { const i = (y * breite + x) * 4; d[i] = d[i + 1] = d[i + 2] = 20; }
+    const b = { breite, hoehe, daten: d };
+    // Rechts der Schnitt als dünne Linie, die in einem Bildrechteck liegt.
+    for (let y = 100; y < 700; y++) for (let x = 590; x < 595; x++) { const i = (y * breite + x) * 4; d[i] = d[i + 1] = d[i + 2] = 20; }
+    randSaeubern(b, 0.06, [{ x0: 0, y0: 300, x1: 100, y1: 500 }, { x0: 400, y0: 0, x1: 599, y1: 799 }]);
+    expect(hell(b, 10, 400)).toBeLessThan(100);
+    expect(hell(b, 10, 100)).toBeGreaterThan(200);
+    expect(hell(b, 592, 400)).toBeGreaterThan(200);
+  });
 });

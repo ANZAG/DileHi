@@ -292,7 +292,10 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
 - **Dunkle Ränder** (Scannerdeckel, Buchschnitt, Streifen der
   Nachbarseite, Ecken nach dem Geradedrehen) werden mit der Papierfarbe
   übermalt – nur, was den Rand berührt und ganz in einem schmalen Band
-  (6 %) liegt; eine Abbildung bis an den Rand bleibt. Ein schmaler weisser
+  (6 %) liegt; eine Abbildung bis an den Rand bleibt, auch dort, wo sie
+  am Rand kurz hell wird (sonst blieben weisse Zacken im Bild), und in den
+  erkannten Bildrechtecken wird nichts übermalt als lange, dünne Linien
+  am Rand (der Schnitt). Ein schmaler weisser
   Keil vom Geradedrehen zählt nicht als Abstand. Die Kanten der übrigen
   Blätter am Schnitt zerfallen nach dem Weissen oft in kurze Striche hinter
   einem Streifen Papier: Stehen sie frei (keine Schrift dicht daneben) und
@@ -621,6 +624,13 @@ ist. Ein Absturz, ein gesperrtes Handy oder ein geschlossener Reiter kosten
 also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Scheitert
 das Hochladen auf halbem Weg, merkt sich die Seite, was schon geschafft ist,
 und lädt beim zweiten Versuch nicht noch einmal hoch.
+
+Wird die Bildverarbeitung besser (`VERARBEITUNG_STAND` in
+`verarbeitungKern.ts`), rechnet der Scanner ältere Aufnahmen von selbst aus
+ihrem Foto neu – eine nach der anderen, nur wenn gerade keine neue Aufnahme
+wartet, am Handy nicht bei offener Kamera. Die Seiten behalten ihre Kennung
+und ihren gelesenen Text; eine von Hand gedrehte Seite bleibt, wie sie ist.
+Über der Seitenliste steht, wie viele Aufnahmen noch offen sind.
 
 Ein Buch mit 200 Doppelseiten aus einer 4K-Kamera braucht im Browser grob
 300–500 MB. Das schaffen Rechner und aktuelle Handys; bei sehr dicken

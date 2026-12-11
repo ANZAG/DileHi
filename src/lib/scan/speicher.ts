@@ -39,6 +39,8 @@ export interface Aufnahme {
   seiten: ScanSeite[];
   /** Schon einmal von selbst gedreht (stand auf dem Kopf) – nicht noch einmal prüfen. */
   ausgerichtet?: boolean;
+  /** Mit welchem Stand der Bildverarbeitung die Seiten gemacht sind (fehlt: vor dem ersten). */
+  stand?: number;
 }
 
 export interface Sitzung {
