@@ -64,24 +64,39 @@ export function zuschnittDrehen(z: Zuschnitt, grad: 90 | 180 | 270): Zuschnitt {
  * (± 12 % der Breite); ist keiner deutlich (mindestens 12 % der Helligkeit),
  * bleibt es bei der Vorgabe.
  *
- * `spalten` ist die mittlere Helligkeit je Spalte der gerade gezogenen
- * Doppelseite (links nach rechts).
+ * Der Bund geht über die ganze Höhe, der Rand einer Abbildung nahe am Bund
+ * nicht: Darum zählt an jeder Stelle der kleinste Sprung über mehrere Bänder
+ * übereinander.
+ *
+ * @param baender Je Band (oben bis unten) die mittlere Helligkeit je Spalte
+ *                der gerade gezogenen Doppelseite (links nach rechts). Ein
+ *                einzelnes Band gilt für die ganze Höhe.
  */
-export function bundAusSpalten(spalten: Float32Array, vorgabe: number): number {
-  const n = spalten.length;
+export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: number): number {
+  const liste = Array.isArray(baender) ? baender : [baender];
+  const n = liste[0]?.length ?? 0;
   if (n < 20) return vorgabe;
-  const glatt = new Float32Array(n);
-  for (let i = 0; i < n; i++) glatt[i] = (spalten[Math.max(0, i - 1)] + spalten[i] + spalten[Math.min(n - 1, i + 1)]) / 3;
+  const glatt = liste.map((spalten) => {
+    const g = new Float32Array(n);
+    for (let i = 0; i < n; i++) g[i] = (spalten[Math.max(0, i - 1)] + spalten[i] + spalten[Math.min(n - 1, i + 1)]) / 3;
+    return g;
+  });
   const von = Math.max(2, Math.round((vorgabe - 0.12) * n));
   const bis = Math.min(n - 3, Math.round((vorgabe + 0.12) * n));
   let beste = -1, sprung = 0, hellste = 0;
   for (let i = von; i <= bis; i++) {
-    hellste = Math.max(hellste, glatt[i]);
-    const d = Math.abs(glatt[i + 2] - glatt[i - 2]);
+    let d = Infinity;
+    for (const g of glatt) {
+      hellste = Math.max(hellste, g[i]);
+      d = Math.min(d, Math.abs(g[i + 2] - g[i - 2]));
+    }
     if (d > sprung) { sprung = d; beste = i; }
   }
   return beste >= 0 && sprung >= hellste * 0.12 ? beste / n : vorgabe;
 }
+
+/** In so viele Bänder übereinander wird die Doppelseite für die Suche nach dem Bund geteilt. */
+const BUND_BAENDER = 3;
 
 /** Überlappung am Bund: lieber ein Streifen der Nachbarseite als abgeschnittene Buchstaben. */
 export const BUND_UEBERLAPPUNG = 0.02;
@@ -134,14 +149,19 @@ export async function verarbeiten(
   let bund = z.bund;
   if (z.doppelseite && z.bundAuto !== false) {
     const klein = seiteAbtasten(kamera, rahmen, { ausBreite: 400, ausHoehe: Math.max(40, Math.round((400 * rahmen.hoehe) / rahmen.breite)) });
-    const spalten = new Float32Array(klein.breite);
-    const y0 = Math.floor(klein.hoehe * 0.1), y1 = Math.ceil(klein.hoehe * 0.9);
-    for (let x = 0; x < klein.breite; x++) {
-      let s = 0;
-      for (let y = y0; y < y1; y++) s += klein.daten[(y * klein.breite + x) * 4];
-      spalten[x] = s / (y1 - y0);
+    const baender: Float32Array[] = [];
+    for (let b = 0; b < BUND_BAENDER; b++) {
+      const y0 = Math.floor(klein.hoehe * (0.1 + (0.8 * b) / BUND_BAENDER));
+      const y1 = Math.max(y0 + 1, Math.ceil(klein.hoehe * (0.1 + (0.8 * (b + 1)) / BUND_BAENDER)));
+      const spalten = new Float32Array(klein.breite);
+      for (let x = 0; x < klein.breite; x++) {
+        let s = 0;
+        for (let y = y0; y < y1; y++) s += klein.daten[(y * klein.breite + x) * 4];
+        spalten[x] = s / (y1 - y0);
+      }
+      baender.push(spalten);
     }
-    bund = bundAusSpalten(spalten, z.bund);
+    bund = bundAusSpalten(baender, z.bund);
   }
   const ueber = Math.round(rahmen.breite * BUND_UEBERLAPPUNG);
   const teile: [number, number][] = z.doppelseite

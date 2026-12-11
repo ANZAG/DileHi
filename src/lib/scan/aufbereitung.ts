@@ -220,6 +220,70 @@ interface Hintergrund {
   stichB: Float32Array;
 }
 
+/** Ab diesem Anteil der Felder zählt eine zusammenhängende Bildfläche als Teil einer Abbildung. */
+const ABBILDUNG_MIN = 0.01;
+/** So viele Felder muss sie mindestens breit und hoch sein (kein Streifen am Rand). */
+const ABBILDUNG_SEITE = 4;
+
+/**
+ * Abbildungen in Büchern sind Rechtecke. Erkannt werden aber nur ihre
+ * dunklen, bunten oder unruhigen Teile; helle, glatte Flächen darin (eine
+ * Fassade, Pergament, Himmel) sähen wie Papier aus und würden weiss.
+ *
+ * Darum zählt ein Feld auch als Bild, wenn in seiner Zeile links und rechts
+ * und in seiner Spalte oben und unten grössere Bildflächen liegen: Es ist
+ * von Abbildung umschlossen. Text zwischen zwei Abbildungen bleibt Text,
+ * weil links und rechts von ihm kein Bild liegt.
+ *
+ * @returns Wie viele Felder dazukamen.
+ */
+function bildLueckenFuellen(bildFeld: Uint8Array, gw: number, gh: number): number {
+  const gross = new Uint8Array(gw * gh);
+  const marke = new Uint8Array(gw * gh);
+  const stapel: number[] = [];
+  const teil: number[] = [];
+  for (let start = 0; start < gw * gh; start++) {
+    if (!bildFeld[start] || marke[start]) continue;
+    let x0 = gw, y0 = gh, x1 = -1, y1 = -1;
+    teil.length = 0;
+    marke[start] = 1;
+    stapel.push(start);
+    while (stapel.length) {
+      const k = stapel.pop()!;
+      teil.push(k);
+      const x = k % gw, y = (k / gw) | 0;
+      if (x < x0) x0 = x;
+      if (x > x1) x1 = x;
+      if (y < y0) y0 = y;
+      if (y > y1) y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+        const n = yy * gw + xx;
+        if (bildFeld[n] && !marke[n]) { marke[n] = 1; stapel.push(n); }
+      }
+    }
+    if (teil.length >= gw * gh * ABBILDUNG_MIN && x1 - x0 + 1 >= ABBILDUNG_SEITE && y1 - y0 + 1 >= ABBILDUNG_SEITE) {
+      for (const k of teil) gross[k] = 1;
+    }
+  }
+  const zeileVon = new Int32Array(gh).fill(gw), zeileBis = new Int32Array(gh).fill(-1);
+  const spalteVon = new Int32Array(gw).fill(gh), spalteBis = new Int32Array(gw).fill(-1);
+  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
+    if (!gross[y * gw + x]) continue;
+    if (x < zeileVon[y]) zeileVon[y] = x;
+    if (x > zeileBis[y]) zeileBis[y] = x;
+    if (y < spalteVon[x]) spalteVon[x] = y;
+    if (y > spalteBis[x]) spalteBis[x] = y;
+  }
+  let dazu = 0;
+  for (let y = 0; y < gh; y++) for (let x = zeileVon[y] + 1; x < zeileBis[y]; x++) {
+    const k = y * gw + x;
+    if (!bildFeld[k] && y > spalteVon[x] && y < spalteBis[x]) { bildFeld[k] = 1; dazu++; }
+  }
+  return dazu;
+}
+
 function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   const { breite: w, hoehe: h, daten: d } = bild;
   const feld = Math.max(8, Math.round(Math.max(w, h) / 90));
@@ -366,6 +430,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     }
     if (nachbarn >= 4) { bildFeld[y * gw + x] = 1; bildZahl++; }
   }
+  bildZahl += bildLueckenFuellen(bildFeld, gw, gh);
   // Die Bildfelder ein Feld weiter fassen (der Rand der Abbildung) und weich
   // auslaufen lassen.
   let bildWeich = new Float32Array(gw * gh);
@@ -489,16 +554,27 @@ function spaltenImGitter(w: number, gw: number, feld: number) {
   return { xi, xj, xa };
 }
 
+/** Ergebnis von `aufbereiten`: was über die Seite bekannt wurde. */
+export interface Aufbereitet {
+  dunkel: boolean;
+  buntAnteil: number;
+  bildAnteil: number;
+  /** Wo Abbildungen liegen, je Feld (siehe `Hintergrund.bild`). */
+  maske: { bild: Float32Array; gw: number; feld: number };
+}
+
 /**
  * Ändert das Bild selbst: Beleuchtung ausgleichen, grau (oder farbig mit
  * Weissabgleich). Eine dunkle Seite (Einband) bleibt, wie sie ist.
  */
-export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: boolean; buntAnteil: number; bildAnteil: number } {
+export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): Aufbereitet {
   const hg = hintergrundSchaetzen(bild);
+  const befund = (dunkel: boolean): Aufbereitet =>
+    ({ dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil, maske: { bild: hg.bild, gw: hg.gw, feld: hg.feld } });
   // Ein dunkler Einband: Die meisten Punkte sind viel dunkler als das
   // Helle der Seite (helle Schrift, Abbildung).
   const dunkel = hg.median < 95 || hg.median < hg.papierHell * 0.6 || hg.papierAnteil < 0.2;
-  if (dunkel) return { dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil };
+  if (dunkel) return befund(dunkel);
   const { breite: w, hoehe: h, daten: d } = bild;
   const pl = (hg.papier[0] * 77 + hg.papier[1] * 150 + hg.papier[2] * 29) / 256;
   // Weissabgleich: das Papier soll neutral sein.
@@ -545,13 +621,18 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
         d[i] = d[i + 1] = d[i + 2] = tabelle[k > 1023 ? 1023 : k];
       }
     }
-    return { dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil };
+    return befund(dunkel);
   }
   // Farbig: Das Papier wird geweisst wie auf einer grauen Seite, nur bleibt
   // die Farbe erhalten (rote Überschriften bleiben rot). Abbildungen bekommen
   // nur den sanften Ausgleich der Beleuchtung.
   {
     const { gw, gh, feld, hell, bild: bildFeld, stichR, stichB } = hg;
+    // Unter einer grossen Abbildung gibt es kein Papier, an dem sich die
+    // Beleuchtung messen liesse; die Fläche sackt dort ab, und helle Stellen
+    // des Bildes (Pergament, Himmel) würden reinweiss. Darum nie stärker
+    // aufhellen, als es knapp unter dem hellsten Papier nötig wäre.
+    const boden = Math.max(8, hg.papierHell * 0.9);
     const { xi, xj, xa } = spaltenImGitter(w, gw, feld);
     const faktor = 1023 / 1.25;
     for (let y = 0, i = 0; y < h; y++) {
@@ -576,7 +657,7 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
         }
         if (m > 0.001) {
           // Abbildung: sanft, Papier knapp weiss, Farben behalten.
-          const f = 245 / Math.max(8, flaeche ? flaeche(x, y) : hellAn(hg, x, y));
+          const f = 245 / Math.max(boden, flaeche ? flaeche(x, y) : hellAn(hg, x, y));
           r = r * wb[0] * f; g = g * wb[1] * f; bl = bl * wb[2] * f;
           d[i] = r * m + wr * (1 - m); d[i + 1] = g * m + wg * (1 - m); d[i + 2] = bl * m + wb2 * (1 - m);
         } else {
@@ -585,7 +666,7 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): { dunkel: bool
       }
     }
   }
-  return { dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil };
+  return befund(dunkel);
 }
 
 /**
@@ -940,6 +1021,22 @@ export function vierteldrehen(bild: Pixel): Pixel {
   return { breite: h, hoehe: w, daten: aus };
 }
 
+/** Eine Kopie der Seite, auf der die Abbildungen weiss sind. */
+function ohneAbbildungen(bild: Pixel, maske: Aufbereitet["maske"]): Pixel {
+  const { breite: w, hoehe: h } = bild;
+  const daten = new Uint8ClampedArray(bild.daten);
+  const { bild: m, gw, feld } = maske;
+  for (let y = 0; y < h; y++) {
+    const zeile = ((y / feld) | 0) * gw;
+    for (let x = 0; x < w; x++) {
+      if (m[zeile + ((x / feld) | 0)] < 0.5) continue;
+      const i = (y * w + x) * 4;
+      daten[i] = daten[i + 1] = daten[i + 2] = 255;
+    }
+  }
+  return { breite: w, hoehe: h, daten };
+}
+
 /**
  * Alles zusammen: Lage prüfen (quer → drehen, schräg → gerade), Beleuchtung
  * ausgleichen, Befund erheben. Gibt das fertige Bild zurück.
@@ -949,8 +1046,20 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Lage auf einer aufbereiteten Kopie messen (auf dem Foto stört der Schatten).
   const probe = { breite: bild.breite, hoehe: bild.hoehe, daten: new Uint8ClampedArray(bild.daten) };
   const farbe = farbAnteil(eingang);
-  const { dunkel, buntAnteil, bildAnteil } = aufbereiten(probe, { farbig: false });
+  const { dunkel, buntAnteil, bildAnteil, maske } = aufbereiten(probe, { farbig: false });
   let lage = dunkel ? { tinte: 0, schraeg: 0, quer: false, zeilen: 0 } : textLage(probe);
+  // Linien in Abbildungen (Siegelreihen, Mauern, Säbel) täuschen Zeilen vor:
+  // Schräglage und Richtung nur am Text messen. Tinte und Zeilen gelten für
+  // die ganze Seite, sie entscheiden über leer und Bildseite.
+  if (!dunkel && bildAnteil > 0.02) {
+    const nurText = textLage(ohneAbbildungen(probe, maske));
+    // Neben einem Vollbild bleibt oft nur ein Rest unter 1 % Tinte, dessen
+    // Profil zufällig scharf wirkt; eine Bildunterschrift liegt darüber. Ohne
+    // deutliche Zeilen im Text gilt die Schräglage der ganzen Seite, aber
+    // keine Vierteldrehung: Die käme dann nur von Kanten im Bild.
+    const verlaesslich = nurText.zeilen >= 2 && nurText.tinte >= 0.01;
+    lage = verlaesslich ? { ...lage, schraeg: nurText.schraeg, quer: nurText.quer } : { ...lage, quer: false };
+  }
   if (lage.quer && o.nichtVierteln) lage = { ...lage, quer: false, schraeg: 0 };
   let fertig = probe;
   if (lage.quer) {

@@ -71,3 +71,16 @@ describe("Bund finden", () => {
     expect(bundAusSpalten(profil(400, 0.85), 0.5)).toBe(0.5);
   });
 });
+
+describe("Bund neben einer Abbildung", () => {
+  it("nimmt den Sprung, der über die ganze Höhe geht, nicht den Rand eines Bildes", () => {
+    const band = (bild: boolean) => {
+      const p = new Float32Array(400).fill(200);
+      for (let i = 200; i < 212; i++) p[i] = 120 + (i - 200) * 3; // Schatten am Bund (0,5)
+      if (bild) for (let i = 232; i < 330; i++) p[i] = 70; // dunkler Grund einer Abbildung ab 0,58
+      return p;
+    };
+    const bund = bundAusSpalten([band(false), band(true), band(true)], 0.5);
+    expect(Math.abs(bund - 0.5)).toBeLessThan(0.012);
+  });
+});
