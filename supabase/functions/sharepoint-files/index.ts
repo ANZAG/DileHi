@@ -2,7 +2,8 @@ import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import {
   createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, listUnsorted,
-  missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, SICHERUNGEN, uploadBytes, type DriveItem,
+  missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, SCANNER, scanDateien, scanHochladeAdresse,
+  scanOrdnerLoeschen, SICHERUNGEN, uploadBytes, type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
@@ -35,7 +36,16 @@ import { corsHeaders } from "../_shared/http.ts";
  *   move            Eine Datei aus dem Supabase-Speicher nach SharePoint tragen.
  *   inbox           Was im Eingangskorb liegt und noch zu keiner Quelle gehört.
  *   claim           Eine Datei aus dem Eingangskorb einer Quelle zuordnen.
+ *   scan-hochladen  Hochladeadressen für Dateien eines angefangenen Buches
+ *                   (Ordner Scanner/<projekt>, Tabelle scan_projects).
+ *   scan-dateien    Seine Dateien mit Download-Adressen (alle oder `namen`).
+ *   scan-loeschen   Ordner und Eintrag eines angefangenen Buches löschen.
+ *   Die drei gelten nur für eigene Bücher (RLS auf scan_projects).
  */
+
+/** Dateinamen im Ordner eines Buches: Kennungen des Scanners, nichts anderes. */
+const SCAN_NAME = /^[A-Za-z0-9_-]{1,80}\.(jpg|json)$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const json = (status: number, body: Record<string, unknown>) =>
   new Response(JSON.stringify(body), {
@@ -76,13 +86,27 @@ Deno.serve(async (req) => {
     // von der Bibliothek eingelesen, nicht einer Quelle zugeordnet.
     const ausgenommen = async (): Promise<string[]> => {
       const { data } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
-      if (!data || !sameSite(data.site_url as string | null, siteUrl)) return [SICHERUNGEN];
-      return [SICHERUNGEN, String(data.folder ?? "Bibliothek")];
+      if (!data || !sameSite(data.site_url as string | null, siteUrl)) return [SICHERUNGEN, SCANNER];
+      return [SICHERUNGEN, SCANNER, String(data.folder ?? "Bibliothek")];
     };
 
     const requireMember = async () => {
       const { data } = await admin.rpc("is_member", { _user_id: user.id });
       if (data !== true) throw new Refusal("Nur für Mitglieder.");
+    };
+
+    // Im Namen des Aufrufers gelesen: Die Policy lässt nur eigene Bücher durch.
+    const eigenesBuch = async (): Promise<string> => {
+      const projekt = String(body.projekt ?? "");
+      if (!UUID.test(projekt)) throw new Refusal("Unbekanntes Buch.", 400);
+      const { data } = await asUser.from("scan_projects").select("id").eq("id", projekt).maybeSingle();
+      if (!data) throw new Refusal("Dieses Buch gibt es nicht (mehr).", 404);
+      return projekt;
+    };
+    const scanNamen = (max: number): string[] => {
+      const namen = Array.isArray(body.namen) ? body.namen.map(String) : [];
+      if (namen.length > max || namen.some((n: string) => !SCAN_NAME.test(n))) throw new Refusal("Ungültige Dateinamen.", 400);
+      return namen;
     };
 
     switch (action) {
@@ -255,6 +279,31 @@ Deno.serve(async (req) => {
         }).select("id").single();
         if (error) throw new Error(`Quelle nicht angelegt: ${error.message}`);
         return json(200, { ok: true, id: data.id, name: item.name });
+      }
+
+      case "scan-hochladen": {
+        const projekt = await eigenesBuch();
+        const namen = scanNamen(20);
+        const t = await target();
+        await ensureFolder(t, SCANNER);
+        await ensureFolder(t, projekt, SCANNER);
+        const urls: Record<string, string> = {};
+        for (const n of namen) urls[n] = await scanHochladeAdresse(t, projekt, n);
+        return json(200, { urls });
+      }
+
+      case "scan-dateien": {
+        const projekt = await eigenesBuch();
+        const namen = Array.isArray(body.namen) ? scanNamen(50) : undefined;
+        return json(200, { dateien: await scanDateien(await target(), projekt, namen) });
+      }
+
+      case "scan-loeschen": {
+        const projekt = await eigenesBuch();
+        await scanOrdnerLoeschen(await target(), projekt);
+        const { error } = await asUser.from("scan_projects").delete().eq("id", projekt);
+        if (error) throw new Error(error.message);
+        return json(200, { ok: true });
       }
 
       default:

@@ -22,6 +22,13 @@ export const INBOX = "Posteingang";
  */
 export const SICHERUNGEN = "Sicherungen";
 
+/**
+ * Angefangene Bücher des Scanners, je Buch ein Ordner `Scanner/<Kennung>`
+ * (Tabelle `scan_projects`). Nicht im Eingangskorb: Das sind Fotos eines
+ * Buches, das noch fertig gescannt wird.
+ */
+export const SCANNER = "Scanner";
+
 /** Stückgrösse beim Hochladen. Graph verlangt ein Vielfaches von 320 KiB. */
 export const CHUNK = 320 * 1024 * 32; // 10 MiB
 
@@ -397,4 +404,68 @@ export async function uploadBytes(uploadUrl: string, bytes: Uint8Array): Promise
     if (resp.status !== 202) throw new Error(`Hochladen nach SharePoint: ${await graphReason(resp)}`);
   }
   throw new Error("Hochladen nach SharePoint: Die letzte Antwort fehlte.");
+}
+
+/** Weg eines angefangenen Buches (oder einer Datei darin), für Graph verschlüsselt. */
+function scanWeg(projekt: string, name?: string): string {
+  return [SCANNER, projekt, ...(name ? [name] : [])].map(encodeURIComponent).join("/");
+}
+
+/**
+ * Hochladeadresse für eine Datei eines angefangenen Buches. Eine Datei
+ * gleichen Namens wird ersetzt: Der Stand der Sitzung wird immer wieder
+ * geschrieben, und ein abgebrochenes Hochladen darf neu beginnen.
+ */
+export async function scanHochladeAdresse(target: SharePointTarget, projekt: string, name: string): Promise<string> {
+  const session = await graphJson<{ uploadUrl: string }>(
+    `/drives/${target.driveId}/root:/${scanWeg(projekt, name)}:/createUploadSession`,
+    { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
+  );
+  return session.uploadUrl;
+}
+
+/** Eine Datei eines angefangenen Buches mit ihrer Download-Adresse (gilt etwa eine Stunde). */
+export interface ScanDatei {
+  name: string;
+  size: number;
+  url: string;
+}
+
+/**
+ * Die Dateien eines angefangenen Buches mit Download-Adressen – alle oder nur
+ * die genannten. Ohne `$select`, sonst fehlt die Download-Adresse.
+ */
+export async function scanDateien(target: SharePointTarget, projekt: string, namen?: string[]): Promise<ScanDatei[]> {
+  const aus = (i: DriveItem): ScanDatei | null =>
+    i.file && i["@microsoft.graph.downloadUrl"] ? { name: i.name, size: i.size ?? 0, url: i["@microsoft.graph.downloadUrl"] } : null;
+  if (namen) {
+    const gefunden: ScanDatei[] = [];
+    for (const name of namen) {
+      const r = await graph(`/drives/${target.driveId}/root:/${scanWeg(projekt, name)}`);
+      if (r.status === 404) continue;
+      if (!r.ok) throw new Error(`SharePoint: ${await graphReason(r)}`);
+      const d = aus(await r.json() as DriveItem);
+      if (d) gefunden.push(d);
+    }
+    return gefunden;
+  }
+  const alle: ScanDatei[] = [];
+  let adresse: string | null = `/drives/${target.driveId}/root:/${scanWeg(projekt)}:/children?$top=999`;
+  // Ein dickes Buch hat einige tausend Dateien; mehr als zehn Seiten zu je
+  // 999 Einträgen sind es nie.
+  for (let runde = 0; adresse && runde < 10; runde++) {
+    const r = await graph(adresse);
+    if (r.status === 404) return alle;
+    if (!r.ok) throw new Error(`SharePoint: ${await graphReason(r)}`);
+    const seite = await r.json() as { value: DriveItem[]; "@odata.nextLink"?: string };
+    for (const i of seite.value) { const d = aus(i); if (d) alle.push(d); }
+    adresse = seite["@odata.nextLink"] ?? null;
+  }
+  return alle;
+}
+
+/** Den Ordner eines angefangenen Buches löschen (in den Papierkorb der Website). */
+export async function scanOrdnerLoeschen(target: SharePointTarget, projekt: string): Promise<void> {
+  const r = await graph(`/drives/${target.driveId}/root:/${scanWeg(projekt)}`, { method: "DELETE" });
+  if (!r.ok && r.status !== 404) throw new Error(`SharePoint: ${await graphReason(r)}`);
 }

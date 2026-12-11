@@ -12,6 +12,9 @@ import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
 import { WoerterPruefen } from "@/components/scan/WoerterPruefen";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
+import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
+import { buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
+import { buchHolen, buchLoeschen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
 import { pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
@@ -163,6 +166,15 @@ const Scannen = () => {
 
   const { data: fileStorage, isLoading: ablageLaedt } = useDateiablage();
 
+  const geraet = istHandy ? "handy" : "rechner";
+  const sicherung = useRef<Sicherung | null>(null);
+  const buchWirdAngelegt = useRef(false);
+  const [sicherungsStand, setSicherungsStand] = useState<SicherungsStand | null>(null);
+  const [buecher, setBuecher] = useState<OffenesBuch[]>([]);
+  const [buchLaedt, setBuchLaedt] = useState<number | null>(null);
+  /** Auf einem anderen Gerät ging es mit diesem Buch weiter. */
+  const [anderswo, setAnderswo] = useState<OffenesBuch | null>(null);
+
   const aendern = useCallback((f: (s: Sitzung) => Sitzung) => setSitzung((s) => (s ? f(s) : s)), []);
 
   // Eine angefangene Sitzung wieder aufnehmen.
@@ -219,6 +231,84 @@ const Scannen = () => {
       setFehler("Der Zwischenspeicher des Browsers nimmt nichts mehr an. Lade das Buch bald hoch – bei einem Absturz wären die Seiten weg.");
     });
   }, [sitzung]);
+
+  // Jede Aufnahme gleich nach SharePoint sichern. Neue Fotos für einzelne
+  // Seiten einer Quelle nicht: Das sind nur wenige, und sie gehen gleich hoch.
+  // Während das PDF hochgeht, auch nicht: Die Leitung gehört dem PDF.
+  useEffect(() => {
+    if (!sitzung || fileStorage !== "sharepoint" || sitzung.weiche?.art === "ersetzen" || !sitzung.aufnahmen.length || lauf) return;
+    if (!sitzung.projekt) {
+      if (buchWirdAngelegt.current) return;
+      buchWirdAngelegt.current = true;
+      buchEintragen(sitzung.angaben?.titel || sitzung.weiche?.titel || "", geraet)
+        .then((projekt) => aendern((s) => ({ ...s, projekt })))
+        // Ohne Netz geht es ohne Sicherung weiter; die nächste Änderung versucht es wieder.
+        .catch(() => undefined)
+        .finally(() => { buchWirdAngelegt.current = false; });
+      return;
+    }
+    if (sicherung.current?.projekt !== sitzung.projekt) {
+      sicherung.current?.beenden();
+      sicherung.current = new Sicherung(sitzung.projekt, geraet, setSicherungsStand);
+    }
+    void sicherung.current.geaendert(sitzung);
+  }, [sitzung, fileStorage]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => () => sicherung.current?.beenden(), []);
+
+  // Angefangene Bücher anbieten, solange hier keines liegt; liegt eines hier,
+  // nachsehen, ob es auf einem anderen Gerät weiterging.
+  const leer = sitzung !== null && sitzung.aufnahmen.length === 0;
+  const projektHier = sitzung?.projekt;
+  useEffect(() => {
+    if (fileStorage !== "sharepoint" || sitzung === null) return;
+    let aktiv = true;
+    void (async () => {
+      const alle = await offeneBuecher().catch(() => [] as OffenesBuch[]);
+      if (!aktiv) return;
+      if (leer) return setBuecher(alle);
+      setBuecher([]);
+      if (!projektHier) return;
+      const dort = alle.find((b) => b.id === projektHier);
+      const hier = await eigenerStand(projektHier);
+      if (aktiv && dort && hier && dort.geaendert > hier) setAnderswo(dort);
+    })();
+    return () => { aktiv = false; };
+  }, [fileStorage, leer, projektHier]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const buchFortsetzen = async (projekt: string) => {
+    setBuchLaedt(0);
+    setAnderswo(null);
+    try {
+      sicherung.current?.beenden();
+      sicherung.current = null;
+      await allesLoeschen();
+      bilderVergessen([...bilder.keys()]);
+      const geholt = await buchHolen(projekt, setBuchLaedt);
+      setBuecher([]);
+      setFertig(null);
+      setSitzung(geholt);
+    } catch (err) {
+      setFehler(`Das Buch liess sich nicht holen: ${err instanceof Error ? err.message : String(err)}`);
+    } finally {
+      setBuchLaedt(null);
+    }
+  };
+
+  /** Das Foto einer Aufnahme – vom Server, wenn das Buch anderswo begonnen wurde. */
+  const rohLaden = async (rohId: string) => {
+    const hier = await dateiLaden(rohId);
+    const projekt = sitzungRef.current?.projekt;
+    return hier ?? (projekt ? await rohHolen(projekt, rohId).catch(() => undefined) : undefined);
+  };
+
+  /** Die Sicherung des Buches löschen; scheitert das, bleibt nur ein verwaister Ordner. */
+  const sicherungLoeschen = (projekt: string | undefined) => {
+    sicherung.current?.beenden();
+    sicherung.current = null;
+    setSicherungsStand(null);
+    if (projekt) void buchLoeschen(projekt).catch(() => undefined);
+  };
 
   // Nicht aus Versehen weg, solange etwas verloren gehen könnte.
   useEffect(() => {
@@ -514,7 +604,7 @@ const Scannen = () => {
   const zuschneidenOeffnen = async (id: string) => {
     const a = sitzung?.aufnahmen.find((x) => x.id === id);
     if (!a) return;
-    const roh = await dateiLaden(a.rohId);
+    const roh = await rohLaden(a.rohId);
     if (!roh) return setFehler("Das ursprüngliche Bild dieser Aufnahme fehlt im Zwischenspeicher.");
     setZuschneiden({ aufnahmeId: id, roh, zuschnitt: a.zuschnitt });
   };
@@ -526,7 +616,7 @@ const Scannen = () => {
       try {
         const alt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
         if (!alt) return;
-        const roh = await dateiLaden(alt.rohId);
+        const roh = await rohLaden(alt.rohId);
         if (!roh) throw new Error("Das ursprüngliche Bild fehlt im Zwischenspeicher.");
         const seiten = await seitenMachen(roh, z);
         aendern((s) => ({
@@ -641,6 +731,7 @@ const Scannen = () => {
 
   const neuAnfangen = async () => {
     setVerwerfenFragen(false);
+    sicherungLoeschen(sitzung?.projekt);
     await allesLoeschen();
     bilderVergessen([...bilder.keys()]);
     setSitzung(leereSitzung(sitzung?.weiche?.art === "ersetzen" ? gemerkterZuschnitt() : sitzung?.zuschnitt ?? gemerkterZuschnitt()));
@@ -692,6 +783,7 @@ const Scannen = () => {
       setFertig(weiche.art === "ersetzen"
         ? { name: weiche.titel, eingang: false, ersetzt: seitenText(weiche.seiten) }
         : { name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
+      sicherungLoeschen(s.projekt);
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
       setSitzung(leereSitzung(weiche.art === "ersetzen" ? gemerkterZuschnitt() : s.zuschnitt));
@@ -758,6 +850,28 @@ const Scannen = () => {
         </div>
       )}
 
+      {!tauschWartet && !tausch && (
+        <BuchFortsetzen buecher={buecher} onFortsetzen={(id) => void buchFortsetzen(id)} laedt={buchLaedt} />
+      )}
+
+      {anderswo && (
+        <div className="mb-6 p-3 rounded-lg border border-primary/40 bg-primary/5 text-sm flex flex-wrap items-center gap-3">
+          <span className="flex-1">
+            Mit diesem Buch ging es auf einem anderen Gerät weiter ({anderswo.seiten} {anderswo.seiten === 1 ? "Seite" : "Seiten"}).
+          </span>
+          {buchLaedt !== null ? (
+            <span><Loader2 className="inline animate-spin mr-2" size={14} />Wird geholt … {Math.round(buchLaedt * 100)} %</span>
+          ) : (
+            <>
+              <button type="button" onClick={() => void buchFortsetzen(anderswo.id)} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground">
+                Diesen Stand holen
+              </button>
+              <button type="button" onClick={() => setAnderswo(null)} className="underline text-muted-foreground">Hier weitermachen</button>
+            </>
+          )}
+        </div>
+      )}
+
       {ablageLaedt || !sitzung ? (
         <p className="text-sm text-muted-foreground"><Loader2 className="inline animate-spin mr-2" size={14} />Wird geladen …</p>
       ) : fileStorage !== "sharepoint" ? (
@@ -815,6 +929,15 @@ const Scannen = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border bg-card text-sm">
             <span>
               {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {zielText(sitzung.weiche)}
+              {sicherungsStand && !tausch && (
+                <span className="block text-xs text-muted-foreground">
+                  {sicherungsStand.fehler
+                    ? "Sicherung in SharePoint wartet auf Netz."
+                    : sicherungsStand.offen > 0
+                      ? `Wird in SharePoint gesichert … (${sicherungsStand.offen} offen)`
+                      : "In SharePoint gesichert – auch an einem anderen Gerät fortsetzbar."}
+                </span>
+              )}
             </span>
             <span className="flex gap-3">
               {!tausch && (
