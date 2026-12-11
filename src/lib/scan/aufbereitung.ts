@@ -225,6 +225,39 @@ const ABBILDUNG_MIN = 0.01;
 /** So viele Felder muss sie mindestens breit und hoch sein (kein Streifen am Rand). */
 const ABBILDUNG_SEITE = 4;
 
+/** Eine zusammenhängende Fläche aus Bildfeldern und ihr umschliessendes Rechteck. */
+interface BildFlaeche { felder: number[]; x0: number; y0: number; x1: number; y1: number }
+
+/** Die grösseren zusammenhängenden Bildflächen (8er-Nachbarschaft). */
+function grosseBildFlaechen(bildFeld: Uint8Array, gw: number, gh: number): BildFlaeche[] {
+  const marke = new Uint8Array(gw * gh);
+  const stapel: number[] = [];
+  const flaechen: BildFlaeche[] = [];
+  for (let start = 0; start < gw * gh; start++) {
+    if (!bildFeld[start] || marke[start]) continue;
+    const f: BildFlaeche = { felder: [], x0: gw, y0: gh, x1: -1, y1: -1 };
+    marke[start] = 1;
+    stapel.push(start);
+    while (stapel.length) {
+      const k = stapel.pop()!;
+      f.felder.push(k);
+      const x = k % gw, y = (k / gw) | 0;
+      if (x < f.x0) f.x0 = x;
+      if (x > f.x1) f.x1 = x;
+      if (y < f.y0) f.y0 = y;
+      if (y > f.y1) f.y1 = y;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const xx = x + dx, yy = y + dy;
+        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+        const n = yy * gw + xx;
+        if (bildFeld[n] && !marke[n]) { marke[n] = 1; stapel.push(n); }
+      }
+    }
+    if (f.felder.length >= gw * gh * ABBILDUNG_MIN && f.x1 - f.x0 + 1 >= ABBILDUNG_SEITE && f.y1 - f.y0 + 1 >= ABBILDUNG_SEITE) flaechen.push(f);
+  }
+  return flaechen;
+}
+
 /**
  * Abbildungen in Büchern sind Rechtecke. Erkannt werden aber nur ihre
  * dunklen, bunten oder unruhigen Teile; helle, glatte Flächen darin (eine
@@ -238,39 +271,10 @@ const ABBILDUNG_SEITE = 4;
  * @returns Wie viele Felder dazukamen.
  */
 function bildLueckenFuellen(bildFeld: Uint8Array, gw: number, gh: number): number {
-  const gross = new Uint8Array(gw * gh);
-  const marke = new Uint8Array(gw * gh);
-  const stapel: number[] = [];
-  const teil: number[] = [];
-  for (let start = 0; start < gw * gh; start++) {
-    if (!bildFeld[start] || marke[start]) continue;
-    let x0 = gw, y0 = gh, x1 = -1, y1 = -1;
-    teil.length = 0;
-    marke[start] = 1;
-    stapel.push(start);
-    while (stapel.length) {
-      const k = stapel.pop()!;
-      teil.push(k);
-      const x = k % gw, y = (k / gw) | 0;
-      if (x < x0) x0 = x;
-      if (x > x1) x1 = x;
-      if (y < y0) y0 = y;
-      if (y > y1) y1 = y;
-      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-        const xx = x + dx, yy = y + dy;
-        if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
-        const n = yy * gw + xx;
-        if (bildFeld[n] && !marke[n]) { marke[n] = 1; stapel.push(n); }
-      }
-    }
-    if (teil.length >= gw * gh * ABBILDUNG_MIN && x1 - x0 + 1 >= ABBILDUNG_SEITE && y1 - y0 + 1 >= ABBILDUNG_SEITE) {
-      for (const k of teil) gross[k] = 1;
-    }
-  }
   const zeileVon = new Int32Array(gh).fill(gw), zeileBis = new Int32Array(gh).fill(-1);
   const spalteVon = new Int32Array(gw).fill(gh), spalteBis = new Int32Array(gw).fill(-1);
-  for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
-    if (!gross[y * gw + x]) continue;
+  for (const f of grosseBildFlaechen(bildFeld, gw, gh)) for (const k of f.felder) {
+    const x = k % gw, y = (k / gw) | 0;
     if (x < zeileVon[y]) zeileVon[y] = x;
     if (x > zeileBis[y]) zeileBis[y] = x;
     if (y < spalteVon[x]) spalteVon[x] = y;
@@ -282,6 +286,89 @@ function bildLueckenFuellen(bildFeld: Uint8Array, gw: number, gh: number): numbe
     if (!bildFeld[k] && y > spalteVon[x] && y < spalteBis[x]) { bildFeld[k] = 1; dazu++; }
   }
   return dazu;
+}
+
+/** Ab diesem Anteil an ihrem Rechteck gilt eine Bildfläche als Abbildung, die es ganz füllt. */
+const ABBILDUNG_FUELLE = 0.6;
+/** Ein Vollbild bedeckt mindestens so viel der Seite. */
+const VOLLBILD_MIN = 0.4;
+/** So breit darf der Streifen zwischen Vollbild und Seitenrand höchstens sein. */
+const VOLLBILD_RAND = 0.25;
+/** Papier ist mindestens so hell, gemessen am hellsten Papier der Seite. */
+const VOLLBILD_PAPIER = 0.8;
+
+/** Zeilen und Spalten, in denen eine Fläche weniger als diesen Teil ihrer breitesten hat, zählen nicht zum Rechteck. */
+const KERN_ANTEIL = 0.3;
+
+/**
+ * Das Rechteck, das eine Bildfläche im Kern füllt: ohne dünne Ausläufer.
+ * Hängt am Bild ein schmaler Streifen am Seitenrand (Buchschnitt, Schatten),
+ * reichte das umschliessende Rechteck sonst über den Papierrand darunter.
+ *
+ * @returns Das Rechteck und wie viele Felder der Fläche darin liegen.
+ */
+function kernRechteck(f: BildFlaeche, gw: number): { x0: number; y0: number; x1: number; y1: number; drin: number } {
+  const zeilen = new Uint32Array(f.y1 - f.y0 + 1), spalten = new Uint32Array(f.x1 - f.x0 + 1);
+  for (const k of f.felder) { zeilen[((k / gw) | 0) - f.y0]++; spalten[(k % gw) - f.x0]++; }
+  const grenzen = (z: Uint32Array) => {
+    const schwelle = Math.max(...z) * KERN_ANTEIL;
+    let a = 0, b = z.length - 1;
+    while (a < b && z[a] < schwelle) a++;
+    while (b > a && z[b] < schwelle) b--;
+    return [a, b];
+  };
+  const [ya, yb] = grenzen(zeilen), [xa, xb] = grenzen(spalten);
+  const r = { x0: f.x0 + xa, y0: f.y0 + ya, x1: f.x0 + xb, y1: f.y0 + yb, drin: 0 };
+  for (const k of f.felder) {
+    const x = k % gw, y = (k / gw) | 0;
+    if (x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1) r.drin++;
+  }
+  return r;
+}
+
+/**
+ * Füllt das Rechteck einer Abbildung ganz, wenn die erkannten Teile es
+ * weitgehend füllen: Am Rand eines Gemäldes liegen oft helle Himmel oder
+ * Rauch, die weder links noch rechts von Bild umschlossen sind.
+ *
+ * Reicht ein grosses Bild fast bis an den Seitenrand, gehört auch der
+ * Streifen davor zum Bild, soweit er dunkler ist als Papier: ein Gemälde
+ * bis zum Rand, dessen dunkler, glatter Grund sonst weiss würde. Ein heller
+ * Rand bleibt Papier.
+ *
+ * @param p90 Hellstes Zehntel je Feld.
+ */
+function bildRechteckeFuellen(
+  bildFeld: Uint8Array, gw: number, gh: number, p90: Float32Array, papierHell: number,
+): void {
+  const setzen = (x0: number, y0: number, x1: number, y1: number) => {
+    for (let y = y0; y <= y1; y++) bildFeld.fill(1, y * gw + x0, y * gw + x1 + 1);
+  };
+  // Vom Bild nach aussen, Zeile für Zeile, solange es dunkler ist als
+  // Papier: Ein heller Rand, der Buchschnitt oder Schrift auf Papier hält an.
+  const nachAussen = (k: number, schritt: number, anzahl: number) => {
+    for (let i = 0; i < anzahl; i++, k += schritt) {
+      if (bildFeld[k]) continue;
+      if (p90[k] >= papierHell * VOLLBILD_PAPIER) return;
+      bildFeld[k] = 1;
+    }
+  };
+  for (const f of grosseBildFlaechen(bildFeld, gw, gh)) {
+    const { x0, y0, x1, y1, drin } = kernRechteck(f, gw);
+    const fb = x1 - x0 + 1, fh = y1 - y0 + 1;
+    if (drin < fb * fh * ABBILDUNG_FUELLE) continue;
+    setzen(x0, y0, x1, y1);
+    if (fb * fh < gw * gh * VOLLBILD_MIN) continue;
+    const randX = gw * VOLLBILD_RAND, randY = gh * VOLLBILD_RAND;
+    for (let y = y0; y <= y1; y++) {
+      if (x0 > 0 && x0 <= randX) nachAussen(y * gw + x0 - 1, -1, x0);
+      if (x1 < gw - 1 && gw - 1 - x1 <= randX) nachAussen(y * gw + x1 + 1, 1, gw - 1 - x1);
+    }
+    for (let x = 0; x < gw; x++) {
+      if (y0 > 0 && y0 <= randY) nachAussen((y0 - 1) * gw + x, -gw, y0);
+      if (y1 < gh - 1 && gh - 1 - y1 <= randY) nachAussen((y1 + 1) * gw + x, gw, gh - 1 - y1);
+    }
+  }
 }
 
 function hintergrundSchaetzen(bild: Pixel): Hintergrund {
@@ -431,6 +518,9 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     if (nachbarn >= 4) { bildFeld[y * gw + x] = 1; bildZahl++; }
   }
   bildZahl += bildLueckenFuellen(bildFeld, gw, gh);
+  // Nicht mitgezählt: Der Anteil entscheidet, ob eine Textseite mit Bild
+  // farbig bleibt, und war ohne diese Füllung abgestimmt.
+  bildRechteckeFuellen(bildFeld, gw, gh, p90, papierHell);
   // Die Bildfelder ein Feld weiter fassen (der Rand der Abbildung) und weich
   // auslaufen lassen.
   let bildWeich = new Float32Array(gw * gh);
@@ -912,8 +1002,24 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
   }
   const papier = pn ? [pr / pn, pg / pn, pb / pn] : [255, 255, 255];
   const tief = Math.max(2, Math.round((Math.min(gw, gh) * band)));
+  const saum = Math.max(1, Math.round(tief / 8));
   const marke = new Int32Array(gw * gh).fill(-1);
   const weg: number[] = [];
+  // Je Seite (links, rechts, oben, unten) die Spanne quer zum Rand.
+  const entfernt: { seite: number; a: number; b: number }[] = [];
+  const rahmen = new Set<number>();
+  const uebrig: { seite: number; a: number; b: number; von: number; bis: number; glied: number[]; allein: boolean }[] = [];
+  // Ist es zur Seitenmitte hin auf einige Zellen frei? Ein Buchstabe hat
+  // seine Nachbarn im Wort dicht daneben, ein Strich am Schnitt nicht.
+  const luecke = Math.max(3, Math.round(tief / 4));
+  const frei = (x0: number, x1: number, y0: number, y1: number, rx: number, ry: number) => {
+    const ax = rx > 0 ? x1 + 1 : rx < 0 ? x0 - luecke : x0, bx = rx > 0 ? x1 + luecke : rx < 0 ? x0 - 1 : x1;
+    const ay = ry > 0 ? y1 + 1 : ry < 0 ? y0 - luecke : y0, by = ry > 0 ? y1 + luecke : ry < 0 ? y0 - 1 : y1;
+    for (let y = Math.max(0, ay); y <= Math.min(gh - 1, by); y++) for (let x = Math.max(0, ax); x <= Math.min(gw - 1, bx); x++) {
+      if (dunkel(y * gw + x)) return false;
+    }
+    return true;
+  };
   let teil = 0;
   // Alle dunklen Stücke; entfernt wird, was im Randband liegt und entweder
   // den Rand berührt oder eine lange, dünne Linie entlang des Randes ist
@@ -934,10 +1040,19 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     }
     teil++;
     const links = x1 < tief, rechts = x0 >= gw - tief, oben = y1 < tief, unten = y0 >= gh - tief;
-    const beruehrt = (links && x0 === 0) || (rechts && x1 === gw - 1) || (oben && y0 === 0) || (unten && y1 === gh - 1);
+    // Nach dem Geradedrehen liegt zwischen Schnitt und Bildrand oft ein
+    // schmaler weisser Keil: „berührt“ heisst darum bis auf wenige Zellen.
+    const beruehrt = (links && x0 <= saum) || (rechts && x1 >= gw - 1 - saum) || (oben && y0 <= saum) || (unten && y1 >= gh - 1 - saum);
     const senkrecht = (links || rechts) && y1 - y0 + 1 >= gh * 0.15 && x1 - x0 + 1 <= Math.max(2, tief / 2);
     const waagrecht = (oben || unten) && x1 - x0 + 1 >= gw * 0.15 && y1 - y0 + 1 <= Math.max(2, tief / 2);
-    if (beruehrt || senkrecht || waagrecht) { weg.push(...glied); continue; }
+    if (beruehrt || senkrecht || waagrecht) {
+      weg.push(...glied);
+      if (links || rechts) entfernt.push({ seite: links ? 0 : 1, a: x0, b: x1 });
+      if (oben || unten) entfernt.push({ seite: oben ? 2 : 3, a: y0, b: y1 });
+      continue;
+    }
+    if (links || rechts) uebrig.push({ seite: links ? 0 : 1, a: x0, b: x1, von: y0, bis: y1, glied, allein: frei(x0, x1, y0, y1, links ? 1 : rechts ? -1 : 0, 0) });
+    if (oben || unten) uebrig.push({ seite: oben ? 2 : 3, a: y0, b: y1, von: x0, bis: x1, glied, allein: frei(x0, x1, y0, y1, 0, oben ? 1 : -1) });
     // Ein Rahmen rund um die Seite (die Unterlage, wenn das Viereck etwas
     // grösser ist als das Blatt – der Normalfall) hängt über die Ecken
     // zusammen und liegt deshalb in keinem einzelnen Randband. Er wird
@@ -946,9 +1061,12 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     // hineinreicht (eine Abbildung bis an den Rand), bleibt.
     if (x0 > 0 && x1 < gw - 1 && y0 > 0 && y1 < gh - 1) continue;
     const nr = teil - 1;
+    rahmen.add(nr);
     const lauf = (start: number, schritt: number) => {
       const stueck: number[] = [];
-      for (let i = 0, k = start; i < tief; i++, k += schritt) {
+      let i = 0, k = start;
+      for (; i < saum && marke[k] !== nr; i++) k += schritt;
+      for (; i < tief; i++, k += schritt) {
         if (marke[k] !== nr) { weg.push(...stueck); return; }
         stueck.push(k);
       }
@@ -960,6 +1078,54 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     }
     for (let x = 0; x < gw; x++) { lauf(x, gw); lauf((gh - 1) * gw + x, -gw); }
     for (let y = 0; y < gh; y++) { lauf(y * gw, 1); lauf(y * gw + gw - 1, -1); }
+  }
+  // Was vom Rahmen im Randband stehen blieb, wird dort für sich betrachtet:
+  // Hinter einem Streifen Papier hängen Striche des Schnitts sonst über den
+  // Rahmen mit dem Rest zusammen.
+  if (rahmen.size) {
+    const istWeg = new Uint8Array(gw * gh);
+    for (const k of weg) istWeg[k] = 1;
+    const imBand = [(x: number) => x < tief, (x: number) => x >= gw - tief, (_x: number, y: number) => y < tief, (_x: number, y: number) => y >= gh - tief];
+    for (let seite = 0; seite < 4; seite++) {
+      const gesehen = new Uint8Array(gw * gh);
+      const drin = (k: number) => !gesehen[k] && !istWeg[k] && rahmen.has(marke[k]) && imBand[seite](k % gw, (k / gw) | 0);
+      for (let start = 0; start < gw * gh; start++) {
+        if (!drin(start)) continue;
+        const stapel = [start], glied: number[] = [];
+        gesehen[start] = 1;
+        let x0 = gw, x1 = -1, y0 = gh, y1 = -1;
+        while (stapel.length) {
+          const k = stapel.pop()!;
+          glied.push(k);
+          const x = k % gw, y = (k - x) / gw;
+          if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+          for (const n of [x > 0 ? k - 1 : -1, x < gw - 1 ? k + 1 : -1, y > 0 ? k - gw : -1, y < gh - 1 ? k + gw : -1]) {
+            if (n >= 0 && drin(n)) { gesehen[n] = 1; stapel.push(n); }
+          }
+        }
+        // Am inneren Rand des Bandes abgeschnitten: Dort geht es weiter
+        // (Abbildung bis an den Rand), das bleibt.
+        const abgeschnitten = seite === 0 ? x1 === tief - 1 : seite === 1 ? x0 === gw - tief : seite === 2 ? y1 === tief - 1 : y0 === gh - tief;
+        if (abgeschnitten) continue;
+        const allein = seite < 2 ? frei(x0, x1, y0, y1, seite === 0 ? 1 : -1, 0) : frei(x0, x1, y0, y1, 0, seite === 2 ? 1 : -1);
+        if (seite < 2) uebrig.push({ seite, a: x0, b: x1, von: y0, bis: y1, glied, allein });
+        else uebrig.push({ seite, a: y0, b: y1, von: x0, bis: x1, glied, allein });
+      }
+    }
+  }
+  // Die Kanten der übrigen Blätter am Schnitt zerfallen in kurze Striche,
+  // kaum grösser als ein Buchstabe. Sie liegen aber genau in der Flucht des
+  // Schnitts, der schon weg ist; Schrift steht weiter innen.
+  // Auch ohne entfernten Schnitt: Viele freistehende Striche übereinander,
+  // zusammen über ein Fünftel der Seite lang, sind die Kante des Buchblocks.
+  for (const u of uebrig) {
+    if (entfernt.some((e) => e.seite === u.seite && u.a <= e.b && u.b >= e.a)) { weg.push(...u.glied); continue; }
+    if (!u.allein) continue;
+    const reihe = uebrig.filter((v) => v.allein && v.seite === u.seite && v.a <= u.b && v.b >= u.a);
+    const laenge = u.seite < 2 ? gh : gw;
+    const bedeckt = new Uint8Array(laenge);
+    for (const v of reihe) bedeckt.fill(1, v.von, v.bis + 1);
+    if (bedeckt.reduce((a, b) => a + b, 0) >= laenge * 0.2) weg.push(...u.glied);
   }
   if (!weg.length) return 0;
   // Übermalen, eine Zelle breiter (der helle Saum am Streifen).

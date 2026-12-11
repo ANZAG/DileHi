@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
+import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, randSaeubern, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
 import { seitePruefen } from "@/lib/scan/pruefung";
 import type { Pixel } from "@/lib/scan/geometrie";
 
@@ -316,5 +316,47 @@ describe("Aufbereitung: Abbildungen", () => {
     const { befund } = seiteAufbereiten(seiteMitPergament(), { farbig: false });
     expect(befund.quer).toBe(false);
     expect(Math.abs(befund.schraeg)).toBeLessThan(1);
+  });
+});
+
+/** Ein Gemälde über die ganze Seite: links ein glatter, dunkler Grund, rechts ein unruhiges, buntes Bild. */
+function gemaeldeBisZumRand(): Pixel {
+  const breite = 600, hoehe = 800;
+  const d = new Uint8ClampedArray(breite * hoehe * 4);
+  let z = 7;
+  const zufall = () => { z = (z * 1103515245 + 12345) & 0x7fffffff; return z / 0x7fffffff; };
+  for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) {
+    let r = 120, g = 100, b = 80;
+    if (x >= 90) {
+      const v = zufall();
+      r = 60 + v * 180; g = 50 + zufall() * 150; b = 40 + zufall() * 120;
+    }
+    const i = (y * breite + x) * 4;
+    d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+  }
+  return { breite, hoehe, daten: d };
+}
+
+describe("Aufbereitung: Vollbild und Buchschnitt", () => {
+  it("lässt den glatten Grund eines Gemäldes bis zum Rand stehen", () => {
+    const b = gemaeldeBisZumRand();
+    aufbereiten(b, { farbig: true });
+    expect(hell(b, 40, 400)).toBeLessThan(200);
+  });
+
+  it("entfernt Striche des Buchschnitts hinter einem Streifen Papier, nicht aber Schrift am Rand", () => {
+    const breite = 600, hoehe = 800;
+    const d = new Uint8ClampedArray(breite * hoehe * 4).fill(255);
+    const malen = (x0: number, y0: number, x1: number, y1: number) => {
+      for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const i = (y * breite + x) * 4; d[i] = d[i + 1] = d[i + 2] = 20; }
+    };
+    // Schnitt: kurze Striche übereinander, mit Papier zwischen ihnen und dem Rand.
+    for (let y = 200; y < 600; y += 20) malen(570, y, 575, y + 12);
+    // Text, der dicht am linken Rand beginnt.
+    for (let y = 100; y < 700; y += 24) for (let x = 12; x < 200; x += 11) malen(x, y, x + 8, y + 12);
+    const b = { breite, hoehe, daten: d };
+    randSaeubern(b);
+    expect(hell(b, 572, 205)).toBeGreaterThan(200);
+    expect(hell(b, 15, 105)).toBeLessThan(100);
   });
 });

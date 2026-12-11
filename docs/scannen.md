@@ -263,8 +263,12 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   ergänzt. Eine Abbildung ist ein Rechteck: Helle, glatte Flächen in ihr
   (Himmel, Pergament, Fassade) sehen aus wie Papier, zählen aber zur
   Abbildung, sobald sie von Bildfeldern umschlossen sind – in ihrer Zeile
-  links und rechts, in ihrer Spalte oben und unten. Sonst würden sie weiss
-  gewaschen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
+  links und rechts, in ihrer Spalte oben und unten. Füllt eine Bildfläche
+  ihr Rechteck zu mindestens 60 %, zählt das ganze Rechteck (Himmel oder
+  Rauch am Bildrand). Bedeckt es mindestens 40 % der Seite und reicht fast
+  bis an den Rand (Gemälde bis zum Rand), gehört auch der Streifen davor
+  dazu, soweit er dunkler als Papier ist; ein heller Rand bleibt Papier.
+  Sonst würden diese Flächen weiss gewaschen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
   überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
   Prozent der Seite – blasse Seiten werden so kräftiger.
 - **Lage:** Die Tinte steht in Zeilen; quer zu ihnen hat ihr Profil scharfe
@@ -288,7 +292,12 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
 - **Dunkle Ränder** (Scannerdeckel, Buchschnitt, Streifen der
   Nachbarseite, Ecken nach dem Geradedrehen) werden mit der Papierfarbe
   übermalt – nur, was den Rand berührt und ganz in einem schmalen Band
-  (6 %) liegt; eine Abbildung bis an den Rand bleibt.
+  (6 %) liegt; eine Abbildung bis an den Rand bleibt. Ein schmaler weisser
+  Keil vom Geradedrehen zählt nicht als Abstand. Die Kanten der übrigen
+  Blätter am Schnitt zerfallen nach dem Weissen oft in kurze Striche hinter
+  einem Streifen Papier: Stehen sie frei (keine Schrift dicht daneben) und
+  übereinander, zusammen über ein Fünftel der Seite lang, fallen sie auch
+  weg.
 - **Dunkle Seiten** (Einband, helle Schrift auf dunklem Grund) werden nicht
   aufgehellt; Tesseract dreht helle Schrift beim Lesen selbst um.
 - **Schärfe:** feldweise (30 × 30 Punkte auf 600 Punkten Breite), nur in
