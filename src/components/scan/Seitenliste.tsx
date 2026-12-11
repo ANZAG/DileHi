@@ -1,4 +1,5 @@
-import { ArrowLeft, ArrowLeftRight, ArrowRight, Camera, Crop, Loader2, RotateCcw, RotateCw, Trash2 } from "lucide-react";
+import { useEffect, useState } from "react";
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Camera, ChevronUp, Crop, Loader2, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import type { Aufnahme } from "@/lib/scan/speicher";
 import { SCHRIFT_NAME } from "@/lib/scan/ocr";
 import { pruefungFuer, type Pruefung } from "@/lib/scan/pruefung";
@@ -9,7 +10,15 @@ import type { OcrZustand } from "./useTexterkennung";
  * haben (Doppelseite); verschoben, neu zugeschnitten und gelöscht wird je
  * Aufnahme, eine einzelne Seite lässt sich aber auch allein entfernen
  * (etwa eine leere Rückseite).
+ *
+ * Bei einem dicken Buch zeigt sie nur die letzten Aufnahmen: Hunderte
+ * Vorschaubilder machen das Handy träge. Ältere kommen auf Wunsch dazu, in
+ * Schritten; eine Seite mit Warnung bleibt immer sichtbar.
  */
+
+/** So viele Aufnahmen zeigt die Liste am Ende, so viele kommen je Tipp dazu. */
+const ZULETZT = 12;
+const SCHRITT = 40;
 
 interface Props {
   aufnahmen: Aufnahme[];
@@ -34,6 +43,8 @@ interface Props {
   ersetztSeite?: string;
   /** Eben ersetzt: kurz hervorheben. */
   markiert?: string | null;
+  /** Für diese Seiten fehlt noch das Vorschaubild (sie sind eben sichtbar geworden). */
+  onBilderNoetig?: (bildIds: string[]) => void;
 }
 
 function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung: Pruefung | null; onNeu: () => void }) {
@@ -59,11 +70,41 @@ function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung
   );
 }
 
-export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onUmdrehen, onTauschen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert }: Props) {
-  let nummer = 0;
+export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onUmdrehen, onTauschen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert, onBilderNoetig }: Props) {
+  const [mehr, setMehr] = useState(0);
+  const ab = Math.max(0, aufnahmen.length - ZULETZT - mehr);
+  const ersteNummer: number[] = [];
+  let zaehler = 0;
+  for (const a of aufnahmen) { ersteNummer.push(zaehler + 1); zaehler += a.seiten.length; }
+  const sichtbar = aufnahmen
+    .map((a, ai) => ({ a, ai }))
+    .filter(({ a, ai }) => ai >= ab || a.id === markiert || a.id === ersetztWird || a.seiten.some((s) => pruefungFuer(s.befund, ocr[s.id])?.art === "pruefen"));
+  const verborgen = aufnahmen.length - sichtbar.length;
+  const verborgeneSeiten = ab > 0 ? ersteNummer[ab] - 1 : 0;
+
+  const fehlend = sichtbar.flatMap(({ a }) => a.seiten).filter((s) => !bilder.has(s.bildId)).map((s) => s.bildId);
+  const fehlendSchluessel = fehlend.join(",");
+  useEffect(() => {
+    if (fehlend.length) onBilderNoetig?.(fehlend);
+  }, [fehlendSchluessel]); // eslint-disable-line react-hooks/exhaustive-deps
+
   return (
+    <div className="space-y-3">
+    {verborgen > 0 && (
+      <div className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+        <span>S. 1–{verborgeneSeiten} sind ausgeblendet.</span>
+        <button type="button" onClick={() => setMehr((m) => m + SCHRITT)} className="inline-flex items-center gap-1 px-2 py-1 rounded border hover:bg-muted text-foreground">
+          <ChevronUp size={14} /> Weitere zeigen
+        </button>
+        <button type="button" onClick={() => setMehr(aufnahmen.length)} className="px-2 py-1 rounded border hover:bg-muted text-foreground">
+          Alle zeigen
+        </button>
+      </div>
+    )}
     <div className="grid gap-3 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4">
-      {aufnahmen.map((a, ai) => (
+      {sichtbar.map(({ a, ai }) => {
+        let nummer = ersteNummer[ai] - 1;
+        return (
         <div
           key={a.id}
           id={`aufnahme-${a.id}`}
@@ -175,7 +216,9 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
             </div>
           </div>
         </div>
-      ))}
+        );
+      })}
+    </div>
     </div>
   );
 }

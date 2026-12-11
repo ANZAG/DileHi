@@ -58,3 +58,31 @@ describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
     expect(screen.getAllByText("Text: Server")).toHaveLength(2);
   });
 });
+
+/** Dickes Buch: nur die letzten Aufnahmen, Vorschaubilder nur für sie, ältere auf Wunsch. */
+describe("Seitenliste: viele Seiten", () => {
+  const leer = () => undefined;
+  const viele = Array.from({ length: 30 }, (_, i) => ({
+    id: `a${i}`,
+    seiten: [{ id: `s${i}`, bildId: `b${i}`, breite: 100, hoehe: 140 }],
+  })) as unknown as Aufnahme[];
+
+  it("zeigt die letzten zwölf mit richtiger Seitenzahl und holt nur deren Bilder", () => {
+    const noetig = vi.fn();
+    render(
+      <Seitenliste
+        aufnahmen={viele} bilder={new Map()} ocr={{}}
+        onVerschieben={leer} onAufnahmeLoeschen={leer} onSeiteLoeschen={leer} onZuschneiden={leer}
+        onSeiteDrehen={leer} onNeuLesen={leer} onErsetzen={leer} onBilderNoetig={noetig}
+      />
+    );
+    expect(screen.getByText("S. 1–18 sind ausgeblendet.")).toBeTruthy();
+    expect(screen.queryByText("S. 18")).toBeNull();
+    expect(screen.getByText("S. 19")).toBeTruthy();
+    expect(screen.getByText("S. 30")).toBeTruthy();
+    expect(noetig).toHaveBeenCalledWith(Array.from({ length: 12 }, (_, i) => `b${i + 18}`));
+    fireEvent.click(screen.getByText("Alle zeigen"));
+    expect(screen.getByText("S. 1")).toBeTruthy();
+    expect(screen.queryByText(/ausgeblendet/)).toBeNull();
+  });
+});
