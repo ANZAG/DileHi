@@ -1287,6 +1287,8 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
     bild = vierteldrehen(bild);
     fertig = vierteldrehen(probe);
     lage = { ...textLage(fertig), quer: true };
+    // Die Rechtecke der Abbildungen gehören zur ungedrehten Seite.
+    abbildungen = [];
   }
   // Bildseite: dunkel (Einband), kaum Zeilen bei viel Tinte (Karte), oder
   // zu einem guten Teil Abbildung (Tafel, Foto). Für sie gelten die
