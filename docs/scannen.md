@@ -50,6 +50,8 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    die Seiten: links die Symbole, rechts Auslöser, Einzel-/Doppelseite und
    letzte Seite. Das Kamerabild steht dann ganz dazwischen, damit oben und
    unten nichts vom Buch (und von den Ecken des Rahmens) abgeschnitten ist.
+   Symbole und Laserstrich stehen dann einfach aufrecht zum Bildschirm; der
+   Lagesensor zählt nicht, weil das Betriebssystem die Lage schon kennt.
 
    Wie man das Handy hält, sagt der Lagesensor: Hochkant oder quer, das Foto
    wird richtig herum gespeichert, und die Symbole drehen sich an ihrem

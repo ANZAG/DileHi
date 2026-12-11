@@ -112,6 +112,25 @@ export function oberflaechenDrehung(): number {
   return typeof alt === "number" ? (alt + 360) % 360 : 0;
 }
 
+/**
+ * Die Lage des Handys, wie sie für Foto und Symbole gilt. Steht die
+ * Oberfläche quer (Drehsperre aus), hat das Betriebssystem die Lage schon
+ * erkannt, und ihre Drehung gilt statt des Sensors: Flach über dem Buch
+ * kennt der Sensor nur die letzte sichere Lage, und ohne Erlaubnis für den
+ * Lagesensor (iOS) bleibt er ganz bei hochkant – dann stünden Symbole und
+ * Laserstrich quer zum Bildschirm.
+ *
+ * @param sensor Lage aus dem Lagesensor (siehe `lageAus`).
+ * @param querOberflaeche Die Oberfläche ist breiter als hoch.
+ * @param oberflaeche Drehung der Oberfläche (siehe `oberflaechenDrehung`).
+ */
+export function lageMitOberflaeche(sensor: Drehung, querOberflaeche: boolean, oberflaeche = oberflaechenDrehung()): Drehung {
+  if (!querOberflaeche) return sensor;
+  // Genau so weit, wie die Oberfläche gedreht ist: Dann bleibt am Kamerabild
+  // nichts zu drehen – auch wenn der Browser die Drehung falsch meldet.
+  return (((Math.round(oberflaeche / 90) * 90) % 360) + 360) % 360 as Drehung;
+}
+
 /** Drehung des Fotos aus der Lage des Handys und der Drehung der Oberfläche. */
 export function fotoDrehung(lage: Drehung, oberflaeche: number): Drehung {
   return (((lage - oberflaeche) % 360) + 360) % 360 as Drehung;

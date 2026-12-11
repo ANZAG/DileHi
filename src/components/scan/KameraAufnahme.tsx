@@ -3,7 +3,7 @@ import { Camera, Check, Crop, Focus, Maximize2, MoreHorizontal, RotateCw, ScanLi
 import { Ausrichtung } from "./Ausrichtung";
 import { Ausloeser, unterschied } from "@/lib/scan/ausloeser";
 import { viereckAusAnzeige, viereckDrehenUm, viereckZurAnzeige, type Drehung, type Viereck } from "@/lib/scan/geometrie";
-import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageBrauchtErlaubnis, lageErlauben, lageGrob, lageMitBild, oberflaechenDrehung } from "@/lib/scan/lage";
+import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageBrauchtErlaubnis, lageErlauben, lageGrob, lageMitBild, lageMitOberflaeche, oberflaechenDrehung } from "@/lib/scan/lage";
 import { abstandVierecke, seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben } from "@/lib/scan/leinwand";
 import { zuschnittDrehen, type Zuschnitt } from "@/lib/scan/verarbeitungKern";
@@ -170,15 +170,22 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
   /** Wie die Vorschau gedreht gezeichnet wird – und was ihr zum Foto noch fehlt. */
   const vorschauDrehung: Drehung = roh ? 0 : zuschnitt.drehung;
   const anzeigeDrehung = (((zuschnitt.drehung - vorschauDrehung) % 360) + 360) % 360 as Drehung;
+  /** Bildschirm breiter als hoch (Handy quer, Drehsperre aus): Bedienung an die Seiten. */
+  const quer = vollbild && (sicht ? sicht.breite > sicht.hoehe * 1.1 : typeof window !== "undefined" && window.innerWidth > window.innerHeight * 1.1);
+  const lageGemessen = lageMitOberflaeche(lage, quer);
+  const grobGemessen = grob === null ? null : lageMitOberflaeche(grob, quer);
   /**
    * Die Lage, nach der gedreht wird: vom Sensor, aber vom Bild berichtigt
    * (eine Doppelseite ist breiter als hoch) – ausser man hat selbst um 90°
    * nachgedreht, etwa bei einem Buch im Querformat.
    */
   const lageWirksam: Drehung = lageAuto && (zuschnitt.drehungVersatz ?? 0) % 180 === 0
-    ? lageMitBild(lage, form, zuschnitt.doppelseite, grob, oberflaechenDrehung()) : lage;
-  /** So weit drehen sich die Symbole, damit sie für den, der das Handy hält, aufrecht stehen. */
-  const symbolDrehung = roh ? fotoDrehung(lageWirksam, oberflaechenDrehung()) : 0;
+    ? lageMitBild(lageGemessen, form, zuschnitt.doppelseite, grobGemessen, oberflaechenDrehung()) : lageGemessen;
+  /**
+   * So weit drehen sich die Symbole, damit sie für den, der das Handy hält,
+   * aufrecht stehen. Eine quer stehende Oberfläche steht für ihn schon aufrecht.
+   */
+  const symbolDrehung = roh && !quer ? fotoDrehung(lageWirksam, oberflaechenDrehung()) : 0;
 
   // Kamera öffnen, bei jedem Wechsel des Geräts neu.
   useEffect(() => {
@@ -439,8 +446,6 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
   };
 
   const randText = !randAuto ? null : randGefunden === null ? "Suche Buch …" : randGefunden ? "Buch gefunden" : "Kein Buch erkannt – Rahmen von Hand ziehen";
-  /** Bildschirm breiter als hoch (Handy quer, Drehsperre aus): Bedienung an die Seiten. */
-  const quer = vollbild && (sicht ? sicht.breite > sicht.hoehe * 1.1 : typeof window !== "undefined" && window.innerWidth > window.innerHeight * 1.1);
   /**
    * Hochkant füllt das Kamerabild den Bildschirm wie beim iPhone. Quer wäre
    * dann oben und unten ein Stück vom Buch abgeschnitten (mit den Ecken des
