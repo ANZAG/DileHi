@@ -326,10 +326,14 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   // als die Fläche es erwartet (ein Polynom folgt dem steilen Abfall nicht).
   // Je Spalte der Median über das Papier; ein Schatten zieht ihn herunter,
   // eine Abbildung, die nur einen Teil der Höhe füllt, nicht.
+  // Nur am Rand der Seite, wo der Bund liegen kann: Mitten in der Seite
+  // ist ein dunkles Band eine Abbildung, kein Schatten.
   const spalteSchatten = new Float32Array(gw).fill(1);
   if (sollHell) {
     const werte: number[] = [];
+    const rand = Math.ceil(gw * 0.2);
     for (let x = 0; x < gw; x++) {
+      if (x >= rand && x < gw - rand) continue;
       werte.length = 0;
       for (let y = 0; y < gh; y++) {
         const k = y * gw + x;
@@ -345,7 +349,8 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     const k = y * gw + x;
     // Schrift im Schatten am Bund ist auch dunkler als die Fläche (sie folgt
     // dem Schatten nicht), aber sie hat Tinte: Sie bleibt Papier und Schrift.
-    const zuDunkel = sollHell && tinte[k] < 0.03 ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * spalteSchatten[x] * 0.88 : false;
+    const schriftImSchatten = spalteSchatten[x] < 0.97 && tinte[k] >= 0.03;
+    const zuDunkel = sollHell && !schriftImSchatten ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * spalteSchatten[x] * 0.88 : false;
     roh01[k] = bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4 || zuDunkel ? 1 : 0;
   }
   // Nur, wo mehrere beisammenliegen: Ein einzelnes Feld ist eher eine fette
