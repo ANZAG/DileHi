@@ -116,7 +116,10 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    **Bund automatisch:** Bei einer Doppelseite sucht die Seite den Bund im
    Bild – den steilsten Helligkeitssprung nahe der gesetzten Stelle (± 12 %):
    Die eine Seite wölbt sich zum Licht und glänzt, die andere liegt im
-   Schatten. Jede Seite bekommt dazu 2 % Überlappung. Ein fest gesetzter
+   Schatten. Gesucht wird in drei Streifen übereinander; zählt nur ein
+   Sprung, der in allen dreien steht. Die Kante einer Abbildung reicht nicht
+   über die ganze Höhe und wird so nicht zum Bund. Jede Seite bekommt dazu
+   2 % Überlappung. Ein fest gesetzter
    Bund schnitt im ersten Buch auf einigen Seiten die ersten Buchstaben
    jeder Zeile ab („janische Garde" statt „Spanische Garde").
 
@@ -257,15 +260,24 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
 - **Beleuchtung:** Fotos sind am Bund und an den Rändern dunkler als in der
   Mitte. Je Feld (1/90 der Seite) gilt das hellste Zehntel als Papier;
   Abbildungen und Farbe zählen nicht und werden aus dem Papier ringsum
-  ergänzt. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
+  ergänzt. Eine Abbildung ist ein Rechteck: Helle, glatte Flächen in ihr
+  (Himmel, Pergament, Fassade) sehen aus wie Papier, zählen aber zur
+  Abbildung, sobald sie von Bildfeldern umschlossen sind – in ihrer Zeile
+  links und rechts, in ihrer Spalte oben und unten. Sonst würden sie weiss
+  gewaschen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
   überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
   Prozent der Seite – blasse Seiten werden so kräftiger.
 - **Lage:** Die Tinte steht in Zeilen; quer zu ihnen hat ihr Profil scharfe
   Spitzen. Laufen die Zeilen senkrecht, wird die Seite um 90° gedreht (ob
   sie dann auf dem Kopf steht, prüft die Texterkennung und dreht zurück).
-  Eine Schräglage bis 5° wird gerade gedreht.
+  Eine Schräglage bis 5° wird gerade gedreht. Auf Seiten mit Abbildungen
+  zählt dafür nur der Text daneben: Siegelreihen oder Bildkanten sind keine
+  Zeilen. Bleibt daneben kaum Text (unter 1 % Tinte) oder stehen seine
+  Zeilen nicht deutlich, gilt die Schräglage der ganzen Seite, gedreht
+  um 90° wird dann nicht.
 - **Bildseiten** (Karten, Tafeln, Einbände, viel Farbe) bleiben farbig und
-  werden nur sanft aufgehellt, mit Weissabgleich am Papier. Zum Lesen
+  werden nur sanft aufgehellt, mit Weissabgleich am Papier; keine Stelle
+  wird stärker aufgehellt als das Papier. Zum Lesen
   bekommt die Texterkennung eine graue, ausgeglichene Fassung. Farbig
   bleibt auch jede Seite mit einer farbigen Abbildung, selbst wenn sie nur
   einen Teil der Seite füllt und eine Bildunterschrift hat (Uniformtafel):

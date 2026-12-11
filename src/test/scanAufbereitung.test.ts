@@ -269,3 +269,52 @@ describe("Textseite mit Farbe und Abbildung", () => {
     expect(schwarzenRandAbschneiden(nacht).hoehe).toBeGreaterThanOrEqual(84);
   });
 });
+
+/**
+ * Eine Abbildung mit heller, glatter Fläche: dunkler Grund mit einem hellen
+ * „Pergament“ darin, darauf eine Reihe dunkler „Siegel“ – über und unter
+ * dem Bild zwei Zeilen Text. Das Pergament ist fast so hell wie das Papier.
+ */
+function seiteMitPergament(): Pixel {
+  const breite = 600, hoehe = 800;
+  const d = new Uint8ClampedArray(breite * hoehe * 4);
+  for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) {
+    let r = 225, g = 222, b = 212;
+    const imBild = x >= 80 && x < 520 && y >= 180 && y < 700;
+    if (imBild) {
+      r = 60; g = 55; b = 50;
+      const pergament = x >= 120 && x < 480 && y >= 220 && y < 660;
+      if (pergament) {
+        r = 205; g = 190; b = 150;
+        // Siegel in zwei senkrechten Reihen.
+        for (const sx of [170, 430]) for (let sy = 260; sy < 640; sy += 60) {
+          if ((x - sx) ** 2 + (y - sy) ** 2 < 18 ** 2) { r = 110; g = 50; b = 40; }
+        }
+      }
+    } else if ((y >= 80 && y < 92) || (y >= 110 && y < 122) || (y >= 730 && y < 742)) {
+      if (x > 60 && x < 540 && (x - 60) % 40 < 32) { r = g = b = 50; }
+    }
+    const i = (y * breite + x) * 4;
+    d[i] = r; d[i + 1] = g; d[i + 2] = b; d[i + 3] = 255;
+  }
+  return { breite, hoehe, daten: d };
+}
+
+describe("Aufbereitung: Abbildungen", () => {
+  it("wäscht die helle Fläche einer Abbildung nicht weiss", () => {
+    const b = seiteMitPergament();
+    aufbereiten(b, { farbig: true });
+    const i = (440 * b.breite + 300) * 4;
+    // Das Pergament zwischen den Siegeln behält seine Farbe.
+    expect(b.daten[i]).toBeLessThan(250);
+    expect(b.daten[i] - b.daten[i + 2]).toBeGreaterThan(25);
+    // Papier neben dem Text wird weiss.
+    expect(hell(b, 30, 30)).toBeGreaterThan(245);
+  });
+
+  it("dreht eine Seite nicht nach den Linien einer Abbildung", () => {
+    const { befund } = seiteAufbereiten(seiteMitPergament(), { farbig: false });
+    expect(befund.quer).toBe(false);
+    expect(Math.abs(befund.schraeg)).toBeLessThan(1);
+  });
+});
