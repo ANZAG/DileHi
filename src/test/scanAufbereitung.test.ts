@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
 import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, randSaeubern, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
-import { seitePruefen } from "@/lib/scan/pruefung";
+import { lesbarkeit, lesbarkeitOhneText, pruefungFuer, seitePruefen, streifenLesbarkeit } from "@/lib/scan/pruefung";
 import type { Pixel } from "@/lib/scan/geometrie";
 
 /**
@@ -163,6 +163,48 @@ describe("Qualitätsprüfung", () => {
 
   it("unsichere Erkennung", () => {
     expect(seitePruefen(befund({}), { sicherheit: 55, woerter: 200 }).gruende).toEqual(["Text unsicher (55 %)"]);
+  });
+
+  it("Textseiten: Lesbarkeit geht der Bildschärfe vor", () => {
+    // Verwackelt, obwohl die Bildmessung scharf sagt.
+    expect(seitePruefen(befund({ schaerfe: 5200, lesbarkeit: 23 }), undefined).gruende).toEqual(["unscharf"]);
+    // Scharf gelesen, obwohl die Bildmessung (kleine Schrift, Rauschen) unscharf sagt.
+    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: 78 }), undefined).gruende).toEqual([]);
+    // Zu wenig Text zum Urteilen: keine Warnung.
+    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: null }), undefined).gruende).toEqual([]);
+  });
+
+  it("Seitenliste zeigt die Schärfe, bevor die Texterkennung fertig ist", () => {
+    expect(pruefungFuer(befund({ lesbarkeit: 20 }), { zustand: "nachts" })?.gruende).toEqual(["unscharf"]);
+    expect(pruefungFuer(befund({}), { zustand: "nachts" })).toBeNull();
+  });
+});
+
+describe("Lesbarkeit", () => {
+  const w = (text: string, sicherheit: number) => ({ text, sicherheit });
+
+  it("zählt nur Wörter aus drei Zeichen mit Buchstaben", () => {
+    const woerter = [...Array.from({ length: 15 }, () => w("Bataillon", 80)), w("a", 0), w("12", 0), w("...", 0)];
+    expect(lesbarkeit(woerter)).toBe(80);
+  });
+
+  it("sagt bei zu wenig Wörtern nichts", () => {
+    expect(lesbarkeit(Array.from({ length: 14 }, () => w("Wiesbaden", 20)))).toBeNull();
+  });
+
+  it("volle Seite ohne lesbare Wörter ist unscharf, kurze Seite sagt nichts", () => {
+    expect(lesbarkeitOhneText(13, 0.07)).toBe(0);
+    expect(lesbarkeitOhneText(12, 0.008)).toBeNull();
+  });
+
+    it("der schlechtere Streifen zählt; quer klar heisst Tabelle", () => {
+    expect(streifenLesbarkeit([82, 31])).toBe(31);
+    expect(streifenLesbarkeit([null, 77])).toBe(77);
+    expect(streifenLesbarkeit([null, null])).toBeNull();
+    // Quer gedruckte Tabelle: aufrecht Bruchstücke, gedreht klar.
+    expect(streifenLesbarkeit([12, 17], [[9, 12], [81, 51]])).toBe(51);
+    // Verwackelt: auch gedreht nur mittelmässig – bleibt unscharf.
+    expect(streifenLesbarkeit([14, 16], [[14, 16], [56, 62]])).toBe(14);
   });
 });
 

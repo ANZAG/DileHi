@@ -184,8 +184,11 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    prüfende Seiten sind orange umrandet, ein Tipp auf den Hinweis nimmt sie
    neu auf. Über dem PDF-Knopf steht die Bilanz („112 Seiten gut, 4 prüfen")
    mit Sprung zu jeder dieser Seiten. Ist eine Aufnahme unscharf, bietet die
-   Kamera gleich *Neu aufnehmen* an. Karten, Abbildungen und Einbände gelten
-   nicht als Textseiten: Bei ihnen zählen Schärfe und Sicherheit nicht.
+   Kamera gleich *Neu aufnehmen* an, auch am Handy: Ob eine Textseite scharf
+   ist, liest die Texterkennung gleich nach der Aufnahme an zwei Streifen der
+   Seite (ein bis drei Sekunden). Kommt der Hinweis erst nach der nächsten
+   Aufnahme, nennt er die Seitenzahlen. Karten, Abbildungen und Einbände
+   gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe.
 
 5. **PDF bauen und hochladen.** Das PDF zeigt die Seitenbilder, darüber
    unsichtbar der erkannte Text – suchen und markieren geht wie bei einem
@@ -319,6 +322,20 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   (Grenze 1800). Über die ganze Seite gemittelt galt vorher jede scharfe
   Farbtafel als unscharf und eine verwackelte nie. Stein: Text unscharf
   2967/3156, scharf 4311–5738; Tafel unscharf 519, scharf 3138–4468.
+- **Lesbarkeit (Textseiten):** Die Bildschärfe hängt an Schriftgrösse und
+  Rauschen; an einem Band mit 748 Handyfotos übersah sie zwei Drittel der
+  verwackelten Seiten. Deshalb liest Tesseract nach jeder Aufnahme zwei
+  Streifen (28–46 % und 64–82 % der Höhe). Lesbarkeit = mittlere
+  Sicherheit der Wörter aus mindestens drei Zeichen mit Buchstaben; der
+  schlechtere Streifen zählt, unter 45 ist die Seite unscharf (scharf
+  51–90, verwackelt 11–47). Haben beide Streifen keine 15 solcher Wörter,
+  wird die ganze Seite gelesen; findet die Erkennung dort bei viel Tinte
+  kaum Wörter, ist sie unscharf. Liest sich eine Seite schlecht, werden die
+  Streifen auch quer gelesen: Ist es dort klar (ein Streifen ab 70), ist es
+  eine quer gedruckte Tabelle. Ohne Schrift fürs Buch versucht eine schlecht
+  lesbare Seite auch Fraktur. Am Band fand das neun von zehn unscharfen
+  Seiten; Fehlalarme gab es nur auf dicht gesetzten Registerseiten mit
+  vielen Abkürzungen.
 
 Gemessen am Buch „Stein: Uniformen der Armeen von Waterloo" (12 Seiten
 als Regressionstest, darunter die schwierigen S. 14, 27, 30, 38, 46, 116):

@@ -15,7 +15,7 @@ import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
 import { buchHolen, buchLoeschen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
-import { pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
+import { LESBAR_GRENZE, pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
 import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTitelVorschlag";
@@ -24,7 +24,7 @@ import { abschliessen, seitenInReihenfolge, textExport, type Schritt } from "@/l
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
-import { ocrBeenden, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
+import { ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
 import { nachName } from "@/lib/scan/ordner";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
 import {
@@ -162,6 +162,10 @@ const Scannen = () => {
   /** Die letzte Aufnahme ist unscharf: in der Kamera gleich anbieten, sie zu ersetzen. */
   const [warnung, setWarnung] = useState<{ aufnahmeId: string; text: string } | null>(null);
   const kette = useRef<Promise<void>>(Promise.resolve());
+  /** Die Schärfeprüfung liest eine Aufnahme nach der anderen, neben der Verarbeitung her. */
+  const schaerfeKette = useRef<Promise<void>>(Promise.resolve());
+  /** Schrift, in der sich das Buch bei der Schärfeprüfung lesen liess, solange die Texterkennung keine bestimmt hat. */
+  const schaerfeSchrift = useRef<Schrift>("antiqua");
   const speicherFehler = useRef(false);
   const glaettHinweis = useRef(false);
 
@@ -445,15 +449,63 @@ const Scannen = () => {
         const id = neueKennung();
         const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
         aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
-        if (seiten.some((x) => seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
+        // Textseiten prüft gleich die Texterkennung (schaerfePruefen); das Bild
+        // allein entscheidet nur bei Bildseiten.
+        if (seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
         }
+        schaerfePruefen(id);
       } catch (err) {
         setFehler(`Eine Aufnahme liess sich nicht verarbeiten: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
         setInArbeit((n) => n - 1);
       }
     });
+  };
+
+  /**
+   * Gleich nach der Aufnahme lesen, ob ihre Textseiten scharf sind
+   * (`schaerfeLesen`) – die Bildmessung allein übersah zu viele verwackelte
+   * Seiten. Unscharf: in der Kamera anbieten, die Aufnahme zu ersetzen.
+   */
+  const schaerfePruefen = (aufnahmeId: string) => {
+    schaerfeKette.current = schaerfeKette.current.then(async () => {
+      const a = sitzungRef.current?.aufnahmen.find((x) => x.id === aufnahmeId);
+      if (!a) return;
+      const s = sitzungRef.current!;
+      const buchSchrift = s.schriftWahl && s.schriftWahl !== "auto" ? s.schriftWahl : s.schrift;
+      const werte = new Map<string, number | null>();
+      for (const seite of a.seiten) {
+        if (!seite.befund || !seitePruefen(seite.befund, undefined).textseite) continue;
+        const bild = await dateiLaden(seite.bildId);
+        if (!bild) continue;
+        let wert = await schaerfeLesen(bild, buchSchrift ?? schaerfeSchrift.current, seite.befund.tinte);
+        // Noch keine Schrift fürs Buch: Eine Seite, die in Antiqua schlecht
+        // liest, ist vielleicht Fraktur.
+        if (!buchSchrift && wert !== null && wert < LESBAR_GRENZE) {
+          const andere = schaerfeSchrift.current === "antiqua" ? "fraktur" : "antiqua";
+          const zweit = await schaerfeLesen(bild, andere, seite.befund.tinte);
+          if (zweit !== null && zweit > wert) { wert = zweit; schaerfeSchrift.current = andere; }
+        }
+        werte.set(seite.id, wert);
+      }
+      if (!werte.size) return;
+      aendern((x) => ({
+        ...x,
+        aufnahmen: x.aufnahmen.map((y) => y.id !== aufnahmeId ? y : {
+          ...y,
+          seiten: y.seiten.map((z) => z.befund && werte.has(z.id) ? { ...z, befund: { ...z.befund, lesbarkeit: werte.get(z.id)! } } : z),
+        }),
+      }));
+      if ([...werte.values()].some((w) => w !== null && w < LESBAR_GRENZE)) {
+        const jetzt = sitzungRef.current?.aufnahmen ?? [];
+        const letzte = jetzt[jetzt.length - 1]?.id === aufnahmeId;
+        const text = letzte
+          ? (a.seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf")
+          : `${seitenBezeichnung(jetzt, { aufnahmeId })} unscharf`;
+        setWarnung({ aufnahmeId, text });
+      }
+    }).catch(() => undefined);
   };
 
   /** Eine neue Aufnahme an die Stelle einer alten (oder einer ihrer Seiten) setzen. */
@@ -475,6 +527,7 @@ const Scannen = () => {
         }
         aendern((x) => ({ ...x, aufnahmen: ersetzenIn(x.aufnahmen, ziel, neu)?.aufnahmen ?? x.aufnahmen }));
         setMarkiert(neu.id);
+        schaerfePruefen(neu.id);
         if (e.weg.aufnahme) await dateiLoeschen(e.weg.aufnahme.rohId);
         for (const w of e.weg.seiten) { await dateiLoeschen(w.bildId); await textLoeschen(w.id); }
         bilderVergessen(e.weg.seiten.map((w) => w.bildId));
