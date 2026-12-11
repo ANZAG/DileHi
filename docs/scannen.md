@@ -289,6 +289,14 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Weissabgleich (`farbAnteil`). Text- und Tabellenseiten liegen bei 0,0 bis
   0,1 %, auch vergilbte und mit getönten Tabellenzeilen; ab 0,3 % bleibt
   die Seite farbig, eine kleine Tafel auf dem Rückumschlag hat 3,8 %.
+- **Abbildungen auf grauen Textseiten** (Fotos, Porträts, Stiche): Die
+  Textseite wird auf Schwarz und Weiss getrimmt; in den erkannten
+  Bildrechtecken gilt stattdessen die schonende Aufbereitung der Bildseiten,
+  in Grau. So behalten Gesichter und Himmel ihre Grautöne. Schmale Streifen
+  (Schatten am Bund, Schnitt) zählen nicht als Abbildung; eine
+  Strichzeichnung (fast nur Papier und Linie) bleibt schwarzweiss. Das
+  Rechteck wächst, solange daneben noch getöntes Bild mit Linien liegt, aber
+  nicht ins Randband.
 - **Dunkle Ränder** (Scannerdeckel, Buchschnitt, Streifen der
   Nachbarseite, Ecken nach dem Geradedrehen) werden mit der Papierfarbe
   übermalt – nur, was den Rand berührt und ganz in einem schmalen Band
