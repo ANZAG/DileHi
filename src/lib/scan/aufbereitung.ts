@@ -213,6 +213,8 @@ interface Hintergrund {
    * wird geweisst.
    */
   bild: Float32Array;
+  /** Rechtecke der Abbildungen, in Feldern (einschliesslich der Grenzen). */
+  abbildungen: Rechteck[];
   /** Anteil der Bildfelder an der Seite. */
   bildAnteil: number;
   /** Farbstich je Feld (Faktoren für Rot und Blau). */
@@ -224,6 +226,9 @@ interface Hintergrund {
 const ABBILDUNG_MIN = 0.01;
 /** So viele Felder muss sie mindestens breit und hoch sein (kein Streifen am Rand). */
 const ABBILDUNG_SEITE = 4;
+
+/** Ein achsenparalleles Rechteck, die Grenzen eingeschlossen. */
+export interface Rechteck { x0: number; y0: number; x1: number; y1: number }
 
 /** Eine zusammenhängende Fläche aus Bildfeldern und ihr umschliessendes Rechteck. */
 interface BildFlaeche { felder: number[]; x0: number; y0: number; x1: number; y1: number }
@@ -337,10 +342,12 @@ function kernRechteck(f: BildFlaeche, gw: number): { x0: number; y0: number; x1:
  * Rand bleibt Papier.
  *
  * @param p90 Hellstes Zehntel je Feld.
+ * @returns Die gefüllten Rechtecke.
  */
 function bildRechteckeFuellen(
   bildFeld: Uint8Array, gw: number, gh: number, p90: Float32Array, papierHell: number,
-): void {
+): Rechteck[] {
+  const rechtecke: Rechteck[] = [];
   const setzen = (x0: number, y0: number, x1: number, y1: number) => {
     for (let y = y0; y <= y1; y++) bildFeld.fill(1, y * gw + x0, y * gw + x1 + 1);
   };
@@ -358,6 +365,7 @@ function bildRechteckeFuellen(
     const fb = x1 - x0 + 1, fh = y1 - y0 + 1;
     if (drin < fb * fh * ABBILDUNG_FUELLE) continue;
     setzen(x0, y0, x1, y1);
+    rechtecke.push({ x0, y0, x1, y1 });
     if (fb * fh < gw * gh * VOLLBILD_MIN) continue;
     const randX = gw * VOLLBILD_RAND, randY = gh * VOLLBILD_RAND;
     for (let y = y0; y <= y1; y++) {
@@ -369,6 +377,7 @@ function bildRechteckeFuellen(
       if (y1 < gh - 1 && gh - 1 - y1 <= randY) nachAussen((y1 + 1) * gw + x, gw, gh - 1 - y1);
     }
   }
+  return rechtecke;
 }
 
 function hintergrundSchaetzen(bild: Pixel): Hintergrund {
@@ -465,7 +474,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   for (let k = 0; k < gw * gh; k++) istPapier[k] = gewicht[k] > 0 ? 1 : 0;
   const hg: Hintergrund = {
     hell, gw, gh, feld, papier, papierAnteil: zahl / (gw * gh), median: median * 4 + 2, papierHell, buntAnteil: buntZahl / (gw * gh), roh: p90, istPapier,
-    bild: new Float32Array(gw * gh), bildAnteil: 0, stichR: stichRFeld, stichB: stichBFeld,
+    bild: new Float32Array(gw * gh), abbildungen: [], bildAnteil: 0, stichR: stichRFeld, stichB: stichBFeld,
   };
   // Bildfelder: bunt, dunkel, voller Mitteltöne – oder deutlich dunkler, als
   // das Papier laut Beleuchtungsfläche hier sein müsste. Sonst sähen glatte,
@@ -520,7 +529,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   bildZahl += bildLueckenFuellen(bildFeld, gw, gh);
   // Nicht mitgezählt: Der Anteil entscheidet, ob eine Textseite mit Bild
   // farbig bleibt, und war ohne diese Füllung abgestimmt.
-  bildRechteckeFuellen(bildFeld, gw, gh, p90, papierHell);
+  hg.abbildungen = bildRechteckeFuellen(bildFeld, gw, gh, p90, papierHell);
   // Die Bildfelder ein Feld weiter fassen (der Rand der Abbildung) und weich
   // auslaufen lassen.
   let bildWeich = new Float32Array(gw * gh);
@@ -650,7 +659,7 @@ export interface Aufbereitet {
   buntAnteil: number;
   bildAnteil: number;
   /** Wo Abbildungen liegen, je Feld (siehe `Hintergrund.bild`). */
-  maske: { bild: Float32Array; gw: number; feld: number };
+  maske: { bild: Float32Array; gw: number; feld: number; abbildungen: Rechteck[] };
 }
 
 /**
@@ -660,7 +669,7 @@ export interface Aufbereitet {
 export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): Aufbereitet {
   const hg = hintergrundSchaetzen(bild);
   const befund = (dunkel: boolean): Aufbereitet =>
-    ({ dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil, maske: { bild: hg.bild, gw: hg.gw, feld: hg.feld } });
+    ({ dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil, maske: { bild: hg.bild, gw: hg.gw, feld: hg.feld, abbildungen: hg.abbildungen } });
   // Ein dunkler Einband: Die meisten Punkte sind viel dunkler als das
   // Helle der Seite (helle Schrift, Abbildung).
   const dunkel = hg.median < 95 || hg.median < hg.papierHell * 0.6 || hg.papierAnteil < 0.2;
@@ -980,8 +989,11 @@ export function geradeDrehen(bild: Pixel, grad: number): Pixel {
  * Band am Rand liegt (`band`, Anteil der kürzeren Seite) – eine Abbildung,
  * die bis an den Rand reicht, ragt weiter hinein und bleibt. Übermalt wird
  * mit der Papierfarbe. Gibt den Anteil der übermalten Fläche zurück.
+ *
+ * @param schutz Rechtecke der Abbildungen in Bildpunkten: Darin wird nichts
+ *               übermalt, auch dunkle Stücke am Rand nicht.
  */
-export function randSaeubern(bild: Pixel, band = 0.06): number {
+export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []): number {
   const { breite: w, hoehe: h, daten: d } = bild;
   const zelle = Math.max(1, Math.round(Math.max(w, h) / 500));
   const gw = Math.ceil(w / zelle), gh = Math.ceil(h / zelle);
@@ -1005,6 +1017,9 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
   const saum = Math.max(1, Math.round(tief / 8));
   const marke = new Int32Array(gw * gh).fill(-1);
   const weg: number[] = [];
+  // Lange, dünne Linien am Rand (Schnitt, Kante der Nachbarseite) sind nie
+  // Teil einer Abbildung und gehen auch in deren Rechteck weg.
+  const linie = new Uint8Array(gw * gh);
   // Je Seite (links, rechts, oben, unten) die Spanne quer zum Rand.
   const entfernt: { seite: number; a: number; b: number }[] = [];
   const rahmen = new Set<number>();
@@ -1047,6 +1062,7 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     const waagrecht = (oben || unten) && x1 - x0 + 1 >= gw * 0.15 && y1 - y0 + 1 <= Math.max(2, tief / 2);
     if (beruehrt || senkrecht || waagrecht) {
       weg.push(...glied);
+      if (senkrecht || waagrecht) for (const k of glied) linie[k] = 1;
       if (links || rechts) entfernt.push({ seite: links ? 0 : 1, a: x0, b: x1 });
       if (oben || unten) entfernt.push({ seite: oben ? 2 : 3, a: y0, b: y1 });
       continue;
@@ -1062,22 +1078,49 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     if (x0 > 0 && x1 < gw - 1 && y0 > 0 && y1 < gh - 1) continue;
     const nr = teil - 1;
     rahmen.add(nr);
-    const lauf = (start: number, schritt: number) => {
+    // Vom Rand nach innen: das Stück, das im Band endet, oder `null`, wenn
+    // es tiefer hineinreicht.
+    const lauf = (start: number, schritt: number): number[] | null => {
       const stueck: number[] = [];
       let i = 0, k = start;
       for (; i < saum && marke[k] !== nr; i++) k += schritt;
       for (; i < tief; i++, k += schritt) {
-        if (marke[k] !== nr) { weg.push(...stueck); return; }
+        if (marke[k] !== nr) return stueck;
         stueck.push(k);
       }
+      return null;
+    };
+    // Eine Abbildung bis an den Rand hat helle Stellen, an denen das Dunkle
+    // schon im Band endet; sonst blieben dort weisse Zacken. Eine solche
+    // Zeile gehört zum Bild, wenn nahebei eine Zeile tief ins Bild reicht und
+    // sie auf beiden Seiten von Bild oder Papier begrenzt ist – nicht von
+    // weiterem Rand, der dort nur an das Bild stösst.
+    const kante = (anzahl: number, start: (i: number) => number, schritt: number) => {
+      // In den Ecken läuft der Rahmen quer zum Rand weiter und sähe aus wie
+      // Bild, das tief hineinreicht; dort zählt keine Zeile als Nachbar.
+      const stuecke = Array.from({ length: anzahl }, (_, i) => (i < tief || i >= anzahl - tief ? undefined : lauf(start(i), schritt)));
+      const naehe = Math.max(2, Math.round(anzahl * 0.15));
+      const naechste = (von: number, schritt: number, passt: (st: number[] | null | undefined) => boolean) => {
+        for (let j = von + schritt, n = 1; n <= naehe && j >= 0 && j < anzahl; j += schritt, n++) if (passt(stuecke[j])) return true;
+        return false;
+      };
+      const reichtHinein = (st: number[] | null | undefined) => st === null;
+      const grenze = (st: number[] | null | undefined) => st === null || st?.length === 0;
+      stuecke.forEach((stueck, i) => {
+        if (!stueck?.length) return;
+        const imBild = (naechste(i, -1, reichtHinein) || naechste(i, 1, reichtHinein)) && naechste(i, -1, grenze) && naechste(i, 1, grenze);
+        if (!imBild) weg.push(...stueck);
+      });
     };
     // Die Ecken des Rahmens gehören zu zwei Bändern zugleich.
     for (const k of glied) {
       const x = k % gw, y = (k - x) / gw;
       if ((x < tief || x >= gw - tief) && (y < tief || y >= gh - tief)) weg.push(k);
     }
-    for (let x = 0; x < gw; x++) { lauf(x, gw); lauf((gh - 1) * gw + x, -gw); }
-    for (let y = 0; y < gh; y++) { lauf(y * gw, 1); lauf(y * gw + gw - 1, -1); }
+    kante(gw, (x) => x, gw);
+    kante(gw, (x) => (gh - 1) * gw + x, -gw);
+    kante(gh, (y) => y * gw, 1);
+    kante(gh, (y) => y * gw + gw - 1, -1);
   }
   // Was vom Rahmen im Randband stehen blieb, wird dort für sich betrachtet:
   // Hinter einem Streifen Papier hängen Striche des Schnitts sonst über den
@@ -1134,12 +1177,18 @@ export function randSaeubern(bild: Pixel, band = 0.06): number {
     const x = k % gw, y = (k - x) / gw;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
       const xx = x + dx, yy = y + dy;
-      if (xx >= 0 && yy >= 0 && xx < gw && yy < gh) malen[yy * gw + xx] = 1;
+      if (xx >= 0 && yy >= 0 && xx < gw && yy < gh) malen[yy * gw + xx] = linie[k] ? 2 : Math.max(malen[yy * gw + xx], 1);
     }
   }
+  // Auch der Schnitt selbst kann als schmale Bildfläche erkannt sein: Schutz
+  // gibt nur ein Rechteck, das breiter ist als zwei Randbänder.
+  const breitBand = 2 * band * Math.min(w, h);
+  const bilder = schutz.filter((r) => Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 > breitBand);
   let zahl = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    if (!malen[Math.floor(y / zelle) * gw + Math.floor(x / zelle)]) continue;
+    const m = malen[Math.floor(y / zelle) * gw + Math.floor(x / zelle)];
+    if (!m) continue;
+    if (m === 1 && bilder.some((r) => x >= r.x0 && x <= r.x1 && y >= r.y0 && y <= r.y1)) continue;
     const i = (y * w + x) * 4;
     d[i] = papier[0]; d[i + 1] = papier[1]; d[i + 2] = papier[2];
     zahl++;
@@ -1203,6 +1252,11 @@ function ohneAbbildungen(bild: Pixel, maske: Aufbereitet["maske"]): Pixel {
   return { breite: w, hoehe: h, daten };
 }
 
+/** Ein Rechteck aus Feldern in Bildpunkten. */
+function inPunkten(r: Rechteck, feld: number): Rechteck {
+  return { x0: r.x0 * feld, y0: r.y0 * feld, x1: (r.x1 + 1) * feld - 1, y1: (r.y1 + 1) * feld - 1 };
+}
+
 /**
  * Alles zusammen: Lage prüfen (quer → drehen, schräg → gerade), Beleuchtung
  * ausgleichen, Befund erheben. Gibt das fertige Bild zurück.
@@ -1213,6 +1267,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   const probe = { breite: bild.breite, hoehe: bild.hoehe, daten: new Uint8ClampedArray(bild.daten) };
   const farbe = farbAnteil(eingang);
   const { dunkel, buntAnteil, bildAnteil, maske } = aufbereiten(probe, { farbig: false });
+  let abbildungen = maske.abbildungen.map((r) => inPunkten(r, maske.feld));
   let lage = dunkel ? { tinte: 0, schraeg: 0, quer: false, zeilen: 0 } : textLage(probe);
   // Linien in Abbildungen (Siegelreihen, Mauern, Säbel) täuschen Zeilen vor:
   // Schräglage und Richtung nur am Text messen. Tinte und Zeilen gelten für
@@ -1244,7 +1299,8 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   if (farbig) {
     if (Math.abs(lage.schraeg) >= 0.3) bild = geradeDrehen(bild, -lage.schraeg);
     if (bildseite) bild = schwarzenRandAbschneiden(bild);
-    aufbereiten(bild, { farbig: true });
+    const zweite = aufbereiten(bild, { farbig: true }).maske;
+    abbildungen = zweite.abbildungen.map((r) => inPunkten(r, zweite.feld));
   } else {
     // Graue Textseite: Die Probe, an der die Lage gemessen wurde, ist schon
     // die aufbereitete Seite; ein zweites Aufbereiten kostete die halbe
@@ -1254,7 +1310,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Nicht auf einer Seite, die fast ganz Bild ist (Einband): Dort gibt es
   // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse; es gäbe
   // helle Flecken in den Ecken.
-  if (!dunkel && bildAnteil <= 0.6) randSaeubern(bild);
+  if (!dunkel && bildAnteil <= 0.6) randSaeubern(bild, 0.06, abbildungen);
   const sm = schaerfeMessen(bild);
   const aufrecht = bildseite ? null : textAufrecht(bild);
   return {

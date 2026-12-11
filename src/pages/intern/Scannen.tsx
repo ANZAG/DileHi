@@ -28,11 +28,12 @@ import { ocrBeenden, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/
 import { nachName } from "@/lib/scan/ordner";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
 import {
-  allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, textLoeschen,
+  allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, textLaden, textLoeschen, textSpeichern,
   type Aufnahme, type Sitzung, type Weiche,
 } from "@/lib/scan/speicher";
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
-import { zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
+import { VERARBEITUNG_STAND, zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
+import { seitenAuffrischen } from "@/lib/scan/auffrischen";
 import { stehtAufDemKopf } from "@/lib/scan/aufbereitung";
 import { doppelseitenFuer, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import { useToast } from "@/hooks/use-toast";
@@ -442,7 +443,7 @@ const Scannen = () => {
         const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
         const { seiten } = fertig;
         const id = neueKennung();
-        const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
         aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
         if (seiten.some((x) => seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
@@ -464,7 +465,7 @@ const Scannen = () => {
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
         const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
-        const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
         const s = sitzungRef.current;
         const e = s ? ersetzenIn(s.aufnahmen, ziel, neu) : null;
         if (!e) {
@@ -621,7 +622,7 @@ const Scannen = () => {
         const seiten = await seitenMachen(roh, z);
         aendern((s) => ({
           ...s,
-          aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, ...extra, zuschnitt: z, seiten } : a)),
+          aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, ...extra, zuschnitt: z, seiten, stand: VERARBEITUNG_STAND } : a)),
         }));
         for (const s of alt.seiten) { await dateiLoeschen(s.bildId); await textLoeschen(s.id); }
         bilderVergessen(alt.seiten.map((s) => s.bildId));
@@ -632,6 +633,54 @@ const Scannen = () => {
       }
     });
   };
+
+  /**
+   * Eine Aufnahme mit dem neuesten Stand der Bildverarbeitung neu rechnen.
+   * Die Seiten behalten ihre Kennung und ihren gelesenen Text (siehe
+   * `seitenAuffrischen`); fehlt das Foto, bleibt alles, wie es ist.
+   */
+  const auffrischen = async (aufnahmeId: string) => {
+    const alt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
+    if (!alt) return;
+    const roh = await rohLaden(alt.rohId).catch(() => undefined);
+    const neu = roh ? await seitenMachen(roh, alt.zuschnitt).catch(() => []) : [];
+    const jetzt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
+    // Unterdessen von Hand geändert (neu zugeschnitten, gedreht, gelöscht): Das gilt.
+    const unveraendert = jetzt && jetzt.seiten.map((x) => x.bildId).join() === alt.seiten.map((x) => x.bildId).join();
+    const r = unveraendert ? seitenAuffrischen(alt.seiten, neu) : { seiten: jetzt?.seiten ?? [], getauscht: [], verworfen: neu };
+    aendern((s) => ({
+      ...s,
+      aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, seiten: unveraendert ? r.seiten : a.seiten, stand: VERARBEITUNG_STAND } : a)),
+    }));
+    for (const { alt: a, neu: n } of r.getauscht) {
+      // Der Text gilt weiter: Zuschnitt und Lage der Seite sind dieselben.
+      const text = await textLaden(a.id);
+      if (text && (!text.bildId || text.bildId === a.bildId)) await textSpeichern(a.id, { ...text, bildId: n.bildId });
+      await dateiLoeschen(a.bildId);
+    }
+    for (const v of r.verworfen) await dateiLoeschen(v.bildId);
+    bilderVergessen([...r.getauscht.map((g) => g.alt.bildId), ...r.verworfen.map((v) => v.bildId)]);
+  };
+
+  // Ältere Aufnahmen nach und nach neu rechnen, eine nach der anderen und
+  // nur, wenn sonst nichts zu tun ist: Neue Fotos gehen immer vor.
+  const [auffrischRunde, setAuffrischRunde] = useState(0);
+  const auffrischenLaeuft = useRef(false);
+  const kameraOffen = istHandy && vollbild;
+  const veraltet = sitzung?.aufnahmen.filter((a) => (a.stand ?? 0) < VERARBEITUNG_STAND).length ?? 0;
+  useEffect(() => {
+    if (!sitzung || veraltet === 0 || inArbeit > 0 || lauf || kameraOffen || auffrischenLaeuft.current) return;
+    const naechste = sitzung.aufnahmen.find((a) => (a.stand ?? 0) < VERARBEITUNG_STAND);
+    if (!naechste) return;
+    auffrischenLaeuft.current = true;
+    kette.current = kette.current
+      .then(() => auffrischen(naechste.id))
+      .catch(() => undefined)
+      .finally(() => {
+        auffrischenLaeuft.current = false;
+        setAuffrischRunde((r) => r + 1);
+      });
+  }, [veraltet, inArbeit, lauf, kameraOffen, auffrischRunde]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zuschneidenUebernehmen = (z: Zuschnitt) => {
     const auftrag = zuschneiden;
@@ -929,6 +978,11 @@ const Scannen = () => {
           <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border bg-card text-sm">
             <span>
               {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {zielText(sitzung.weiche)}
+              {veraltet > 0 && (
+                <span className="block text-xs text-muted-foreground">
+                  Vorschauen werden verbessert … ({veraltet} {veraltet === 1 ? "Aufnahme" : "Aufnahmen"} offen)
+                </span>
+              )}
               {sicherungsStand && !tausch && (
                 <span className="block text-xs text-muted-foreground">
                   {sicherungsStand.fehler

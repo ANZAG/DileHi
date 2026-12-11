@@ -95,6 +95,13 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
   return beste >= 0 && sprung >= hellste * 0.12 ? beste / n : vorgabe;
 }
 
+/**
+ * Stand der Bildverarbeitung. Erhöhen, wenn neue Regeln schon gemachte
+ * Seiten sichtbar besser machen: Aufnahmen mit älterem Stand rechnet der
+ * Scanner dann im Hintergrund aus ihrem Foto neu.
+ */
+export const VERARBEITUNG_STAND = 1;
+
 /** In so viele Bänder übereinander wird die Doppelseite für die Suche nach dem Bund geteilt. */
 const BUND_BAENDER = 3;
 
