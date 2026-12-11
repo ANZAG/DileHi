@@ -241,6 +241,27 @@ describe("Textseite mit Farbe und Abbildung", () => {
     expect(Math.max(...himmel)).toBeGreaterThan(120);
   });
 
+  it("lässt einem Foto auf einer grauen Textseite seine Grautöne", () => {
+    const s = seite();
+    // Ohne die rote Überschrift bleibt die Seite grau.
+    for (let y = 60; y < 110; y++) for (let x = 70; x < 420; x++) s.daten.set([200, 200, 198], (y * s.breite + x) * 4);
+    // Ein heller Kopf im Foto, fast so hell wie das Papier.
+    for (let y = 600; y < 720; y++) for (let x = 100; x < 500; x++) {
+      const g = 150 + 45 * Math.sin(x / 40) * Math.cos(y / 30);
+      s.daten.set([g, g, g], (y * s.breite + x) * 4);
+    }
+    const { bild, befund } = seiteAufbereiten(s, { farbig: false, nichtVierteln: true });
+    expect(befund.farbig).toBe(false);
+    const toene = new Set<number>();
+    for (let y = 600; y < 720; y += 3) for (let x = 100; x < 500; x += 3) toene.add(bild.daten[(y * bild.breite + x) * 4] >> 4);
+    // Mitteltöne statt nur Schwarz und Weiss.
+    expect(toene.size).toBeGreaterThan(5);
+    let weiss = 0, n = 0;
+    for (let y = 600; y < 720; y += 3) for (let x = 100; x < 500; x += 3, n++) if (bild.daten[(y * bild.breite + x) * 4] > 245) weiss++;
+    expect(weiss / n).toBeLessThan(0.1);
+    expect(hell(bild, 30, 300)).toBeGreaterThan(245);
+  });
+
   it("hält einen Rückumschlag mit weisser Schrift auf grauem Grund nicht für Papier", () => {
     const w = 600, h = 800, daten = new Uint8ClampedArray(w * h * 4);
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {

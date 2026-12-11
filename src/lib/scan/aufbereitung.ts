@@ -1014,6 +1014,12 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
   }
   const papier = pn ? [pr / pn, pg / pn, pb / pn] : [255, 255, 255];
   const tief = Math.max(2, Math.round((Math.min(gw, gh) * band)));
+  // Auch der Schnitt selbst kann als schmale Bildfläche erkannt sein: Schutz
+  // gibt nur ein Rechteck, das breiter ist als zwei Randbänder.
+  const breitBand = 2 * band * Math.min(w, h);
+  const bilder = schutz.filter((r) => Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 > breitBand);
+  const inBild = (x0: number, x1: number, y0: number, y1: number) =>
+    bilder.some((r) => x0 * zelle >= r.x0 && (x1 + 1) * zelle - 1 <= r.x1 && y0 * zelle >= r.y0 && (y1 + 1) * zelle - 1 <= r.y1);
   const saum = Math.max(1, Math.round(tief / 8));
   const marke = new Int32Array(gw * gh).fill(-1);
   const weg: number[] = [];
@@ -1060,6 +1066,9 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
     const beruehrt = (links && x0 <= saum) || (rechts && x1 >= gw - 1 - saum) || (oben && y0 <= saum) || (unten && y1 >= gh - 1 - saum);
     const senkrecht = (links || rechts) && y1 - y0 + 1 >= gh * 0.15 && x1 - x0 + 1 <= Math.max(2, tief / 2);
     const waagrecht = (oben || unten) && x1 - x0 + 1 >= gw * 0.15 && y1 - y0 + 1 <= Math.max(2, tief / 2);
+    // Eine Linie ganz in einer Abbildung, die den Rand nicht berührt, ist
+    // deren Rahmen oder Zeichnung, nicht der Schnitt.
+    if (!beruehrt && (senkrecht || waagrecht) && inBild(x0, x1, y0, y1)) continue;
     if (beruehrt || senkrecht || waagrecht) {
       weg.push(...glied);
       if (senkrecht || waagrecht) for (const k of glied) linie[k] = 1;
@@ -1180,10 +1189,6 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
       if (xx >= 0 && yy >= 0 && xx < gw && yy < gh) malen[yy * gw + xx] = linie[k] ? 2 : Math.max(malen[yy * gw + xx], 1);
     }
   }
-  // Auch der Schnitt selbst kann als schmale Bildfläche erkannt sein: Schutz
-  // gibt nur ein Rechteck, das breiter ist als zwei Randbänder.
-  const breitBand = 2 * band * Math.min(w, h);
-  const bilder = schutz.filter((r) => Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 > breitBand);
   let zahl = 0;
   for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
     const m = malen[Math.floor(y / zelle) * gw + Math.floor(x / zelle)];
@@ -1258,6 +1263,70 @@ function inPunkten(r: Rechteck, feld: number): Rechteck {
 }
 
 /**
+ * Abbildungen einer grauen Textseite mit ihren Grautönen einsetzen. Die
+ * Textseite wird auf Schwarz und Weiss getrimmt; ein Foto oder ein Stich
+ * würde dabei hart. In den Rechtecken der Abbildungen gilt darum das
+ * Ergebnis der schonenden Aufbereitung für Bildseiten, in Grau.
+ *
+ * @param ziel    Die aufbereitete Textseite, gleich gross wie `foto`.
+ * @param foto    Das Foto der Seite vor dem Aufbereiten.
+ * @param rechtecke Rechtecke der Abbildungen in Bildpunkten.
+ * @returns Die Rechtecke, so weit die Abbildungen tatsächlich reichen.
+ */
+function abbildungenEinsetzen(ziel: Pixel, foto: Pixel, rechtecke: Rechteck[]): Rechteck[] {
+  const kurz = Math.min(ziel.breite, ziel.hoehe);
+  // Schmale Streifen (Schatten am Bund, Schnitt) sind keine Abbildung.
+  const bilder = rechtecke.filter((r) => Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 > 0.12 * kurz);
+  if (!bilder.length) return rechtecke;
+  const schonend = { breite: foto.breite, hoehe: foto.hoehe, daten: new Uint8ClampedArray(foto.daten) };
+  aufbereiten(schonend, { farbig: true });
+  const { breite: w, hoehe: h } = ziel;
+  const grau = (i: number) => (schonend.daten[i] * 77 + schonend.daten[i + 1] * 150 + schonend.daten[i + 2] * 29) >> 8;
+  // Ist die Zeile (oder Spalte) neben dem Rechteck noch Bild? Papier ist
+  // nach dem schonenden Aufbereiten weiss, eine Textzeile grösstenteils
+  // auch; im Bild ist selbst heller Himmel noch getönt. Bis dahin wird
+  // erweitert, sonst bliebe ein Ausläufer des Bildes neben einem grauen
+  // Kasten schwarzweiss.
+  const bildDrin = (ax: number, ay: number, bx: number, by: number) => {
+    let getoent = 0, linie = 0, n = 0;
+    if (bx < ax || by < ay) return false;
+    for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++, n++) {
+      const i = (y * w + x) * 4;
+      if (grau(i) < 235) getoent++;
+      if (ziel.daten[i] < 200) linie++;
+    }
+    // Ein grauer Saum ohne jede Linie (Schatten unter dem Bild) ist kein Bild mehr.
+    return getoent > n * 0.5 && linie > n * 0.05;
+  };
+  const gesetzt = rechtecke.filter((r) => !bilder.includes(r));
+  for (const r of bilder) {
+    let y0 = Math.max(0, r.y0), y1 = Math.min(h - 1, r.y1), x0 = Math.max(0, r.x0), x1 = Math.min(w - 1, r.x1);
+    // Eine Strichzeichnung ist fast nur Papier und Linie: Sie bleibt
+    // schwarzweiss, sonst stünde sie in einem grauen Kasten.
+    let hell = 0, n = 0;
+    for (let y = y0; y <= y1; y += 4) for (let x = x0; x <= x1; x += 4, n++) if (grau((y * w + x) * 4) >= 192) hell++;
+    if (hell >= n * 0.45) { gesetzt.push(r); continue; }
+    const weitX = x1 - x0, weitY = y1 - y0;
+    // Nicht in das Randband hinein: Dort liegen Schnitt und Schatten, die
+    // `randSaeubern` als Rand erkennen soll.
+    const rand = Math.round(0.06 * kurz);
+    const innen = (a: number, b: number, n: number) => [Math.max(a, rand), Math.min(b, n - 1 - rand)];
+    const [ix0, ix1] = innen(x0, x1, w);
+    for (let i = 0; i < weitY && y0 > rand && bildDrin(ix0, y0 - 1, ix1, y0 - 1); i++) y0--;
+    for (let i = 0; i < weitY && y1 < h - 1 - rand && bildDrin(ix0, y1 + 1, ix1, y1 + 1); i++) y1++;
+    const [iy0, iy1] = innen(y0, y1, h);
+    for (let i = 0; i < weitX && x0 > rand && bildDrin(x0 - 1, iy0, x0 - 1, iy1); i++) x0--;
+    for (let i = 0; i < weitX && x1 < w - 1 - rand && bildDrin(x1 + 1, iy0, x1 + 1, iy1); i++) x1++;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const i = (y * w + x) * 4;
+      ziel.daten[i] = ziel.daten[i + 1] = ziel.daten[i + 2] = grau(i);
+    }
+    gesetzt.push({ x0, y0, x1, y1 });
+  }
+  return gesetzt;
+}
+
+/**
  * Alles zusammen: Lage prüfen (quer → drehen, schräg → gerade), Beleuchtung
  * ausgleichen, Befund erheben. Gibt das fertige Bild zurück.
  */
@@ -1307,6 +1376,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
     // Graue Textseite: Die Probe, an der die Lage gemessen wurde, ist schon
     // die aufbereitete Seite; ein zweites Aufbereiten kostete die halbe
     // Rechenzeit. Beim Drehen werden die Ecken weiss wie das Papier.
+    if (!lage.quer && !dunkel) abbildungen = abbildungenEinsetzen(fertig, eingang, abbildungen);
     bild = Math.abs(lage.schraeg) >= 0.3 ? geradeDrehen(fertig, -lage.schraeg) : fertig;
   }
   // Nicht auf einer Seite, die fast ganz Bild ist (Einband): Dort gibt es
