@@ -53,6 +53,8 @@ export interface Sitzung {
   abschluss?: AbschlussStand;
   /** Freiwillige Angaben fürs PDF und den Text-Export. */
   angaben?: BuchAngaben;
+  /** Das angefangene Buch in SharePoint (Tabelle `scan_projects`), sobald es eines gibt. */
+  projekt?: string;
   /**
    * Den Text liest nach dem Hochladen der Server; hier nur die ersten Seiten (für Titel
    * und Autor). Fehlt der Wert, gilt: am Handy ja, am Rechner nein.
@@ -124,7 +126,16 @@ export const dateiLoeschen = (id: string) => auftrag("dateien", "readwrite", (a)
 /** Gelesener Text einer Seite; `bildId` sagt, zu welchem Bild er gehört (fehlt bei älteren Einträgen). */
 export type GespeicherterText = OcrErgebnis & { bildId?: string };
 export const textLaden = (seiteId: string) => lesen<GespeicherterText>("text", seiteId);
-export const textSpeichern = (seiteId: string, t: GespeicherterText) => auftrag("text", "readwrite", (a) => a.put(t, seiteId));
+const textHoerer = new Set<(seiteId: string) => void>();
+/** Meldet jeden neu gespeicherten Text – die Sicherung lädt ihn dann hoch. */
+export function beiNeuemText(hoerer: (seiteId: string) => void): () => void {
+  textHoerer.add(hoerer);
+  return () => textHoerer.delete(hoerer);
+}
+export const textSpeichern = async (seiteId: string, t: GespeicherterText) => {
+  await auftrag("text", "readwrite", (a) => a.put(t, seiteId));
+  for (const h of textHoerer) h(seiteId);
+};
 export const textLoeschen = (seiteId: string) => auftrag("text", "readwrite", (a) => a.delete(seiteId)).catch(() => undefined);
 
 export const merkerLaden = <T>(schluessel: string) => lesen<T>("merker", schluessel);

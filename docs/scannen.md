@@ -605,6 +605,33 @@ Ein Buch mit 200 Doppelseiten aus einer 4K-Kamera braucht im Browser grob
 300–500 MB. Das schaffen Rechner und aktuelle Handys; bei sehr dicken
 Büchern lieber in Bänden scannen.
 
+## Sicherung in SharePoint, Buch fortsetzen
+
+Jede Aufnahme geht zusätzlich gleich nach SharePoint, in den Ordner
+`Scanner/<Kennung>`: das Originalfoto (`<rohId>.jpg`), die fertigen Seiten
+(`<bildId>.jpg`), der gelesene Text (`t-<seitenId>.json`) und zuletzt der
+Stand der Sitzung (`sitzung.json`). Das läuft im Hintergrund, eine Datei
+nach der anderen; ohne Netz versucht es die Sicherung alle 30 Sekunden
+wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
+über mobile Daten, wenn kein WLAN da ist.
+
+- Welche Bücher offen sind, steht in der Tabelle `scan_projects`
+  (Titel, Seitenzahl, Gerät, letzte Änderung). Jeder sieht nur seine eigenen.
+- Öffnet man *Scannen* auf einem Gerät ohne angefangenes Buch, stehen dort
+  die **angefangenen Bücher** mit „Weitermachen“. Geholt werden der Stand,
+  die Seiten und der Text; die Originalfotos erst, wenn eine Seite neu
+  zugeschnitten wird.
+- Ging es mit dem Buch auf einem anderen Gerät weiter, bietet der Scanner
+  an, diesen Stand zu holen.
+- Ist das PDF hochgeladen oder wird das Buch verworfen, verschwinden Ordner
+  und Eintrag. Der Ordner `Scanner` erscheint nicht im Eingangskorb.
+- Für die Fehlersuche liegen dort die Originalfotos so, wie die Kamera sie
+  geliefert hat.
+
+Edge Function `sharepoint-files`, Aktionen `scan-hochladen`, `scan-dateien`,
+`scan-loeschen` (nur für eigene Bücher). Code in `src/lib/scan/sicherung.ts`
+und `src/daten/scanBuecher.ts`.
+
 ## Aufbau für gute Ergebnisse
 
 - **Kamera senkrecht über dem Buch**, nicht schräg vom Monitor: Das Buch
@@ -625,7 +652,8 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/quelltext.test.ts`, `src/test/scanOrdner.test.ts`,
 `src/test/scanFinger.test.ts`, `src/test/scanRand.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
-`src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`.
+`src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
+`src/test/scanSicherung.test.ts`.
 
 ## Später
 

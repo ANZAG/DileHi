@@ -3608,6 +3608,36 @@ export type Database = {
           },
         ]
       }
+      scan_projects: {
+        Row: {
+          created_at: string
+          created_by: string
+          device: string | null
+          id: string
+          pages: number
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          device?: string | null
+          id?: string
+          pages?: number
+          title?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          device?: string | null
+          id?: string
+          pages?: number
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       site_categories: {
         Row: {
           created_at: string
