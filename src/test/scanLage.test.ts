@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageGrob, lageMitBild } from "@/lib/scan/lage";
+import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageGrob, lageMitBild, lageMitOberflaeche } from "@/lib/scan/lage";
 import { punktDrehen, viereckAusAnzeige, viereckDrehenUm, viereckZurAnzeige, type Viereck } from "@/lib/scan/geometrie";
 
 /**
@@ -31,6 +31,18 @@ describe("Lage des Handys", () => {
     // 45° zwischen hochkant und quer: bleibt, wie es war
     expect(lageAus(35, -35, 0)).toBe(0);
     expect(lageAus(35, -35, 90)).toBe(90);
+  });
+
+  it("folgt bei querer Oberfläche ihr statt dem Sensor", () => {
+    // Sensor noch bei hochkant (flach gehalten oder ohne Erlaubnis), Oberfläche quer
+    expect(fotoDrehung(lageMitOberflaeche(0, true, 90), 90)).toBe(0);
+    expect(fotoDrehung(lageMitOberflaeche(0, true, 270), 270)).toBe(0);
+    // Browser meldet trotz querer Oberfläche keine Drehung
+    expect(fotoDrehung(lageMitOberflaeche(90, true, 0), 0)).toBe(0);
+    // Doppelseite steht quer im Bild: bleibt so
+    expect(fotoDrehung(lageMitBild(lageMitOberflaeche(0, true, 90), "quer", true, null, 90), 90)).toBe(0);
+    // Hochkant gilt weiter der Sensor
+    expect(lageMitOberflaeche(90, false, 0)).toBe(90);
   });
 
   it("zieht ab, was die Oberfläche selbst schon gedreht hat", () => {
