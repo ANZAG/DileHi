@@ -31,6 +31,12 @@ export interface Befund {
   schaerfeBild?: number;
   /** Felder mit Kontrast, auf denen die Schärfe gemessen ist. */
   schaerfeFelder?: number;
+  /**
+   * Lesbarkeit für die Texterkennung (siehe `lesbarkeit` in pruefung.ts),
+   * gemessen an zwei Streifen gleich nach der Aufnahme. `null`: zu wenig
+   * Text dafür; fehlt sie, ist die Seite noch nicht gelesen.
+   */
+  lesbarkeit?: number | null;
   /** Schräglage des Textes in Grad (so viel wurde gegen den Uhrzeigersinn zurückgedreht). */
   schraeg: number;
   /** Die Zeilen liefen senkrecht: Die Seite lag um 90° gedreht und wurde gedreht. */

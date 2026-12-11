@@ -3,6 +3,7 @@ import { leinwandFreigeben } from "./leinwand";
 import { createWorker, OEM, PSM, type Worker } from "tesseract.js";
 import type { Wort } from "./pdf";
 import { seitentextAufraeumen, spracheRaten } from "./text";
+import { lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, streifenLesbarkeit, zaehltFuerLesbarkeit } from "./pruefung";
 
 /**
  * Texterkennung im Browser, mit Tesseract.
@@ -257,6 +258,88 @@ export async function erkennenMitGegenprobe(bild: Blob, breite: number, schrift:
   if (!andere || r.sicherheit >= 70) return r;
   const zweit = await erkennen(bild, breite, andere, o);
   return zweit.sicherheit > r.sicherheit + 5 ? zweit : r;
+}
+
+/**
+ * Wo die Schärfe gelesen wird, als Anteile der Seitenhöhe: ein Streifen in
+ * der oberen, einer in der unteren Hälfte. Zusammen gut ein Drittel der
+ * Seite – an einem verwackelten Band fanden sie neun von zehn unscharfen
+ * Seiten, die ganze Seite zu lesen dauerte dreimal so lang.
+ */
+const SCHAERFE_STREIFEN: [number, number][] = [[0.28, 0.46], [0.64, 0.82]];
+
+/**
+ * Ein Streifen der Seite als Leinwand, wahlweise um 90° oder 270° gedreht
+ * (dann ein Streifen über die Breite der Seite).
+ */
+function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 | 270): HTMLCanvasElement {
+  const { width: b, height: h } = bmp;
+  const c = document.createElement("canvas");
+  const ctx = () => c.getContext("2d")!;
+  if (grad === 0) {
+    const y0 = Math.round(h * von), y1 = Math.round(h * bis);
+    c.width = b; c.height = y1 - y0;
+    ctx().drawImage(bmp, 0, y0, b, y1 - y0, 0, 0, b, y1 - y0);
+    return c;
+  }
+  const x0 = Math.round(b * von), x1 = Math.round(b * bis);
+  c.width = h; c.height = x1 - x0;
+  const k = ctx();
+  // 90° im Uhrzeigersinn: (x, y) → (h − y, x − x0); 270°: (x, y) → (y, b − x0 − x).
+  if (grad === 90) k.setTransform(0, 1, -1, 0, h, -x0);
+  else k.setTransform(0, -1, 1, 0, 0, b - b * von);
+  k.drawImage(bmp, 0, 0);
+  return c;
+}
+
+/**
+ * Wie gut liest sich eine aufbereitete Textseite – schnell genug für jede
+ * Aufnahme, auch am Handy neben der Kamera: Gelesen werden nur zwei
+ * Streifen (`SCHAERFE_STREIFEN`). Liest sich einer schlecht, auch quer
+ * gedreht, für quer gedruckte Tabellen (`streifenLesbarkeit`).
+ *
+ * @param tinte Anteil der Tinte auf der Seite (Befund), für Seiten, auf denen
+ *              die Erkennung fast nichts findet (`lesbarkeitOhneText`).
+ * @returns Lesbarkeit 0–100, `null` bei zu wenig Text.
+ */
+export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number): Promise<number | null> {
+  const worker = await arbeiterFuer(schrift, 0);
+  const bmp = await createImageBitmap(bild);
+  try {
+    let gefunden = 0;
+    const lies = async (grad: 0 | 90 | 270, bereiche = SCHAERFE_STREIFEN) => {
+      const werte: (number | null)[] = [];
+      gefunden = 0;
+      for (const s of bereiche) {
+        const c = streifen(bmp, s, grad);
+        try {
+          const { data } = await worker.recognize(c, {}, { text: false, blocks: true });
+          const woerter: { text: string; sicherheit: number }[] = [];
+          for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
+            if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence });
+          }
+          werte.push(lesbarkeit(woerter));
+          gefunden += woerter.filter(zaehltFuerLesbarkeit).length;
+        } finally {
+          leinwandFreigeben(c);
+        }
+      }
+      return werte;
+    };
+    let aufrecht = await lies(0);
+    // Kaum Wörter in den Streifen: eine kurze Seite (Widmung, Kapitelende) –
+    // oder so verwackelt, dass die Erkennung fast nichts findet. Dann die
+    // ganze Seite.
+    if (aufrecht.every((w) => w === null)) {
+      aufrecht = await lies(0, [[0, 1]]);
+      if (aufrecht[0] === null) return lesbarkeitOhneText(gefunden, tinte);
+    }
+    const wert = streifenLesbarkeit(aufrecht);
+    if (wert === null || wert >= LESBAR_GRENZE) return wert;
+    return streifenLesbarkeit(aufrecht, [await lies(90), await lies(270)]);
+  } finally {
+    bmp.close();
+  }
 }
 
 /** Die Worker beenden, wenn die Seite verlassen wird. */
