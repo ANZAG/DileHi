@@ -1296,7 +1296,7 @@ function abbildungenEinsetzen(ziel: Pixel, foto: Pixel, rechtecke: Rechteck[]): 
       if (ziel.daten[i] < 200) linie++;
     }
     // Ein grauer Saum ohne jede Linie (Schatten unter dem Bild) ist kein Bild mehr.
-    return getoent > n * 0.5 && linie > n * 0.05;
+    return getoent > n * 0.5 && linie > n * 0.01;
   };
   const gesetzt = rechtecke.filter((r) => !bilder.includes(r));
   for (const r of bilder) {
