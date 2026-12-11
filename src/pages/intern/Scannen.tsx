@@ -172,13 +172,7 @@ const Scannen = () => {
       const gespeichert = await sitzungLaden();
       if (!aktiv) return;
       if (gespeichert?.version === 1) {
-        const urls = new Map<string, string>();
-        for (const s of gespeichert.aufnahmen.flatMap((a) => a.seiten)) {
-          const b = await dateiLaden(s.bildId);
-          if (b) urls.set(s.bildId, URL.createObjectURL(await vorschauBild(b)));
-        }
-        if (!aktiv) return;
-        setBilder(urls);
+        // Vorschaubilder holt die Seitenliste nach, nur für die sichtbaren Seiten.
         setSitzung(gespeichert);
       } else {
         setSitzung(leereSitzung(gemerkterZuschnitt()));
@@ -267,6 +261,23 @@ const Scannen = () => {
       for (const [id, b] of klein) neu.set(id, URL.createObjectURL(b));
       return neu;
     });
+  };
+
+  const bilderInArbeit = useRef(new Set<string>());
+  const bilderNachladen = (ids: string[]) => {
+    const neu = ids.filter((id) => !bilderInArbeit.current.has(id));
+    if (!neu.length) return;
+    for (const id of neu) bilderInArbeit.current.add(id);
+    void (async () => {
+      for (const id of neu) {
+        try {
+          const b = await dateiLaden(id);
+          if (b) await bilderMerken([[id, b]]);
+        } finally {
+          bilderInArbeit.current.delete(id);
+        }
+      }
+    })();
   };
 
   const bilderVergessen = (ids: string[]) =>
@@ -950,6 +961,7 @@ const Scannen = () => {
               ersetztWird={ersetzen?.aufnahmeId}
               ersetztSeite={ersetzen?.seiteId}
               markiert={markiert}
+              onBilderNoetig={bilderNachladen}
             />
           )}
 
