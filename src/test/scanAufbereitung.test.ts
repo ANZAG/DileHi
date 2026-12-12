@@ -283,6 +283,21 @@ describe("Textseite mit Farbe und Abbildung", () => {
     expect(Math.max(...himmel)).toBeGreaterThan(120);
   });
 
+  it("weisst einen Schatten in der Ecke, der an keine Abbildung grenzt", () => {
+    const s = seite();
+    // Weicher Schatten oben links (Ecke am Bund): Papier bis 140 abgedunkelt, ohne Tinte.
+    for (let y = 0; y < 140; y++) for (let x = 0; x < 140; x++) {
+      const t = Math.max(0, 1 - Math.hypot(x, y) / 140);
+      const g = 200 - 60 * t;
+      s.daten.set([g, g, g * 0.99], (y * s.breite + x) * 4);
+    }
+    const { bild } = seiteAufbereiten(s, { farbig: false, nichtVierteln: true });
+    const an = (x: number, y: number) => Array.from(bild.daten.subarray((y * bild.breite + x) * 4, (y * bild.breite + x) * 4 + 3));
+    for (const [x, y] of [[50, 50], [80, 30], [30, 90]]) expect(Math.min(...an(x, y))).toBeGreaterThan(235);
+    // Der Himmel des Fotos grenzt an dessen dunkle Teile und bleibt.
+    expect(Math.max(...an(300, 530))).toBeLessThan(215);
+  });
+
   it("lässt einem Foto auf einer grauen Textseite seine Grautöne", () => {
     const s = seite();
     // Ohne die rote Überschrift bleibt die Seite grau.
