@@ -273,7 +273,11 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Rauch am Bildrand). Bedeckt es mindestens 40 % der Seite und reicht fast
   bis an den Rand (Gemälde bis zum Rand), gehört auch der Streifen davor
   dazu, soweit er dunkler als Papier ist; ein heller Rand bleibt Papier.
-  Sonst würden diese Flächen weiss gewaschen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
+  Sonst würden diese Flächen weiss gewaschen. Ein Feld, das nur dunkler
+  ist, als die Beleuchtung es erwartet (sonst ohne Merkmal einer
+  Abbildung), zählt nur, wenn es an eine sichere Abbildung grenzt: Für sich
+  allein ist es ein Schatten im Rand (Ecke am Bund, Daumen) und blieb als
+  grauer Fleck stehen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
   überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
   Prozent der Seite – blasse Seiten werden so kräftiger.
 - **Lage:** Die Tinte steht in Zeilen; quer zu ihnen hat ihr Profil scharfe

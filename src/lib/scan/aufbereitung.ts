@@ -511,14 +511,31 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     }
   }
   const roh01 = new Uint8Array(gw * gh);
+  const sicher: number[] = [];
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const k = y * gw + x;
     // Schrift im Schatten am Bund ist auch dunkler als die Fläche (sie folgt
     // dem Schatten nicht), aber sie hat Tinte: Sie bleibt Papier und Schrift.
     const schriftImSchatten = spalteSchatten[x] < 0.97 && tinte[k] >= 0.03;
     const zuDunkel = sollHell && !schriftImSchatten ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * spalteSchatten[x] * 0.88 : false;
-    roh01[k] = bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4 || zuDunkel ? 1 : 0;
+    if (bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4) { roh01[k] = 2; sicher.push(k); }
+    else if (zuDunkel) roh01[k] = 1;
   }
+  // Nur zu dunkel, sonst nichts von einer Abbildung: Das zählt nur, wo es an
+  // eine sichere Abbildung grenzt (Himmel eines Fotos). Für sich allein ist
+  // es ein Schatten im Rand (Ecke am Bund, Daumen) und bliebe als grauer
+  // Fleck stehen.
+  while (sicher.length) {
+    const k = sicher.pop()!;
+    const x = k % gw, y = (k - x) / gw;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const xx = x + dx, yy = y + dy;
+      if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
+      const n = yy * gw + xx;
+      if (roh01[n] === 1) { roh01[n] = 2; sicher.push(n); }
+    }
+  }
+  for (let k = 0; k < roh01.length; k++) roh01[k] = roh01[k] === 2 ? 1 : 0;
   // Nur, wo mehrere beisammenliegen: Ein einzelnes Feld ist eher eine fette
   // Überschrift oder unscharfe Schrift als eine Abbildung.
   const bildFeld = new Uint8Array(gw * gh);
