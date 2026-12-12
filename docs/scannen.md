@@ -390,9 +390,15 @@ Zeilen gerade, weiss, Daumen weg, 271 von 272 Wörtern richtig gelesen.
   Trennungen bleiben, wie gedruckt.
 - **Schrift Noto Sans**, eingebettet als Teilmenge (`ocr-modelle/`, OFL):
   Auch Zeichen ausserhalb von Windows-1252 lassen sich suchen und kopieren.
-- **Eine Seitengrösse** für alle Seiten (Median der Seitenverhältnisse),
-  jedes Bild mittig darauf; querformatige Seiten bleiben quer, in gleicher
-  Höhe. Ist die Auflösung jeder Seite bekannt (Nachbearbeitung), steht das
+- **Eine Seitengrösse** für alle Seiten (Median der Seitenverhältnisse,
+  `buchformat.ts`). Fotografierte Seiten kommen oft seitlich gestaucht oder
+  gestreckt aus der Aufbereitung (gewölbte Seite zum Bund hin, Zuschnitt bis
+  an den Fotorand), der Zuschnitt ist aber vollständig: Der Satzspiegel nimmt
+  überall denselben Anteil der Breite ein. Solche Seiten (bis Faktor 1,25
+  vom Buchformat) füllen das Format ganz, die Textebene wird mitgezogen; die
+  Seitenliste zeigt die Vorschaubilder genauso. Was stärker abweicht (Karte
+  zum Ausklappen), steht mittig in eigenem Verhältnis; querformatige Seiten
+  bleiben quer, in gleicher Höhe. Ist die Auflösung jeder Seite bekannt (Nachbearbeitung), steht das
   Bild in wahrer Grösse darauf statt aufs Format gezogen, und eine im Buch
   quer gedruckte Tafel bekommt das gedrehte Hochformat.
 - **Grösse:** JPEG-Qualität 0,75; die ausgeglichenen Seiten mit weissem

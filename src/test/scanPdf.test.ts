@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { PDFDocument } from "pdf-lib";
+import { PDFArray, PDFDocument, decodePDFRawStream, type PDFRawStream } from "pdf-lib";
 import { pdfBauen } from "@/lib/scan/pdf";
 import { fuerSuche, seitentextAufraeumen } from "@/lib/scan/text";
 
@@ -68,6 +68,26 @@ describe("Einheitliches PDF mit Textebene", () => {
     expect(g[1]).toEqual(g[2]);
     expect(g[3].height).toBeCloseTo(g[0].height, 5);
     expect(g[3].width).toBeGreaterThan(g[3].height);
+  });
+
+  it("zieht gestauchte Seiten aufs Format, Textebene mit, die Karte zum Ausklappen nicht", async () => {
+    const bytes = await pdfBauen([
+      { jpeg: JPEG, breite: 1000, hoehe: 1400 },
+      { jpeg: JPEG, breite: 1000, hoehe: 1400 },
+      { jpeg: JPEG, breite: 1200, hoehe: 1400, woerter: [{ text: "Gehorsam", x0: 600, y0: 100, x1: 1100, y1: 160 }] },
+      { jpeg: JPEG, breite: 1000, hoehe: 2400 },
+    ], "Gezogen");
+    const pdf = await PDFDocument.load(bytes);
+    const inhalt = (n: number) => {
+      const s = pdf.getPage(n).node.Contents();
+      const roh = s instanceof PDFArray ? s.asArray().map((r) => pdf.context.lookup(r) as PDFRawStream) : [s as PDFRawStream];
+      return roh.map((r) => Buffer.from(decodePDFRawStream(r).decode()).toString("latin1")).join("\n");
+    };
+    // 1200 Bildpunkte füllen 360 pt: 0,3 pt je Bildpunkt; die Zeile beginnt bei 600 · 0,3.
+    expect(inhalt(2)).toMatch(/\n360 0 0 50[34][.\d]* 0 0 cm/);
+    expect(inhalt(2)).toMatch(/1 0 0 1 180 /);
+    // Die lange Karte steht mittig, in ihrem eigenen Verhältnis.
+    expect(inhalt(3)).toMatch(/\n1 0 0 1 7[45][.\d]* [.\d]+ cm\n1 0 0 1 0 0 cm\n(209|210)[.\d]* 0 0 50[34][.\d]* 0 0 cm/);
   });
 
   it("bettet Noto Sans ein, setzt Sprache, Angaben und Seitenzählung", async () => {

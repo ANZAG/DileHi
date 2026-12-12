@@ -6,6 +6,7 @@ import {
 import fontkit from "@pdf-lib/fontkit";
 import { alteTextebeneEntfernen } from "./textebeneEntfernen";
 import { fuerSuche, type Bereich } from "./text";
+import { aufsFormat, buchVerhaeltnis } from "./buchformat";
 
 /**
  * Ein durchsuchbares PDF aus Seitenbildern.
@@ -25,9 +26,10 @@ import { fuerSuche, type Bereich } from "./text";
  * s, damit die Suche „Haus“ auch „Hauſ“ findet; den Wortlaut mit ſ hält die
  * Datenbank (source_pages).
  *
- * Alle Seiten bekommen dieselbe Grösse (Median der Seitenverhältnisse);
- * jedes Bild steht mittig darauf. Querformatige Seiten (ausklappbare Karten)
- * bleiben quer, in gleicher Höhe.
+ * Alle Seiten bekommen dieselbe Grösse (Median der Seitenverhältnisse).
+ * Fotografierte Seiten, die nur seitlich gestaucht oder gestreckt sind,
+ * füllen sie ganz (lib/scan/buchformat.ts); die übrigen stehen mittig darauf.
+ * Querformatige Seiten (ausklappbare Karten) bleiben quer, in gleicher Höhe.
  */
 
 export interface Wort {
@@ -194,8 +196,10 @@ function darstellbar(text: string, zeichen: Set<number> | null): string {
 }
 
 interface Lage {
-  /** Punkte je Bildpunkt. */
+  /** Punkte je Bildpunkt (senkrecht). */
   mass: number;
+  /** Punkte je Bildpunkt waagrecht, wenn die Seite aufs Buchformat gezogen ist. */
+  massX?: number;
   /** Ecke unten links des Bildes auf der Seite. */
   x: number;
   y: number;
@@ -211,13 +215,14 @@ function textEbene(font: PDFFont, schluessel: PDFName, zeichen: Set<number> | nu
     // Schriftgrösse aus der Höhe über der Grundlinie (Oberlänge ≈ 0,75 Geviert).
     const ueberGrund = Math.max(1, z.grund - z.y0);
     const groesse = Math.max(1, (ueberGrund / 0.75) * l.mass);
-    const breite = Math.max(1, (z.x1 - z.x0) * l.mass);
+    const massX = l.massX ?? l.mass;
+    const breite = Math.max(1, (z.x1 - z.x0) * massX);
     const natuerlich = font.widthOfTextAtSize(text, groesse);
     if (natuerlich <= 0) continue;
     ops.push(
       setFontAndSize(schluessel, groesse),
       setCharacterSqueeze(Math.max(1, Math.min(1000, (breite / natuerlich) * 100))),
-      setTextMatrix(1, 0, 0, 1, l.x + z.x0 * l.mass, l.y + l.hoehe - z.grund * l.mass),
+      setTextMatrix(1, 0, 0, 1, l.x + z.x0 * massX, l.y + l.hoehe - z.grund * l.mass),
       showText(font.encodeText(text)),
     );
   }
@@ -293,7 +298,7 @@ export function seitenFormat(seiten: { breite: number; hoehe: number; dpi?: numb
   const hoch = seiten.filter((s) => s.hoehe >= s.breite);
   const basis = hoch.length ? hoch : seiten;
   const breite = median(basis.map((s) => (s.breite * 72) / (s.dpi ?? dpi)));
-  const verhaeltnis = median(basis.map((s) => s.hoehe / s.breite)) || Math.SQRT2;
+  const verhaeltnis = buchVerhaeltnis(basis) ?? (median(basis.map((s) => s.hoehe / s.breite)) || Math.SQRT2);
   return { breite, hoehe: breite * verhaeltnis };
 }
 
@@ -341,6 +346,7 @@ export async function pdfBauen(seiten: PdfSeite[], angaben: PdfAngaben | string)
   }
 
   const format = a.format ?? seitenFormat(seiten, a.dpi);
+  const formatVerhaeltnis = format.hoehe / format.breite;
   for (const s of seiten) {
     const quer = s.breite > s.hoehe * 1.05;
     // Querformat: gleiche Höhe, Breite nach dem Bild. Mit bekannter
@@ -350,10 +356,13 @@ export async function pdfBauen(seiten: PdfSeite[], angaben: PdfAngaben | string)
     const passend = Math.min(seiteB / s.breite, seiteH / s.hoehe);
     // Wahre Grösse, wenn bekannt – aber nie über die Seite hinaus.
     const mass = s.dpi ? Math.min(passend, 72 / s.dpi) : passend;
-    const l: Lage = { mass, x: (seiteB - s.breite * mass) / 2, y: (seiteH - s.hoehe * mass) / 2, hoehe: s.hoehe * mass };
+    // Mit bekannter Auflösung ist das Bild schon in wahrer Grösse und wird nicht verzogen.
+    const l: Lage = !s.dpi && !quer && aufsFormat(s, formatVerhaeltnis)
+      ? { mass: seiteH / s.hoehe, massX: seiteB / s.breite, x: 0, y: 0, hoehe: seiteH }
+      : { mass, x: (seiteB - s.breite * mass) / 2, y: (seiteH - s.hoehe * mass) / 2, hoehe: s.hoehe * mass };
     const page = pdf.addPage([seiteB, seiteH]);
     const bild = await pdf.embedJpg(s.jpeg);
-    page.drawImage(bild, { x: l.x, y: l.y, width: s.breite * mass, height: l.hoehe });
+    page.drawImage(bild, { x: l.x, y: l.y, width: s.breite * (l.massX ?? l.mass), height: l.hoehe });
     if (s.woerter && s.woerter.length > 0) {
       // Die Schrift muss als Ressource an der Seite hängen, sonst kennt der
       // Leser den Namen im Textbefehl nicht.
