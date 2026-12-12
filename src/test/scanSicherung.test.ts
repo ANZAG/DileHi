@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { Sicherung } from "@/lib/scan/sicherung";
+import { dateienHolen, Sicherung } from "@/lib/scan/sicherung";
 import { textSpeichern, type Sitzung } from "@/lib/scan/speicher";
 
 const dateien = new Map<string, Blob>();
@@ -23,6 +23,9 @@ vi.mock("@/lib/scan/speicher", () => ({
 vi.mock("@/lib/functionError", () => ({
   invokeFunction: async (_name: string, { body }: { body: { action: string; namen?: string[] } }) => {
     aufrufe.push(body);
+    if (body.action === "scan-dateien") {
+      return { dateien: (body.namen ?? []).filter((n) => !n.startsWith("fehlt")).map((n) => ({ name: n, size: 1, url: `https://sp.example/${n}` })) };
+    }
     return { urls: Object.fromEntries((body.namen ?? []).map((n) => [n, `https://sp.example/${n}`])) };
   },
 }));
@@ -101,5 +104,20 @@ describe("Sicherung eines angefangenen Buches", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("Fehlende Bilder vom Server holen", () => {
+  beforeEach(() => { dateien.clear(); aufrufe.length = 0; });
+
+  it("holt in Bündeln zu 50, legt sie ab und lässt weg, was auch der Server nicht hat", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(new Blob(["x"]))));
+    const ids = [...Array.from({ length: 60 }, (_, i) => `b${i}`), "fehlt1"];
+    const geholt = await dateienHolen("p1", ids);
+    expect(geholt.size).toBe(60);
+    expect(dateien.has("b59")).toBe(true);
+    expect(dateien.has("fehlt1")).toBe(false);
+    expect(aufrufe.filter((a) => a.action === "scan-dateien").map((a) => a.namen?.length)).toEqual([50, 11]);
+    vi.unstubAllGlobals();
   });
 });

@@ -678,7 +678,8 @@ wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
 - Öffnet man *Scannen* auf einem Gerät ohne angefangenes Buch, stehen dort
   die **angefangenen Bücher** mit „Weitermachen“. Geholt werden der Stand,
   die Seiten und der Text; die Originalfotos erst, wenn eine Seite neu
-  zugeschnitten wird.
+  zugeschnitten wird. Fehlt eine Seite hier (das andere Gerät lud sie beim
+  Fortsetzen noch hoch), holen Vorschau und Texterkennung sie nach.
 - Ging es mit dem Buch auf einem anderen Gerät weiter, bietet der Scanner
   an, diesen Stand zu holen.
 - Ist das PDF hochgeladen oder wird das Buch verworfen, verschwinden Ordner

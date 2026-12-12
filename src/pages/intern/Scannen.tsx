@@ -14,7 +14,7 @@ import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
-import { buchHolen, buchLoeschen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
+import { buchHolen, buchLoeschen, dateienHolen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
 import { LESBAR_GRENZE, pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
@@ -307,6 +307,13 @@ const Scannen = () => {
     return hier ?? (projekt ? await rohHolen(projekt, rohId).catch(() => undefined) : undefined);
   };
 
+  /** Eine fertige Seite – vom Server, wenn sie auf diesem Gerät fehlt. */
+  const seiteLaden = async (bildId: string) => {
+    const hier = await dateiLaden(bildId);
+    const projekt = sitzungRef.current?.projekt;
+    return hier ?? (projekt ? (await dateienHolen(projekt, [bildId]).catch(() => undefined))?.get(bildId) : undefined);
+  };
+
   /** Die Sicherung des Buches löschen; scheitert das, bleibt nur ein verwaister Ordner. */
   const sicherungLoeschen = (projekt: string | undefined) => {
     sicherung.current?.beenden();
@@ -334,6 +341,7 @@ const Scannen = () => {
     istHandy && vollbild,
     // Neue Seiten liest der Server beim Einsetzen.
     tausch ? 0 : textNachts ? MASS_SEITEN : undefined,
+    seiteLaden,
   );
   const vorschlag = useTitelVorschlag(sitzung, ocr.stand);
 
@@ -364,13 +372,20 @@ const Scannen = () => {
     if (!neu.length) return;
     for (const id of neu) bilderInArbeit.current.add(id);
     void (async () => {
-      for (const id of neu) {
-        try {
+      const fehlen: string[] = [];
+      try {
+        for (const id of neu) {
           const b = await dateiLaden(id);
           if (b) await bilderMerken([[id, b]]);
-        } finally {
-          bilderInArbeit.current.delete(id);
+          else fehlen.push(id);
         }
+        const projekt = sitzungRef.current?.projekt;
+        if (fehlen.length && projekt) {
+          const geholt = await dateienHolen(projekt, fehlen).catch(() => new Map<string, Blob>());
+          if (geholt.size) await bilderMerken([...geholt]);
+        }
+      } finally {
+        for (const id of neu) bilderInArbeit.current.delete(id);
       }
     })();
   };
@@ -477,7 +492,7 @@ const Scannen = () => {
       const werte = new Map<string, number | null>();
       for (const seite of a.seiten) {
         if (!seite.befund || !seitePruefen(seite.befund, undefined).textseite) continue;
-        const bild = await dateiLaden(seite.bildId);
+        const bild = await seiteLaden(seite.bildId);
         if (!bild) continue;
         let wert = await schaerfeLesen(bild, buchSchrift ?? schaerfeSchrift.current, seite.befund.tinte);
         // Noch keine Schrift fürs Buch: Eine Seite, die in Antiqua schlecht
@@ -789,7 +804,7 @@ const Scannen = () => {
         const a = sitzungRef.current?.aufnahmen.find((x) => x.id === aufnahmeId);
         const seite = a?.seiten.find((x) => x.id === seiteId);
         if (!a || !seite) return;
-        const bild = await dateiLaden(seite.bildId);
+        const bild = await seiteLaden(seite.bildId);
         if (!bild) throw new Error("Das Bild der Seite fehlt im Zwischenspeicher.");
         const bmp = await createImageBitmap(bild);
         const c = document.createElement("canvas");
