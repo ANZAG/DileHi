@@ -58,11 +58,34 @@ async function herunterladen(url: string): Promise<Blob> {
  * Sie sind gross und werden nur zum Neu-Zuschneiden gebraucht.
  */
 export async function rohHolen(projekt: string, rohId: string): Promise<Blob | undefined> {
-  const [datei] = await fernDateien(projekt, [dateiName(rohId)]);
-  if (!datei) return undefined;
-  const blob = await herunterladen(datei.url);
-  await dateiSpeichern(rohId, blob);
-  return blob;
+  return (await dateienHolen(projekt, [rohId])).get(rohId);
+}
+
+/** So viele Namen nimmt die Edge Function je Aufruf. */
+const NAMEN_JE_AUFRUF = 50;
+
+/**
+ * Bilder vom Server holen, die auf diesem Gerät fehlen, und hier ablegen.
+ * Fertige Seiten fehlen etwa, wenn das Buch fortgesetzt wurde, während das
+ * andere Gerät sie noch hochlud.
+ *
+ * @param ids Kennungen der Bilder (Fotos oder Seiten).
+ * @returns Die gefundenen Bilder nach Kennung; was auch der Server nicht hat, fehlt.
+ */
+export async function dateienHolen(projekt: string, ids: string[]): Promise<Map<string, Blob>> {
+  const geholt = new Map<string, Blob>();
+  for (let i = 0; i < ids.length; i += NAMEN_JE_AUFRUF) {
+    const teil = ids.slice(i, i + NAMEN_JE_AUFRUF);
+    const urls = new Map((await fernDateien(projekt, teil.map(dateiName))).map((d) => [d.name, d.url]));
+    for (const id of teil) {
+      const url = urls.get(dateiName(id));
+      if (!url) continue;
+      const blob = await herunterladen(url);
+      await dateiSpeichern(id, blob);
+      geholt.set(id, blob);
+    }
+  }
+  return geholt;
 }
 
 /** Wann dieses Gerät das Buch zuletzt gesichert hat (`updated_at`), oder null. */

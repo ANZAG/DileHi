@@ -32,13 +32,16 @@ export type OcrZustand =
  * Am Handy, solange die Kamera offen ist: Dort teilen sich Kamera und
  * Texterkennung Rechenzeit und Speicher, und Safari lädt die Seite neu,
  * wenn es zu viel wird.
+ *
+ * `laden`: holt das Bild einer Seite (Vorgabe: aus dem Zwischenspeicher).
  */
 export function useTexterkennung(
   sitzung: Sitzung | null,
   onSchrift: (s: Schrift) => void,
   onKopfstand?: (aufnahmeId: string, grad: 90 | 180 | 270) => void,
   pausiert = false,
-  nurVorne?: number
+  nurVorne?: number,
+  laden: (bildId: string) => Promise<Blob | undefined> = dateiLaden
 ) {
   const [stand, setStand] = useState<Record<string, OcrZustand>>({});
   /**
@@ -79,7 +82,7 @@ export function useTexterkennung(
           return;
         }
         setze({ zustand: "liest" });
-        const bild = await dateiLaden(naechste.bildId);
+        const bild = await laden(naechste.bildId);
         if (!bild) throw new Error("Bild fehlt im Zwischenspeicher.");
         // Farbig gespeichert (Bildseite oder „Farbig“): zum Lesen grau und ausgeglichen.
         const b = naechste.befund;
