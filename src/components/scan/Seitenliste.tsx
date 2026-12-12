@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ArrowLeft, ArrowLeftRight, ArrowRight, Camera, ChevronUp, Crop, Loader2, RotateCcw, RotateCw, Trash2 } from "lucide-react";
 import type { Aufnahme } from "@/lib/scan/speicher";
 import { SCHRIFT_NAME } from "@/lib/scan/ocr";
 import { pruefungFuer, type Pruefung } from "@/lib/scan/pruefung";
+import { aufsFormat, buchVerhaeltnis } from "@/lib/scan/buchformat";
 import type { OcrZustand } from "./useTexterkennung";
 
 /**
@@ -14,6 +15,9 @@ import type { OcrZustand } from "./useTexterkennung";
  * Bei einem dicken Buch zeigt sie nur die letzten Aufnahmen: Hunderte
  * Vorschaubilder machen das Handy träge. Ältere kommen auf Wunsch dazu, in
  * Schritten; eine Seite mit Warnung bleibt immer sichtbar.
+ *
+ * Die Vorschaubilder stehen im Format des Buches, wie im PDF: Seiten, die
+ * nur seitlich gestaucht oder gestreckt sind, füllen es ganz.
  */
 
 /** So viele Aufnahmen zeigt die Liste am Ende, so viele kommen je Tipp dazu. */
@@ -72,6 +76,7 @@ function Lesestand({ z, pruefung, onNeu }: { z: OcrZustand | undefined; pruefung
 
 export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeLoeschen, onSeiteLoeschen, onZuschneiden, onSeiteDrehen, onUmdrehen, onTauschen, onNeuLesen, onGegenlesen, onErsetzen, ersetztWird, ersetztSeite, markiert, onBilderNoetig }: Props) {
   const [mehr, setMehr] = useState(0);
+  const verhaeltnis = useMemo(() => buchVerhaeltnis(aufnahmen.flatMap((a) => a.seiten)), [aufnahmen]);
   const ab = Math.max(0, aufnahmen.length - ZULETZT - mehr);
   const ersteNummer: number[] = [];
   let zaehler = 0;
@@ -118,8 +123,11 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
               const pruefung = pruefungFuer(s.befund, ocr[s.id]);
               return (
                 <div key={s.id} className="flex-1 min-w-0 space-y-1">
-                  <div className={`relative aspect-[3/4] bg-muted rounded overflow-hidden ${wartet ? "ring-2 ring-primary" : pruefung?.art === "pruefen" ? "ring-2 ring-amber-500" : ""}`}>
-                    {url && <img src={url} alt={`Seite ${nummer}`} loading="lazy" className="absolute inset-0 w-full h-full object-contain" />}
+                  <div
+                    className={`relative bg-muted rounded overflow-hidden ${verhaeltnis ? "" : "aspect-[3/4]"} ${wartet ? "ring-2 ring-primary" : pruefung?.art === "pruefen" ? "ring-2 ring-amber-500" : ""}`}
+                    style={verhaeltnis ? { aspectRatio: `1 / ${verhaeltnis}` } : undefined}
+                  >
+                    {url && <img src={url} alt={`Seite ${nummer}`} loading="lazy" className={`absolute inset-0 w-full h-full ${aufsFormat(s, verhaeltnis) ? "object-fill" : "object-contain"}`} />}
                     <button
                       type="button"
                       onClick={() => onSeiteDrehen(a.id, s.id)}
