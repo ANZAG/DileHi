@@ -469,7 +469,7 @@ const Scannen = () => {
         if (seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
         }
-        schaerfePruefen(id);
+        schaerfePruefen(id, seiten);
       } catch (err) {
         setFehler(`Eine Aufnahme liess sich nicht verarbeiten: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
@@ -482,15 +482,19 @@ const Scannen = () => {
    * Gleich nach der Aufnahme lesen, ob ihre Textseiten scharf sind
    * (`schaerfeLesen`) – die Bildmessung allein übersah zu viele verwackelte
    * Seiten. Unscharf: in der Kamera anbieten, die Aufnahme zu ersetzen.
+   *
+   * @param seiten Die eben gemachten Seiten. Sie kommen mit, weil die
+   *               Sitzung sie erst nach dem nächsten Zeichnen kennt.
+   * @param melden Unscharfe Seiten gleich anzeigen (nicht beim Nachholen).
    */
-  const schaerfePruefen = (aufnahmeId: string) => {
+  const schaerfePruefen = (aufnahmeId: string, seiten: Aufnahme["seiten"], melden = true) => {
     schaerfeKette.current = schaerfeKette.current.then(async () => {
-      const a = sitzungRef.current?.aufnahmen.find((x) => x.id === aufnahmeId);
-      if (!a) return;
-      const s = sitzungRef.current!;
+      const s = sitzungRef.current;
+      if (!s) return;
       const buchSchrift = s.schriftWahl && s.schriftWahl !== "auto" ? s.schriftWahl : s.schrift;
+      // Je Bild: Ist die Seite inzwischen neu gemacht, gilt der Wert nicht für sie.
       const werte = new Map<string, number | null>();
-      for (const seite of a.seiten) {
+      for (const seite of seiten) {
         if (!seite.befund || !seitePruefen(seite.befund, undefined).textseite) continue;
         const bild = await seiteLaden(seite.bildId);
         if (!bild) continue;
@@ -502,21 +506,21 @@ const Scannen = () => {
           const zweit = await schaerfeLesen(bild, andere, seite.befund.tinte);
           if (zweit !== null && zweit > wert) { wert = zweit; schaerfeSchrift.current = andere; }
         }
-        werte.set(seite.id, wert);
+        werte.set(seite.bildId, wert);
       }
       if (!werte.size) return;
       aendern((x) => ({
         ...x,
         aufnahmen: x.aufnahmen.map((y) => y.id !== aufnahmeId ? y : {
           ...y,
-          seiten: y.seiten.map((z) => z.befund && werte.has(z.id) ? { ...z, befund: { ...z.befund, lesbarkeit: werte.get(z.id)! } } : z),
+          seiten: y.seiten.map((z) => z.befund && werte.has(z.bildId) ? { ...z, befund: { ...z.befund, lesbarkeit: werte.get(z.bildId)! } } : z),
         }),
       }));
-      if ([...werte.values()].some((w) => w !== null && w < LESBAR_GRENZE)) {
+      if (melden && [...werte.values()].some((w) => w !== null && w < LESBAR_GRENZE)) {
         const jetzt = sitzungRef.current?.aufnahmen ?? [];
         const letzte = jetzt[jetzt.length - 1]?.id === aufnahmeId;
         const text = letzte
-          ? (a.seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf")
+          ? (seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf")
           : `${seitenBezeichnung(jetzt, { aufnahmeId })} unscharf`;
         setWarnung({ aufnahmeId, text });
       }
@@ -542,7 +546,7 @@ const Scannen = () => {
         }
         aendern((x) => ({ ...x, aufnahmen: ersetzenIn(x.aufnahmen, ziel, neu)?.aufnahmen ?? x.aufnahmen }));
         setMarkiert(neu.id);
-        schaerfePruefen(neu.id);
+        schaerfePruefen(neu.id, neu.seiten);
         if (e.weg.aufnahme) await dateiLoeschen(e.weg.aufnahme.rohId);
         for (const w of e.weg.seiten) { await dateiLoeschen(w.bildId); await textLoeschen(w.id); }
         bilderVergessen(e.weg.seiten.map((w) => w.bildId));
@@ -692,6 +696,7 @@ const Scannen = () => {
           ...s,
           aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, ...extra, zuschnitt: z, seiten, stand: VERARBEITUNG_STAND } : a)),
         }));
+        schaerfePruefen(aufnahmeId, seiten);
         for (const s of alt.seiten) { await dateiLoeschen(s.bildId); await textLoeschen(s.id); }
         bilderVergessen(alt.seiten.map((s) => s.bildId));
       } catch (err) {
@@ -720,6 +725,7 @@ const Scannen = () => {
       ...s,
       aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, seiten: unveraendert ? r.seiten : a.seiten, stand: VERARBEITUNG_STAND } : a)),
     }));
+    if (r.getauscht.length) schaerfePruefen(aufnahmeId, r.getauscht.map((g) => ({ ...g.alt, bildId: g.neu.bildId, befund: g.neu.befund })), false);
     for (const { alt: a, neu: n } of r.getauscht) {
       // Der Text gilt weiter: Zuschnitt und Lage der Seite sind dieselben.
       const text = await textLaden(a.id);
@@ -749,6 +755,28 @@ const Scannen = () => {
         setAuffrischRunde((r) => r + 1);
       });
   }, [veraltet, inArbeit, lauf, kameraOffen, auffrischRunde]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Textseiten ohne Schärfeprüfung (ältere Aufnahmen) am Rechner nachholen,
+  // eine Aufnahme nach der anderen und erst, wenn alles neu gerechnet ist.
+  // Am Handy nicht: Hunderte Seiten zu lesen kostete dort zu viel Akku.
+  const [nachholRunde, setNachholRunde] = useState(0);
+  const nachholenLaeuft = useRef(false);
+  // Jedes Bild nur einmal versuchen, auch wenn das Lesen scheitert.
+  const nachgeholt = useRef(new Set<string>());
+  useEffect(() => {
+    if (istHandy || !sitzung || veraltet > 0 || inArbeit > 0 || lauf || nachholenLaeuft.current) return;
+    const offen = (x: Aufnahme["seiten"][number]) =>
+      !!x.befund && x.befund.lesbarkeit === undefined && !nachgeholt.current.has(x.bildId) && seitePruefen(x.befund, undefined).textseite;
+    const naechste = sitzung.aufnahmen.find((a) => a.seiten.some(offen));
+    if (!naechste) return;
+    for (const x of naechste.seiten) nachgeholt.current.add(x.bildId);
+    nachholenLaeuft.current = true;
+    schaerfePruefen(naechste.id, naechste.seiten, false);
+    schaerfeKette.current = schaerfeKette.current.finally(() => {
+      nachholenLaeuft.current = false;
+      setNachholRunde((r) => r + 1);
+    });
+  }, [sitzung, veraltet, inArbeit, lauf, nachholRunde]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const zuschneidenUebernehmen = (z: Zuschnitt) => {
     const auftrag = zuschneiden;

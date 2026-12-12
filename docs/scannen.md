@@ -335,7 +335,10 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   kaum Wörter, ist sie unscharf. Liest sich eine Seite schlecht, werden die
   Streifen auch quer gelesen: Ist es dort klar (ein Streifen ab 70), ist es
   eine quer gedruckte Tabelle. Ohne Schrift fürs Buch versucht eine schlecht
-  lesbare Seite auch Fraktur. Am Band fand das neun von zehn unscharfen
+  lesbare Seite auch Fraktur. Nach „Neu zuschneiden“ und dem Neurechnen
+  älterer Aufnahmen wird neu gelesen; Textseiten ohne Wert (ältere
+  Aufnahmen) holt der Rechner im Hintergrund nach, das Handy nicht (Akku).
+  Am Band fand das neun von zehn unscharfen
   Seiten; Fehlalarme gab es nur auf dicht gesetzten Registerseiten mit
   vielen Abkürzungen.
 
