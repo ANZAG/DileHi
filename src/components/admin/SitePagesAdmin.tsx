@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Pencil, Trash2, Globe, FileText, ExternalLink, Settings2 } from "lucide-react";
+import { Plus, Pencil, Trash2, Globe, FileText, ExternalLink, Settings2, Undo2 } from "lucide-react";
+import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -15,6 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Hilfe } from "@/components/Hilfe";
 import {
   legeSeiteAn, loescheSeite, ladeSeiten, slugify, aendereSeitenangaben, type SitePage,
+  ladeGeloeschteSeiten, holeSeiteZurueck,
 } from "@/daten/seiten";
 import { ladeSprachstaende, sprachSchluessel } from "@/daten/sprachen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
@@ -72,7 +74,10 @@ export default function SitePagesAdmin() {
   const { wegklappen, istWeg } = useWegklappen();
   const entfernen = useMutation({
     mutationFn: (id: string) => loescheSeite(id),
-    onSuccess: (_, id) => wegklappen(id, frisch),
+    onSuccess: (_, id) => wegklappen(id, () => {
+      frisch();
+      queryClient.invalidateQueries({ queryKey: websiteSchluessel.geloeschteSeiten() });
+    }),
     onError: (err: Error) =>
       toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
@@ -219,7 +224,8 @@ export default function SitePagesAdmin() {
                 {loeschen === s.id && (
                   <Rueckfrage
                     className="border-t px-3 py-3"
-                    frage={`Seite „${s.title}“ mit allen Inhalten löschen?`} hinweis="Sie verschwindet sofort von der Website. Menüpunkte und Links darauf führen danach ins Leere."
+                    frage={`Seite „${s.title}“ löschen?`}
+                    hinweis="Sie verschwindet sofort von der Website, Menüpunkt und Übersetzungen gehen verloren. Den Inhalt kannst du unter „Gelöschte Seiten“ als Entwurf zurückholen."
                     beschaeftigt={entfernen.isPending}
                     onBestaetigen={() => { entfernen.mutate(s.id); setLoeschen(null); }}
                     onAbbrechen={() => setLoeschen(null)}
@@ -240,7 +246,76 @@ export default function SitePagesAdmin() {
         </ul>
       )}
 
+      {darfLayout && <GeloeschteSeiten />}
+
       {darfLayout && <RahmentexteAdmin />}
+    </div>
+  );
+}
+
+/**
+ * Gelöschte Seiten, die sich als Entwurf zurückholen lassen. Bleibt
+ * unsichtbar, solange nichts gelöscht ist.
+ */
+function GeloeschteSeiten() {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [offen, setOffen] = useState(false);
+
+  const { data: geloescht = [] } = useQuery({
+    queryKey: websiteSchluessel.geloeschteSeiten(),
+    queryFn: ladeGeloeschteSeiten,
+    // Ohne die Migration fehlt die Tabelle; dann bleibt der Bereich einfach weg.
+    retry: false,
+  });
+
+  const zurueck = useMutation({
+    mutationFn: (fassungId: string) => holeSeiteZurueck(fassungId),
+    onSuccess: (_, fassungId) => {
+      const titel = geloescht.find((g) => g.id === fassungId)?.title ?? "Die Seite";
+      toast({ variant: "erfolg", title: `„${titel}“ ist als Entwurf zurück` });
+      queryClient.invalidateQueries({ queryKey: websiteSchluessel.geloeschteSeiten() });
+      queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
+    },
+    onError: (err: Error) =>
+      toast({ title: "Nicht zurückgeholt", description: err.message, variant: "destructive" }),
+  });
+
+  if (geloescht.length === 0) return null;
+
+  return (
+    <div className="mt-3">
+      <Button
+        variant="ghost"
+        size="sm"
+        className="text-muted-foreground"
+        aria-expanded={offen}
+        onClick={() => setOffen(!offen)}
+      >
+        Gelöschte Seiten ({geloescht.length})
+      </Button>
+      {offen && (
+        <ul className="mt-1 divide-y rounded-lg border bg-card">
+          {geloescht.map((g) => (
+            <li key={g.id} className="flex flex-wrap items-center gap-2 p-3">
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-medium break-words">{g.title}</span>
+                <span className="block text-xs text-muted-foreground">
+                  /{g.slug} · gelöscht am {format(parseISO(g.created_at), "dd.MM.yyyy")}
+                </span>
+              </span>
+              <Button
+                variant="outline"
+                size="sm"
+                disabled={zurueck.isPending}
+                onClick={() => zurueck.mutate(g.id)}
+              >
+                <Undo2 size={14} className="mr-1" /> Zurückholen
+              </Button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }

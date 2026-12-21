@@ -3811,6 +3811,42 @@ export type Database = {
           },
         ]
       }
+      site_page_versions: {
+        Row: {
+          content: Json
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          page_id: string
+          slug: string
+          title: string
+          valid_from: string
+        }
+        Insert: {
+          content: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          page_id: string
+          slug: string
+          title: string
+          valid_from: string
+        }
+        Update: {
+          content?: Json
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          page_id?: string
+          slug?: string
+          title?: string
+          valid_from?: string
+        }
+        Relationships: []
+      }
       site_pages: {
         Row: {
           content: Json | null
@@ -4595,6 +4631,10 @@ export type Database = {
       restore_contribution_category: {
         Args: { _key: string }
         Returns: undefined
+      }
+      restore_deleted_page: {
+        Args: { _version_id: string }
+        Returns: string
       }
       role_status: {
         Args: never
