@@ -18,6 +18,9 @@ import {
 } from "@/daten/mitglieder";
 import { useAuth } from "@/hooks/useAuth";
 import L from "leaflet";
+import markierung from "leaflet/dist/images/marker-icon.png";
+import markierung2x from "leaflet/dist/images/marker-icon-2x.png";
+import markierungSchatten from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
@@ -35,12 +38,10 @@ const KEINE_TERMINE: KartenTermin[] = [];
 const NICHTS_NACHGESCHLAGEN: Record<string, Koordinaten> = {};
 
 // Leaflet findet seine Standard-Markierungsbilder nach dem Bündeln nicht selbst.
+// Sie kommen vom eigenen Server: Ein fremdes CDN bekäme sonst bei jedem Aufruf
+// der Karte die IP-Adresse des Mitglieds.
 delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon-2x.png",
-  iconUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-icon.png",
-  shadowUrl: "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/images/marker-shadow.png",
-});
+L.Icon.Default.mergeOptions({ iconRetinaUrl: markierung2x, iconUrl: markierung, shadowUrl: markierungSchatten });
 
 const eventIcon = new L.DivIcon({
   className: "",

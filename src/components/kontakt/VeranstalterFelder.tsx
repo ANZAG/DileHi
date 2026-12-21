@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Haken } from "@/components/ui/haken";
+import Datenschutzhinweis from "@/components/kontakt/Datenschutzhinweis";
 import { supabase } from "@/integrations/supabase/client";
 import { sendeKontaktnachricht } from "@/daten/website";
 import { useToast } from "@/hooks/use-toast";
@@ -149,6 +150,7 @@ export default function VeranstalterFelder() {
       <Button type="submit" disabled={loading} className="w-full md:w-auto">
         {loading ? t.wirdGesendet : t.anfrageSenden}
       </Button>
+      <Datenschutzhinweis text={t.datenschutzAnfrage} />
     </form>
   );
 }

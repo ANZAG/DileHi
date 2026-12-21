@@ -81,6 +81,11 @@ const de = {
   gesendetText: "Vielen Dank für deine Nachricht. Wir melden uns so schnell wie möglich bei dir.",
   wirdGesendet: "Wird gesendet …",
   nachrichtSenden: "Nachricht senden",
+  /** Unter dem Kontaktformular; {link} wird zum Link auf die Datenschutzerklärung. */
+  datenschutzKontakt: "Wir nutzen deine Angaben nur, um dir zu antworten. Mehr dazu in der {link}.",
+  /** Unter der Veranstalteranfrage, in der Anrede „Sie“. */
+  datenschutzAnfrage: "Wir nutzen Ihre Angaben nur, um Ihre Anfrage zu beantworten. Mehr dazu in der {link}.",
+  datenschutzerklaerung: "Datenschutzerklärung",
   /** Werkzeugleiste des Nachrichtenfelds im Kontaktformular. */
   editor: {
     fett: "Fett", kursiv: "Kursiv", aufzaehlung: "Aufzählung", link: "Link",
@@ -239,6 +244,9 @@ const en: Texte = {
   gesendetText: "Thank you for your message. We will get back to you as soon as possible.",
   wirdGesendet: "Sending …",
   nachrichtSenden: "Send message",
+  datenschutzKontakt: "We only use your details to reply to you. More in our {link}.",
+  datenschutzAnfrage: "We only use your details to answer your enquiry. More in our {link}.",
+  datenschutzerklaerung: "privacy policy",
   editor: {
     fett: "Bold", kursiv: "Italic", aufzaehlung: "Bulleted list", link: "Link",
     rueckgaengig: "Undo", wiederherstellen: "Redo",
@@ -375,6 +383,9 @@ const fr: Texte = {
   gesendetText: "Merci pour ton message. Nous te répondrons dès que possible.",
   wirdGesendet: "Envoi en cours …",
   nachrichtSenden: "Envoyer le message",
+  datenschutzKontakt: "Nous utilisons tes données uniquement pour te répondre. Plus d’informations dans notre {link}.",
+  datenschutzAnfrage: "Nous utilisons vos données uniquement pour répondre à votre demande. Plus d’informations dans notre {link}.",
+  datenschutzerklaerung: "politique de confidentialité",
   editor: {
     fett: "Gras", kursiv: "Italique", aufzaehlung: "Liste à puces", link: "Lien",
     rueckgaengig: "Annuler", wiederherstellen: "Rétablir",

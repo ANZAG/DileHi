@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Send } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
+import Datenschutzhinweis from "@/components/kontakt/Datenschutzhinweis";
 import { supabase } from "@/integrations/supabase/client";
 import { sendeKontaktnachricht } from "@/daten/website";
 import { useToast } from "@/hooks/use-toast";
@@ -210,6 +211,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
         <Send size={16} />
         {sending ? t.wirdGesendet : t.nachrichtSenden}
       </button>
+      <Datenschutzhinweis text={t.datenschutzKontakt} />
     </form>
   );
 }
