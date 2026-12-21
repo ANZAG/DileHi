@@ -83,7 +83,7 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
   for (const a of aufnahmen) { ersteNummer.push(zaehler + 1); zaehler += a.seiten.length; }
   const sichtbar = aufnahmen
     .map((a, ai) => ({ a, ai }))
-    .filter(({ a, ai }) => ai >= ab || a.id === markiert || a.id === ersetztWird || a.seiten.some((s) => pruefungFuer(s.befund, ocr[s.id])?.art === "pruefen"));
+    .filter(({ a, ai }) => ai >= ab || a.id === markiert || a.id === ersetztWird || a.seiten.some((s) => pruefungFuer(s.befund)?.art === "pruefen"));
   const verborgen = aufnahmen.length - sichtbar.length;
   const verborgeneSeiten = ab > 0 ? ersteNummer[ab] - 1 : 0;
 
@@ -120,7 +120,7 @@ export function Seitenliste({ aufnahmen, bilder, ocr, onVerschieben, onAufnahmeL
               nummer += 1;
               const url = bilder.get(s.bildId);
               const wartet = ersetztWird === a.id && (!ersetztSeite || ersetztSeite === s.id);
-              const pruefung = pruefungFuer(s.befund, ocr[s.id]);
+              const pruefung = pruefungFuer(s.befund);
               return (
                 <div key={s.id} className="flex-1 min-w-0 space-y-1">
                   <div

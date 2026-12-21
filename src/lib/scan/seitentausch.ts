@@ -48,3 +48,15 @@ export function doppelseitenFuer(seiten: number[]): boolean {
   for (let i = 0; i < seiten.length; i += 2) if (seiten[i + 1] !== seiten[i] + 1) return false;
   return true;
 }
+
+/**
+ * Die Seiten, die der Server zum Nachfotografieren vorschlägt, kurz: „S. 26,
+ * 38 unscharf · S. 41 steht auf dem Kopf“.
+ */
+export function nachfotografierenText(liste: { seite: number; grund: "unscharf" | "kopf" }[]): string {
+  const teil = (grund: "unscharf" | "kopf", wort: string) => {
+    const seiten = liste.filter((x) => x.grund === grund).map((x) => x.seite).sort((a, b) => a - b);
+    return seiten.length ? `S. ${seiten.join(", ")} ${wort}` : null;
+  };
+  return [teil("unscharf", "unscharf"), teil("kopf", "steht auf dem Kopf")].filter(Boolean).join(" · ");
+}

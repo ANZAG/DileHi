@@ -5,10 +5,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
-  benenneQuelleUm, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
-  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeSeitenAuftrag, type SeitenAuftrag,
+  benenneQuelleUm, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
+  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type NeuFotografieren, type SeitenAuftrag,
 } from "@/daten/quellen";
-import { seitenLesen, seitenText } from "@/lib/scan/seitentausch";
+import { nachfotografierenText, seitenLesen, seitenText, TAUSCH_MAX } from "@/lib/scan/seitentausch";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera } from "lucide-react";
 import {
@@ -120,6 +120,30 @@ const Sources = () => {
     mutationFn: verwerfeSeitenAuftrag,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.seitenAuftraege() }),
   });
+
+  const { data: neuFotografieren = [] } = useQuery({
+    queryKey: quellenSchluessel.nachfotografieren(),
+    queryFn: ladeNachfotografieren,
+  });
+  const vorschlagVerwerfen = useMutation({
+    mutationFn: verwerfeNachfotografieren,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.nachfotografieren() }),
+  });
+  /**
+   * Was der Server an einer Quelle zum Nachfotografieren vorschlägt – ohne
+   * Seiten, die gerade ersetzt werden. Fotografieren und Ausblenden darf, wer
+   * die Datei auch sonst ersetzen darf.
+   */
+  const nachfotografieren = (s: SourceRow) => {
+    const inArbeit = new Set(auftraegeVon(s.id).filter((a) => !a.fehler).flatMap((a) => a.seiten));
+    const liste = neuFotografieren.filter((x) => x.sourceId === s.id && !inArbeit.has(x.seite));
+    if (!s.drive_item_id || (s.created_by !== user?.id && !canManageStorage)) return { neuFotografieren: liste };
+    return {
+      neuFotografieren: liste,
+      onNeuFotografieren: () => navigate(`/intern/quellen/scannen?ersetzen=${s.id}&seiten=${liste.slice(0, TAUSCH_MAX).map((x) => x.seite).join(",")}`),
+      onVorschlagVerwerfen: () => vorschlagVerwerfen.mutate(s.id),
+    };
+  };
 
   // Wohin neue Dateien gehen. Eingestellt unter Verwaltung → Dateiablage.
   const { data: fileStorage = "supabase" } = useDateiablage({ staleTime: 5 * 60 * 1000 });
@@ -601,7 +625,7 @@ const Sources = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{searchResults.length} Ergebnis{searchResults.length !== 1 ? "se" : ""}</p>
             {searchResults.map((s: SourceRow) => (
-              <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+              <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
             ))}
             <TextTrefferListe
               suche={search}
@@ -681,7 +705,7 @@ const Sources = () => {
                   </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
-                    <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+                    <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
                   ))
                 )}
               </div>
@@ -774,6 +798,11 @@ interface SourceItemProps {
   /** Bestellte Austausche von Seiten dieser Quelle. */
   auftraege: SeitenAuftrag[];
   onAuftragVerwerfen: (id: string) => void;
+  /** Seiten, die der Server nach dem Lesen zum Nachfotografieren vorschlägt. */
+  neuFotografieren: NeuFotografieren[];
+  /** Gesetzt, wenn man diese Seiten neu fotografieren darf. */
+  onNeuFotografieren?: () => void;
+  onVorschlagVerwerfen?: () => void;
   /** Gesetzt, wenn hier eine fehlende Datei nachgereicht werden darf. */
   onAttach?: (s: SourceRow, file: File) => void;
   onEdit: (id: string, title: string) => void;
@@ -786,7 +815,7 @@ interface SourceItemProps {
   onMove: (id: string, folderId: string | null) => void;
 }
 
-const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
+const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotografieren, onNeuFotografieren, onVorschlagVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
   const [loeschenOffen, setLoeschenOffen] = useState(false);
   const hasFile = !!(s.drive_item_id || s.file_path) && !s.file_missing;
@@ -909,6 +938,17 @@ const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, onDelete, 
               <Loader2 size={12} className="animate-spin" /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "werden" : "wird"} gerade ersetzt (meist in der nächsten halben Stunde).
             </span>
           ))}
+          {neuFotografieren.length > 0 && (
+            <span className="basis-full inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-700">
+              <span className="inline-flex items-center gap-1"><Camera size={12} /> Neu fotografieren: {nachfotografierenText(neuFotografieren)}</span>
+              {onNeuFotografieren && (
+                <button onClick={onNeuFotografieren} className="text-primary hover:underline">Jetzt fotografieren</button>
+              )}
+              {onVorschlagVerwerfen && (
+                <button onClick={onVorschlagVerwerfen} className="text-primary hover:underline">Ausblenden</button>
+              )}
+            </span>
+          )}
           {s.file_missing && (
             <span className="inline-flex items-center gap-1 text-xs text-amber-700">
               Die Datei fehlt.

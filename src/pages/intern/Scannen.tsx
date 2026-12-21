@@ -9,18 +9,17 @@ import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
 import { KameraAufnahme } from "@/components/scan/KameraAufnahme";
 import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
-import { WoerterPruefen } from "@/components/scan/WoerterPruefen";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
 import { buchHolen, buchLoeschen, dateienHolen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
-import { LESBAR_GRENZE, pruefungFuer, pruefungZaehlen, seitePruefen } from "@/lib/scan/pruefung";
+import { LESBAR_GRENZE, pruefungFuer, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
 import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTitelVorschlag";
 import { MASS_SEITEN } from "@/lib/scan/titelei";
-import { abschliessen, seitenInReihenfolge, textExport, type Schritt } from "@/lib/scan/abschluss";
+import { abschliessen, seitenInReihenfolge, type Schritt } from "@/lib/scan/abschluss";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
@@ -88,7 +87,7 @@ const SCHRITT_TEXT: Record<Schritt, string> = {
   pdf: "PDF wird gebaut",
   hochladen: "Wird nach SharePoint geladen",
   zuordnen: "Quelle wird eingetragen",
-  text: "Text wird für die Suche abgelegt",
+  text: "Texterkennung wird beim Server bestellt",
   fertig: "Fertig",
 };
 
@@ -149,10 +148,9 @@ const Scannen = () => {
   const [lauf, setLauf] = useState<{ schritt: Schritt; anteil: number } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [verwerfenFragen, setVerwerfenFragen] = useState(false);
-  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; markdown?: string; ersetzt?: string } | null>(null);
+  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; ersetzt?: string } | null>(null);
   /** Aus der Vorschau einer Quelle bestellt, aber hier liegt noch ein anderes Buch. */
   const [tauschWartet, setTauschWartet] = useState<Extract<Weiche, { art: "ersetzen" }> | null>(null);
-  const [gegenlesen, setGegenlesen] = useState<{ id: string; bildId: string; nummer: number } | null>(null);
   /** Die nächste Aufnahme ersetzt diese Seite(n); `doppelVorher` stellt die Einstellung danach wieder her. */
   const [ersetzen, setErsetzen] = useState<(ErsetzenZiel & { text: string; doppelVorher: boolean }) | null>(null);
   const ersetzenRef = useRef(ersetzen);
@@ -330,17 +328,16 @@ const Scannen = () => {
     return () => window.removeEventListener("beforeunload", warnen);
   }, [inArbeit, lauf]);
 
-  // Am Handy liest der Server; hier nur die Seiten, aus denen sich
-  // Titel und Autor ergeben.
+  // Den Text liest der Server; hier nur die Seiten, aus denen sich Titel
+  // und Autor ergeben.
   const tausch = sitzung?.weiche?.art === "ersetzen" ? sitzung.weiche : null;
-  const textNachts = sitzung?.textNachts ?? istHandy;
   const ocr = useTexterkennung(
     sitzung,
     (schrift) => aendern((s) => ({ ...s, schrift })),
     (id, grad) => kopfstand(id, grad),
     istHandy && vollbild,
     // Neue Seiten liest der Server beim Einsetzen.
-    tausch ? 0 : textNachts ? MASS_SEITEN : undefined,
+    tausch ? 0 : MASS_SEITEN,
     seiteLaden,
   );
   const vorschlag = useTitelVorschlag(sitzung, ocr.stand);
@@ -466,7 +463,7 @@ const Scannen = () => {
         aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
         // Textseiten prüft gleich die Texterkennung (schaerfePruefen); das Bild
         // allein entscheidet nur bei Bildseiten.
-        if (seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund, undefined).gruende.includes("unscharf"))) {
+        if (seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
         }
         schaerfePruefen(id, seiten);
@@ -495,7 +492,7 @@ const Scannen = () => {
       // Je Bild: Ist die Seite inzwischen neu gemacht, gilt der Wert nicht für sie.
       const werte = new Map<string, number | null>();
       for (const seite of seiten) {
-        if (!seite.befund || !seitePruefen(seite.befund, undefined).textseite) continue;
+        if (!seite.befund || !seitePruefen(seite.befund).textseite) continue;
         const bild = await seiteLaden(seite.bildId);
         if (!bild) continue;
         let wert = await schaerfeLesen(bild, buchSchrift ?? schaerfeSchrift.current, seite.befund.tinte);
@@ -756,28 +753,6 @@ const Scannen = () => {
       });
   }, [veraltet, inArbeit, lauf, kameraOffen, auffrischRunde]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Textseiten ohne Schärfeprüfung (ältere Aufnahmen) am Rechner nachholen,
-  // eine Aufnahme nach der anderen und erst, wenn alles neu gerechnet ist.
-  // Am Handy nicht: Hunderte Seiten zu lesen kostete dort zu viel Akku.
-  const [nachholRunde, setNachholRunde] = useState(0);
-  const nachholenLaeuft = useRef(false);
-  // Jedes Bild nur einmal versuchen, auch wenn das Lesen scheitert.
-  const nachgeholt = useRef(new Set<string>());
-  useEffect(() => {
-    if (istHandy || !sitzung || veraltet > 0 || inArbeit > 0 || lauf || nachholenLaeuft.current) return;
-    const offen = (x: Aufnahme["seiten"][number]) =>
-      !!x.befund && x.befund.lesbarkeit === undefined && !nachgeholt.current.has(x.bildId) && seitePruefen(x.befund, undefined).textseite;
-    const naechste = sitzung.aufnahmen.find((a) => a.seiten.some(offen));
-    if (!naechste) return;
-    for (const x of naechste.seiten) nachgeholt.current.add(x.bildId);
-    nachholenLaeuft.current = true;
-    schaerfePruefen(naechste.id, naechste.seiten, false);
-    schaerfeKette.current = schaerfeKette.current.finally(() => {
-      nachholenLaeuft.current = false;
-      setNachholRunde((r) => r + 1);
-    });
-  }, [sitzung, veraltet, inArbeit, lauf, nachholRunde]); // eslint-disable-line react-hooks/exhaustive-deps
-
   const zuschneidenUebernehmen = (z: Zuschnitt) => {
     const auftrag = zuschneiden;
     setZuschneiden(null);
@@ -923,11 +898,10 @@ const Scannen = () => {
       const stand = await abschliessen(s, s.abschluss ?? {}, (schritt, anteil, st) => {
         setLauf({ schritt, anteil });
         aendern((x) => ({ ...x, abschluss: st }));
-      }, textNachts);
-      const markdown = await textExport(s).then((t) => t.markdown).catch(() => undefined);
+      });
       setFertig(weiche.art === "ersetzen"
         ? { name: weiche.titel, eingang: false, ersetzt: seitenText(weiche.seiten) }
-        : { name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang", markdown });
+        : { name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang" });
       sicherungLoeschen(s.projekt);
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
@@ -941,13 +915,12 @@ const Scannen = () => {
   };
 
   const alleSeiten = sitzung ? seitenInReihenfolge(sitzung) : [];
-  // Qualitätsprüfung über alle gelesenen Seiten, mit Seitenzahl und Aufnahme.
-  const geprueft = sitzung
-    ? sitzung.aufnahmen.flatMap((a) => a.seiten.map((x) => ({ aufnahmeId: a.id, pruefung: pruefungFuer(x.befund, ocr.stand[x.id]) })))
+  // Seiten, die gleich beim Fotografieren unscharf waren, mit Seitenzahl und Aufnahme.
+  const unscharf = sitzung
+    ? sitzung.aufnahmen.flatMap((a) => a.seiten.map((x) => ({ aufnahmeId: a.id, pruefung: pruefungFuer(x.befund) })))
       .map((x, i) => ({ ...x, nummer: i + 1 }))
+      .filter((x) => x.pruefung?.art === "pruefen")
     : [];
-  const zaehlung = pruefungZaehlen(geprueft.flatMap((x) => (x.pruefung ? [x.pruefung] : [])));
-  const zuPruefen = geprueft.filter((x) => x.pruefung?.art === "pruefen");
   const seitenZahl = alleSeiten.length;
   const letzteSeite = alleSeiten.length ? bilder.get(alleSeiten[alleSeiten.length - 1].bildId) : undefined;
 
@@ -967,19 +940,10 @@ const Scannen = () => {
                 ? "Der Server setzt sie meist in der nächsten halben Stunde ins PDF ein und liest ihren Text. Die alte Fassung bleibt in SharePoint erhalten."
                 : fertig.eingang
                   ? "Die Datei liegt im Posteingang. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
-                  : "Die Quelle steht in der Quellensammlung; ihr Text ist dort durchsuchbar."}
+                  : "Die Quelle steht in der Quellensammlung. Ihren Text liest der Server, meist in der nächsten halben Stunde, und prüft dabei jede Seite. Was neu fotografiert werden sollte, steht dann an der Quelle."}
             </p>
             <div className="flex gap-3 pt-1">
               <Link to="/intern/quellen" className="text-primary hover:underline">Zur Quellensammlung</Link>
-              {fertig.markdown && !fertig.ersetzt && (
-                <a
-                  href={`data:text/markdown;charset=utf-8,${encodeURIComponent(fertig.markdown)}`}
-                  download={fertig.name.replace(/\.pdf$/i, "") + ".md"}
-                  className="text-primary hover:underline"
-                >
-                  Text als Markdown
-                </a>
-              )}
               {!fertig.ersetzt && (
                 <button type="button" onClick={() => setFertig(null)} className="text-primary hover:underline">Nächstes Buch</button>
               )}
@@ -1179,19 +1143,6 @@ const Scannen = () => {
                 {(Object.keys(SCHRIFT_NAME) as Schrift[]).map((s) => <option key={s} value={s}>{SCHRIFT_NAME[s]}</option>)}
               </select>
             </label>
-            {!tausch && (
-            <label className="inline-flex items-center gap-2" title="Die Texterkennung des ganzen Buches kostet am Handy Akku und Speicher. Dann liest sie der Server; hier werden nur die ersten Seiten gelesen (für Titel und Autor).">
-              Text lesen
-              <select
-                value={textNachts ? "nachts" : "hier"}
-                onChange={(e) => aendern((s) => ({ ...s, textNachts: e.target.value === "nachts" }))}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-              >
-                <option value="hier">hier, sofort</option>
-                <option value="nachts">auf dem Server</option>
-              </select>
-            </label>
-            )}
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
             „Bilder übernehmen“ nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
@@ -1224,7 +1175,6 @@ const Scannen = () => {
               onVerschieben={verschieben}
               onAufnahmeLoeschen={aufnahmeLoeschen}
               onSeiteLoeschen={seiteLoeschen}
-              onGegenlesen={setGegenlesen}
               onZuschneiden={(id) => void zuschneidenOeffnen(id)}
               onSeiteDrehen={seiteDrehen}
               onUmdrehen={aufnahmeUmdrehen}
@@ -1247,27 +1197,26 @@ const Scannen = () => {
                 </div>
               ) : (
                 <>
-                  {zaehlung.gut + zaehlung.leer + zaehlung.pruefen > 0 && (
+                  {unscharf.length > 0 && (
                     <div className="space-y-2">
                       <p className="text-sm">
-                        <span className="font-medium text-green-700 dark:text-green-400">{zaehlung.gut} {zaehlung.gut === 1 ? "Seite" : "Seiten"} gut</span>
-                        {zaehlung.pruefen > 0 && <>, <span className="font-medium text-amber-700 dark:text-amber-400">{zaehlung.pruefen} prüfen</span></>}
-                        {zaehlung.leer > 0 && <>, {zaehlung.leer} leer</>}
+                        <span className="font-medium text-amber-700 dark:text-amber-400">
+                          {unscharf.length} {unscharf.length === 1 ? "Seite war" : "Seiten waren"} beim Fotografieren unscharf
+                        </span>
+                        <span className="text-muted-foreground"> – antippen und neu aufnehmen:</span>
                       </p>
-                      {zuPruefen.length > 0 && (
-                        <div className="flex flex-wrap gap-1.5">
-                          {zuPruefen.map((x) => (
-                            <button
-                              key={x.nummer}
-                              type="button"
-                              onClick={() => setMarkiert(x.aufnahmeId)}
-                              className="px-2 py-1 rounded border border-amber-500/60 bg-amber-500/10 text-xs hover:bg-amber-500/20"
-                            >
-                              S. {x.nummer}: {x.pruefung!.gruende.join(", ")}
-                            </button>
-                          ))}
-                        </div>
-                      )}
+                      <div className="flex flex-wrap gap-1.5">
+                        {unscharf.map((x) => (
+                          <button
+                            key={x.nummer}
+                            type="button"
+                            onClick={() => setMarkiert(x.aufnahmeId)}
+                            className="px-2 py-1 rounded border border-amber-500/60 bg-amber-500/10 text-xs hover:bg-amber-500/20"
+                          >
+                            S. {x.nummer}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                   {vorschlag && !tausch && (
@@ -1353,20 +1302,17 @@ const Scannen = () => {
                     )
                   ) : (
                   <p className="text-sm text-muted-foreground">
-                    {ocr.offen > 0
-                      ? `Die Texterkennung liest noch ${ocr.offen} ${ocr.offen === 1 ? "Seite" : "Seiten"}. Wer jetzt hochlädt, bekommt für diese Seiten ${textNachts ? "den Text kurz darauf vom Server" : "keinen Text"}.`
-                      : ocr.nachts > 0
-                        ? `${ocr.nachts} ${ocr.nachts === 1 ? "Seite liest" : "Seiten liest"} nach dem Hochladen der Server (meist in der nächsten halben Stunde); bis dahin sind sie im PDF ohne Text.`
-                        : `Alle ${seitenZahl} Seiten sind gelesen.`}
+                    {ocr.offen > 0 && `Titel und Autor werden noch aus den ersten Seiten gelesen (${ocr.offen} offen). `}
+                    Nach dem Hochladen liest der Server den Text aller Seiten (meist in der nächsten halben Stunde) und prüft jede noch einmal. Was neu fotografiert werden sollte, steht dann an der Quelle.
                   </p>
                   )}
                   <button
                     type="button"
                     onClick={() => void hochladen()}
                     disabled={inArbeit > 0 || (!!tausch && seitenZahl !== tausch.seiten.length)}
-                    className={`inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 ${ocr.offen > 0 && !tausch ? "border hover:bg-muted" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : ocr.offen > 0 ? "Trotzdem hochladen" : "PDF bauen und hochladen"}
+                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : "PDF bauen und hochladen"}
                   </button>
                 </>
               )}
@@ -1381,7 +1327,6 @@ const Scannen = () => {
         onSchliessen={() => setZuschneiden(null)}
         onUebernehmen={zuschneidenUebernehmen}
       />
-      <WoerterPruefen seite={gegenlesen} onSchliessen={() => setGegenlesen(null)} onGeaendert={ocr.gegengelesen} />
     </div>
   );
 };

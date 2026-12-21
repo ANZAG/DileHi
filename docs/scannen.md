@@ -180,22 +180,23 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    die neue Seite ist kurz grün umrandet. *Abbrechen* im Hinweis nimmt den
    Auftrag zurück.
 
-   **Qualitätsprüfung.** Jede Seite bekommt einen Befund: *gut*, *leer*
-   (bleibt drin, damit die Zählung zum Buch stimmt) oder *prüfen* – mit
-   Grund: *unscharf*, *wenig Text erkannt*, *Text unsicher (… %)*. Zu
-   prüfende Seiten sind orange umrandet, ein Tipp auf den Hinweis nimmt sie
-   neu auf. Über dem PDF-Knopf steht die Bilanz („112 Seiten gut, 4 prüfen")
-   mit Sprung zu jeder dieser Seiten. Ist eine Aufnahme unscharf, bietet die
+   **Qualitätsprüfung.** Geprüft wird zweimal, auf Handy und Rechner
+   gleich: gleich nach der Aufnahme auf Schärfe, und nach dem Hochladen
+   jede Seite ganz durch den Server (siehe *Text auf dem Server*). Beim
+   Fotografieren unscharfe Seiten sind orange umrandet, ein Tipp auf den
+   Hinweis nimmt sie neu auf; über dem PDF-Knopf stehen sie mit Sprung zur
+   Seite. Leere Seiten heissen *leer* und bleiben drin, damit die Zählung
+   zum Buch stimmt. Ist eine Aufnahme unscharf, bietet die
    Kamera gleich *Neu aufnehmen* an, auch am Handy: Ob eine Textseite scharf
    ist, liest die Texterkennung gleich nach der Aufnahme an zwei Streifen der
    Seite (ein bis drei Sekunden). Kommt der Hinweis erst nach der nächsten
    Aufnahme, nennt er die Seitenzahlen. Karten, Abbildungen und Einbände
    gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe.
 
-5. **PDF bauen und hochladen.** Das PDF zeigt die Seitenbilder, darüber
-   unsichtbar der erkannte Text – suchen und markieren geht wie bei einem
-   Scan aus dem Kopierer. Danach steht der Text auch in der Datenbank und
-   ist in der Quellensammlung durchsuchbar.
+5. **PDF bauen und hochladen.** Das PDF zeigt die Seitenbilder. Den Text
+   liest danach der Server und legt ihn unsichtbar darüber – suchen und
+   markieren geht dann wie bei einem Scan aus dem Kopierer – und in die
+   Datenbank, sodass er in der Quellensammlung durchsuchbar ist.
 
    Hat eine Seite viele unsichere Wörter (ab 8), liest die App sie auch
    ×0,8 und ×1,2 vergrössert; die Lesung mit den wenigsten unsicheren
@@ -218,13 +219,12 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    Seitenzählung – „PDF-Seite 3 ist Seite 1 im Buch"; die Seiten davor
    zählen römisch. Der PDF-Leser zeigt dann die Seitenzahlen des Buches.
 
-   Nach dem Hochladen gibt es den Text auch als **Markdown** zum
-   Herunterladen (für die Auswertung, auch mit KI-Werkzeugen): ein Kopf mit
-   Titel und Angaben, je Seite ein Trenner `--- Seite 28 (PDF-Seite 30) ---`,
-   Trennungen zusammengeführt, Absätze am Stück, unsichere Seiten mit
-   `[OCR unsicher]`. Bei Quellen der Sammlung liegt die Markdown-Datei auch
-   in SharePoint neben dem PDF (nicht im Posteingang – dort erschiene sie als
-   weitere Datei ohne Quelle).
+   Hat der Server gelesen, liegt der Text auch als **Markdown** neben dem
+   PDF in SharePoint (für die Auswertung, auch mit KI-Werkzeugen): ein Kopf
+   mit Titel und Angaben, je Seite ein Trenner `--- Seite 28 (PDF-Seite 30)
+   ---`, Trennungen zusammengeführt, Absätze am Stück, unsichere Seiten mit
+   `[OCR unsicher]`. Nicht für Scans im Posteingang – dort erschiene sie als
+   weitere Datei ohne Quelle.
 
 ## Ausrichtungshilfe
 
@@ -340,8 +340,8 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Streifen auch quer gelesen: Ist es dort klar (ein Streifen ab 70), ist es
   eine quer gedruckte Tabelle. Ohne Schrift fürs Buch versucht eine schlecht
   lesbare Seite auch Fraktur. Nach „Neu zuschneiden“ und dem Neurechnen
-  älterer Aufnahmen wird neu gelesen; Textseiten ohne Wert (ältere
-  Aufnahmen) holt der Rechner im Hintergrund nach, das Handy nicht (Akku).
+  älterer Aufnahmen wird neu gelesen. Textseiten ohne Wert (sehr alte
+  Aufnahmen) bekommen auf dem Gerät keine Warnung; sie prüft der Server.
   Am Band fand das neun von zehn unscharfen
   Seiten; Fehlalarme gab es nur auf dicht gesetzten Registerseiten mit
   vielen Abkürzungen.
@@ -455,20 +455,29 @@ Handschriften liest Tesseract nicht (dafür bräuchte es ein eigenes
 Handschriftenmodell, etwa Kraken mit CATMuS Medieval); die Nachbearbeitung
 erkennt sie an der geringen Sicherheit und lässt sie aus.
 
-**Text auf dem Server** (am Handy voreingestellt, umschaltbar unter
-*Text lesen*): Der Scanner liest nur die ersten 16 Seiten – genug für Titel
-und Autor – und merkt die Datei beim Hochladen in `source_text_jobs` vor.
-Alle Viertelstunde sieht „Quellen nachbearbeiten“ (Modus `auftraege`) nach,
-ob etwas wartet; wenn ja, liest es die übrigen Seiten, setzt eine
-Textebene ins PDF (die Bilder bleiben) und legt den Suchtext ab; danach ist
-der Auftrag erledigt. Scheitert das Lesen, versucht es der Lauf erst am
-nächsten Tag wieder (`tried_at`). Ein Scan im Posteingang
-wartet, bis er einer Quelle zugeordnet ist. Bis dahin sind diese Seiten im
-PDF ohne Text, und die Prüfungen der Texterkennung („wenig Text“,
-Gegenlesen) gibt es für sie nicht.
+**Text auf dem Server** (Handy und Rechner gleich): Der Scanner liest nur
+die ersten 16 Seiten – genug für Titel und Autor –, legt aber keinen Text
+ins PDF. Beim Hochladen merkt er die Datei in `source_text_jobs` vor, und
+„Quellen nachbearbeiten“ (Modus `auftraege`, angestossen gleich nach dem
+Hochladen, sonst alle Viertelstunde) liest alle Seiten mit demselben
+Werkzeug, setzt eine Textebene ins PDF (die Bilder bleiben), legt den
+Suchtext und das Markdown ab. Scheitert das Lesen, versucht es der Lauf
+erst am nächsten Tag wieder (`tried_at`). Ein Scan im Posteingang wartet,
+bis er einer Quelle zugeordnet ist.
 
-Gelesen wird im Hintergrund, während weiter gescannt wird – am Rechner gut
-zwei Sekunden je Seite, am Handy länger. Seiten schmaler als 2400 Punkte
+Dabei prüft der Server jede Seite: Lesbarkeit wie in der App (Mittel der
+Sicherheit über Wörter aus mindestens drei Zeichen), je Seitenhälfte, die
+schlechtere zählt; unter 45 ist sie unscharf. Findet er auf einer Seite mit
+deutlichen Zeilen und viel Tinte kaum Wörter, ebenfalls. Liest sich eine
+Seite nur kopfüber, steht sie auf dem Kopf. Diese Seiten kommen in
+`source_page_checks`, und die Quelle zeigt sie: „Neu fotografieren: S. 257,
+362 unscharf“ mit *Jetzt fotografieren* (öffnet den Scanner zum Ersetzen
+dieser Seiten, wie unten) und *Ausblenden* (etwa bei einem Fehlalarm auf
+einem dicht gesetzten Register). Sind die Seiten ersetzt, prüft der Server
+die neuen und nimmt sie aus der Liste.
+
+Die ersten Seiten liest die App im Hintergrund, während weiter gescannt
+wird – am Rechner gut zwei Sekunden je Seite, am Handy länger. Seiten schmaler als 2400 Punkte
 werden für die Erkennung vergrössert; Tesseract liest am besten, wenn ein
 kleiner Buchstabe gut 20 Punkte hoch ist.
 

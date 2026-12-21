@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { doppelseitenFuer, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
+import { doppelseitenFuer, nachfotografierenText, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import type { Sitzung } from "@/lib/scan/speicher";
 
 /**
  * Seiten einer Quelle neu fotografieren: Eingabe der Seitenzahlen und was
  * der Abschluss daraus macht – ein PDF im Posteingang und ein Auftrag für
- * den Server, keine neue Quelle und kein Text aus dem Handy.
+ * den Server, keine neue Quelle und kein Text vom Gerät.
  */
 
 describe("seitenLesen", () => {
@@ -43,7 +43,15 @@ describe("seitenText und doppelseitenFuer", () => {
   });
 });
 
+describe("nachfotografierenText", () => {
+  it("fasst die Vorschläge des Servers nach Grund zusammen", () => {
+    expect(nachfotografierenText([{ seite: 38, grund: "unscharf" }, { seite: 26, grund: "unscharf" }])).toBe("S. 26, 38 unscharf");
+    expect(nachfotografierenText([{ seite: 26, grund: "unscharf" }, { seite: 41, grund: "kopf" }])).toBe("S. 26 unscharf · S. 41 steht auf dem Kopf");
+  });
+});
+
 const hochgeladen = vi.fn();
+const nachtsBestellt = vi.fn();
 const bestellt = vi.fn();
 const textAbgelegt = vi.fn();
 const quelleAngelegt = vi.fn();
@@ -56,7 +64,7 @@ vi.mock("@/lib/sharePointFiles", () => ({
 vi.mock("@/daten/quellen", () => ({
   seitenTauschBestellen: (...a: unknown[]) => { bestellt(...a); return Promise.resolve(); },
   legeTextAb: (...a: unknown[]) => { textAbgelegt(...a); return Promise.resolve(); },
-  textNachtsBestellen: vi.fn(),
+  textNachtsBestellen: (...a: unknown[]) => { nachtsBestellt(...a); return Promise.resolve(); },
 }));
 vi.mock("@/lib/scan/speicher", () => ({
   // jsdom kennt Blob.arrayBuffer nicht.
@@ -81,12 +89,12 @@ const sitzung = (seiten: number): Sitzung => ({
 describe("abschliessen beim Ersetzen", () => {
   beforeEach(() => {
     vi.stubGlobal("fetch", () => Promise.resolve(new Response(null, { status: 404 })));
-    for (const f of [hochgeladen, bestellt, textAbgelegt, quelleAngelegt]) f.mockClear();
+    for (const f of [hochgeladen, bestellt, textAbgelegt, quelleAngelegt, nachtsBestellt]) f.mockClear();
   });
 
   it("legt die Fotos in den Posteingang und bestellt den Austausch", async () => {
     const { abschliessen } = await import("@/lib/scan/abschluss");
-    const stand = await abschliessen(sitzung(2), {}, () => undefined, true);
+    const stand = await abschliessen(sitzung(2), {}, () => undefined);
     expect(hochgeladen).toHaveBeenCalledTimes(1);
     const [datei, , , , eingang] = hochgeladen.mock.calls[0];
     expect(eingang).toBe(true);
@@ -94,7 +102,18 @@ describe("abschliessen beim Ersetzen", () => {
     expect(bestellt).toHaveBeenCalledWith("q1", [26, 38], "eingang-1");
     expect(quelleAngelegt).not.toHaveBeenCalled();
     expect(textAbgelegt).not.toHaveBeenCalled();
+    expect(nachtsBestellt).not.toHaveBeenCalled();
     expect(stand.quelleId).toBe("q1");
+  });
+
+  it("bestellt bei einem neuen Buch das Lesen beim Server, auch vom Rechner", async () => {
+    const { abschliessen } = await import("@/lib/scan/abschluss");
+    const neu: Sitzung = { ...sitzung(2), weiche: { art: "neu", epoch: "napoleonik", titel: "Stein", folderId: null } };
+    const stand = await abschliessen(neu, {}, () => undefined);
+    expect(quelleAngelegt).toHaveBeenCalledTimes(1);
+    expect(textAbgelegt).not.toHaveBeenCalled();
+    expect(nachtsBestellt).toHaveBeenCalledWith("eingang-1");
+    expect(stand.nachtsBestellt).toBe(true);
   });
 
   it("lädt nichts hoch, wenn die Zahl der Fotos nicht passt", async () => {

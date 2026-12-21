@@ -47,7 +47,7 @@ export interface DriveItem {
   size?: number;
   file?: { mimeType?: string };
   folder?: { childCount?: number };
-  parentReference?: { path?: string };
+  parentReference?: { path?: string; id?: string };
   "@microsoft.graph.downloadUrl"?: string;
 }
 

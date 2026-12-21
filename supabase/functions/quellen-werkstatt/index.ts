@@ -44,6 +44,13 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *   eingang           Die PDFs im Posteingang (neueste zuerst).
  *   eingang-download  Download-Adresse einer Datei im Posteingang.
  *   seiten-text       Text nur für einzelne Seiten setzen ({ seite: text }).
+ *   pruefung          Seiten, die neu fotografiert werden sollten
+ *                     (Tabelle source_page_checks): `seiten` mit Seite und
+ *                     Grund ersetzt die Liste der Quelle; mit `nur` nur die
+ *                     Einträge dieser Seiten (nach dem Ersetzen von Seiten).
+ *   neben-sitzung     Hochladeadresse für eine Datei neben der Datei der
+ *                     Quelle, gleicher Name mit anderer Endung (`endung`,
+ *                     etwa „md“). Eine vorhandene wird ersetzt.
  *   doppelt-loeschen  Eine doppelt angelegte Quelle entfernen – nur, wenn es
  *                     eine ältere mit gleichem Titel und gleicher Grösse
  *                     gibt. Die Datei geht in den Papierkorb der Website
@@ -63,6 +70,9 @@ const corsHeaders = corsHeadersMit("x-quellen-token");
 
 /** Ein gescheitertes Lesen wartet so lange, bevor der Lauf es noch einmal versucht. */
 const NEUER_VERSUCH_MS = 20 * 60 * 60 * 1000;
+
+/** Gründe, aus denen eine Seite neu fotografiert werden sollte (source_page_checks.reason). */
+const GRUENDE = new Set(["unscharf", "kopf"]);
 
 /** Aufträge „Text lesen“, die jetzt dran sind. */
 async function textAuftraege(admin: SupabaseClient): Promise<Set<string>> {
@@ -283,6 +293,43 @@ Deno.serve(async (req) => {
         );
         if (error) throw error;
         return json(200, { seiten: nummern.length });
+      }
+
+      case "pruefung": {
+        const q = await quelle();
+        const seiten = Array.isArray(body.seiten) ? body.seiten as { seite?: unknown; grund?: unknown }[] : [];
+        const eintraege = seiten
+          .map((x) => ({ source_id: q.id, page: Number(x.seite), reason: String(x.grund ?? "") }))
+          .filter((x) => Number.isInteger(x.page) && x.page >= 1 && x.page <= 5000 && GRUENDE.has(x.reason));
+        let weg = admin.from("source_page_checks").delete().eq("source_id", q.id);
+        if (Array.isArray(body.nur)) {
+          const nur = (body.nur as unknown[]).map(Number).filter((n) => Number.isInteger(n) && n >= 1);
+          if (!nur.length) return json(200, { seiten: 0 });
+          weg = weg.in("page", nur);
+        }
+        const { error: e1 } = await weg;
+        if (e1) throw e1;
+        if (eintraege.length) {
+          const { error } = await admin.from("source_page_checks").insert(eintraege);
+          if (error) throw error;
+        }
+        return json(200, { seiten: eintraege.length });
+      }
+
+      case "neben-sitzung": {
+        const q = await quelle();
+        const endung = String(body.endung ?? "");
+        if (!/^[a-z0-9]{1,5}$/.test(endung)) throw new Error("Unbekannte Endung.");
+        const t = await target();
+        const item = await fileInFolder(t, q.drive_item_id);
+        const ordner = item.parentReference?.id;
+        if (!ordner || !item.name) throw new Error("Der Ordner der Datei ist unbekannt.");
+        const name = item.name.replace(/\.[^.]+$/, "") + "." + endung;
+        const s = await graphJson<{ uploadUrl: string }>(
+          `/drives/${t.driveId}/items/${encodeURIComponent(ordner)}:/${encodeURIComponent(name)}:/createUploadSession`,
+          { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
+        );
+        return json(200, { uploadUrl: s.uploadUrl, name });
       }
 
       case "doppelt-loeschen": {

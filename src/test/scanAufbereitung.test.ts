@@ -126,57 +126,42 @@ describe("Qualitätsprüfung", () => {
   const befund = (b: Partial<Befund>): Befund => ({ dunkel: false, leer: false, tinte: 0.1, schaerfe: 4200, schraeg: 0, quer: false, zeilen: 5, bildseite: false, ...b });
 
   it("gute Textseite", () => {
-    expect(seitePruefen(befund({}), { sicherheit: 91, woerter: 300 })).toEqual({ art: "gut", gruende: [], textseite: true });
+    expect(seitePruefen(befund({ lesbarkeit: 80 }))).toEqual({ art: "gut", gruende: [], textseite: true });
   });
 
-  it("unscharf und wenig Text", () => {
-    const p = seitePruefen(befund({ schaerfe: 2200 }), { sicherheit: 95, woerter: 0 });
-    expect(p.art).toBe("pruefen");
-    expect(p.gruende).toEqual(["unscharf", "wenig Text erkannt"]);
+  it("Textseite ohne Lesbarkeit: keine Warnung aus der Bildschärfe allein", () => {
+    expect(seitePruefen(befund({ schaerfe: 2200 })).art).toBe("gut");
   });
 
   it("Bildtafeln: an den schärfsten Stellen gemessen, mit eigener Grenze", () => {
     // Scharfe Tafel mit Unterschrift: glatte Farbflächen drücken den Textwert, die Spitze ist hoch.
-    expect(seitePruefen(befund({ bildseite: true, schaerfe: 2600, schaerfeBild: 3400, schaerfeFelder: 120 }), undefined).gruende).toEqual([]);
+    expect(seitePruefen(befund({ bildseite: true, schaerfe: 2600, schaerfeBild: 3400, schaerfeFelder: 120 })).gruende).toEqual([]);
     // Verwackelte Tafel (Stein S. 72): auch ohne Zeilen erkannt.
-    expect(seitePruefen(befund({ bildseite: true, zeilen: 0.5, schaerfe: 280, schaerfeBild: 520, schaerfeFelder: 74 }), undefined).gruende).toEqual(["unscharf"]);
+    expect(seitePruefen(befund({ bildseite: true, zeilen: 0.5, schaerfe: 280, schaerfeBild: 520, schaerfeFelder: 74 })).gruende).toEqual(["unscharf"]);
     // Ältere Aufnahme ohne feldweise Messung: keine Warnung für Bildseiten.
-    expect(seitePruefen(befund({ bildseite: true, schaerfe: 300 }), undefined).gruende).toEqual([]);
+    expect(seitePruefen(befund({ bildseite: true, schaerfe: 300 })).gruende).toEqual([]);
   });
 
-  it("Karten und Abbildungen: keine Zeilen, also nicht „wenig Text“", () => {
-    expect(seitePruefen(befund({ zeilen: 0.8, schaerfe: 2000 }), { sicherheit: 79, woerter: 29 }).art).toBe("gut");
-  });
-
-  it("Titelei mit wenig Text (Widmung, Verlagsseite): kein „wenig Text“", () => {
-    // Werte aus einem Scan: Widmung 10 Wörter, Titelseite mit Signet 28, Schmutztitel 4.
-    expect(seitePruefen(befund({ tinte: 0.0081, zeilen: 2.65 }), { sicherheit: 94, woerter: 10 }).art).toBe("gut");
-    expect(seitePruefen(befund({ tinte: 0.0387, zeilen: 5.09 }), { sicherheit: 85, woerter: 28 }).art).toBe("gut");
-    expect(seitePruefen(befund({ tinte: 0.005, zeilen: 6.25 }), { sicherheit: 82, woerter: 4 }).art).toBe("gut");
-    // Volle Textseite, kaum gelesen: weiter eine Warnung.
-    expect(seitePruefen(befund({ tinte: 0.07, zeilen: 14 }), { sicherheit: 80, woerter: 12 }).gruende).toEqual(["wenig Text erkannt"]);
+  it("Karten und Abbildungen: keine Zeilen, also keine Textseite", () => {
+    expect(seitePruefen(befund({ zeilen: 0.8, schaerfe: 2000, lesbarkeit: 20 }))).toEqual({ art: "gut", gruende: [], textseite: false });
   });
 
   it("leere Seite bleibt, ist aber als leer markiert", () => {
-    expect(seitePruefen(befund({ leer: true, tinte: 0.001, zeilen: 0 }), { sicherheit: 0, woerter: 0 }).art).toBe("leer");
-  });
-
-  it("unsichere Erkennung", () => {
-    expect(seitePruefen(befund({}), { sicherheit: 55, woerter: 200 }).gruende).toEqual(["Text unsicher (55 %)"]);
+    expect(seitePruefen(befund({ leer: true, tinte: 0.001, zeilen: 0 })).art).toBe("leer");
   });
 
   it("Textseiten: Lesbarkeit geht der Bildschärfe vor", () => {
     // Verwackelt, obwohl die Bildmessung scharf sagt.
-    expect(seitePruefen(befund({ schaerfe: 5200, lesbarkeit: 23 }), undefined).gruende).toEqual(["unscharf"]);
+    expect(seitePruefen(befund({ schaerfe: 5200, lesbarkeit: 23 })).gruende).toEqual(["unscharf"]);
     // Scharf gelesen, obwohl die Bildmessung (kleine Schrift, Rauschen) unscharf sagt.
-    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: 78 }), undefined).gruende).toEqual([]);
+    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: 78 })).gruende).toEqual([]);
     // Zu wenig Text zum Urteilen: keine Warnung.
-    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: null }), undefined).gruende).toEqual([]);
+    expect(seitePruefen(befund({ schaerfe: 2900, lesbarkeit: null })).gruende).toEqual([]);
   });
 
-  it("Seitenliste zeigt die Schärfe, bevor die Texterkennung fertig ist", () => {
-    expect(pruefungFuer(befund({ lesbarkeit: 20 }), { zustand: "nachts" })?.gruende).toEqual(["unscharf"]);
-    expect(pruefungFuer(befund({}), { zustand: "nachts" })).toBeNull();
+  it("Handy und Rechner urteilen gleich: nur nach dem Befund der Aufnahme", () => {
+    expect(pruefungFuer(befund({ lesbarkeit: 20 }))?.gruende).toEqual(["unscharf"]);
+    expect(pruefungFuer(undefined)).toBeNull();
   });
 });
 
@@ -330,7 +315,7 @@ describe("Textseite mit Farbe und Abbildung", () => {
     expect(befund.bildseite).toBe(true);
     const grund = bild.daten[(700 * bild.breite + 300) * 4];
     expect(grund).toBeLessThan(200); // der graue Grund ist nicht weiss geworden
-    expect(seitePruefen(befund, { sicherheit: 40, woerter: 5 }).gruende).toEqual([]); // keine Text-Warnung an einer Bildseite
+    expect(seitePruefen(befund).textseite).toBe(false); // eine Bildseite, keine Textseite
   });
 
   it("schneidet den schwarzen Balken unter einem Einband ab", () => {
