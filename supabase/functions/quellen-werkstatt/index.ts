@@ -23,9 +23,9 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *
  * Aktionen (POST, JSON mit `action`):
  *   liste             Alle Quellen mit Datei in SharePoint, mit der Zahl der
- *                     Seiten, die schon Text in der Suche haben, und ob der
- *                     Scanner das Lesen dem Server aufgetragen hat
- *                     (`nachts`, Tabelle source_text_jobs).
+ *                     Seiten, die schon Text in der Suche haben, und ob das
+ *                     Lesen dem Server aufgetragen ist (`nachts`, Tabelle
+ *                     source_text_jobs; `nurSuchtext`: aus dem Eingangskorb).
  *   auftrag-erledigt  Den Auftrag „Text lesen“ einer Quelle löschen.
  *   auftrag-gescheitert  Das Lesen ging schief: erst morgen wieder versuchen.
  *   offen             Wie viele Aufträge warten (Text lesen, Seiten
@@ -120,14 +120,19 @@ function dateiSpalten(item: DriveItem) {
   return { drive_item_id: item.id, file_name: item.name, file_size: item.size ?? null, mime_type: item.file?.mimeType ?? null };
 }
 
-/** Aufträge „Text lesen“, die jetzt dran sind. */
-async function textAuftraege(admin: SupabaseClient): Promise<Set<string>> {
-  const { data, error } = await admin.from("source_text_jobs").select("file_key, tried_at");
+/**
+ * Aufträge „Text lesen“, die jetzt dran sind.
+ *
+ * @returns Je Datei, ob nur der Suchtext gebildet werden soll (Datei aus dem
+ *          Eingangskorb) statt auch die Textebene im PDF (Scan vom Handy).
+ */
+async function textAuftraege(admin: SupabaseClient): Promise<Map<string, boolean>> {
+  const { data, error } = await admin.from("source_text_jobs").select("file_key, tried_at, nur_suchtext");
   if (error) throw error;
   const grenze = Date.now() - NEUER_VERSUCH_MS;
-  return new Set((data ?? [])
+  return new Map((data ?? [])
     .filter((a) => !a.tried_at || Date.parse(a.tried_at as string) < grenze)
-    .map((a) => a.file_key as string));
+    .map((a) => [a.file_key as string, a.nur_suchtext === true]));
 }
 
 const json = (status: number, body: unknown) =>
@@ -180,6 +185,7 @@ Deno.serve(async (req) => {
             ...q,
             textSeiten: seiten.get(q.drive_item_id as string) ?? 0,
             nachts: nachts.has(q.drive_item_id as string),
+            nurSuchtext: nachts.get(q.drive_item_id as string) === true,
           })),
         });
       }

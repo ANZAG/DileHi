@@ -4083,18 +4083,21 @@ export type Database = {
           created_at: string
           created_by: string | null
           file_key: string
+          nur_suchtext: boolean
           tried_at: string | null
         }
         Insert: {
           created_at?: string
           created_by?: string | null
           file_key: string
+          nur_suchtext?: boolean
           tried_at?: string | null
         }
         Update: {
           created_at?: string
           created_by?: string | null
           file_key?: string
+          nur_suchtext?: boolean
           tried_at?: string | null
         }
         Relationships: []
