@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, ChevronUp, Plus, Trash2, Eye, EyeOff, CornerDownRight, Pencil } from "lucide-react";
+import { DragDropContext, Draggable, Droppable, type DraggableProvided, type DropResult } from "@hello-pangea/dnd";
+import { ChevronDown, ChevronUp, Plus, Trash2, Eye, EyeOff, CornerDownRight, GripVertical, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -97,9 +98,13 @@ const BEREICHE: {
 /**
  * Pflege der Menüs der öffentlichen Seite (Kopfzeile und Fußbereich).
  *
- * Umsortiert wird mit Pfeilen statt Ziehen und Ablegen: Ein Menü hat wenige
- * Einträge, und Pfeile funktionieren auch auf dem Handy und mit der Tastatur.
+ * Umsortieren geht durch Ziehen am Griff und mit den Pfeilen. Die Pfeile
+ * bleiben, weil sie mit der Tastatur und auf dem kleinen Handy-Bildschirm
+ * verlässlicher sind; gezogen wird nur innerhalb derselben Ebene.
  */
+/** Ablage der Punkte oberster Ebene; die Unterpunkte liegen in einer Ablage mit der Kennung ihres Oberpunkts. */
+const OBEN = "oben";
+
 export default function MenueAdmin() {
   const { toast } = useToast();
   // Die Beispiele im Hinweistext tragen Platzhalter: „{satzung}“ heisst bei
@@ -175,6 +180,35 @@ export default function MenueAdmin() {
     if (!nachbar) return;
     aendern.mutate({ id: eintrag.id, patch: { sort_order: nachbar.sort_order } });
     aendern.mutate({ id: nachbar.id, patch: { sort_order: eintrag.sort_order } });
+  };
+
+  const umsortieren = useMutation({
+    mutationFn: (reihe: Eintrag[]) =>
+      Promise.all(
+        reihe
+          .map((e, i) => ({ e, platz: (i + 1) * 10 }))
+          .filter(({ e, platz }) => e.sort_order !== platz)
+          .map(({ e, platz }) => aendereMenuepunkt(e.id, { sort_order: platz })),
+      ),
+    onSettled: frisch,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
+
+  const geschwisterVon = (elternId: string | null) =>
+    eintraege.filter((e) => (e.parent_id ?? null) === elternId).sort((a, b) => a.sort_order - b.sort_order);
+
+  const abgelegt = ({ source, destination }: DropResult) => {
+    if (!destination || destination.droppableId !== source.droppableId || destination.index === source.index) return;
+    const reihe = geschwisterVon(source.droppableId === OBEN ? null : source.droppableId);
+    const [gezogen] = reihe.splice(source.index, 1);
+    reihe.splice(destination.index, 0, gezogen);
+    // Gleich in der neuen Reihenfolge zeigen: Sonst springt die Zeile nach dem
+    // Loslassen an ihren alten Platz zurück, bis die Datenbank geantwortet hat.
+    const platz = new Map(reihe.map((e, i) => [e.id, (i + 1) * 10]));
+    queryClient.setQueryData<Eintrag[]>(websiteSchluessel.menuezeilen(), (alt) =>
+      alt?.map((e) => (platz.has(e.id) ? { ...e, sort_order: platz.get(e.id)! } : e)),
+    );
+    umsortieren.mutate(reihe);
   };
 
   const zielText = (e: Eintrag) => {
@@ -279,39 +313,66 @@ export default function MenueAdmin() {
           Noch kein eigener Menüpunkt. Bis du einen anlegst, zeigt die Website ein vorgegebenes Menü.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card overflow-hidden">
-          {oben.flatMap((e) => [
-            <MenueZeile
-              key={e.id} eintrag={e} ziel={zielText(e)} seiten={seiten}
-              kannHoch={oben[0]?.id !== e.id}
-              kannRunter={oben[oben.length - 1]?.id !== e.id}
-              onHoch={() => verschieben(e, -1)}
-              onRunter={() => verschieben(e, 1)}
-              onSichtbar={() => aendern.mutate({ id: e.id, patch: { is_visible: !e.is_visible } })}
-              onSpeichern={(patch) => aendern.mutateAsync({ id: e.id, patch })}
-              weg={istWeg(e.id)}
-              onEntfernen={() => entfernen.mutate(e.id)}
-            />,
-            ...((kinder) =>
-              kinder.map((k, j) => (
-                <MenueZeile
-                  key={k.id} eintrag={k} ziel={zielText(k)} seiten={seiten} untergeordnet
-                  kannHoch={j > 0}
-                  kannRunter={j < kinder.length - 1}
-                  onHoch={() => verschieben(k, -1)}
-                  onRunter={() => verschieben(k, 1)}
-                  onSichtbar={() => aendern.mutate({ id: k.id, patch: { is_visible: !k.is_visible } })}
-                  onSpeichern={(patch) => aendern.mutateAsync({ id: k.id, patch })}
-                  weg={istWeg(k.id)}
-                  onEntfernen={() => entfernen.mutate(k.id)}
-                />
-              )))(
-              eintraege
-                .filter((k) => k.parent_id === e.id)
-                .sort((a, b) => a.sort_order - b.sort_order),
-            ),
-          ])}
-        </ul>
+        <DragDropContext onDragEnd={abgelegt}>
+          <Droppable droppableId={OBEN} type={OBEN}>
+            {(ablage) => (
+              <ul ref={ablage.innerRef} {...ablage.droppableProps} className="divide-y rounded-lg border bg-card">
+                {oben.map((e, i) => {
+                  const kinder = geschwisterVon(e.id);
+                  return (
+                    <Draggable key={e.id} draggableId={e.id} index={i}>
+                      {(ziehen, stand) => (
+                        <MenueZeile
+                          eintrag={e} ziel={zielText(e)} seiten={seiten}
+                          ziehen={ziehen} gezogen={stand.isDragging}
+                          kannHoch={i > 0}
+                          kannRunter={i < oben.length - 1}
+                          onHoch={() => verschieben(e, -1)}
+                          onRunter={() => verschieben(e, 1)}
+                          onSichtbar={() => aendern.mutate({ id: e.id, patch: { is_visible: !e.is_visible } })}
+                          onSpeichern={(patch) => aendern.mutateAsync({ id: e.id, patch })}
+                          weg={istWeg(e.id)}
+                          onEntfernen={() => entfernen.mutate(e.id)}
+                        >
+                          {kinder.length > 0 && (
+                            // Jede Ebene ist eine eigene Ablage: Ein Unterpunkt
+                            // bleibt unter seinem Oberpunkt.
+                            <Droppable droppableId={e.id} type={e.id}>
+                              {(unterAblage) => (
+                                <ul ref={unterAblage.innerRef} {...unterAblage.droppableProps} className="divide-y border-t">
+                                  {kinder.map((k, j) => (
+                                    <Draggable key={k.id} draggableId={k.id} index={j}>
+                                      {(unterZiehen, unterStand) => (
+                                        <MenueZeile
+                                          eintrag={k} ziel={zielText(k)} seiten={seiten} untergeordnet
+                                          ziehen={unterZiehen} gezogen={unterStand.isDragging}
+                                          kannHoch={j > 0}
+                                          kannRunter={j < kinder.length - 1}
+                                          onHoch={() => verschieben(k, -1)}
+                                          onRunter={() => verschieben(k, 1)}
+                                          onSichtbar={() => aendern.mutate({ id: k.id, patch: { is_visible: !k.is_visible } })}
+                                          onSpeichern={(patch) => aendern.mutateAsync({ id: k.id, patch })}
+                                          weg={istWeg(k.id)}
+                                          onEntfernen={() => entfernen.mutate(k.id)}
+                                        />
+                                      )}
+                                    </Draggable>
+                                  ))}
+                                  {unterAblage.placeholder}
+                                </ul>
+                              )}
+                            </Droppable>
+                          )}
+                        </MenueZeile>
+                      )}
+                    </Draggable>
+                  );
+                })}
+                {ablage.placeholder}
+              </ul>
+            )}
+          </Droppable>
+        </DragDropContext>
       )}
     </div>
   );
@@ -486,9 +547,15 @@ function MenueBearbeiten({ eintrag, seiten, onSpeichern, onFertig }: {
 }
 
 function MenueZeile({
-  eintrag, ziel, seiten, untergeordnet, weg, kannHoch, kannRunter, onHoch, onRunter, onSichtbar, onSpeichern, onEntfernen,
+  eintrag, ziel, seiten, untergeordnet, weg, ziehen, gezogen, kannHoch, kannRunter, onHoch, onRunter, onSichtbar, onSpeichern, onEntfernen, children,
 }: {
   eintrag: Eintrag;
+  /** Griff und Hülle zum Ziehen, vom umgebenden `Draggable`. */
+  ziehen: DraggableProvided;
+  /** Gesetzt, solange die Zeile gezogen wird: Sie hebt sich dann ab. */
+  gezogen: boolean;
+  /** Unterpunkte, die mit der Zeile zusammen wandern. */
+  children?: React.ReactNode;
   /** Gesetzt, sobald der Eintrag entfernt ist. */
   weg: boolean;
   ziel: string;
@@ -505,23 +572,42 @@ function MenueZeile({
   const [offen, setOffen] = useState<"bearbeiten" | "entfernen" | null>(null);
   const umschalten = (was: "bearbeiten" | "entfernen") => setOffen(offen === was ? null : was);
   return (
-    <Wegklappen als="li" weg={weg}>
+    <Wegklappen
+      als="li"
+      weg={weg}
+      ref={ziehen.innerRef}
+      {...ziehen.draggableProps}
+      className={gezogen ? "rounded-md bg-card shadow-lg ring-1 ring-border" : undefined}
+    >
       {/* Auf schmalen Bildschirmen rutschen die Knöpfe unter den Text, statt
           ihn auf zwei Zeichen zusammenzuquetschen. Blass ist nur die Zeile
           selbst, nicht das aufgeklappte Formular darunter. */}
       <div className={`flex flex-wrap items-center gap-2 p-3 ${eintrag.is_visible ? "" : "opacity-50"}`}>
-        {untergeordnet && <CornerDownRight size={14} className="text-muted-foreground ml-4 shrink-0" />}
-        <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-          <span className="flex flex-wrap items-center gap-1.5">
-            <span className="font-medium text-sm break-words">{eintrag.label}</span>
-            {/* Blasse Schrift allein sagt nicht, warum die Zeile blass ist. */}
-            {!eintrag.is_visible && (
-              <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                Ausgeblendet
-              </span>
-            )}
+        <span className="flex min-w-0 flex-1 basis-full items-center gap-1 sm:basis-auto">
+          {/* Für Tastatur und Vorlesesoftware sind die Pfeile da; der Griff
+              wäre nur ein zweiter Halt für dasselbe. */}
+          <span
+            {...ziehen.dragHandleProps}
+            tabIndex={-1}
+            aria-hidden="true"
+            title="Zum Sortieren ziehen"
+            className="-ml-1 shrink-0 cursor-grab touch-none p-1 text-muted-foreground/50 hover:text-muted-foreground active:cursor-grabbing"
+          >
+            <GripVertical size={16} />
           </span>
-          <span className="block text-xs text-muted-foreground break-all">{ziel}</span>
+          {untergeordnet && <CornerDownRight size={14} className="text-muted-foreground ml-3 shrink-0" />}
+          <span className="min-w-0 flex-1">
+            <span className="flex flex-wrap items-center gap-1.5">
+              <span className="font-medium text-sm break-words">{eintrag.label}</span>
+              {/* Blasse Schrift allein sagt nicht, warum die Zeile blass ist. */}
+              {!eintrag.is_visible && (
+                <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                  Ausgeblendet
+                </span>
+              )}
+            </span>
+            <span className="block text-xs text-muted-foreground break-all">{ziel}</span>
+          </span>
         </span>
 
         {/* Ohne den Namen des Punktes hiesse jeder Knopf der Liste gleich. */}
@@ -576,6 +662,7 @@ function MenueZeile({
           onAbbrechen={() => setOffen(null)}
         />
       )}
+      {children}
     </Wegklappen>
   );
 }

@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { forwardRef, useCallback, useState } from "react";
 import { cn } from "@/lib/utils";
 
 /** So lange schließt sich die Lücke; kurz genug, dass niemand wartet. */
@@ -39,24 +39,29 @@ export function useWegklappen() {
   return { wegklappen, istWeg };
 }
 
-interface WegklappenProps {
+interface WegklappenProps extends React.HTMLAttributes<HTMLElement> {
   /** Gesetzt, sobald der Eintrag gelöscht ist; dann schließt sich seine Lücke. */
   weg: boolean;
   /** `li` in Aufzählungen, damit die Liste gültig bleibt. */
   als?: "div" | "li";
-  className?: string;
-  children: React.ReactNode;
 }
 
 /**
  * Hülle um einen Listeneintrag, die beim Löschen auf Höhe null zusammenfällt.
  *
  * Ohne sie springt die Liste beim Löschen einfach um, und man sieht nicht, ob
- * wirklich etwas weg ist oder nur neu sortiert wurde.
+ * wirklich etwas weg ist oder nur neu sortiert wurde. Weitere Angaben und die
+ * Referenz gehen an das äußere Element, etwa für eine ziehbare Zeile.
  */
-export function Wegklappen({ weg, als: Element = "div", className, children }: WegklappenProps) {
+export const Wegklappen = forwardRef<HTMLElement, WegklappenProps>(function Wegklappen(
+  { weg, als = "div", className, children, ...rest },
+  ref,
+) {
+  const Element = als as "div";
   return (
     <Element
+      {...rest}
+      ref={ref as React.Ref<HTMLDivElement>}
       aria-hidden={weg || undefined}
       className={cn(
         "grid transition-[grid-template-rows,opacity,margin] duration-200 ease-out motion-reduce:transition-none",
@@ -70,4 +75,4 @@ export function Wegklappen({ weg, als: Element = "div", className, children }: W
       <div className={cn("min-h-0", weg && "overflow-hidden")}>{children}</div>
     </Element>
   );
-}
+});
