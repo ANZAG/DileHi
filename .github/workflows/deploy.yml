@@ -462,6 +462,19 @@ jobs:
             lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 $GLEICH ./dist/assets/ ${ZIEL}assets/"
           fi
 
+      # Geänderte Seiten an Bing & Co. melden (scripts/indexnow.mjs). Welche
+      # es sind, hat der Bau festgestellt; gemeldet wird erst jetzt, weil die
+      # Suchmaschine sofort nachsieht und die neue Fassung vorfinden soll.
+      # Eine Seite hinter einem Passwort meldet nichts, und ohne Hochladen
+      # gibt es nichts Neues zu melden.
+      - name: Geänderte Seiten melden (IndexNow)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          SITE_PASSWORT: ${{ secrets.SITE_PASSWORT }}
+        run: |
+          if [ -z "$FTP_SERVER" ] || [ -n "$SITE_PASSWORT" ]; then exit 0; fi
+          node scripts/indexnow.mjs
+
       # Hat es geklappt?
       #
       # Ein Verzeichnisschutz ist die eine Einstellung, bei der "nichts

@@ -16,7 +16,7 @@
 
 import {
   basisVon, kontaktSeite, pfadVon, seitenBeschreibung, seitenInhalt, seitenTitel,
-  strukturierteDaten, vereinsBeschreibung,
+  strukturierteDaten, titelbild, vereinsBeschreibung,
 } from "../src/lib/auffindbarkeit.mjs";
 import { srcsetVon } from "../src/lib/bildfassungen.mjs";
 import {
@@ -77,19 +77,28 @@ export function mitVorverbindung(vorlage, datenbank) {
 }
 
 /**
- * Bildplatz → öffentliche Adresse, genauso gebildet wie in der Anwendung
- * (useSiteImage: supabase.storage.from("gallery").getPublicUrl). Nur bei
- * gleicher Adresse nutzt der Browser das vorgeladene Bild. Masse und
- * Fassungen reisen mit, damit die Anwendung dasselbe `srcset` bildet.
+ * Öffentliche Adresse einer Datei im Speicher „gallery“, genauso gebildet wie
+ * in der Anwendung (supabase.storage.from("gallery").getPublicUrl). Nur bei
+ * gleicher Adresse nutzt der Browser ein vorgeladenes Bild.
+ *
+ * @returns Leer, wenn Pfad oder Datenbank fehlen.
+ */
+export function speicherAdresse(pfad, datenbank) {
+  const basis = String(datenbank ?? "").replace(/\/+$/, "");
+  const sauber = String(pfad ?? "").replace(/^\/|\/$/g, "").replace(/\/+/g, "/");
+  return sauber && basis ? encodeURI(`${basis}/storage/v1/object/public/gallery/${sauber}`) : "";
+}
+
+/**
+ * Bildplatz → öffentliche Adresse (speicherAdresse). Masse und Fassungen
+ * reisen mit, damit die Anwendung dasselbe `srcset` bildet.
  */
 export function bildAdressen(zeilen, datenbank) {
   const bilder = {};
-  const basis = String(datenbank ?? "").replace(/\/+$/, "");
   for (const z of Array.isArray(zeilen) ? zeilen : []) {
     if (!z?.slot) continue;
-    const pfad = String(z.storage_path ?? "").replace(/^\/|\/$/g, "").replace(/\/+/g, "/");
     bilder[z.slot] = {
-      src: pfad && basis ? encodeURI(`${basis}/storage/v1/object/public/gallery/${pfad}`) : "",
+      src: speicherAdresse(z.storage_path, datenbank),
       alt: z.alt_text || "",
       ...(Number(z.breite) > 0 ? { breite: Number(z.breite), hoehe: Number(z.hoehe) || null } : {}),
       ...(Array.isArray(z.fassungen) && z.fassungen.length > 0 ? { fassungen: z.fassungen } : {}),
@@ -98,19 +107,20 @@ export function bildAdressen(zeilen, datenbank) {
   return bilder;
 }
 
+export { titelbild };
+
 /**
- * Das Bild im Kopf der Seite, wenn sie mit einem beginnt. Gesucht wird nur in
- * den ersten beiden Bausteinen; Bilder weiter unten vorzuladen nähme dem
- * Kopfbild die Leitung weg.
+ * Die Bilder mit den Bildbeschreibungen der Sprache (site_text_translations,
+ * Art „image“), wie useSiteImages sie in der Anwendung einsetzt.
  */
-export function titelbild(daten, bilder) {
-  const bloecke = Array.isArray(daten?.content) ? daten.content.slice(0, 2) : [];
-  for (const block of bloecke) {
-    const schluessel = block?.props?.bildSchluessel;
-    const bild = typeof schluessel === "string" ? bilder?.[schluessel] : undefined;
-    if (bild?.src) return bild;
+export function bilderInSprache(bilder, texte) {
+  if (!bilder || !texte) return bilder;
+  const neu = { ...bilder };
+  for (const slot of Object.keys(bilder)) {
+    const alt = texte[`image:${slot}`];
+    if (alt) neu[slot] = { ...bilder[slot], alt };
   }
-  return undefined;
+  return neu;
 }
 
 /**
@@ -316,10 +326,13 @@ export function koerper({ marke, menue, inhalt, sprache = STANDARDSPRACHE, texte
  */
 export function dokument(vorlage, {
   titel, beschreibung, kanonisch, typ = "website", noindex = false, jsonLd, inhalt, vorladen,
-  sprache = STANDARDSPRACHE, fassungen = [],
+  sprache = STANDARDSPRACHE, fassungen = [], teilbild,
 }) {
   let seite = kopfSetzen(vorlage, { titel, beschreibung });
   seite = seite.replace(/(<meta property="og:type" content=")[^"]*(")/, `$1${html(typ)}$2`);
+  if (teilbild) {
+    seite = seite.replace(/(<meta name="twitter:card" content=")[^"]*(")/, "$1summary_large_image$2");
+  }
   if (sprache !== STANDARDSPRACHE) {
     // Daran entscheiden Vorleseprogramme die Aussprache und Suchmaschinen,
     // wem sie die Seite zeigen.
@@ -338,6 +351,10 @@ export function dokument(vorlage, {
     // nicht gefunden werden soll, bietet auch keine Fassungen an.
     ...(noindex ? [] : fassungen.map((f) => `<link rel="alternate" hreflang="${html(f.hreflang)}" href="${html(f.href)}" data-rh="true" />`)),
     noindex ? `<meta name="robots" content="noindex, nofollow" data-rh="true" />` : "",
+    // Messenger und soziale Netze lesen für die Vorschau eines geteilten
+    // Links nur dieses HTML, nie die Anwendung.
+    teilbild ? `<meta property="og:image" content="${html(teilbild)}" data-rh="true" />` : "",
+    teilbild ? `<meta name="twitter:image" content="${html(teilbild)}" data-rh="true" />` : "",
     jsonLd ? `<script type="application/ld+json" data-rh="true">${skriptJson(jsonLd)}</script>` : "",
     // Das Kopfbild ist auf dem Handy das grösste Element (LCP); ohne Hinweis
     // begänne sein Download erst nach Programm, Seite und Bildliste.
@@ -357,13 +374,18 @@ export function dokument(vorlage, {
  * `seite` kommt schon in der Sprache herein, in der sie dastehen soll
  * (seiteInSprache). `sprachen` sind die Sprachen neben Deutsch, in denen es
  * sie gibt; `texte` die übersetzten Menüpunkte und Rahmentexte der Sprache.
+ * `vereinsbild` ist das Bild für geteilte Links aus den Vereinsangaben; es
+ * gilt, wenn die Seite kein Kopfbild hat.
  */
-export function seitenDokument(vorlage, { seite, marke, menue, bilder, sprache = STANDARDSPRACHE, sprachen = [], texte }) {
+export function seitenDokument(vorlage, {
+  seite, marke, menue, bilder, sprache = STANDARDSPRACHE, sprachen = [], texte, vereinsbild,
+}) {
   const basis = basisVon(marke);
   const eigene = markeInSprache(marke, texte);
   // Verweise im Text bleiben in der Sprache, wie in der Anwendung.
   const daten = sprache === STANDARDSPRACHE ? seite.content : zieleUmrechnen(seite.content, (z) => sprachPfad(z, sprache));
-  const { html: text, hatH1 } = seitenInhalt(daten);
+  const kopfbild = titelbild(seite.content, bilder);
+  const { html: text, hatH1 } = seitenInhalt(daten, bilderInSprache(bilder, texte));
   const kopf = hatH1 ? "" : `<h1>${html(seite.title)}</h1>\n`;
   const fassungen = sprachfassungen(basis, pfadVon(seite.slug), sprachen);
   return dokument(vorlage, {
@@ -372,8 +394,9 @@ export function seitenDokument(vorlage, { seite, marke, menue, bilder, sprache =
     kanonisch: basis ? `${basis}${sprachPfad(pfadVon(seite.slug), sprache)}` : undefined,
     typ: seite.seo_type === "organisation" ? "website" : "article",
     noindex: Boolean(seite.noindex),
-    jsonLd: strukturierteDaten(seite, eigene, sprache),
-    vorladen: titelbild(seite.content, bilder),
+    jsonLd: strukturierteDaten(seite, eigene, sprache, kopfbild?.src),
+    vorladen: kopfbild,
+    teilbild: kopfbild?.src || vereinsbild,
     sprache,
     fassungen,
     inhalt: koerper({ marke: eigene, menue, sprache, texte, fassungen, inhalt: `<article>\n${kopf}${text}\n</article>` }),
@@ -386,7 +409,7 @@ export function seitenDokument(vorlage, { seite, marke, menue, bilder, sprache =
  * in jeder Sprache. `sprachen` sind die Sprachen, die die Seite überhaupt
  * anbietet.
  */
-export function kontaktDokument(vorlage, { marke, menue, sprache = STANDARDSPRACHE, sprachen = [], texte }) {
+export function kontaktDokument(vorlage, { marke, menue, sprache = STANDARDSPRACHE, sprachen = [], texte, vereinsbild }) {
   const basis = basisVon(marke);
   const eigene = markeInSprache(marke, texte);
   const k = kontaktSeite(eigene, sprache);
@@ -398,6 +421,7 @@ export function kontaktDokument(vorlage, { marke, menue, sprache = STANDARDSPRAC
     kanonisch: basis ? `${basis}${sprachPfad("/kontakt", sprache)}` : undefined,
     sprache,
     fassungen,
+    teilbild: vereinsbild,
     inhalt: koerper({ marke: eigene, menue, sprache, texte, fassungen, inhalt: `<article>\n<h1>${html(k.ueberschrift)}</h1>\n<p>${html(k.text)}</p>${mail}\n</article>` }),
   });
 }
@@ -507,6 +531,13 @@ export function apacheSeiten(slugs, { mit404 = true, sprachen = {} } = {}) {
   const zeilen = [
     "  # Vom Bau eingesetzt (scripts/vorabzug.mjs): Seiten mit fertigem HTML.",
     "  # Wer kein JavaScript ausfuehrt, liest hier trotzdem den Text der Seite.",
+    "",
+    "  # Eine Adresse je Seite: /verein/ leitet dauerhaft auf /verein um. Sonst",
+    "  # fuehrt eine Suchmaschine beide Schreibweisen als eigene Seite.",
+    "  # Verzeichnisse (assets/, _vorab/) bleiben, wie sie sind.",
+    "  RewriteCond %{REQUEST_FILENAME} !-d",
+    "  RewriteRule ^(.+)/$ /$1 [R=301,L]",
+    "",
   ];
   for (const slug of slugs) {
     const muster = slug === "startseite" ? "^$" : `^${regex(slug)}/?$`;

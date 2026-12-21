@@ -8,7 +8,8 @@ import type { SitePage } from "@/daten/seiten";
 import { ladeSeiteInSprache, sprachSchluessel, type SeiteInSprache } from "@/daten/sprachen";
 import { useBranding } from "@/hooks/useBranding";
 import { useRahmentexte, useSprache } from "@/hooks/useSprache";
-import { pfadVon, seitenBeschreibung, seitenTitel, strukturierteDaten } from "@/lib/auffindbarkeit.mjs";
+import { useSiteImages } from "@/hooks/useSiteImage";
+import { pfadVon, seitenBeschreibung, seitenTitel, strukturierteDaten, titelbild } from "@/lib/auffindbarkeit.mjs";
 import { zieleUmrechnen } from "@/lib/seitentexte";
 import { ZUSATZSPRACHEN, istSprache, pfadOhneSprache, sprachPfad, type Sprache } from "@/lib/sprachen.mjs";
 import { vorabzug } from "@/lib/vorabzug";
@@ -62,6 +63,7 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
 
   const roh = useBranding();
   const rahmen = useRahmentexte();
+  const { data: bilder } = useSiteImages();
   const page = data?.page;
   const textSprache = data?.textSprache ?? "de";
 
@@ -93,6 +95,8 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
     org_tagline: rahmen["settings:org_tagline"] ?? roh.org_tagline,
     seo_description: rahmen["settings:seo_description"] ?? roh.seo_description,
   };
+  // Dasselbe Bild für geteilte Links wie im fertigen HTML (scripts/vorabSeiten.mjs).
+  const kopfbild = titelbild(page.content, bilder)?.src || undefined;
 
   return (
     <>
@@ -105,8 +109,9 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
         // Ohne Übersetzung ist die deutsche Adresse die massgebliche.
         url={sprachPfad(pfadVon(page.slug), textSprache)}
         type={page.seo_type === "organisation" ? "website" : "article"}
+        image={kopfbild}
         noindex={page.noindex || !page.is_published}
-        jsonLd={strukturierteDaten(page, marke, textSprache)}
+        jsonLd={strukturierteDaten(page, marke, textSprache, kopfbild)}
         lang={textSprache}
         sprachen={data?.sprachen}
       />
