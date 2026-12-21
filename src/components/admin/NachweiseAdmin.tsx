@@ -102,7 +102,7 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
     onSuccess: () => {
       setNeu(null);
       qc.invalidateQueries({ queryKey: nachweisSchluessel.alle });
-      toast({ title: "Nachweis eingetragen" });
+      toast({ variant: "erfolg", title: "Nachweis eingetragen" });
     },
     onError: (err: Error) => toast({ title: "Nicht eingetragen", description: err.message, variant: "destructive" }),
   });
@@ -309,7 +309,7 @@ function Arten() {
         return rest;
       });
       qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });

@@ -111,7 +111,7 @@ const PersonaEditor = () => {
     }
     setDraft(null);
     refresh();
-    toast({ title: "Steckbrief gespeichert" });
+    toast({ variant: "erfolg", title: "Steckbrief gespeichert" });
   };
 
   const deletePersona = async (persona: MemberPersona) => {
@@ -125,7 +125,7 @@ const PersonaEditor = () => {
       await supabase.storage.from("internal-files").remove(persona.images);
     }
     refresh();
-    toast({ title: "Steckbrief gelöscht" });
+    toast({ variant: "erfolg", title: "Steckbrief gelöscht" });
   };
 
   const zeitstellungen = [

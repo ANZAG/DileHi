@@ -47,7 +47,7 @@ export default function CalendarSyncDialog({ open, onOpenChange, personalIcalUrl
               <Input id="cal-all" readOnly value={icalUrl} className="text-xs font-mono" />
               <Button size="icon" variant="outline" onClick={() => {
                 navigator.clipboard.writeText(icalUrl);
-                toast({ title: "URL kopiert" });
+                toast({ variant: "erfolg", title: "URL kopiert" });
               }}>
                 <Copy size={16} />
               </Button>

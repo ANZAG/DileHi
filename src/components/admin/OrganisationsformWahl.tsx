@@ -68,7 +68,7 @@ export default function OrganisationsformWahl({
           variant: "destructive",
         });
       }
-      toast({ title: "Übernommen", description: FORMEN[wahl].label });
+      toast({ variant: "erfolg", title: "Übernommen", description: FORMEN[wahl].label });
       nachSpeichern?.();
     },
     onError: (err: Error) =>

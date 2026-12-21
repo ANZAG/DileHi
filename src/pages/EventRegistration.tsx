@@ -18,7 +18,8 @@ import FormFieldRenderer, { isFieldVisible } from "@/components/event-forms/Form
 import { format, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { Calendar, MapPin, CheckCircle2, ArrowLeft } from "lucide-react";
+import { Calendar, MapPin, ArrowLeft } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import SEO from "@/components/SEO";
 import { alsAntwort, type AnwesenheitsAntwort, type Antworten, type FormField } from "@/components/event-forms/types";
 import { findFieldByRole } from "@/components/event-forms/fieldRoles";
@@ -231,7 +232,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           antworten: answerArray,
         });
         setSubmitted(true);
-        toast({ title: "Anmeldung aktualisiert!" });
+        toast({ variant: "erfolg", title: "Anmeldung aktualisiert!" });
       } else if (isEditMode && existingResponseId) {
         // Mitglied ändert seine Anmeldung.
         await aendereAnmeldungMitAntworten(
@@ -243,7 +244,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         );
 
         setSubmitted(true);
-        toast({ title: "Anmeldung aktualisiert!" });
+        toast({ variant: "erfolg", title: "Anmeldung aktualisiert!" });
       } else {
         const answerArray = visibleFields
           .filter((f) => answers[f.id] !== undefined)
@@ -276,7 +277,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         }
 
         setSubmitted(true);
-        toast({ title: "Anmeldung erfolgreich!" });
+        toast({ variant: "erfolg", title: "Anmeldung erfolgreich!" });
       }
     } catch (err) {
       toast({ title: "Fehler beim Absenden", description: fehlermeldung(err), variant: "destructive" });
@@ -327,7 +328,7 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
       <div className="container py-20 max-w-lg text-center">
         {!internal && <SEO title="Anmeldung erfolgreich" description="Deine Anmeldung wurde gespeichert." noindex />}
         <div className={EINBLENDEN_KARTE}>
-          <CheckCircle2 size={64} className="mx-auto text-primary mb-4" />
+          <Haken kreis size={64} className="mx-auto text-primary mb-4" />
           <h1 className="text-2xl font-serif font-bold mb-2">
             {isEditMode ? "Änderungen gespeichert!" : "Vielen Dank!"}
           </h1>

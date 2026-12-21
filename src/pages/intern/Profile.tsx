@@ -41,6 +41,7 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 const TENT_TYPE_OPTIONS = [
   { value: "speichenrad", label: "Speichenrad", shape: "circle" },
@@ -122,6 +123,7 @@ const Profile = () => {
   const [showAddTent, setShowAddTent] = useState(false);
   const [tentName, setTentName] = useState("");
   const [zeltLoeschen, setZeltLoeschen] = useState<string | null>(null);
+  const { wegklappen, istWeg } = useWegklappen();
   const [tentType, setTentType] = useState("kegelzelt");
   const [tentDiameter, setTentDiameter] = useState("");
   const [tentLength, setTentLength] = useState("");
@@ -257,7 +259,7 @@ const Profile = () => {
           variant: "destructive",
         });
       } else {
-        toast({ title: "Profil gespeichert" });
+        toast({ variant: "erfolg", title: "Profil gespeichert" });
       }
     } catch (err) {
       toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
@@ -297,14 +299,20 @@ const Profile = () => {
     setTentLength("");
     setTentWidth("");
     setTentGuyRope("0");
-    toast({ title: "Zelt hinzugefügt" });
+    toast({ variant: "erfolg", title: "Zelt hinzugefügt" });
   };
 
   const deleteTent = async (tentId: string) => {
-    await loescheZelt(tentId).catch((error: { message: string }) =>
-      toast({ title: "Fehler", description: error.message, variant: "destructive" }),
+    const geloescht = await loescheZelt(tentId).then(
+      () => true,
+      (error: { message: string }) => {
+        toast({ title: "Fehler", description: error.message, variant: "destructive" });
+        return false;
+      },
     );
-    queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.zelte() });
+    const neuLaden = () => queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.zelte() });
+    if (geloescht) await wegklappen(tentId, neuLaden);
+    else neuLaden();
   };
 
   const selectedTentShape = TENT_TYPE_OPTIONS.find((t) => t.value === tentType)?.shape || "circle";
@@ -631,32 +639,34 @@ const Profile = () => {
                           ? `${tent.length}×${tent.width}m`
                           : "";
                       return (
-                        <div key={tent.id} className="flex flex-wrap items-center justify-between gap-2 p-3 rounded border bg-background">
-                          <div>
-                            <span className="text-sm font-medium">{tent.name || typeLabel}</span>
-                            <span className="text-xs text-muted-foreground ml-2">{typeLabel} {dimStr}</span>
-                            {tent.guy_rope > 0 && <span className="text-xs text-muted-foreground ml-1">(Absp. {tent.guy_rope}m)</span>}
+                        <Wegklappen key={tent.id} weg={istWeg(tent.id)}>
+                          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded border bg-background">
+                            <div>
+                              <span className="text-sm font-medium">{tent.name || typeLabel}</span>
+                              <span className="text-xs text-muted-foreground ml-2">{typeLabel} {dimStr}</span>
+                              {tent.guy_rope > 0 && <span className="text-xs text-muted-foreground ml-1">(Absp. {tent.guy_rope}m)</span>}
+                            </div>
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7"
+                              aria-label={`Zelt „${tent.name || typeLabel}“ löschen`}
+                              aria-expanded={zeltLoeschen === tent.id}
+                              onClick={() => setZeltLoeschen(zeltLoeschen === tent.id ? null : tent.id)}
+                            >
+                              <Trash2 size={14} className="text-destructive" />
+                            </Button>
+                            {/* Ein gelöschtes Zelt ist sofort weg; es gibt weder Papierkorb noch Zurück. */}
+                            {zeltLoeschen === tent.id && (
+                              <Rueckfrage
+                                className="basis-full border-t pt-2"
+                                frage={`Zelt „${tent.name || typeLabel}“ löschen?`}
+                                onBestaetigen={() => { setZeltLoeschen(null); deleteTent(tent.id); }}
+                                onAbbrechen={() => setZeltLoeschen(null)}
+                              />
+                            )}
                           </div>
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            className="h-7 w-7"
-                            aria-label={`Zelt „${tent.name || typeLabel}“ löschen`}
-                            aria-expanded={zeltLoeschen === tent.id}
-                            onClick={() => setZeltLoeschen(zeltLoeschen === tent.id ? null : tent.id)}
-                          >
-                            <Trash2 size={14} className="text-destructive" />
-                          </Button>
-                          {/* Ein gelöschtes Zelt ist sofort weg; es gibt weder Papierkorb noch Zurück. */}
-                          {zeltLoeschen === tent.id && (
-                            <Rueckfrage
-                              className="basis-full border-t pt-2"
-                              frage={`Zelt „${tent.name || typeLabel}“ löschen?`}
-                              onBestaetigen={() => { setZeltLoeschen(null); deleteTent(tent.id); }}
-                              onAbbrechen={() => setZeltLoeschen(null)}
-                            />
-                          )}
-                        </div>
+                        </Wegklappen>
                       );
                     })}
 

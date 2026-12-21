@@ -14,6 +14,7 @@ import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachwe
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 interface Entwurf {
   id: string | null;
@@ -67,14 +68,15 @@ export default function MeineNachweise() {
     onSuccess: () => {
       setEntwurf(null);
       qc.invalidateQueries({ queryKey: nachweisSchluessel.alle });
-      toast({ title: "Nachweis gespeichert" });
+      toast({ variant: "erfolg", title: "Nachweis gespeichert" });
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const loeschen = useMutation({
     mutationFn: loescheNachweis,
-    onSuccess: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.alle }),
+    onSuccess: (_, id) => wegklappen(id, () => qc.invalidateQueries({ queryKey: nachweisSchluessel.alle })),
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
 
@@ -126,43 +128,45 @@ export default function MeineNachweise() {
             const art = artVon(n.type_id);
             const { stand } = nachweisStand(n, art);
             return (
-              <li key={n.id} className="flex flex-wrap items-start justify-between gap-3 rounded-md border p-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-medium flex items-center gap-1.5 flex-wrap">
-                    {art?.label ?? "Unbekannte Art"}
-                    {n.verified_at && (
-                      <BadgeCheck size={15} className="text-primary shrink-0" aria-label="Von der Verwaltung geprüft" />
-                    )}
-                  </p>
-                  <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${STAND_FARBE[stand]}`}>
-                    {standText(n, art)}
-                  </span>
-                  {n.note && <p className="text-xs text-muted-foreground mt-1 break-words">{n.note}</p>}
+              <Wegklappen key={n.id} als="li" weg={istWeg(n.id)}>
+                <div className="flex flex-wrap items-start justify-between gap-3 rounded-md border p-3">
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium flex items-center gap-1.5 flex-wrap">
+                      {art?.label ?? "Unbekannte Art"}
+                      {n.verified_at && (
+                        <BadgeCheck size={15} className="text-primary shrink-0" aria-label="Von der Verwaltung geprüft" />
+                      )}
+                    </p>
+                    <span className={`inline-block mt-1 text-xs px-2 py-0.5 rounded ${STAND_FARBE[stand]}`}>
+                      {standText(n, art)}
+                    </span>
+                    {n.note && <p className="text-xs text-muted-foreground mt-1 break-words">{n.note}</p>}
+                  </div>
+                  <div className="flex gap-1 shrink-0">
+                    <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bearbeiten(n)} aria-label={`${art?.label ?? "Nachweis"} bearbeiten`}>
+                      <Pencil size={14} />
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => setLoeschenId(loeschenId === n.id ? null : n.id)}
+                      aria-expanded={loeschenId === n.id}
+                      aria-label={`${art?.label ?? "Nachweis"} löschen`}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                  {loeschenId === n.id && (
+                    <Rueckfrage
+                      className="basis-full border-t pt-3"
+                      frage={`${art?.label ?? "Nachweis"} löschen?`}
+                      onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(n.id); }}
+                      onAbbrechen={() => setLoeschenId(null)}
+                    />
+                  )}
                 </div>
-                <div className="flex gap-1 shrink-0">
-                  <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => bearbeiten(n)} aria-label={`${art?.label ?? "Nachweis"} bearbeiten`}>
-                    <Pencil size={14} />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => setLoeschenId(loeschenId === n.id ? null : n.id)}
-                    aria-expanded={loeschenId === n.id}
-                    aria-label={`${art?.label ?? "Nachweis"} löschen`}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-                {loeschenId === n.id && (
-                  <Rueckfrage
-                    className="basis-full border-t pt-3"
-                    frage={`${art?.label ?? "Nachweis"} löschen?`}
-                    onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(n.id); }}
-                    onAbbrechen={() => setLoeschenId(null)}
-                  />
-                )}
-              </li>
+              </Wegklappen>
             );
           })}
         </ul>

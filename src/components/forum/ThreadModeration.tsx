@@ -45,7 +45,7 @@ export default function ThreadModeration({ thread }: { thread: ForumThread }) {
   const entfernen = useMutation({
     mutationFn: () => loescheThema(thread.id),
     onSuccess: () => {
-      toast({ title: "Thema gelöscht" });
+      toast({ variant: "erfolg", title: "Thema gelöscht" });
       frisch();
       navigate("/intern/forum");
     },

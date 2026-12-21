@@ -14,6 +14,7 @@ import {
 import { istMinderjaehrig } from "@/hooks/useEinwilligungen";
 import { Feld } from "@/components/ui/feld";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 /**
  * „Einwilligungen und Notfallkontakt“ im Profil.
@@ -78,9 +79,12 @@ export default function MeineEinwilligungen() {
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const kontaktLoeschen = useMutation({
     mutationFn: loescheNotfallkontakt,
-    onSuccess: () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.kontakte() }),
+    onSuccess: async (_, id) => {
+      await wegklappen(id, () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.kontakte() }));
+    },
   });
 
   const aktiv = arten.filter((a) => a.is_active);
@@ -172,20 +176,22 @@ export default function MeineEinwilligungen() {
         )}
         <ul className="space-y-1">
           {kontakte.map((k) => (
-            <li key={k.id} className="flex items-center justify-between gap-2 text-sm">
-              <span className="min-w-0 break-words">
-                {k.name}{k.relation && ` (${k.relation})`} · <a href={`tel:${k.phone}`} className="text-primary hover:underline">{k.phone}</a>
-              </span>
-              <Button
-                size="icon"
-                variant="ghost"
-                className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                onClick={() => kontaktLoeschen.mutate(k.id)}
-                aria-label="Kontakt löschen"
-              >
-                <Trash2 size={13} />
-              </Button>
-            </li>
+            <Wegklappen key={k.id} als="li" weg={istWeg(k.id)}>
+              <div className="flex items-center justify-between gap-2 text-sm">
+                <span className="min-w-0 break-words">
+                  {k.name}{k.relation && ` (${k.relation})`} · <a href={`tel:${k.phone}`} className="text-primary hover:underline">{k.phone}</a>
+                </span>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                  onClick={() => kontaktLoeschen.mutate(k.id)}
+                  aria-label="Kontakt löschen"
+                >
+                  <Trash2 size={13} />
+                </Button>
+              </div>
+            </Wegklappen>
           ))}
         </ul>
         {neuerKontakt && (

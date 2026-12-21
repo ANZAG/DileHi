@@ -88,7 +88,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
-      toast({ title: "Vertretung aktualisiert" });
+      toast({ variant: "erfolg", title: "Vertretung aktualisiert" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
@@ -117,7 +117,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
-      toast({ title: "Anwesenheit aktualisiert" });
+      toast({ variant: "erfolg", title: "Anwesenheit aktualisiert" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });

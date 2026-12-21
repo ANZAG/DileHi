@@ -47,7 +47,7 @@ export default function EinladungWeitergeben({
           variant="outline"
           onClick={() => {
             navigator.clipboard?.writeText(link);
-            toast({ title: "Kopiert" });
+            toast({ variant: "erfolg", title: "Kopiert" });
           }}
         >
           <Copy size={15} />

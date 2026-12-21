@@ -57,7 +57,7 @@ export default function EvalResponsesTable({
       ordneAnmeldungZu(responseId, userId),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: veranstaltungSchluessel.anmeldungen(formId) });
-      toast({ title: "Zuordnung gespeichert" });
+      toast({ variant: "erfolg", title: "Zuordnung gespeichert" });
       setOpenAssignId(null);
     },
     onError: (err) => {

@@ -193,7 +193,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
     }
     qc.invalidateQueries({ queryKey: bibliothekSchluessel.alle });
     setErgebnis((e) => e && { ...e, veraltet: e.veraltet.filter((v) => fehler.some((f) => f.datei === v.id)), fehler: [...e.fehler, ...fehler] });
-    if (!fehler.length) toast({ title: `${liste.length} Einträge entfernt` });
+    if (!fehler.length) toast({ variant: "erfolg", title: `${liste.length} Einträge entfernt` });
   };
 
   const krumen = [{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: "Pflege" }];

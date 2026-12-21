@@ -52,12 +52,12 @@ const Konto = () => {
       if (email !== user.email) {
         const { error } = await supabase.auth.updateUser({ email });
         if (error) throw error;
-        toast({ title: "Bestätigungsmail gesendet", description: "Bitte bestätige die neue E-Mail-Adresse." });
+        toast({ variant: "erfolg", title: "Bestätigungsmail gesendet", description: "Bitte bestätige die neue E-Mail-Adresse." });
       }
       if (neuesPasswort) {
         const { error } = await supabase.auth.updateUser({ password: neuesPasswort });
         if (error) throw error;
-        toast({ title: "Passwort geändert" });
+        toast({ variant: "erfolg", title: "Passwort geändert" });
       }
       setNeuesPasswort("");
       setPasswortWiederholt("");

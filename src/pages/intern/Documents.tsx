@@ -46,6 +46,7 @@ import { SEITE } from "@/lib/layout";
 import { useDokumentkategorien, sichtbare } from "@/hooks/useDokumentkategorien";
 import { Feld } from "@/components/ui/feld";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 /** Die Dokumente des Vereins; die Ablagen und wer sie sehen darf stehen in der Datenbank. */
 const Documents = () => {
@@ -105,7 +106,7 @@ const Documents = () => {
     if (error) {
       toast({ title: "Fehler beim Speichern", variant: "destructive" });
     } else {
-      toast({ title: "Dokument hochgeladen" });
+      toast({ variant: "erfolg", title: "Dokument hochgeladen" });
       setTitle("");
       setCategory("");
       setFile(null);
@@ -114,14 +115,15 @@ const Documents = () => {
     }
   };
 
+  const { wegklappen, istWeg } = useWegklappen();
   const deleteMutation = useMutation({
     mutationFn: async (doc: { id: string; storage_path: string }) => {
       await supabase.storage.from("documents").remove([doc.storage_path]);
       await loescheDokument(doc.id);
     },
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: dokumentSchluessel.alle });
-      toast({ title: "Dokument gelöscht" });
+    onSuccess: (_, doc) => {
+      toast({ variant: "erfolg", title: "Dokument gelöscht" });
+      return wegklappen(doc.id, () => qc.invalidateQueries({ queryKey: dokumentSchluessel.alle }));
     },
   });
 
@@ -218,42 +220,44 @@ const Documents = () => {
                 <AccordionContent className="px-4 pb-4">
                   <div className="space-y-2">
                     {group.docs.map((doc) => (
-                      <div key={doc.id} className="flex items-center justify-between p-3 rounded-lg border bg-card">
-                        {/* Der Titel oeffnet das Dokument, nicht nur ein
-                            Symbol am Zeilenende. */}
-                        <button
-                          onClick={() => handleOpen(doc.storage_path)}
-                          aria-label={`„${doc.title}“ öffnen`}
-                          className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 group/doc"
-                        >
-                          <FileText size={18} className="text-primary shrink-0" />
-                          <span className="min-w-0">
-                            <span className="block text-sm font-medium truncate group-hover/doc:underline">{doc.title}</span>
-                            <span className="block text-xs text-muted-foreground truncate">{doc.file_name} · {new Date(doc.created_at).toLocaleDateString("de-DE")}</span>
-                          </span>
-                        </button>
-                        <div className="flex items-center gap-1 shrink-0 pl-2">
-                          {canManageDocs && (
-                            <AlertDialog>
-                              <AlertDialogTrigger asChild>
-                                <Button variant="ghost" size="icon" aria-label={`„${doc.title}“ löschen`}>
-                                  <Trash2 size={16} className="text-destructive" />
-                                </Button>
-                              </AlertDialogTrigger>
-                              <AlertDialogContent>
-                                <AlertDialogHeader>
-                                  <AlertDialogTitle>Dokument löschen?</AlertDialogTitle>
-                                  <AlertDialogDescription>„{doc.title}“ wird unwiderruflich gelöscht.</AlertDialogDescription>
-                                </AlertDialogHeader>
-                                <AlertDialogFooter>
-                                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                                  <AlertDialogAction onClick={() => deleteMutation.mutate(doc)}>Löschen</AlertDialogAction>
-                                </AlertDialogFooter>
-                              </AlertDialogContent>
-                            </AlertDialog>
-                          )}
+                      <Wegklappen key={doc.id} weg={istWeg(doc.id)}>
+                        <div className="flex items-center justify-between p-3 rounded-lg border bg-card">
+                          {/* Der Titel oeffnet das Dokument, nicht nur ein
+                              Symbol am Zeilenende. */}
+                          <button
+                            onClick={() => handleOpen(doc.storage_path)}
+                            aria-label={`„${doc.title}“ öffnen`}
+                            className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 group/doc"
+                          >
+                            <FileText size={18} className="text-primary shrink-0" />
+                            <span className="min-w-0">
+                              <span className="block text-sm font-medium truncate group-hover/doc:underline">{doc.title}</span>
+                              <span className="block text-xs text-muted-foreground truncate">{doc.file_name} · {new Date(doc.created_at).toLocaleDateString("de-DE")}</span>
+                            </span>
+                          </button>
+                          <div className="flex items-center gap-1 shrink-0 pl-2">
+                            {canManageDocs && (
+                              <AlertDialog>
+                                <AlertDialogTrigger asChild>
+                                  <Button variant="ghost" size="icon" aria-label={`„${doc.title}“ löschen`}>
+                                    <Trash2 size={16} className="text-destructive" />
+                                  </Button>
+                                </AlertDialogTrigger>
+                                <AlertDialogContent>
+                                  <AlertDialogHeader>
+                                    <AlertDialogTitle>Dokument löschen?</AlertDialogTitle>
+                                    <AlertDialogDescription>„{doc.title}“ wird unwiderruflich gelöscht.</AlertDialogDescription>
+                                  </AlertDialogHeader>
+                                  <AlertDialogFooter>
+                                    <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => deleteMutation.mutate(doc)}>Löschen</AlertDialogAction>
+                                  </AlertDialogFooter>
+                                </AlertDialogContent>
+                              </AlertDialog>
+                            )}
+                          </div>
                         </div>
-                      </div>
+                      </Wegklappen>
                     ))}
                   </div>
                 </AccordionContent>

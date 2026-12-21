@@ -81,7 +81,7 @@ export default function PushToggle() {
       });
 
       setState("an");
-      toast({ title: "Benachrichtigungen aktiv", description: "Auf diesem Gerät." });
+      toast({ variant: "erfolg", title: "Benachrichtigungen aktiv", description: "Auf diesem Gerät." });
     } catch (err) {
       toast({
         title: "Hat nicht geklappt",

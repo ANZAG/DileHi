@@ -132,7 +132,7 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigte() });
       setShowGroupForm(false);
       setGroupForm({ title: "" });
-      toast({ title: "Thema erstellt" });
+      toast({ variant: "erfolg", title: "Thema erstellt" });
     },
     onError: () => {
       // Das Thema kann schon angelegt sein, wenn erst das Eintragen der
@@ -156,7 +156,7 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.abstimmungen() });
       setShowElectionForm(null);
       setElectionForm({ title: "", description: "", candidates: "" });
-      toast({ title: "Abstimmung erstellt" });
+      toast({ variant: "erfolg", title: "Abstimmung erstellt" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
@@ -171,7 +171,7 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.themen() });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.abstimmungen() });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.ergebnisse() });
-      toast({ title: "Thema geschlossen" });
+      toast({ variant: "erfolg", title: "Thema geschlossen" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
@@ -189,7 +189,7 @@ const Elections = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.themen() });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.abstimmungen() });
-      toast({ title: "Thema gelöscht" });
+      toast({ variant: "erfolg", title: "Thema gelöscht" });
     },
     onError: () => toast({ title: "Fehler beim Löschen", variant: "destructive" }),
   });
@@ -200,7 +200,7 @@ const Elections = () => {
     queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmen() });
     queryClient.invalidateQueries({ queryKey: wahlSchluessel.themen() });
     queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigte() });
-    toast({ title: "Aktualisiert" });
+    toast({ variant: "erfolg", title: "Aktualisiert" });
   };
 
   const isLoading = loadingGroups || loadingElections;

@@ -1,4 +1,5 @@
 import { useToast } from "@/hooks/use-toast";
+import { Haken } from "@/components/ui/haken";
 import { Toast, ToastClose, ToastDescription, ToastProvider, ToastTitle, ToastViewport } from "@/components/ui/toast";
 
 export function Toaster() {
@@ -11,7 +12,8 @@ export function Toaster() {
       {toasts.map(function ({ id, title, description, action, ...props }) {
         return (
           <Toast key={id} {...props}>
-            <div className="grid gap-1">
+            {props.variant === "erfolg" && <Haken size={18} className="text-zustand-gut" />}
+            <div className="grid flex-1 gap-1">
               {title && <ToastTitle>{title}</ToastTitle>}
               {description && <ToastDescription>{description}</ToastDescription>}
             </div>

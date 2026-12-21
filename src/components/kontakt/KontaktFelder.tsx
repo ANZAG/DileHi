@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
-import { Send, CheckCircle2 } from "lucide-react";
+import { Send } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { supabase } from "@/integrations/supabase/client";
 import { sendeKontaktnachricht } from "@/daten/website";
 import { useToast } from "@/hooks/use-toast";
@@ -127,7 +128,7 @@ export default function KontaktFelder({ kompakt = false }: { kompakt?: boolean }
   if (sent) {
     return (
       <div className="text-center py-8 animate-in fade-in zoom-in-90 duration-300 motion-reduce:animate-none">
-        <CheckCircle2 size={48} className="text-primary mx-auto mb-4" />
+        <Haken kreis size={48} className="text-primary mx-auto mb-4" />
         <h2 ref={bestaetigung} tabIndex={-1} className="font-serif text-2xl font-bold mb-2 outline-none">{t.gesendetTitel}</h2>
         <p className="text-muted-foreground">
           {t.gesendetText}

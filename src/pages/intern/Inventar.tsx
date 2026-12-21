@@ -378,7 +378,7 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
       }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: inventarSchluessel.alle });
-      toast({ title: "Reserviert", description: gegenstand.name });
+      toast({ variant: "erfolg", title: "Reserviert", description: gegenstand.name });
       onFertig();
     },
     onError: (err: Error) => toast({ title: "Nicht reserviert", description: err.message, variant: "destructive" }),
@@ -480,7 +480,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: inventarSchluessel.alle });
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
       onFertig();
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),

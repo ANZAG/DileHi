@@ -48,7 +48,7 @@ const RolesPermissionsPanel = () => {
       toast({ title: "Fehler", description: (err as Error).message, variant: "destructive" });
     },
     onSuccess: () => {
-      toast({ title: "Berechtigung aktualisiert" });
+      toast({ variant: "erfolg", title: "Berechtigung aktualisiert" });
     },
   });
 

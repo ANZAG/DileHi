@@ -96,7 +96,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
       if (error) throw error;
 
       onChange({ map_image_path: path, map_scale: mapScale ?? undefined });
-      toast({ title: "Kartenbild hochgeladen" });
+      toast({ variant: "erfolg", title: "Kartenbild hochgeladen" });
     } catch (err) {
       toast({ title: "Fehler beim Upload", description: fehlermeldung(err), variant: "destructive" });
     } finally {
@@ -110,7 +110,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     try {
       await supabase.storage.from("internal-files").remove([mapImagePath]);
       onChange({ map_image_path: null, map_scale: null });
-      toast({ title: "Kartenbild entfernt" });
+      toast({ variant: "erfolg", title: "Kartenbild entfernt" });
     } catch (err) {
       toast({ title: "Fehler beim Löschen", description: fehlermeldung(err), variant: "destructive" });
     }
@@ -143,7 +143,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     }
     onChange({ map_scale: scale });
     setDirectScale(String(scale.toFixed(2)));
-    toast({ title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
+    toast({ variant: "erfolg", title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
   };
 
   const applyDirectScale = () => {
@@ -153,7 +153,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
       return;
     }
     onChange({ map_scale: scale });
-    toast({ title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
+    toast({ variant: "erfolg", title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
   };
 
   const hasScale = typeof mapScale === "number" && mapScale > 0;

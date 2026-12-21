@@ -21,6 +21,7 @@ import SprachfassungenZeile from "./SprachfassungenZeile";
 import RahmentexteAdmin from "./RahmentexteAdmin";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 /**
  * Übersicht der selbst gebauten Seiten.
@@ -68,9 +69,10 @@ export default function SitePagesAdmin() {
       toast({ title: "Seite nicht angelegt", description: err.message, variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const entfernen = useMutation({
     mutationFn: (id: string) => loescheSeite(id),
-    onSuccess: frisch,
+    onSuccess: (_, id) => wegklappen(id, frisch),
     onError: (err: Error) =>
       toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
@@ -148,90 +150,92 @@ export default function SitePagesAdmin() {
       ) : (
         <ul className="divide-y rounded-lg border bg-card overflow-hidden">
           {seiten.map((s: SitePage, i: number) => (
-            <li key={s.id}>
-              <div className="flex flex-wrap items-center gap-2 p-3">
-              <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                <span className="flex items-center gap-1.5 flex-wrap">
-                  <span className="font-medium text-sm break-words">{s.title}</span>
-                  {s.is_published ? (
-                    // Ohne `role` liest die Vorlesesoftware das Schild nicht vor.
-                    <Globe size={13} role="img" className="text-primary shrink-0" aria-label="Veröffentlicht" />
-                  ) : (
-                    <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
-                      Entwurf
-                    </span>
-                  )}
+            <Wegklappen key={s.id} als="li" weg={istWeg(s.id)}>
+              <div>
+                <div className="flex flex-wrap items-center gap-2 p-3">
+                <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+                  <span className="flex items-center gap-1.5 flex-wrap">
+                    <span className="font-medium text-sm break-words">{s.title}</span>
+                    {s.is_published ? (
+                      // Ohne `role` liest die Vorlesesoftware das Schild nicht vor.
+                      <Globe size={13} role="img" className="text-primary shrink-0" aria-label="Veröffentlicht" />
+                    ) : (
+                      <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
+                        Entwurf
+                      </span>
+                    )}
+                  </span>
+                  <span className="block text-xs text-muted-foreground break-all">/{s.slug}</span>
+                  <SprachfassungenZeile seitenId={s.id} staende={sprachstaende} />
                 </span>
-                <span className="block text-xs text-muted-foreground break-all">/{s.slug}</span>
-                <SprachfassungenZeile seitenId={s.id} staende={sprachstaende} />
-              </span>
 
-              {s.is_published && (
-                <Button variant="ghost" size="icon" asChild title="Ansehen">
-                  <a
-                    href={`/${s.slug}`}
-                    target="_blank"
-                    rel="noreferrer"
-                    aria-label={`„${s.title}“ ansehen (neues Fenster)`}
-                  >
-                    <ExternalLink size={15} />
-                  </a>
-                </Button>
-              )}
-
-              {darfLayout && (
-                <Button
-                  variant="ghost" size="icon"
-                  data-tour={i === 0 ? "seite-einstellungen" : undefined}
-                  aria-label={`Einstellungen von „${s.title}“`}
-                  title="Adresse, Beschreibung, Sichtbarkeit"
-                  onClick={() => setEinstellungen(einstellungen?.id === s.id ? null : s)}
-                >
-                  <Settings2 size={15} />
-                </Button>
-              )}
-
-              <Button variant="outline" size="sm" asChild data-tour={i === 0 ? "seite-bearbeiten" : undefined}>
-                <Link to={`/intern/seiten/${s.id}`}>
-                  <Pencil size={14} className="mr-1" /> Bearbeiten
-                </Link>
-              </Button>
-
-              {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
-              <span className="w-10 shrink-0 flex justify-center">
-                {darfLayout && !s.is_system && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`Seite „${s.title}“ löschen`}
-                    aria-expanded={loeschen === s.id}
-                    onClick={() => setLoeschen(loeschen === s.id ? null : s.id)}
-                  >
-                    <Trash2 size={15} className="text-destructive" />
+                {s.is_published && (
+                  <Button variant="ghost" size="icon" asChild title="Ansehen">
+                    <a
+                      href={`/${s.slug}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      aria-label={`„${s.title}“ ansehen (neues Fenster)`}
+                    >
+                      <ExternalLink size={15} />
+                    </a>
                   </Button>
                 )}
-                </span>
+
+                {darfLayout && (
+                  <Button
+                    variant="ghost" size="icon"
+                    data-tour={i === 0 ? "seite-einstellungen" : undefined}
+                    aria-label={`Einstellungen von „${s.title}“`}
+                    title="Adresse, Beschreibung, Sichtbarkeit"
+                    onClick={() => setEinstellungen(einstellungen?.id === s.id ? null : s)}
+                  >
+                    <Settings2 size={15} />
+                  </Button>
+                )}
+
+                <Button variant="outline" size="sm" asChild data-tour={i === 0 ? "seite-bearbeiten" : undefined}>
+                  <Link to={`/intern/seiten/${s.id}`}>
+                    <Pencil size={14} className="mr-1" /> Bearbeiten
+                  </Link>
+                </Button>
+
+                {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
+                <span className="w-10 shrink-0 flex justify-center">
+                  {darfLayout && !s.is_system && (
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Seite „${s.title}“ löschen`}
+                      aria-expanded={loeschen === s.id}
+                      onClick={() => setLoeschen(loeschen === s.id ? null : s.id)}
+                    >
+                      <Trash2 size={15} className="text-destructive" />
+                    </Button>
+                  )}
+                  </span>
+                </div>
+
+                {loeschen === s.id && (
+                  <Rueckfrage
+                    className="border-t px-3 py-3"
+                    frage={`Seite „${s.title}“ mit allen Inhalten löschen?`} hinweis="Sie verschwindet sofort von der Website. Menüpunkte und Links darauf führen danach ins Leere."
+                    beschaeftigt={entfernen.isPending}
+                    onBestaetigen={() => { entfernen.mutate(s.id); setLoeschen(null); }}
+                    onAbbrechen={() => setLoeschen(null)}
+                  />
+                )}
+
+                {einstellungen?.id === s.id && (
+                  <SeitenEinstellungen
+                    seite={s}
+                    pending={meta.isPending}
+                    onAbbrechen={() => setEinstellungen(null)}
+                    onSpeichern={(patch) => meta.mutate({ id: s.id, patch })}
+                  />
+                )}
               </div>
-
-              {loeschen === s.id && (
-                <Rueckfrage
-                  className="border-t px-3 py-3"
-                  frage={`Seite „${s.title}“ mit allen Inhalten löschen?`} hinweis="Sie verschwindet sofort von der Website. Menüpunkte und Links darauf führen danach ins Leere."
-                  beschaeftigt={entfernen.isPending}
-                  onBestaetigen={() => { entfernen.mutate(s.id); setLoeschen(null); }}
-                  onAbbrechen={() => setLoeschen(null)}
-                />
-              )}
-
-              {einstellungen?.id === s.id && (
-                <SeitenEinstellungen
-                  seite={s}
-                  pending={meta.isPending}
-                  onAbbrechen={() => setEinstellungen(null)}
-                  onSpeichern={(patch) => meta.mutate({ id: s.id, patch })}
-                />
-              )}
-            </li>
+            </Wegklappen>
           ))}
         </ul>
       )}

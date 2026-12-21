@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, CheckCircle2, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { AlertTriangle, FileSpreadsheet, Loader2, Upload } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -335,7 +336,7 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
 
           {schritt === "fertig" && (
             <div className="space-y-3 text-sm">
-              <p className="flex items-center gap-2"><CheckCircle2 size={18} className="text-zustand-gut" /> {angelegt.length} Mitglieder angelegt{einladen && angelegt.length > 0 ? " und eingeladen" : ""}.</p>
+              <p className="flex items-center gap-2"><Haken kreis size={18} className="text-zustand-gut" /> {angelegt.length} Mitglieder angelegt{einladen && angelegt.length > 0 ? " und eingeladen" : ""}.</p>
               {ergebnisse.some((e) => e.status === "exists") && (
                 <p className="text-muted-foreground">{ergebnisse.filter((e) => e.status === "exists").length} waren inzwischen schon vorhanden und wurden übersprungen.</p>
               )}

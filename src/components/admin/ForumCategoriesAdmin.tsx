@@ -68,7 +68,7 @@ export default function ForumCategoriesAdmin() {
 
   const remove = useMutation({
     mutationFn: (id: string) => loescheRubrik(id),
-    onSuccess: () => { invalidate(); toast({ title: "Rubrik gelöscht" }); },
+    onSuccess: () => { invalidate(); toast({ variant: "erfolg", title: "Rubrik gelöscht" }); },
     onError: (e: Error) => toast({ title: "Nicht gelöscht", description: e.message, variant: "destructive" }),
   });
 

@@ -104,7 +104,7 @@ export default function UebersetzungsEditor() {
   const maschine = useMutation({
     mutationFn: () => invokeFunction("translate-page", { body: { art: "seite", pageId, sprachen: [sprache] } }),
     onSuccess: () => {
-      toast({ title: "Übersetzt", description: "Die Fassung der Maschine steht im Editor. Bitte durchsehen." });
+      toast({ variant: "erfolg", title: "Übersetzt", description: "Die Fassung der Maschine steht im Editor. Bitte durchsehen." });
       frisch();
     },
     // Fehlt der DeepL-Schlüssel, sagt die Funktion das – und was zu tun ist.
@@ -114,7 +114,7 @@ export default function UebersetzungsEditor() {
   const entfernen = useMutation({
     mutationFn: () => loescheUebersetzung(pageId!, sprache as Zusatzsprache),
     onSuccess: () => {
-      toast({ title: "Sprachfassung gelöscht", description: "Unter dieser Adresse erscheint wieder die deutsche Seite." });
+      toast({ variant: "erfolg", title: "Sprachfassung gelöscht", description: "Unter dieser Adresse erscheint wieder die deutsche Seite." });
       frisch();
     },
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),

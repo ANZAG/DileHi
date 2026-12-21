@@ -56,7 +56,7 @@ export default function Beitragsstufen() {
       setNeuOffen(false);
       setNeuLabel("");
       alles();
-      toast({ title: "Beitragsstufe angelegt" });
+      toast({ variant: "erfolg", title: "Beitragsstufe angelegt" });
     },
     onError: (err: Error) =>
       toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
