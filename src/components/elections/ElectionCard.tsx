@@ -116,7 +116,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     mutationFn: (status: string) => setzeAbstimmungsStatus(election.id, status),
     onSuccess: () => {
       invalidateAll();
-      toast({ title: "Status aktualisiert" });
+      toast({ variant: "erfolg", title: "Status aktualisiert" });
     },
   });
 
@@ -129,7 +129,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     onSuccess: () => {
       invalidateAll();
       setVoteAllocation({});
-      toast({ title: "Stimmen abgegeben" });
+      toast({ variant: "erfolg", title: "Stimmen abgegeben" });
     },
     onError: (err) => {
       const msg = err?.message || "Fehler bei der Stimmabgabe";
@@ -145,7 +145,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     onSuccess: () => {
       invalidateAll();
       setShowDeleteConfirm(false);
-      toast({ title: "Abstimmung gelöscht" });
+      toast({ variant: "erfolg", title: "Abstimmung gelöscht" });
     },
     onError: () => toast({ title: "Fehler beim Löschen", variant: "destructive" }),
   });
@@ -161,7 +161,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
     onSuccess: () => {
       invalidateAll();
       setEditing(false);
-      toast({ title: "Abstimmung aktualisiert" });
+      toast({ variant: "erfolg", title: "Abstimmung aktualisiert" });
     },
     onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
   });

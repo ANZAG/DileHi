@@ -217,7 +217,7 @@ const MemberRegistry = () => {
         setOffeneEinladung({ email, link: antwort.einladung, grund: antwort.mailFehler ?? null });
       } else {
         setOffeneEinladung(null);
-        toast({ title: "Einladung versendet" });
+        toast({ variant: "erfolg", title: "Einladung versendet" });
       }
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
@@ -263,7 +263,7 @@ const MemberRegistry = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.liste() });
       setSelectedMember(null);
-      toast({ title: "Mitglied aktualisiert" });
+      toast({ variant: "erfolg", title: "Mitglied aktualisiert" });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -298,7 +298,7 @@ const MemberRegistry = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.liste() });
       setSelectedMember(null);
-      toast({ title: "Mitglied reaktiviert", description: "Der Zugang zum Mitgliederbereich steht wieder offen." });
+      toast({ variant: "erfolg", title: "Mitglied reaktiviert", description: "Der Zugang zum Mitgliederbereich steht wieder offen." });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -310,7 +310,7 @@ const MemberRegistry = () => {
       });
     },
     onSuccess: (data) => {
-      toast({ title: "Link verschickt", description: `${data?.email || "Das Mitglied"} bekommt eine Mail, um ein neues Passwort festzulegen.` });
+      toast({ variant: "erfolg", title: "Link verschickt", description: `${data?.email || "Das Mitglied"} bekommt eine Mail, um ein neues Passwort festzulegen.` });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -331,7 +331,7 @@ const MemberRegistry = () => {
       setDeletingMember(null);
       setReassignTo("");
       setSelectedMember(null);
-      toast({ title: "Benutzer gelöscht und Vorgänge übertragen" });
+      toast({ variant: "erfolg", title: "Benutzer gelöscht und Vorgänge übertragen" });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -352,7 +352,7 @@ const MemberRegistry = () => {
       return;
     }
     queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.antragsdateien(userId) });
-    toast({ title: "Mitgliedsantrag hochgeladen" });
+    toast({ variant: "erfolg", title: "Mitgliedsantrag hochgeladen" });
   };
 
   const downloadFile = async (storagePath: string) => {

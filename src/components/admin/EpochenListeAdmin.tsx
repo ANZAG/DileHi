@@ -96,7 +96,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
     onSuccess: () => {
       setNewText("");
       invalidate();
-      toast({ title: `${liste.wort} hinzugefügt` });
+      toast({ variant: "erfolg", title: `${liste.wort} hinzugefügt` });
     },
     onError: () => toast({ title: "Fehler", description: `${liste.wort} konnte nicht gespeichert werden.`, variant: "destructive" }),
   });
@@ -105,7 +105,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
     mutationFn: liste.loeschen,
     onSuccess: () => {
       invalidate();
-      toast({ title: `${liste.wort} gelöscht` });
+      toast({ variant: "erfolg", title: `${liste.wort} gelöscht` });
     },
   });
 
@@ -114,7 +114,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
     onSuccess: () => {
       setEditingId(null);
       invalidate();
-      toast({ title: `${liste.wort} aktualisiert` });
+      toast({ variant: "erfolg", title: `${liste.wort} aktualisiert` });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });

@@ -96,7 +96,7 @@ function Mailvorlagen() {
         body: v.body, button_label: v.button_label, footnote: v.footnote,
       }),
     onSuccess: () => {
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
       queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.mailvorlagen() });
     },
     onError: (err: Error) =>
@@ -199,7 +199,7 @@ export function Antragstexte() {
   const speichern = useMutation({
     mutationFn: (t: PdfVorlage) => aendereAntragstext(t.key, { title: t.title, body: t.body }),
     onSuccess: () => {
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
       // Die Zeilen der Verwaltung und die Texte, die der Antrag selbst liest.
       queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.texte() });
     },

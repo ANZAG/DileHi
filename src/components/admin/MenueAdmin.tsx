@@ -17,6 +17,7 @@ import { ladeSeiten, type SitePage } from "@/daten/seiten";
 import type { MenuBereich } from "@/hooks/useSiteMenu";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 interface Eintrag {
   id: string;
@@ -126,10 +127,8 @@ export default function MenueAdmin() {
   // Kopfzeile.
   const eintraege = alle.filter((e) => (e.area ?? "header") === bereich);
 
-  const frisch = () => {
-    // Die Zeilen der Verwaltung und das fertige Menü der Seite.
-    queryClient.invalidateQueries({ queryKey: websiteSchluessel.menue() });
-  };
+  // Die Zeilen der Verwaltung und das fertige Menü der Seite.
+  const frisch = () => queryClient.invalidateQueries({ queryKey: websiteSchluessel.menue() });
 
   const aendern = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: TablesUpdate<"site_menu"> }) => aendereMenuepunkt(id, patch),
@@ -159,9 +158,10 @@ export default function MenueAdmin() {
       toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const entfernen = useMutation({
     mutationFn: loescheMenuepunkt,
-    onSuccess: frisch,
+    onSuccess: (_, id) => wegklappen(id, frisch),
     onError: (err: Error) => toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
   });
 
@@ -289,6 +289,7 @@ export default function MenueAdmin() {
               onRunter={() => verschieben(e, 1)}
               onSichtbar={() => aendern.mutate({ id: e.id, patch: { is_visible: !e.is_visible } })}
               onSpeichern={(patch) => aendern.mutateAsync({ id: e.id, patch })}
+              weg={istWeg(e.id)}
               onEntfernen={() => entfernen.mutate(e.id)}
             />,
             ...((kinder) =>
@@ -301,6 +302,7 @@ export default function MenueAdmin() {
                   onRunter={() => verschieben(k, 1)}
                   onSichtbar={() => aendern.mutate({ id: k.id, patch: { is_visible: !k.is_visible } })}
                   onSpeichern={(patch) => aendern.mutateAsync({ id: k.id, patch })}
+                  weg={istWeg(k.id)}
                   onEntfernen={() => entfernen.mutate(k.id)}
                 />
               )))(
@@ -344,7 +346,7 @@ function FussUeberschrift({ spalte, hinweis }: {
       );
     },
     onSuccess: () => {
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
     },
@@ -484,9 +486,11 @@ function MenueBearbeiten({ eintrag, seiten, onSpeichern, onFertig }: {
 }
 
 function MenueZeile({
-  eintrag, ziel, seiten, untergeordnet, kannHoch, kannRunter, onHoch, onRunter, onSichtbar, onSpeichern, onEntfernen,
+  eintrag, ziel, seiten, untergeordnet, weg, kannHoch, kannRunter, onHoch, onRunter, onSichtbar, onSpeichern, onEntfernen,
 }: {
   eintrag: Eintrag;
+  /** Gesetzt, sobald der Eintrag entfernt ist. */
+  weg: boolean;
   ziel: string;
   seiten: SitePage[];
   untergeordnet?: boolean;
@@ -501,7 +505,7 @@ function MenueZeile({
   const [offen, setOffen] = useState<"bearbeiten" | "entfernen" | null>(null);
   const umschalten = (was: "bearbeiten" | "entfernen") => setOffen(offen === was ? null : was);
   return (
-    <li>
+    <Wegklappen als="li" weg={weg}>
       {/* Auf schmalen Bildschirmen rutschen die Knöpfe unter den Text, statt
           ihn auf zwei Zeichen zusammenzuquetschen. Blass ist nur die Zeile
           selbst, nicht das aufgeklappte Formular darunter. */}
@@ -572,6 +576,6 @@ function MenueZeile({
           onAbbrechen={() => setOffen(null)}
         />
       )}
-    </li>
+    </Wegklappen>
   );
 }

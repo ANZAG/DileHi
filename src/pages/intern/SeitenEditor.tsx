@@ -54,7 +54,7 @@ export default function SeitenEditor() {
 
   const entwurf = useMutation({
     mutationFn: (daten: Data) => sichereEntwurf(pageId!, daten),
-    onSuccess: () => toast({ title: "Entwurf gesichert" }),
+    onSuccess: () => toast({ variant: "erfolg", title: "Entwurf gesichert" }),
     onError: (err: Error) =>
       toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
   });
@@ -62,7 +62,7 @@ export default function SeitenEditor() {
   const veroeffentlichen = useMutation({
     mutationFn: (daten: Data) => veroeffentlicheSeite(pageId!, daten),
     onSuccess: () => {
-      toast({ title: "Seite ist online" });
+      toast({ variant: "erfolg", title: "Seite ist online" });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seite(pageId) });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
     },

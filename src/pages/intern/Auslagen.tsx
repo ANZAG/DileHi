@@ -23,6 +23,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 type Termin = AuslagenTermin;
 
@@ -117,12 +118,13 @@ function MeineAuslagen() {
     enabled: !!user,
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const zurueckziehen = useMutation({
     mutationFn: async (a: Auslage) => {
       await loescheAuslage(a.id);
       if (a.receipt_path) await supabase.storage.from("receipts").remove([a.receipt_path]);
     },
-    onSuccess: () => qc.invalidateQueries({ queryKey: auslagenSchluessel.alle }),
+    onSuccess: (_, a) => wegklappen(a.id, () => qc.invalidateQueries({ queryKey: auslagenSchluessel.alle })),
     onError: (err: Error) => toast({ title: "Nicht zurückgezogen", description: err.message, variant: "destructive" }),
   });
 
@@ -153,42 +155,44 @@ function MeineAuslagen() {
       ) : (
         <ul className="divide-y rounded-lg border bg-card">
           {meine.map((a) => (
-            <li key={a.id} className="p-3 flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0">
-                <p className="text-sm font-medium break-words">{a.title}</p>
-                <p className="text-xs text-muted-foreground">
-                  {euro(a.amount)} · {KATEGORIE[a.category]} · {datumDe(a.spent_on)}
-                  {a.event_id && termine.find((t) => t.id === a.event_id) && ` · ${termine.find((t) => t.id === a.event_id)!.title}`}
-                </p>
-                {a.decision_note && <p className="text-xs mt-1 break-words">Kasse: {a.decision_note}</p>}
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
-                {a.receipt_path && (
-                  <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
-                    onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
-                    <FileImage size={14} />
-                  </Button>
+            <Wegklappen key={a.id} als="li" weg={istWeg(a.id)}>
+              <div className="p-3 flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-medium break-words">{a.title}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {euro(a.amount)} · {KATEGORIE[a.category]} · {datumDe(a.spent_on)}
+                    {a.event_id && termine.find((t) => t.id === a.event_id) && ` · ${termine.find((t) => t.id === a.event_id)!.title}`}
+                  </p>
+                  {a.decision_note && <p className="text-xs mt-1 break-words">Kasse: {a.decision_note}</p>}
+                </div>
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
+                  {a.receipt_path && (
+                    <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
+                      onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
+                      <FileImage size={14} />
+                    </Button>
+                  )}
+                  {a.status === "submitted" && (
+                    <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`„${a.title}“ zurückziehen`}
+                      aria-expanded={zurueckziehenId === a.id}
+                      onClick={() => setZurueckziehenId(zurueckziehenId === a.id ? null : a.id)}>
+                      <Trash2 size={14} />
+                    </Button>
+                  )}
+                </div>
+                {zurueckziehenId === a.id && (
+                  <Rueckfrage
+                    className="basis-full border-t pt-3"
+                    frage={`Auslage „${a.title}“ über ${euro(a.amount)} zurückziehen?`}
+                    hinweis={a.receipt_path ? "Der Beleg wird mitgelöscht." : undefined}
+                    bestaetigen="Ja, zurückziehen"
+                    onBestaetigen={() => { setZurueckziehenId(null); zurueckziehen.mutate(a); }}
+                    onAbbrechen={() => setZurueckziehenId(null)}
+                  />
                 )}
-                {a.status === "submitted" && (
-                  <Button size="icon" variant="ghost" className="h-8 w-8 text-muted-foreground hover:text-destructive" aria-label={`„${a.title}“ zurückziehen`}
-                    aria-expanded={zurueckziehenId === a.id}
-                    onClick={() => setZurueckziehenId(zurueckziehenId === a.id ? null : a.id)}>
-                    <Trash2 size={14} />
-                  </Button>
-                )}
               </div>
-              {zurueckziehenId === a.id && (
-                <Rueckfrage
-                  className="basis-full border-t pt-3"
-                  frage={`Auslage „${a.title}“ über ${euro(a.amount)} zurückziehen?`}
-                  hinweis={a.receipt_path ? "Der Beleg wird mitgelöscht." : undefined}
-                  bestaetigen="Ja, zurückziehen"
-                  onBestaetigen={() => { setZurueckziehenId(null); zurueckziehen.mutate(a); }}
-                  onAbbrechen={() => setZurueckziehenId(null)}
-                />
-              )}
-            </li>
+            </Wegklappen>
           ))}
         </ul>
       )}
@@ -235,7 +239,7 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: auslagenSchluessel.alle });
-      toast({ title: "Eingereicht", description: "Die Kasse bekommt Bescheid." });
+      toast({ variant: "erfolg", title: "Eingereicht", description: "Die Kasse bekommt Bescheid." });
       onFertig();
     },
     onError: (err: Error) => toast({ title: "Nicht eingereicht", description: err.message, variant: "destructive" }),

@@ -59,7 +59,7 @@ export default function SatzungEinstellung() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });
       qc.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
     },
     onError: (err: Error) =>
       toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),

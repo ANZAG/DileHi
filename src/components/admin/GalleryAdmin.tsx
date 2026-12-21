@@ -13,6 +13,7 @@ import { bildAblegen, bildEntfernen } from "@/lib/bildablage";
 
 import { useKategorien } from "@/hooks/useKategorien";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { useWegklappen } from "@/components/ui/wegklappen";
 
 const IMAGES_PER_PAGE = 6;
 
@@ -89,7 +90,7 @@ const GalleryAdmin = () => {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerieDerBausteine() });
       setAltText("");
       setNurSchmuck(false);
-      toast({ title: "Bild hochgeladen" });
+      toast({ variant: "erfolg", title: "Bild hochgeladen" });
     } catch (err) {
       toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
@@ -119,19 +120,22 @@ const GalleryAdmin = () => {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerie() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerieDerBausteine() });
       setEditingId(null);
-      toast({ title: "Beschreibung aktualisiert" });
+      toast({ variant: "erfolg", title: "Beschreibung aktualisiert" });
     },
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const deleteImage = useMutation({
     mutationFn: async ({ id, storagePath, fassungen }: { id: string; storagePath: string; fassungen?: number[] }) => {
       await bildEntfernen(storagePath, fassungen);
       await loescheGaleriebild(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerie() });
-      queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerieDerBausteine() });
-      toast({ title: "Bild gelöscht" });
+    onSuccess: (_, { id }) => {
+      toast({ variant: "erfolg", title: "Bild gelöscht" });
+      return wegklappen(id, () => Promise.all([
+        queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerie() }),
+        queryClient.invalidateQueries({ queryKey: websiteSchluessel.galerieDerBausteine() }),
+      ]));
     },
   });
 
@@ -237,7 +241,10 @@ const GalleryAdmin = () => {
         <>
           <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
             {paged.map((img: GalleryImage) => (
-              <div key={img.id} className="rounded-lg border overflow-hidden bg-background">
+              <div
+                key={img.id}
+                className={`rounded-lg border overflow-hidden bg-background transition-[opacity,transform] duration-200 ease-out motion-reduce:transition-none ${istWeg(img.id) ? "opacity-0 scale-95" : ""}`}
+              >
                 <img src={img.publicUrl} alt={img.alt_text} className="w-full aspect-[4/3] object-cover" />
                 <div className="p-2 space-y-2">
                   {editingId === img.id ? (

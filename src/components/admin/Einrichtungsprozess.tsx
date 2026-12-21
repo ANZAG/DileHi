@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, Check, CheckCircle2, SkipForward, X } from "lucide-react";
+import { ArrowRight, Check, SkipForward, X } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { Button } from "@/components/ui/button";
 import { aendereEinstellungen, einstellungSchluessel } from "@/daten/einstellungen";
 import type { TablesUpdate } from "@/integrations/supabase/types";
@@ -75,7 +76,7 @@ export default function Einrichtungsprozess({
     return (
       <div className="space-y-4 rounded-lg border bg-card p-4">
         <h3 className="flex items-center gap-2 font-serif text-lg font-semibold">
-          <CheckCircle2 className="text-zustand-gut" size={20} /> Fertig
+          <Haken kreis size={20} className="text-zustand-gut" /> Fertig
         </h3>
         <p className="text-sm text-muted-foreground">
           Die Einrichtung steht. Beendest du den Durchlauf, verschwindet die Kachel „Einrichtung“; alles Eingestellte findest du weiter unter „Allgemeine Einstellungen“.

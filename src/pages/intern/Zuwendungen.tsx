@@ -186,7 +186,7 @@ function Spenden() {
     onSuccess: (beleg) => {
       setAuswahl(new Set());
       neuLaden();
-      toast({ title: `Bestätigung Nr. ${beleg.number} ausgestellt`, description: "Ausdrucken, unterschreiben, übergeben." });
+      toast({ variant: "erfolg", title: `Bestätigung Nr. ${beleg.number} ausgestellt`, description: "Ausdrucken, unterschreiben, übergeben." });
       drucken(bestaetigungHtml(beleg));
     },
     onError: fehler("Nicht ausgestellt"),

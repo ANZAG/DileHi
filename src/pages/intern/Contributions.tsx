@@ -126,7 +126,7 @@ const RateEditor = ({
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: mitgliedSchluessel.beitragssaetze() });
       setEditing(false);
-      toast({ title: "Beitragssatz gespeichert" });
+      toast({ variant: "erfolg", title: "Beitragssatz gespeichert" });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -231,7 +231,7 @@ const Contributions = () => {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: mitgliedSchluessel.beitraege(selectedYear) });
       setBearbeitet(null);
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });

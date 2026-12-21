@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
 import { invokeFunction } from "@/lib/functionError";
-import { CheckCircle2, Loader2, ChevronRight, FileText } from "lucide-react";
+import { Loader2, ChevronRight, FileText } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { Button } from "@/components/ui/button";
 import { Gruppentitel } from "@/components/ui/label";
 import { Link } from "react-router-dom";
@@ -277,7 +278,7 @@ const MembershipApplication = () => {
     return (
       <div className="min-h-screen flex items-center justify-center px-4 bg-background">
         <div className={`${EINBLENDEN_KARTE} max-w-md w-full text-center space-y-4 p-8 rounded-xl border bg-card shadow`}>
-          <CheckCircle2 size={48} className="mx-auto text-green-600" />
+          <Haken kreis size={48} className="mx-auto text-green-600" />
           <h1 className="font-serif text-2xl font-bold">Antrag eingegangen!</h1>
           <p className="text-muted-foreground text-sm">
             Vielen Dank, <strong>{form.first_name}</strong>! Dein Mitgliedsantrag wird

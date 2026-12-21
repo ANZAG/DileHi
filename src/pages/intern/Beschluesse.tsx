@@ -276,7 +276,7 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: beschlussSchluessel.alle });
-      toast({ title: "Beschluss gespeichert" });
+      toast({ variant: "erfolg", title: "Beschluss gespeichert" });
       onFertig();
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),

@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { CheckCircle2, Copy, Loader2, ShieldCheck } from "lucide-react";
+import { Copy, Loader2, ShieldCheck } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { einstellungSchluessel, ladeEinrichtungNoetig } from "@/daten/einstellungen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -72,7 +73,7 @@ export default function Einrichtung() {
         <SEO title="Einrichtung abgeschlossen" description="Der erste Zugang wurde angelegt." noindex />
         <div className="p-6 rounded-lg border bg-card space-y-4">
           <h1 className="font-serif text-2xl font-bold flex items-center gap-2">
-            <CheckCircle2 className="text-primary" size={22} /> Geschafft
+            <Haken kreis size={22} className="text-primary" /> Geschafft
           </h1>
           <p className="text-sm text-muted-foreground">
             Der Zugang steht, mit der Rolle <strong>{fertig.rolle}</strong>. Damit
@@ -97,7 +98,7 @@ export default function Einrichtung() {
                   variant="outline"
                   onClick={() => {
                     navigator.clipboard?.writeText(fertig.einladung ?? "");
-                    toast({ title: "Kopiert" });
+                    toast({ variant: "erfolg", title: "Kopiert" });
                   }}
                 >
                   <Copy size={15} />

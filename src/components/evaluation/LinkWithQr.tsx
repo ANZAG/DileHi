@@ -53,7 +53,7 @@ export default function LinkWithQr({
       if (!blob) return;
       try {
         await navigator.clipboard.write([new ClipboardItem({ "image/png": blob })]);
-        toast({ title: "QR-Code kopiert" });
+        toast({ variant: "erfolg", title: "QR-Code kopiert" });
       } catch {
         // Firefox kann Bilder nicht in die Zwischenablage schreiben.
         toast({

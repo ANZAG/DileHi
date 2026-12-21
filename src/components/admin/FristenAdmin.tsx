@@ -13,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { datumDe, heuteIso, plusMonate, tageBis } from "@/lib/datum";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 
 
 type Kategorie = Fristkategorie;
@@ -141,23 +142,26 @@ export default function FristenAdmin() {
     onSuccess: () => {
       setNeu(null);
       erneuern();
-      toast({ title: "Frist gespeichert" });
+      toast({ variant: "erfolg", title: "Frist gespeichert" });
     },
     onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const erledigen = useMutation({
     mutationFn: ({ id, erledigt }: { id: string; erledigt: boolean }) => setzeFristErledigt(id, erledigt),
-    onSuccess: (_, { erledigt }) => {
-      erneuern();
-      if (erledigt) toast({ title: "Erledigt" });
+    onSuccess: (_, { id, erledigt }) => {
+      if (!erledigt) return erneuern();
+      // Aus der Liste der offenen Fristen klappt sie weg wie beim Löschen.
+      toast({ variant: "erfolg", title: "Erledigt" });
+      return wegklappen(id, erneuern);
     },
     onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
   });
 
   const loeschen = useMutation({
     mutationFn: loescheFrist,
-    onSuccess: erneuern,
+    onSuccess: (_, id) => wegklappen(id, erneuern),
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
 
@@ -233,47 +237,49 @@ export default function FristenAdmin() {
             const farbe = tage < 0 ? "bg-zustand-fehler-flaeche text-zustand-fehler" : tage <= f.remind_days ? "bg-zustand-warnung-flaeche text-zustand-warnung" : "bg-muted text-muted-foreground";
             const stand = tage < 0 ? `Seit ${-tage} ${-tage === 1 ? "Tag" : "Tagen"} verstrichen` : tage === 0 ? "Heute fällig" : `In ${tage} ${tage === 1 ? "Tag" : "Tagen"}`;
             return (
-              <li key={f.id} className="p-3 flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0 space-y-1">
-                  <p className="text-sm font-medium break-words">{f.title}</p>
-                  <p className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
-                    <span>{KATEGORIE[f.category]}</span>
-                    <span>fällig {datumDe(f.due_date)}</span>
-                    {f.repeat_months && (
-                      <span className="inline-flex items-center gap-1">
-                        <Repeat size={11} /> alle {f.repeat_months === 12 ? "12 Monate" : `${f.repeat_months} Monate`}
-                      </span>
-                    )}
-                    <span>{rolleVon(f.responsible_role)}</span>
-                  </p>
-                  {f.note && <p className="text-xs text-muted-foreground break-words max-w-prose">{f.note}</p>}
+              <Wegklappen key={f.id} als="li" weg={istWeg(f.id)}>
+                <div className="p-3 flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-medium break-words">{f.title}</p>
+                    <p className="text-xs text-muted-foreground flex flex-wrap gap-x-3 gap-y-0.5">
+                      <span>{KATEGORIE[f.category]}</span>
+                      <span>fällig {datumDe(f.due_date)}</span>
+                      {f.repeat_months && (
+                        <span className="inline-flex items-center gap-1">
+                          <Repeat size={11} /> alle {f.repeat_months === 12 ? "12 Monate" : `${f.repeat_months} Monate`}
+                        </span>
+                      )}
+                      <span>{rolleVon(f.responsible_role)}</span>
+                    </p>
+                    {f.note && <p className="text-xs text-muted-foreground break-words max-w-prose">{f.note}</p>}
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className={`text-xs px-2 py-0.5 rounded ${farbe}`}>{stand}</span>
+                    <Button size="sm" variant="outline" className="h-8" onClick={() => erledigen.mutate({ id: f.id, erledigt: true })}>
+                      <CheckCircle2 size={14} className="mr-1" /> Erledigt
+                    </Button>
+                    <Button size="sm" variant="ghost" className="h-8" onClick={() => setNeu(f)}>Bearbeiten</Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => setLoeschenId(loeschenId === f.id ? null : f.id)}
+                      aria-expanded={loeschenId === f.id}
+                      aria-label={`„${f.title}“ löschen`}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                  {loeschenId === f.id && (
+                    <Rueckfrage
+                      className="basis-full border-t pt-3"
+                      frage={`Frist „${f.title}“ löschen?`}
+                      onBestaetigen={() => { loeschen.mutate(f.id); setLoeschenId(null); }}
+                      onAbbrechen={() => setLoeschenId(null)}
+                    />
+                  )}
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <span className={`text-xs px-2 py-0.5 rounded ${farbe}`}>{stand}</span>
-                  <Button size="sm" variant="outline" className="h-8" onClick={() => erledigen.mutate({ id: f.id, erledigt: true })}>
-                    <CheckCircle2 size={14} className="mr-1" /> Erledigt
-                  </Button>
-                  <Button size="sm" variant="ghost" className="h-8" onClick={() => setNeu(f)}>Bearbeiten</Button>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                    onClick={() => setLoeschenId(loeschenId === f.id ? null : f.id)}
-                    aria-expanded={loeschenId === f.id}
-                    aria-label={`„${f.title}“ löschen`}
-                  >
-                    <Trash2 size={14} />
-                  </Button>
-                </div>
-                {loeschenId === f.id && (
-                  <Rueckfrage
-                    className="basis-full border-t pt-3"
-                    frage={`Frist „${f.title}“ löschen?`}
-                    onBestaetigen={() => { loeschen.mutate(f.id); setLoeschenId(null); }}
-                    onAbbrechen={() => setLoeschenId(null)}
-                  />
-                )}
-              </li>
+              </Wegklappen>
             );
           })}
         </ul>

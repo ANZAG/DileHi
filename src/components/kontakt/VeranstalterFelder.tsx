@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { supabase } from "@/integrations/supabase/client";
 import { sendeKontaktnachricht } from "@/daten/website";
 import { useToast } from "@/hooks/use-toast";
@@ -96,7 +96,7 @@ export default function VeranstalterFelder() {
   if (gesendet) {
     return (
       <div className="text-center py-8">
-        <CheckCircle2 size={48} className="text-primary mx-auto mb-4" aria-hidden="true" />
+        <Haken kreis size={48} className="text-primary mx-auto mb-4" />
         <h2 ref={bestaetigung} tabIndex={-1} className="font-serif text-2xl font-bold mb-2 outline-none">{t.anfrageGesendet}</h2>
         <p className="text-muted-foreground">{t.wirMeldenUns}</p>
         <Button type="button" variant="outline" className="mt-6" onClick={() => setGesendet(false)}>

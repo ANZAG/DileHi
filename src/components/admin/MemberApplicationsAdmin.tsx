@@ -91,6 +91,7 @@ const MemberApplicationsAdmin = () => {
         // erzeugt.
         setOffeneEinladung({ email: app.email, link: antwort.einladung, grund: antwort.mailFehler ?? null });
         toast({
+          variant: "erfolg",
           title: "Antrag genehmigt",
           description: "Die Einladung ging nicht raus – der Link steht unten zum Weitergeben.",
         });
@@ -98,6 +99,7 @@ const MemberApplicationsAdmin = () => {
       }
       setOffeneEinladung(null);
       toast({
+        variant: "erfolg",
         title: "Antrag genehmigt",
         description: `${app.first_name} ${app.last_name} wurde eingeladen, das Profil befüllt und der Antrag als PDF im Profil hinterlegt.`,
       });

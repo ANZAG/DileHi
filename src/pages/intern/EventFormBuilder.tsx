@@ -82,7 +82,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     );
     setActiveId(null);
     setDirty(true);
-    toast({ title: "Vorlage geladen", description: "Prüfe die Fragen und speichere anschließend." });
+    toast({ variant: "erfolg", title: "Vorlage geladen", description: "Prüfe die Fragen und speichere anschließend." });
   };
 
   const saveFields = useMutation({
@@ -93,7 +93,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     onSuccess: () => {
       setDirty(false);
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.felder() });
-      toast({ title: "Formular gespeichert" });
+      toast({ variant: "erfolg", title: "Formular gespeichert" });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
@@ -106,7 +106,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.formular(eventId) });
       setDirty(false);
-      toast({ title: "Formular gelöscht" });
+      toast({ variant: "erfolg", title: "Formular gelöscht" });
     },
     onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });

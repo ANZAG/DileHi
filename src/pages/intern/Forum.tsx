@@ -74,6 +74,7 @@ export default function Forum() {
       queryClient.invalidateQueries({ queryKey: forumSchluessel.rubriken() });
       setProposing(false); setName(""); setDescription("");
       toast({
+        variant: "erfolg",
         title: "Vorschlag eingereicht",
         description: "Die Moderation schaltet die Rubrik frei, dann erscheint sie hier.",
       });

@@ -86,7 +86,7 @@ const Login = () => {
         body: { email: forgotEmail },
       });
       if (error) throw error;
-      toast({ title: "E-Mail gesendet", description: "Falls die Adresse existiert, erhältst du einen Link zum Zurücksetzen." });
+      toast({ variant: "erfolg", title: "E-Mail gesendet", description: "Falls die Adresse existiert, erhältst du einen Link zum Zurücksetzen." });
       setForgotMode(false);
     } catch {
       toast({ title: "Fehler", description: "Bitte versuche es später erneut.", variant: "destructive" });

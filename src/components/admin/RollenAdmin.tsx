@@ -62,7 +62,7 @@ export default function RollenAdmin() {
     mutationFn: setzeStandardrolle,
     onSuccess: () => {
       erneuern();
-      toast({ title: "Standardrolle geändert" });
+      toast({ variant: "erfolg", title: "Standardrolle geändert" });
     },
     onError: (e: Error) =>
       toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
@@ -84,6 +84,7 @@ export default function RollenAdmin() {
       setNeuLabel("");
       erneuern();
       toast({
+        variant: "erfolg",
         title: "Rolle angelegt",
         description: "Was sie darf, stellst du nebenan unter Berechtigungen ein.",
       });
@@ -97,7 +98,7 @@ export default function RollenAdmin() {
     onSuccess: () => {
       setNachfrage(null);
       erneuern();
-      toast({ title: "Rolle entfernt" });
+      toast({ variant: "erfolg", title: "Rolle entfernt" });
     },
     onError: (e: Error) => {
       setNachfrage(null);

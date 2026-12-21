@@ -85,14 +85,14 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
         }
       }
     },
-    onSuccess: () => { toast({ title: "Gesichert" }); frisch(); },
+    onSuccess: () => { toast({ variant: "erfolg", title: "Gesichert" }); frisch(); },
     onError: (err: Error) => toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
   });
 
   const maschine = useMutation({
     mutationFn: () => invokeFunction("translate-page", { body: { art: "rahmen", arten: gewaehlt } }),
     onSuccess: () => {
-      toast({ title: "Übersetzt", description: "Nur was fehlte oder veraltet war. Literaturangaben bleiben, wie sie sind." });
+      toast({ variant: "erfolg", title: "Übersetzt", description: "Nur was fehlte oder veraltet war. Literaturangaben bleiben, wie sie sind." });
       frisch();
     },
     onError: (err: Error) => toast({ title: "Nicht übersetzt", description: err.message, variant: "destructive" }),

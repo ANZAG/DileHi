@@ -26,6 +26,8 @@ import { useKategorien } from "@/hooks/useKategorien";
 import { SEITE } from "@/lib/layout";
 import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { Wischen } from "@/components/ui/wischen";
 
 const sanitizeFileName = (name: string) =>
   name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -184,7 +186,7 @@ const Sources = () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
       setShowForm(false);
       setForm({ epoch: activeEpoch, title: "", content: "", url: "" });
-      toast({ title: "Quelle hinzugefügt" });
+      toast({ variant: "erfolg", title: "Quelle hinzugefügt" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
@@ -201,11 +203,12 @@ const Sources = () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.ordner() });
       setShowFolderForm(false);
       setFolderName("");
-      toast({ title: "Ordner erstellt" });
+      toast({ variant: "erfolg", title: "Ordner erstellt" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
+  const { wegklappen, istWeg } = useWegklappen();
   const deleteSource = useMutation({
     mutationFn: async (id: string) => {
       const s = sources.find((x) => x.id === id);
@@ -217,9 +220,9 @@ const Sources = () => {
       }
       await loescheQuelle(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
-      toast({ title: "Quelle gelöscht" });
+    onSuccess: (_, id) => {
+      toast({ variant: "erfolg", title: "Quelle gelöscht" });
+      return wegklappen(id, () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }));
     },
     onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
   });
@@ -251,11 +254,12 @@ const Sources = () => {
 
       await loescheOrdner(id);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: quellenSchluessel.ordner() });
-      queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
-      setFolderDeleteConfirm(null);
-      toast({ title: "Ordner und Inhalt gelöscht" });
+    onSuccess: (_, id) => {
+      toast({ variant: "erfolg", title: "Ordner und Inhalt gelöscht" });
+      return wegklappen(id, () => Promise.all([
+        queryClient.invalidateQueries({ queryKey: quellenSchluessel.ordner() }),
+        queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }),
+      ])).finally(() => setFolderDeleteConfirm(null));
     },
     onError: (err: Error) =>
       toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
@@ -266,7 +270,7 @@ const Sources = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
       setEditingSource(null);
-      toast({ title: "Titel aktualisiert" });
+      toast({ variant: "erfolg", title: "Titel aktualisiert" });
     },
     onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
@@ -275,7 +279,7 @@ const Sources = () => {
     mutationFn: ({ id, folder_id }: { id: string; folder_id: string | null }) => verschiebeQuelle(id, folder_id),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
-      toast({ title: "Quelle verschoben" });
+      toast({ variant: "erfolg", title: "Quelle verschoben" });
     },
     onError: () => toast({ title: "Fehler beim Verschieben", variant: "destructive" }),
   });
@@ -457,7 +461,7 @@ const Sources = () => {
       await attachFile(s.id, item.id);
       setze({ progress: 100, status: "done" });
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
-      toast({ title: "Datei nachgereicht" });
+      toast({ variant: "erfolg", title: "Datei nachgereicht" });
     } catch (err) {
       setze({ status: "error", error: (err as Error).message });
     }
@@ -625,7 +629,7 @@ const Sources = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{searchResults.length} Ergebnis{searchResults.length !== 1 ? "se" : ""}</p>
             {searchResults.map((s: SourceRow) => (
-              <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+              <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
             ))}
             <TextTrefferListe
               suche={search}
@@ -646,57 +650,59 @@ const Sources = () => {
             ) : (
               <div className="space-y-2">
                 {currentFolders.map((f) => (
-                  <div key={f.id} className="p-3 rounded-lg border bg-card hover:bg-muted/50 transition-colors">
-                    {folderDeleteConfirm === f.id ? (
-                      <div className="space-y-2">
-                        <p className="text-sm text-destructive font-medium">
-                          Ordner „{f.name}“ und alle Inhalte wirklich löschen?
-                        </p>
-                        <div className="flex gap-2">
-                          <button
-                            onClick={() => deleteFolder.mutate(f.id)}
-                            disabled={deleteFolder.isPending}
-                            className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
-                          >
-                            Ja, löschen
-                          </button>
-                          <button onClick={() => setFolderDeleteConfirm(null)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
-                            Abbrechen
-                          </button>
+                  <Wegklappen key={f.id} weg={istWeg(f.id)}>
+                    <div className="p-3 rounded-lg border bg-card hover:bg-muted/50 transition-colors">
+                      {folderDeleteConfirm === f.id ? (
+                        <div className="space-y-2">
+                          <p className="text-sm text-destructive font-medium">
+                            Ordner „{f.name}“ und alle Inhalte wirklich löschen?
+                          </p>
+                          <div className="flex gap-2">
+                            <button
+                              onClick={() => deleteFolder.mutate(f.id)}
+                              disabled={deleteFolder.isPending}
+                              className="px-3 py-1.5 text-sm rounded-md bg-destructive text-destructive-foreground hover:bg-destructive/90 disabled:opacity-50"
+                            >
+                              Ja, löschen
+                            </button>
+                            <button onClick={() => setFolderDeleteConfirm(null)} className="px-3 py-1.5 text-sm rounded-md border hover:bg-muted">
+                              Abbrechen
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    ) : (
-                      <div className="flex items-center justify-between">
-                        <button
-                          onClick={() => setCurrentFolderId(f.id)}
-                          aria-label={`Ordner „${f.name}“ öffnen`}
-                          className="flex items-center gap-2 text-sm font-medium min-w-0 flex-1 text-left py-1"
-                        >
-                          <Folder size={18} className="text-primary shrink-0" /> <span className="truncate">{f.name}</span>
-                        </button>
-                        {(f.created_by === user?.id || isVorstand) && (
+                      ) : (
+                        <div className="flex items-center justify-between">
                           <button
-                            onClick={() => {
-                              // Mitglieder dürfen eigene Ordner nur ohne fremde Dateien darin löschen.
-                              if (!isVorstand && f.created_by === user?.id) {
-                                const folderSources = sources.filter(s => s.folder_id === f.id);
-                                const hasForeignFiles = folderSources.some(s => s.created_by !== user?.id);
-                                if (hasForeignFiles) {
-                                  toast({ title: "Ordner enthält Dateien anderer Mitglieder", description: "Du kannst nur leere oder eigene Ordner löschen.", variant: "destructive" });
-                                  return;
-                                }
-                              }
-                              setFolderDeleteConfirm(f.id);
-                            }}
-                            aria-label={`Ordner „${f.name}“ löschen`}
-                            className="text-muted-foreground hover:text-destructive p-1.5 shrink-0"
+                            onClick={() => setCurrentFolderId(f.id)}
+                            aria-label={`Ordner „${f.name}“ öffnen`}
+                            className="flex items-center gap-2 text-sm font-medium min-w-0 flex-1 text-left py-1"
                           >
-                            <Trash2 size={16} />
+                            <Folder size={18} className="text-primary shrink-0" /> <span className="truncate">{f.name}</span>
                           </button>
-                        )}
-                      </div>
-                    )}
-                  </div>
+                          {(f.created_by === user?.id || isVorstand) && (
+                            <button
+                              onClick={() => {
+                                // Mitglieder dürfen eigene Ordner nur ohne fremde Dateien darin löschen.
+                                if (!isVorstand && f.created_by === user?.id) {
+                                  const folderSources = sources.filter(s => s.folder_id === f.id);
+                                  const hasForeignFiles = folderSources.some(s => s.created_by !== user?.id);
+                                  if (hasForeignFiles) {
+                                    toast({ title: "Ordner enthält Dateien anderer Mitglieder", description: "Du kannst nur leere oder eigene Ordner löschen.", variant: "destructive" });
+                                    return;
+                                  }
+                                }
+                                setFolderDeleteConfirm(f.id);
+                              }}
+                              aria-label={`Ordner „${f.name}“ löschen`}
+                              className="text-muted-foreground hover:text-destructive p-1.5 shrink-0"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  </Wegklappen>
                 ))}
 
                 {currentSources.length === 0 && currentFolders.length === 0 ? (
@@ -705,7 +711,7 @@ const Sources = () => {
                   </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
-                    <SourceItem key={s.id} source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} />
+                    <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
                   ))
                 )}
               </div>
@@ -814,6 +820,17 @@ interface SourceItemProps {
   folders: Awaited<ReturnType<typeof ladeOrdner>>;
   onMove: (id: string, folderId: string | null) => void;
 }
+
+/**
+ * Hinweiszeile an einer Quelle, die sich auf dem Handy wegwischen lässt, wenn
+ * man sie ausblenden darf. Der Knopf „Ausblenden“ in der Zeile bleibt.
+ */
+const WischenWennErlaubt = ({ onWischen, children }: { onWischen?: () => void; children: React.ReactNode }) =>
+  onWischen ? (
+    <Wischen aktion="Ausblenden" onWischen={onWischen} className="basis-full">{children}</Wischen>
+  ) : (
+    <>{children}</>
+  );
 
 const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotografieren, onNeuFotografieren, onVorschlagVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
@@ -927,27 +944,31 @@ const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotogra
             </button>
           )}
           {auftraege.map((a) => a.fehler ? (
-            <span key={a.id} className="basis-full inline-flex flex-wrap items-center gap-1 text-xs text-amber-700">
-              <AlertTriangle size={12} /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "liessen" : "liess"} sich nicht ersetzen: {a.fehler}
-              {a.createdBy === user?.id && (
-                <button onClick={() => onAuftragVerwerfen(a.id)} className="text-primary hover:underline">Ausblenden</button>
-              )}
-            </span>
+            <WischenWennErlaubt key={a.id} onWischen={a.createdBy === user?.id ? () => onAuftragVerwerfen(a.id) : undefined}>
+              <span className="basis-full inline-flex flex-wrap items-center gap-1 text-xs text-amber-700">
+                <AlertTriangle size={12} /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "liessen" : "liess"} sich nicht ersetzen: {a.fehler}
+                {a.createdBy === user?.id && (
+                  <button onClick={() => onAuftragVerwerfen(a.id)} className="text-primary hover:underline">Ausblenden</button>
+                )}
+              </span>
+            </WischenWennErlaubt>
           ) : (
             <span key={a.id} className="basis-full inline-flex items-center gap-1 text-xs text-muted-foreground">
               <Loader2 size={12} className="animate-spin" /> {seitenText(a.seiten)} {a.seiten.length > 1 ? "werden" : "wird"} gerade ersetzt (meist in der nächsten halben Stunde).
             </span>
           ))}
           {neuFotografieren.length > 0 && (
-            <span className="basis-full inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-700">
-              <span className="inline-flex items-center gap-1"><Camera size={12} /> Neu fotografieren: {nachfotografierenText(neuFotografieren)}</span>
-              {onNeuFotografieren && (
-                <button onClick={onNeuFotografieren} className="text-primary hover:underline">Jetzt fotografieren</button>
-              )}
-              {onVorschlagVerwerfen && (
-                <button onClick={onVorschlagVerwerfen} className="text-primary hover:underline">Ausblenden</button>
-              )}
-            </span>
+            <WischenWennErlaubt onWischen={onVorschlagVerwerfen}>
+              <span className="basis-full inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-amber-700">
+                <span className="inline-flex items-center gap-1"><Camera size={12} /> Neu fotografieren: {nachfotografierenText(neuFotografieren)}</span>
+                {onNeuFotografieren && (
+                  <button onClick={onNeuFotografieren} className="text-primary hover:underline">Jetzt fotografieren</button>
+                )}
+                {onVorschlagVerwerfen && (
+                  <button onClick={onVorschlagVerwerfen} className="text-primary hover:underline">Ausblenden</button>
+                )}
+              </span>
+            </WischenWennErlaubt>
           )}
           {s.file_missing && (
             <span className="inline-flex items-center gap-1 text-xs text-amber-700">

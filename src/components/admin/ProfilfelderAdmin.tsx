@@ -105,7 +105,7 @@ export default function ProfilfelderAdmin() {
     onSuccess: () => {
       setGeaendert(false);
       queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.profilfelder() });
-      toast({ title: "Gespeichert" });
+      toast({ variant: "erfolg", title: "Gespeichert" });
     },
     onError: (err: Error) =>
       toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),

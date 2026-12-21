@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EINBLENDEN } from "@/lib/einblenden";
-import { Lock, Loader2, CheckCircle2 } from "lucide-react";
+import { Lock, Loader2 } from "lucide-react";
+import { Haken } from "@/components/ui/haken";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import SEO from "@/components/SEO";
@@ -111,7 +112,7 @@ const ResetPassword = () => {
       <div className="min-h-[70vh] flex items-center justify-center px-4">
         {kopf}
         <div className="text-center space-y-3">
-          <CheckCircle2 size={48} className="mx-auto text-primary" />
+          <Haken kreis size={48} className="mx-auto text-primary" />
           <h1 className="font-serif text-xl font-bold">Passwort geändert!</h1>
           <p className="text-sm text-muted-foreground">Du wirst weitergeleitet …</p>
         </div>
