@@ -17,6 +17,8 @@ import {
   type CategoryStatus, type ForumCategory,
   forumSchluessel,
 } from "@/daten/forum";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 const STATUS_LABEL: Record<CategoryStatus, string> = {
   vorgeschlagen: "Vorgeschlagen",
@@ -60,6 +62,12 @@ export default function ForumCategoriesAdmin() {
     queryClient.invalidateQueries({ queryKey: forumSchluessel.rubrikRechte() });
   };
 
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("forum_categories", plaetze),
+    onSettled: invalidate,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
+
   const save = useMutation({
     mutationFn: (c: Partial<ForumCategory> & { id?: string }) => speichereRubrik(c),
     onSuccess: () => { invalidate(); setDraft(null); },
@@ -96,9 +104,17 @@ export default function ForumCategoriesAdmin() {
         </p>
       </div>
 
-      {categories.map((c) => (
-        <div key={c.id} className="rounded-lg border">
+      <SortierbareListe
+        eintraege={categories}
+        schluessel={(c) => c.id}
+        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        className="space-y-5"
+        zeileClassName="rounded-lg border"
+      >
+        {(c, griff) => (
+        <>
           <div className="flex flex-wrap items-center gap-2 p-3">
+            {griff}
             <div className="min-w-0 flex-1">
               <p className="font-medium text-sm">
                 {c.name}
@@ -216,8 +232,9 @@ export default function ForumCategoriesAdmin() {
               </p>
             </div>
           )}
-        </div>
-      ))}
+        </>
+        )}
+      </SortierbareListe>
 
       {draft ? (
         <div className="rounded-lg border p-3 space-y-2">

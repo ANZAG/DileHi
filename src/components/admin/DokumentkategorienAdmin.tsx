@@ -20,6 +20,8 @@ import { useWoerter } from "@/hooks/useBranding";
 import { useDokumentkategorien, type Dokumentkategorie } from "@/hooks/useDokumentkategorien";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 
 /**
@@ -99,6 +101,12 @@ export default function DokumentkategorienAdmin() {
     // Ablagen, Zählung und die Dokumente selbst.
     queryClient.invalidateQueries({ queryKey: dokumentSchluessel.alle });
   };
+
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("document_categories", plaetze),
+    onSettled: frisch,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
 
   const anlegen = useMutation({
     mutationFn: async () => {
@@ -203,13 +211,19 @@ export default function DokumentkategorienAdmin() {
           Noch keine Ablage. Ohne mindestens eine lässt sich nichts hochladen.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card overflow-hidden">
-          {kategorien.map((k: Dokumentkategorie) => {
+        <SortierbareListe
+          eintraege={kategorien}
+          schluessel={(k: Dokumentkategorie) => k.key}
+          onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+          className="divide-y rounded-lg border bg-card overflow-hidden"
+        >
+          {(k: Dokumentkategorie, griff) => {
             const anzahl = verwendung[k.key] ?? 0;
             return (
-              <li key={k.key}>
+              <>
                 <div className="flex flex-wrap items-center gap-2 p-3">
-                  <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+                  {griff}
+                  <span className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-auto">
                     {bearbeitet === k.key ? (
                       <UmbenennenFeld
                         wert={entwurf}
@@ -237,7 +251,7 @@ export default function DokumentkategorienAdmin() {
                               {" · "}
                               <Lock size={11} className="inline -mt-0.5" />{" "}
                               {STUFEN.find((s) => s.recht === k.required_permission)?.label}
-                            </>
+              </>
                           )}
                         </span>
                       </button>
@@ -282,10 +296,10 @@ export default function DokumentkategorienAdmin() {
                     onAbbrechen={() => setLoeschen(null)}
                   />
                 )}
-              </li>
+              </>
             );
-          })}
-        </ul>
+          }}
+        </SortierbareListe>
       )}
     </div>
   );

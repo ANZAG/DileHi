@@ -15,6 +15,8 @@ import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type NachweisArt } from "@/hooks/useNachweise";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 interface Mitglied {
   id: string;
@@ -300,6 +302,12 @@ function Arten() {
   const setze = (id: string, patch: Partial<NachweisArt>) =>
     setAenderungen((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
 
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("certificate_types", plaetze),
+    onSettled: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() }),
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
+
   const speichern = useMutation({
     mutationFn: (id: string) => aendereNachweisArt(id, aenderungen[id]),
     onSuccess: (_, id) => {
@@ -347,78 +355,89 @@ function Arten() {
         <p className="text-sm text-muted-foreground">Lade …</p>
       ) : (
         <div className="space-y-2">
-          {arten.map((a) => (
-            <div key={a.id} className="grid gap-2 rounded-lg border p-3 sm:grid-cols-[1fr_8rem_8rem_auto] sm:items-end">
-              <div>
-                <Feld label="Bezeichnung" labelClassName="text-xs">
-                  <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
-                </Feld>
-              </div>
-              <div>
-                <Feld label="Gültig (Monate)" labelClassName="text-xs">
-                  <Input
-                    className="h-9"
-                    type="number"
-                    min={1}
-                    max={240}
-                    placeholder="unbefristet"
-                    value={wert(a, "validity_months") ?? ""}
-                    onChange={(e) => setze(a.id, { validity_months: e.target.value ? Number(e.target.value) : null })}
-                  />
-                </Feld>
-              </div>
-              <div>
-                <Feld label="Erinnern (Tage vorher)" labelClassName="text-xs">
-                  <Input
-                    className="h-9"
-                    type="number"
-                    min={0}
-                    max={365}
-                    value={wert(a, "remind_days")}
-                    onChange={(e) => setze(a.id, { remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
-                  />
-                </Feld>
-              </div>
-              <div className="flex items-center gap-2">
-                <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                  <Switch
-                    checked={wert(a, "is_active")}
-                    onCheckedChange={(v) => setze(a.id, { is_active: v })}
-                    aria-label={`${a.label} zur Auswahl anbieten`}
-                  />
-                  aktiv
-                </label>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8"
-                  disabled={!aenderungen[a.id] || speichern.isPending}
-                  onClick={() => speichern.mutate(a.id)}
-                  aria-label="Speichern"
-                >
-                  <Save size={14} />
-                </Button>
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                  onClick={() => setLoeschenId(loeschenId === a.id ? null : a.id)}
-                  aria-expanded={loeschenId === a.id}
-                  aria-label={`„${a.label}“ löschen`}
-                >
-                  <Trash2 size={14} />
-                </Button>
-              </div>
-              {loeschenId === a.id && (
-                <Rueckfrage
-                  className="sm:col-span-4 border-t pt-3"
-                  frage={`Nachweisart „${a.label}“ löschen?`}
-                  onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(a.id); }}
-                  onAbbrechen={() => setLoeschenId(null)}
-                />
-              )}
-            </div>
-          ))}
+          <SortierbareListe
+            eintraege={arten}
+            schluessel={(a) => a.id}
+            onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+            className="space-y-2"
+            zeileClassName="flex items-start gap-1 rounded-lg border p-3"
+          >
+            {(a, griff) => (
+              <>
+                {griff}
+                <div className="grid min-w-0 flex-1 gap-2 sm:grid-cols-[1fr_8rem_8rem_auto] sm:items-end">
+                  <div>
+                    <Feld label="Bezeichnung" labelClassName="text-xs">
+                      <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+                    </Feld>
+                  </div>
+                  <div>
+                    <Feld label="Gültig (Monate)" labelClassName="text-xs">
+                      <Input
+                        className="h-9"
+                        type="number"
+                        min={1}
+                        max={240}
+                        placeholder="unbefristet"
+                        value={wert(a, "validity_months") ?? ""}
+                        onChange={(e) => setze(a.id, { validity_months: e.target.value ? Number(e.target.value) : null })}
+                      />
+                    </Feld>
+                  </div>
+                  <div>
+                    <Feld label="Erinnern (Tage vorher)" labelClassName="text-xs">
+                      <Input
+                        className="h-9"
+                        type="number"
+                        min={0}
+                        max={365}
+                        value={wert(a, "remind_days")}
+                        onChange={(e) => setze(a.id, { remind_days: Math.max(0, Math.min(365, Number(e.target.value) || 0)) })}
+                      />
+                    </Feld>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <label className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <Switch
+                        checked={wert(a, "is_active")}
+                        onCheckedChange={(v) => setze(a.id, { is_active: v })}
+                        aria-label={`${a.label} zur Auswahl anbieten`}
+                      />
+                      aktiv
+                    </label>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8"
+                      disabled={!aenderungen[a.id] || speichern.isPending}
+                      onClick={() => speichern.mutate(a.id)}
+                      aria-label="Speichern"
+                    >
+                      <Save size={14} />
+                    </Button>
+                    <Button
+                      size="icon"
+                      variant="ghost"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive"
+                      onClick={() => setLoeschenId(loeschenId === a.id ? null : a.id)}
+                      aria-expanded={loeschenId === a.id}
+                      aria-label={`„${a.label}“ löschen`}
+                    >
+                      <Trash2 size={14} />
+                    </Button>
+                  </div>
+                  {loeschenId === a.id && (
+                    <Rueckfrage
+                      className="sm:col-span-4 border-t pt-3"
+                      frage={`Nachweisart „${a.label}“ löschen?`}
+                      onBestaetigen={() => { setLoeschenId(null); loeschen.mutate(a.id); }}
+                      onAbbrechen={() => setLoeschenId(null)}
+                    />
+                  )}
+                </div>
+              </>
+            )}
+          </SortierbareListe>
 
           <div className="flex flex-wrap items-center gap-2">
             <Input

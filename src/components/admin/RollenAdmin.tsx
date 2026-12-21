@@ -20,6 +20,8 @@ import {
 import { Hilfe } from "@/components/Hilfe";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { Feld } from "@/components/ui/feld";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 type Role = RolleMitStand;
 
@@ -50,6 +52,12 @@ export default function RollenAdmin() {
     qc.invalidateQueries({ queryKey: mitgliedSchluessel.rollenkatalog() });
     qc.invalidateQueries({ queryKey: mitgliedSchluessel.liste() });
   };
+
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("role_catalog", plaetze),
+    onSettled: erneuern,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
 
   const aendern = useMutation({
     mutationFn: ({ key, werte }: { key: string; werte: TablesUpdate<"role_catalog"> }) => aendereRolle(key, werte),
@@ -153,120 +161,129 @@ export default function RollenAdmin() {
         </div>
       )}
 
-      <div className="space-y-3">
-        {rollen.map((r) => (
-          <div key={r.key} className="p-4 rounded-lg border bg-card space-y-3">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <Input
-                  className="h-9 font-medium"
-                  aria-label={`Beschriftung der Rolle ${r.key}`}
-                  defaultValue={r.label}
-                  onBlur={(e) => {
-                    const wert = e.target.value.trim();
-                    if (wert && wert !== r.label) aendern.mutate({ key: r.key, werte: { label: wert } });
-                  }}
-                />
-                <p className="text-xs text-muted-foreground mt-1">
-                  <span className="font-mono">{r.key}</span>
-                  {" · "}
-                  {r.member_count === 1 ? "1 Mitglied" : `${r.member_count} Mitglieder`}
-                  {r.is_addon && " · Zusatzrolle, wird neben der Hauptrolle vergeben"}
-                  {" · "}
-                  {r.permission_count === 1 ? "1 Recht" : `${r.permission_count} Rechte`}
-                  {r.is_default && " · Standard für neue Mitglieder"}
-                </p>
+      <SortierbareListe
+        eintraege={rollen}
+        schluessel={(r) => r.key}
+        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        className="space-y-3"
+        zeileClassName="flex items-start gap-1 p-4 rounded-lg border bg-card"
+      >
+        {(r, griff) => (
+          <>
+            {griff}
+            <div className="min-w-0 flex-1 space-y-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <Input
+                    className="h-9 font-medium"
+                    aria-label={`Beschriftung der Rolle ${r.key}`}
+                    defaultValue={r.label}
+                    onBlur={(e) => {
+                      const wert = e.target.value.trim();
+                      if (wert && wert !== r.label) aendern.mutate({ key: r.key, werte: { label: wert } });
+                    }}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    <span className="font-mono">{r.key}</span>
+                    {" · "}
+                    {r.member_count === 1 ? "1 Mitglied" : `${r.member_count} Mitglieder`}
+                    {r.is_addon && " · Zusatzrolle, wird neben der Hauptrolle vergeben"}
+                    {" · "}
+                    {r.permission_count === 1 ? "1 Recht" : `${r.permission_count} Rechte`}
+                    {r.is_default && " · Standard für neue Mitglieder"}
+                  </p>
+                </div>
+                {/*
+                  * Kein Knopf ist versteckt: Ob eine Rolle weg darf, entscheidet
+                  * die Datenbank, und sie nennt auch den Grund. Ein
+                  * ausgeblendeter Knopf verschwiege ihn.
+                  */}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="shrink-0 h-8 text-muted-foreground hover:text-destructive"
+                  onClick={() => setNachfrage(r)}
+                  aria-label={`${r.label} entfernen`}
+                >
+                  <Trash2 size={14} />
+                </Button>
               </div>
-              {/*
-                * Kein Knopf ist versteckt: Ob eine Rolle weg darf, entscheidet
-                * die Datenbank, und sie nennt auch den Grund. Ein
-                * ausgeblendeter Knopf verschwiege ihn.
-                */}
-              <Button
-                size="sm"
-                variant="ghost"
-                className="shrink-0 h-8 text-muted-foreground hover:text-destructive"
-                onClick={() => setNachfrage(r)}
-                aria-label={`${r.label} entfernen`}
-              >
-                <Trash2 size={14} />
-              </Button>
-            </div>
 
-            <Input
-              className="h-9"
-              aria-label={`Wofür ist die Rolle ${r.label} da?`}
-              placeholder="Wofür ist diese Rolle da? (optional)"
-              defaultValue={r.description ?? ""}
-              onBlur={(e) => {
-                const wert = e.target.value.trim() || null;
-                if (wert !== r.description) aendern.mutate({ key: r.key, werte: { description: wert } });
-              }}
-            />
+              <Input
+                className="h-9"
+                aria-label={`Wofür ist die Rolle ${r.label} da?`}
+                placeholder="Wofür ist diese Rolle da? (optional)"
+                defaultValue={r.description ?? ""}
+                onBlur={(e) => {
+                  const wert = e.target.value.trim() || null;
+                  if (wert !== r.description) aendern.mutate({ key: r.key, werte: { description: wert } });
+                }}
+              />
 
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
-              {/* Die Hilfe steht neben dem Label, nicht darin: Im Label wäre sie
-                  ein zweiter Knopf, der zur selben Beschriftung gehört. */}
-              <div className="flex items-center gap-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch
-                    checked={r.is_leadership}
-                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_leadership: v } })}
-                  />
-                  <span className="text-sm">{woerter.leitungsgruppe}</span>
-                </label>
-                <Hilfe k="rolle_leitung" />
+              <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+                {/* Die Hilfe steht neben dem Label, nicht darin: Im Label wäre sie
+                    ein zweiter Knopf, der zur selben Beschriftung gehört. */}
+                <div className="flex items-center gap-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Switch
+                      checked={r.is_leadership}
+                      onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_leadership: v } })}
+                    />
+                    <span className="text-sm">{woerter.leitungsgruppe}</span>
+                  </label>
+                  <Hilfe k="rolle_leitung" />
+                </div>
+                <div className="flex items-center gap-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Switch
+                      checked={r.is_board}
+                      onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_board: v } })}
+                    />
+                    <span className="text-sm">{woerter.leitung}</span>
+                  </label>
+                  <Hilfe k="rolle_vorstand" />
+                </div>
+                <div className="flex items-center gap-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Switch
+                      checked={r.is_default}
+                      disabled={r.is_default}
+                      onCheckedChange={(v) => v && standardSetzen.mutate(r.key)}
+                    />
+                    <span className="text-sm">Standard für Neue</span>
+                  </label>
+                  <Hilfe k="rolle_standard" />
+                </div>
+                <div className="flex items-center gap-1">
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <Switch
+                      checked={r.public_listed}
+                      onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { public_listed: v } })}
+                    />
+                    <span className="text-sm">Öffentlich nennen</span>
+                  </label>
+                  <Hilfe k="rolle_oeffentlich" />
+                </div>
               </div>
-              <div className="flex items-center gap-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch
-                    checked={r.is_board}
-                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { is_board: v } })}
+
+              <div className="max-w-[16rem]">
+                <Feld label={<>Höchstens so viele Personen <span className="text-muted-foreground font-normal">(leer = beliebig)</span></>} labelClassName="text-xs">
+                  <Input
+                    type="number"
+                    min={1}
+                    className="h-9"
+                    defaultValue={r.max_holders ?? ""}
+                    onBlur={(e) => {
+                      const wert = e.target.value ? Number(e.target.value) : null;
+                      if (wert !== r.max_holders) aendern.mutate({ key: r.key, werte: { max_holders: wert } });
+                    }}
                   />
-                  <span className="text-sm">{woerter.leitung}</span>
-                </label>
-                <Hilfe k="rolle_vorstand" />
-              </div>
-              <div className="flex items-center gap-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch
-                    checked={r.is_default}
-                    disabled={r.is_default}
-                    onCheckedChange={(v) => v && standardSetzen.mutate(r.key)}
-                  />
-                  <span className="text-sm">Standard für Neue</span>
-                </label>
-                <Hilfe k="rolle_standard" />
-              </div>
-              <div className="flex items-center gap-1">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <Switch
-                    checked={r.public_listed}
-                    onCheckedChange={(v) => aendern.mutate({ key: r.key, werte: { public_listed: v } })}
-                  />
-                  <span className="text-sm">Öffentlich nennen</span>
-                </label>
-                <Hilfe k="rolle_oeffentlich" />
+                </Feld>
               </div>
             </div>
-
-            <div className="max-w-[16rem]">
-              <Feld label={<>Höchstens so viele Personen <span className="text-muted-foreground font-normal">(leer = beliebig)</span></>} labelClassName="text-xs">
-                <Input
-                  type="number"
-                  min={1}
-                  className="h-9"
-                  defaultValue={r.max_holders ?? ""}
-                  onBlur={(e) => {
-                    const wert = e.target.value ? Number(e.target.value) : null;
-                    if (wert !== r.max_holders) aendern.mutate({ key: r.key, werte: { max_holders: wert } });
-                  }}
-                />
-              </Feld>
-            </div>
-          </div>
-        ))}
-      </div>
+          </>
+        )}
+      </SortierbareListe>
 
       <AlertDialog open={!!nachfrage} onOpenChange={(o) => !o && setNachfrage(null)}>
         <AlertDialogContent>

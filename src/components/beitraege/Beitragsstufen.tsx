@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import { useBeitragsstufenStatus, type BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 import { beschreibung, meldung, nachfrageText } from "./meldungen";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 /**
  * Beitragsstufen anlegen und wieder loswerden – als Liste direkt in der
@@ -39,6 +41,12 @@ export default function Beitragsstufen() {
     qc.invalidateQueries({ queryKey: beitragsstufenSchluessel.alle });
     qc.invalidateQueries({ queryKey: mitgliedSchluessel.beitragssaetze() });
   };
+
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("contribution_categories", plaetze),
+    onSettled: alles,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
 
   const anlegen = useMutation({
     mutationFn: async () => {
@@ -93,9 +101,16 @@ export default function Beitragsstufen() {
           <Loader2 className="animate-spin text-muted-foreground" size={20} />
         </div>
       ) : (
-        <ul className="divide-y rounded-md border bg-background">
-          {stufen.map((s) => (
-            <li key={s.key} className="px-3 py-2.5 flex items-start gap-3">
+        <SortierbareListe
+          eintraege={stufen}
+          schluessel={(s) => s.key}
+          onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+          className="divide-y rounded-md border bg-background"
+          zeileClassName="px-3 py-2.5 flex items-start gap-3"
+        >
+          {(s, griff) => (
+            <>
+              {griff}
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium">{s.label}</span>
@@ -131,9 +146,9 @@ export default function Beitragsstufen() {
                   <Trash2 size={13} />
                 </Button>
               )}
-            </li>
-          ))}
-        </ul>
+            </>
+          )}
+        </SortierbareListe>
       )}
 
       {neuOffen ? (
