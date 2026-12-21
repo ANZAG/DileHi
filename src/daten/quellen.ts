@@ -64,6 +64,8 @@ export const quellenSchluessel = {
 
   /** Bestellte Austausche von Seiten. */
   seitenAuftraege: () => ["quellen", "seiten-auftraege"] as const,
+  /** Seiten, die der Server nach dem Lesen zum Nachfotografieren vorschlägt. */
+  nachfotografieren: () => ["quellen", "nachfotografieren"] as const,
 };
 
 export async function ladeOrdner(epoch: string): Promise<Quellenordner[]> {
@@ -265,6 +267,27 @@ export async function ladeSeitenAuftraege(): Promise<SeitenAuftrag[]> {
 /** Einen gescheiterten Auftrag wegnehmen (nur den eigenen). */
 export async function verwerfeSeitenAuftrag(id: string): Promise<void> {
   const { error } = await supabase.from("source_page_jobs").delete().eq("id", id);
+  if (error) throw error;
+}
+
+/** Eine Seite, die der Server beim Lesen als unscharf oder kopfstehend erkannt hat. */
+export interface NeuFotografieren {
+  sourceId: string;
+  /** PDF-Seite der Quelle. */
+  seite: number;
+  grund: "unscharf" | "kopf";
+}
+
+/** Alle Seiten, die der Server zum Nachfotografieren vorschlägt (Tabelle source_page_checks). */
+export async function ladeNachfotografieren(): Promise<NeuFotografieren[]> {
+  const { data, error } = await supabase.from("source_page_checks").select("source_id, page, reason").order("page");
+  if (error) throw error;
+  return (data ?? []).map((x) => ({ sourceId: x.source_id, seite: x.page, grund: x.reason === "kopf" ? "kopf" : "unscharf" }));
+}
+
+/** Den Vorschlag für eine Quelle ausblenden – etwa einen Fehlalarm auf einem dicht gesetzten Register. */
+export async function verwerfeNachfotografieren(sourceId: string): Promise<void> {
+  const { error } = await supabase.from("source_page_checks").delete().eq("source_id", sourceId);
   if (error) throw error;
 }
 

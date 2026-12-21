@@ -1,16 +1,15 @@
-import { SCHAERFE_GRENZE, SCHAERFE_GRENZE_BILD, type Befund } from "./aufbereitung";
+import { SCHAERFE_GRENZE_BILD, type Befund } from "./aufbereitung";
 
 /**
- * Qualitätsprüfung je Seite, vor dem PDF: gut, leer oder „prüfen“ – mit
- * Gründen, damit man weiss, ob man neu aufnehmen sollte.
+ * Prüfung je Seite gleich nach der Aufnahme: gut, leer oder „prüfen“, weil
+ * sie unscharf ist. Auf Textseiten entscheidet die Lesbarkeit der zwei
+ * gelesenen Streifen (`schaerfeLesen`), auf Bildseiten (Tafeln, Karten) die
+ * Schärfe des Bildes an den schärfsten Stellen (Bildunterschrift, Konturen).
  *
- * - unscharf: Auf Textseiten liest die Texterkennung kaum ein Wort sicher
- *   (`lesbarkeit`); solange sie nicht gelesen hat, und auf Bildseiten
- *   (Tafeln, Karten), entscheidet die Schärfe des Bildes, auf Bildseiten an
- *   den schärfsten Stellen (Bildunterschrift, Konturen) mit eigener Grenze.
- * - Text unsicher: Sicherheit der Erkennung unter 70 %.
- * - wenig Text erkannt: Die Seite zeigt deutlich Zeilen, gelesen wurde
- *   aber kaum etwas.
+ * Gründe aus dem gelesenen Text der ganzen Seite gibt es hier nicht: Den
+ * Text liest nach dem Hochladen der Server, auf welchem Gerät auch immer
+ * fotografiert wurde, und prüft dabei jede Seite noch einmal ganz
+ * (source_page_checks). So zeigen Handy und Rechner dasselbe.
  */
 
 export interface Pruefung {
@@ -18,11 +17,6 @@ export interface Pruefung {
   gruende: string[];
   /** Eine Seite mit Text (sonst Karte, Abbildung, Einband: Sicherheit zählt nicht). */
   textseite: boolean;
-}
-
-export interface Lesung {
-  sicherheit: number;
-  woerter: number;
 }
 
 /** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
@@ -36,29 +30,22 @@ const TEXTSEITE = 2;
  */
 const WOERTER_JE_TINTE = 400;
 
-export function seitePruefen(befund: Befund | undefined, lesung: Lesung | undefined): Pruefung {
-  if (befund?.leer && (!lesung || lesung.woerter < 10)) return { art: "leer", gruende: [], textseite: false };
-  const gruende: string[] = [];
+export function seitePruefen(befund: Befund): Pruefung {
+  if (befund.leer) return { art: "leer", gruende: [], textseite: false };
   // Eine Bildseite (Einband, Tafel, Foto) ist keine Textseite, auch wenn ihr
-  // Titel in Zeilen steht – sonst hiesse es am Einband „wenig Text erkannt“.
-  const textseite = befund ? !befund.dunkel && !befund.bildseite && befund.zeilen >= TEXTSEITE : (lesung?.woerter ?? 0) >= 30;
-  if (befund && !befund.dunkel && !befund.leer && (befund.schaerfeFelder ?? 99) >= 20) {
-    const bildseite = befund.bildseite === true;
+  // Titel in Zeilen steht.
+  const textseite = !befund.dunkel && !befund.bildseite && befund.zeilen >= TEXTSEITE;
+  let unscharf = false;
+  if (!befund.dunkel && (befund.schaerfeFelder ?? 99) >= 20) {
     // Aufnahmen ohne `schaerfeBild` haben für Bildseiten keinen brauchbaren
-    // Wert – dort keine Warnung.
-    const unscharf = bildseite
+    // Wert. Textseiten ohne Lesbarkeit (sehr alte Aufnahmen) bekommen keine
+    // Warnung: Die Bildschärfe allein übersah dort die meisten verwackelten
+    // Seiten und schlug bei kleiner Schrift falsch an.
+    unscharf = befund.bildseite === true
       ? befund.schaerfeBild !== undefined && befund.schaerfeBild < SCHAERFE_GRENZE_BILD
-      : textseite && (befund.lesbarkeit === undefined ? befund.schaerfe < SCHAERFE_GRENZE : befund.lesbarkeit !== null && befund.lesbarkeit < LESBAR_GRENZE);
-    if (unscharf) gruende.push("unscharf");
+      : textseite && befund.lesbarkeit != null && befund.lesbarkeit < LESBAR_GRENZE;
   }
-  if (lesung && textseite) {
-    // Titelseite, Widmung, Verlagsseite: wenige Zeilen, also wenige Wörter.
-    // Gemessen an der Tinte auf der Seite ist das kein Fehler.
-    const erwartet = befund ? befund.tinte * WOERTER_JE_TINTE : Infinity;
-    if (lesung.woerter < 40 && lesung.woerter < erwartet) gruende.push("wenig Text erkannt");
-    else if (lesung.sicherheit < 70) gruende.push(`Text unsicher (${Math.round(lesung.sicherheit)} %)`);
-  }
-  return { art: gruende.length ? "pruefen" : "gut", gruende, textseite };
+  return unscharf ? { art: "pruefen", gruende: ["unscharf"], textseite } : { art: "gut", gruende: [], textseite };
 }
 
 /** Ein Wort aus mindestens drei Zeichen mit Buchstaben (siehe `lesbarkeit`). */
@@ -132,21 +119,5 @@ export function lesbarkeitOhneText(woerter: number, tinte: number): number | nul
   return woerter < tinte * WOERTER_JE_TINTE ? 0 : null;
 }
 
-/** Zusammenfassung: wie viele gut, leer, zu prüfen. */
-export function pruefungZaehlen(liste: Pruefung[]): { gut: number; leer: number; pruefen: number } {
-  const z = { gut: 0, leer: 0, pruefen: 0 };
-  for (const p of liste) z[p.art]++;
-  return z;
-}
-
-/**
- * Prüfung aus Befund und Stand der Texterkennung: null, solange die Seite
- * weder ganz gelesen noch auf Schärfe gelesen ist.
- */
-export function pruefungFuer(
-  befund: Befund | undefined,
-  stand: { zustand: string; sicherheit?: number; woerter?: number } | undefined
-): Pruefung | null {
-  if (stand?.zustand !== "fertig") return befund?.lesbarkeit !== undefined ? seitePruefen(befund, undefined) : null;
-  return seitePruefen(befund, { sicherheit: stand.sicherheit ?? 0, woerter: stand.woerter ?? 0 });
-}
+/** Prüfung einer Seite; null bei Seiten ohne Befund (nur Bilder von aussen, sehr alte Aufnahmen). */
+export const pruefungFuer = (befund: Befund | undefined): Pruefung | null => (befund ? seitePruefen(befund) : null);

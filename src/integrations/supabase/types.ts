@@ -3963,6 +3963,35 @@ export type Database = {
         }
         Relationships: []
       }
+      source_page_checks: {
+        Row: {
+          created_at: string
+          page: number
+          reason: string
+          source_id: string
+        }
+        Insert: {
+          created_at?: string
+          page: number
+          reason: string
+          source_id: string
+        }
+        Update: {
+          created_at?: string
+          page?: number
+          reason?: string
+          source_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_page_checks_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: false
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       source_page_jobs: {
         Row: {
           created_at: string

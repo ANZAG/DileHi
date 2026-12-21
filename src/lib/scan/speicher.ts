@@ -57,11 +57,6 @@ export interface Sitzung {
   angaben?: BuchAngaben;
   /** Das angefangene Buch in SharePoint (Tabelle `scan_projects`), sobald es eines gibt. */
   projekt?: string;
-  /**
-   * Den Text liest nach dem Hochladen der Server; hier nur die ersten Seiten (für Titel
-   * und Autor). Fehlt der Wert, gilt: am Handy ja, am Rechner nein.
-   */
-  textNachts?: boolean;
 }
 
 export interface BuchAngaben {
