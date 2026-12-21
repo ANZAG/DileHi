@@ -34,7 +34,7 @@ export const VORAB_ORDNER = "_vorab";
  */
 export const APP_ADRESSEN = ["kontakt", "login", "einrichtung", "passwort-zuruecksetzen", "mitglied-werden"];
 /** Ganze Bereiche der Anwendung, samt allem darunter. */
-export const APP_BEREICHE = ["intern", "anmeldung"];
+export const APP_BEREICHE = ["intern", "anmeldung", "oauth"];
 
 const html = (t) => String(t ?? "").replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
 

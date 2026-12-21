@@ -65,3 +65,9 @@ verify_jwt = false
 # niemanden, der sich anmelden koennte. Abgesichert ueber SETUP_SECRET und
 # darueber, dass die Funktion verstummt, sobald ein Konto mit Rolle existiert.
 verify_jwt = false
+
+[functions.mcp]
+# Zugang fuer Claude. Muss ohne Anmeldung mit 401 und Hinweis auf den
+# Anmeldeweg antworten, sonst beginnt Claude die Anmeldung nicht; die
+# Funktion prueft das Token selbst.
+verify_jwt = false

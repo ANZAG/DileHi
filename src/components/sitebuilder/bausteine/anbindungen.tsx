@@ -8,6 +8,8 @@ import { useSprache } from "@/hooks/useSprache";
 import { mitWerten } from "@/lib/texte";
 import { ladeOeffentlicheTermine, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useEinblenden } from "@/lib/einblenden";
+import { useBranding } from "@/hooks/useBranding";
+import { alsSkriptText, termineAlsDaten } from "@/lib/termineDaten";
 import VisitorHighlight from "@/components/epochs/VisitorHighlight";
 import EpochSources from "@/components/epochs/EpochSources";
 import ImageCredits from "@/components/epochs/ImageCredits";
@@ -86,6 +88,7 @@ export function Termine({
   // Das Datum in der Schreibweise der Sprache; die Titel der Termine kommen
   // aus dem Mitgliederbereich und bleiben deutsch.
   const { sprache, t: worte } = useSprache();
+  const verein = useBranding();
   const locale = { de, en: enGB, fr }[sprache];
   const tag = sprache === "de" ? "d. MMMM yyyy" : "d MMMM yyyy";
   const kurz = sprache === "de" ? "d. MMM" : "d MMM";
@@ -101,6 +104,11 @@ export function Termine({
 
   // Steht nichts an, steht auch kein leerer Abschnitt da.
   if (isLoading || termine.length === 0) return null;
+
+  const gezeigt = termine.slice(0, anzahl || 99);
+  const fuerSuchmaschinen = termineAlsDaten(
+    gezeigt, verein, `${window.location.origin}${window.location.pathname}`,
+  );
 
   const datum = (start: string, ende: string | null, ganztags: boolean) => {
     const a = parseISO(start);
@@ -127,7 +135,7 @@ export function Termine({
         {/* Mit Rückschau nach Jahr gruppiert, sonst fände man in vierzig
             Terminen das nächste Jahr nicht. */}
         <div className="space-y-3">
-          {termine.slice(0, anzahl || 99).map((t, i, alle) => (
+          {gezeigt.map((t, i, alle) => (
             <Fragment key={t.id}>
               {zurueck > 0 &&
                 (i === 0 || t.start_date.slice(0, 4) !== alle[i - 1].start_date.slice(0, 4)) && (
@@ -167,6 +175,9 @@ export function Termine({
           ))}
         </div>
       </Einblenden>
+      {fuerSuchmaschinen && (
+        <script type="application/ld+json">{alsSkriptText(fuerSuchmaschinen)}</script>
+      )}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { SEITE } from "@/lib/layout";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { ClaudeVerbindung } from "@/components/konto/ClaudeVerbindung";
 
 /**
  * Zugangsdaten: E-Mail-Adresse und Passwort.
@@ -122,6 +123,8 @@ const Konto = () => {
               />
             </div>
           </div>
+
+          <ClaudeVerbindung />
         </div>
 
         <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur">

@@ -260,13 +260,18 @@ jobs:
             https://*) ;;
             *) echo "SITE_URL muss mit https:// beginnen, steht aber auf: $adresse"; exit 1 ;;
           esac
+          # Der OAuth-Server ist die Anmeldung für den Claude-Zugang
+          # (Funktion mcp). Claude meldet sich als neuer Client selbst an;
+          # zustimmen muss danach trotzdem ein Mitglied mit seinem Konto.
           jq -n --arg a "$adresse" \
-            '{site_url: $a, uri_allow_list: ($a + "/**"), disable_signup: true}' > /tmp/auth.json
+            '{site_url: $a, uri_allow_list: ($a + "/**"), disable_signup: true,
+              oauth_server_enabled: true, oauth_server_allow_dynamic_registration: true,
+              oauth_server_authorization_path: "/oauth/zustimmung"}' > /tmp/auth.json
           curl -sS -f -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
             -H "Authorization: Bearer $TOKEN" \
             -H "Content-Type: application/json" \
             --data @/tmp/auth.json \
-            | jq '{site_url, uri_allow_list, disable_signup}'
+            | jq '{site_url, uri_allow_list, disable_signup, oauth_server_enabled, oauth_server_authorization_path}'
 
       # Auch das, was NICHT gelaufen ist, gehört in die Zusammenfassung. Der
       # Schritt „Anmeldung einstellen" überspringt sich still, wenn die

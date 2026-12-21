@@ -24,6 +24,7 @@ const Kontakt              = lazyPage(() => import("./pages/Kontakt"));
 const Login                = lazyPage(() => import("./pages/Login"));
 const Einrichtung          = lazyPage(() => import("./pages/Einrichtung"));
 const ResetPassword        = lazyPage(() => import("./pages/ResetPassword"));
+const ClaudeZustimmung     = lazyPage(() => import("./pages/ClaudeZustimmung"));
 const EventRegistration    = lazyPage(() => import("./pages/EventRegistration"));
 const MembershipApplication = lazyPage(() => import("./pages/MembershipApplication"));
 const SeiteAnzeigen        = lazyPage(() => import("./pages/SeiteAnzeigen"));
@@ -158,6 +159,7 @@ const App = () => (
                 <Route path="/" element={<SeiteAnzeigen slug="startseite" />} />
                 <Route path="/kontakt" element={<Kontakt />} />
                 <Route path="/login" element={<Login />} />
+                <Route path="/oauth/zustimmung" element={<ClaudeZustimmung />} />
                 {/* Nur in einer frischen Installation erreichbar – die Seite
                     leitet zur Anmeldung um, sobald ein Konto eine Rolle hat. */}
                 <Route path="/einrichtung" element={<Einrichtung />} />

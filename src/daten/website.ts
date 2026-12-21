@@ -30,6 +30,10 @@ export const websiteSchluessel = {
 
   seiten: () => ["website", "seiten"] as const,
   seite: (seitenId: string | undefined) => ["website", "seite", seitenId] as const,
+  /** Frühere Fassungen einer Seite. */
+  fassungen: (seitenId: string) => ["website", "fassungen", seitenId] as const,
+  /** Gelöschte Seiten, die sich zurückholen lassen. */
+  geloeschteSeiten: () => ["website", "geloeschte-seiten"] as const,
   /** Welche Seiten sich als Seite über die Organisation ausgeben. */
   seoOrganisation: () => ["website", "seo-organisation"] as const,
 

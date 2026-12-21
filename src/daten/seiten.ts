@@ -100,6 +100,61 @@ export async function nimmSeiteZurueck(id: string) {
   if (error) throw error;
 }
 
+/** Eine abgelöste Fassung oder eine gelöschte Seite aus `site_page_versions`. */
+export interface Seitenfassung {
+  id: string;
+  page_id: string;
+  slug: string;
+  title: string;
+  content: Data;
+  /** „published“: ein früherer Stand; „deleted“: die Seite selbst ist gelöscht. */
+  kind: "published" | "deleted";
+  /** Seit wann diese Fassung online war. */
+  valid_from: string;
+  /** Wann sie abgelöst oder die Seite gelöscht wurde. */
+  created_at: string;
+}
+
+const alsFassung = (z: Tables<"site_page_versions">): Seitenfassung => ({
+  ...z,
+  content: ausJson<Data>(z.content),
+  kind: z.kind === "deleted" ? "deleted" : "published",
+});
+
+/** Die früheren Fassungen einer Seite, die neueste zuerst. */
+export async function ladeFassungen(seitenId: string): Promise<Seitenfassung[]> {
+  const { data, error } = await supabase
+    .from("site_page_versions")
+    .select("*")
+    .eq("page_id", seitenId)
+    .eq("kind", "published")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(alsFassung);
+}
+
+/** Gelöschte Seiten, die sich zurückholen lassen, die zuletzt gelöschte zuerst. */
+export async function ladeGeloeschteSeiten(): Promise<Seitenfassung[]> {
+  const { data, error } = await supabase
+    .from("site_page_versions")
+    .select("*")
+    .eq("kind", "deleted")
+    .order("created_at", { ascending: false });
+  if (error) throw error;
+  return (data ?? []).map(alsFassung);
+}
+
+/**
+ * Legt eine gelöschte Seite als Entwurf wieder an.
+ *
+ * @returns Die Kennung der Seite – dieselbe wie vor dem Löschen.
+ */
+export async function holeSeiteZurueck(fassungId: string): Promise<string> {
+  const { data, error } = await supabase.rpc("restore_deleted_page", { _version_id: fassungId });
+  if (error) throw new Error(uebersetzeFehler(error.message));
+  return data;
+}
+
 export async function legeSeiteAn(input: { slug: string; title: string }) {
   const { data, error } = await supabase
     .from("site_pages")
