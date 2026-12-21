@@ -1,6 +1,8 @@
-import { createClient } from "npm:@supabase/supabase-js@2";
+// Dieselbe Herkunft wie in _shared/konto.ts, sonst passen die Client-Typen nicht zusammen.
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { absenderAdresse, anfrageErlaubt } from "../_shared/konto.ts";
 
 // So lange braucht ein Mensch mindestens fürs Ausfüllen; wer schneller ist,
 // ist fast sicher ein Bot.
@@ -101,6 +103,16 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
     );
+
+    // Honigtopf und Mindestzeit hält nur einfache Bots auf; rendered_at kommt
+    // vom Aufrufer selbst. Jeder Antrag landet beim Vorstand, also je Absender
+    // nur wenige pro Stunde.
+    if (!(await anfrageErlaubt(supabase, "antrag", absenderAdresse(req), 5))) {
+      return new Response(
+        JSON.stringify({ error: "Zu viele Anträge in kurzer Zeit – bitte später noch einmal versuchen." }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
 
     const { error } = await supabase.from("membership_applications").insert({
       salutation: data.salutation || null,
