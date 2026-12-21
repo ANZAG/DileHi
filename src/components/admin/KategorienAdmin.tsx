@@ -12,6 +12,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { kategorienAktualisieren } from "@/hooks/useKategorien";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 
 /**
@@ -43,6 +45,13 @@ export default function KategorienAdmin() {
   // Auch die Abfrage, aus der Galerie, Quellen und Besucher-Highlights ihre
   // Knöpfe bauen.
   const frisch = () => kategorienAktualisieren(queryClient);
+
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("site_categories", plaetze),
+    onSettled: frisch,
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
+
 
   const anlegen = useMutation({
     mutationFn: async () => {
@@ -115,13 +124,19 @@ export default function KategorienAdmin() {
           Noch keine Kategorie. Bis du eine anlegst, stehen die Kategorien zur Wahl, die schon an Bildern hängen.
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card overflow-hidden">
-          {kategorien.map((k) => {
+        <SortierbareListe
+          eintraege={kategorien}
+          schluessel={(k) => k.key}
+          onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+          className="divide-y rounded-lg border bg-card overflow-hidden"
+        >
+          {(k, griff) => {
             const anzahl = verwendung[k.key] ?? 0;
             return (
-              <li key={k.key}>
+              <>
                 <div className="flex flex-wrap items-center gap-2 p-3">
-                  <span className="min-w-0 flex-1 basis-full sm:basis-auto">
+                  {griff}
+                  <span className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-auto">
                     {bearbeitet === k.key ? (
                       <UmbenennenFeld
                         wert={entwurf}
@@ -173,10 +188,10 @@ export default function KategorienAdmin() {
                     onAbbrechen={() => setLoeschen(null)}
                   />
                 )}
-              </li>
+              </>
             );
-          })}
-        </ul>
+          }}
+        </SortierbareListe>
       )}
     </div>
   );

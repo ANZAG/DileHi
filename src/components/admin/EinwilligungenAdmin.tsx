@@ -13,6 +13,8 @@ import {
 } from "@/daten/einwilligungen";
 import { istMinderjaehrig, type EinwilligungsArt } from "@/hooks/useEinwilligungen";
 import { Feld } from "@/components/ui/feld";
+import { SortierbareListe } from "@/components/ui/sortierbar";
+import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
 
 /**
  * Einwilligungen in der Verwaltung.
@@ -163,6 +165,12 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
   const setze = (id: string, patch: Partial<EinwilligungsArt>) =>
     setAenderungen((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
 
+  const sortieren = useMutation({
+    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("consent_types", plaetze),
+    onSettled: () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle }),
+    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+  });
+
   const speichern = useMutation({
     mutationFn: (id: string) => aendereEinwilligungsArt(id, aenderungen[id]),
     onSuccess: (_, id) => {
@@ -206,32 +214,43 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
         )}
       </div>
 
-      {arten.map((a) => (
-        <div key={a.id} className="rounded-lg border p-3 space-y-2">
-          <div className="flex flex-wrap items-end gap-2">
-            <div className="flex-1 min-w-48">
-              <Feld label="Bezeichnung" labelClassName="text-xs">
-                <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
-              </Feld>
+      <SortierbareListe
+        eintraege={arten}
+        schluessel={(a) => a.id}
+        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        className="space-y-3"
+        zeileClassName="flex items-start gap-1 rounded-lg border p-3"
+      >
+        {(a, griff) => (
+          <>
+            {griff}
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-end gap-2">
+                <div className="flex-1 min-w-48">
+                  <Feld label="Bezeichnung" labelClassName="text-xs">
+                    <Input className="h-9" value={wert(a, "label")} onChange={(e) => setze(a.id, { label: e.target.value })} />
+                  </Feld>
+                </div>
+                <label className="flex items-center gap-1.5 text-xs text-muted-foreground pb-2">
+                  <Switch checked={wert(a, "is_active")} onCheckedChange={(v) => setze(a.id, { is_active: v })} />
+                  aktiv
+                </label>
+                <Button size="sm" variant="outline" disabled={!aenderungen[a.id] || speichern.isPending} onClick={() => speichern.mutate(a.id)}>
+                  <Save size={14} className="mr-1" /> Speichern
+                </Button>
+              </div>
+              <div>
+                <Feld label="Wortlaut" labelClassName="text-xs">
+                  <Textarea rows={3} value={wert(a, "text")} onChange={(e) => setze(a.id, { text: e.target.value })} />
+                </Feld>
+              </div>
+              {a.key === "photos" && (
+                <p className="text-xs text-muted-foreground">An dieser Einwilligung erkennt die Veranstaltung, wer nicht fotografiert werden will.</p>
+              )}
             </div>
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground pb-2">
-              <Switch checked={wert(a, "is_active")} onCheckedChange={(v) => setze(a.id, { is_active: v })} />
-              aktiv
-            </label>
-            <Button size="sm" variant="outline" disabled={!aenderungen[a.id] || speichern.isPending} onClick={() => speichern.mutate(a.id)}>
-              <Save size={14} className="mr-1" /> Speichern
-            </Button>
-          </div>
-          <div>
-            <Feld label="Wortlaut" labelClassName="text-xs">
-              <Textarea rows={3} value={wert(a, "text")} onChange={(e) => setze(a.id, { text: e.target.value })} />
-            </Feld>
-          </div>
-          {a.key === "photos" && (
-            <p className="text-xs text-muted-foreground">An dieser Einwilligung erkennt die Veranstaltung, wer nicht fotografiert werden will.</p>
-          )}
-        </div>
-      ))}
+          </>
+        )}
+      </SortierbareListe>
 
       {neu && (
         <div className="rounded-lg border bg-muted/30 p-3 space-y-2">
