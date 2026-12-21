@@ -228,7 +228,7 @@ export async function textNachtsBestellen(fileKey: string): Promise<void> {
  * warten. Ohne await und Fehlerbehandlung: Der Auftrag steht schon in der
  * Datenbank, und der Zeitplan holt ihn notfalls ab.
  */
-function auftragAnstossen(): void {
+export function auftragAnstossen(): void {
   void supabase.functions.invoke("quellen-anstossen").catch(() => undefined);
 }
 

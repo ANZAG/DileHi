@@ -2,7 +2,9 @@ import { attachFile, registerSource, uploadToSharePoint, type DriveItem } from "
 import { pdfBauen, type PdfSeite } from "./pdf";
 import { seitenTauschBestellen, textNachtsBestellen } from "@/daten/quellen";
 import { dateiLaden, type Sitzung } from "./speicher";
-import { alsIso } from "@/lib/datum";
+import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "./buchPdf";
+
+export { seitenInReihenfolge } from "./buchPdf";
 
 /** Wie weit der Abschluss gekommen ist; ein neuer Versuch überspringt Erledigtes. */
 export interface AbschlussStand {
@@ -48,21 +50,14 @@ async function fuersPdf(bild: Blob, breite: number, hoehe: number): Promise<PdfS
 
 export type Schritt = "pdf" | "hochladen" | "zuordnen" | "text" | "fertig";
 
-/** Dateiname aus Titel und Datum; Zeichen, die SharePoint nicht mag, ersetzt der Server. */
-export function dateiname(titel: string, heute = new Date()): string {
-  const datum = alsIso(heute);
-  const sauber = titel.replace(/\s+/g, " ").trim().slice(0, 120) || "Scan";
-  return `${sauber} (Scan ${datum}).pdf`;
-}
-
-export function seitenInReihenfolge(s: Sitzung) {
-  return s.aufnahmen.flatMap((a) => a.seiten);
-}
-
 /**
  * Macht aus den Aufnahmen eine Quelle: PDF bauen, nach SharePoint laden, der
  * Weiche folgen (an eine Quelle hängen, neue Quelle, Posteingang, Seiten einer
  * Quelle ersetzen) und beim Server bestellen, dass er den Text liest.
+ *
+ * Der Scanner nutzt das nur für wenige neu fotografierte Seiten einer Quelle.
+ * Ganze Bücher gibt er dem Server (`buchAbgeben`): Das PDF eines dicken
+ * Buches sprengt im Browser den Speicher eines Handys.
  *
  * Das PDF trägt keinen Text vom Gerät: Den Text aller Seiten liest der
  * Server, damit ein Buch gleich behandelt wird, ob am Handy oder am Rechner
@@ -88,7 +83,7 @@ export async function abschliessen(
   }
 
   const a = sitzung.angaben ?? {};
-  const titel = weiche.art === "ersetzen" ? `${weiche.titel} – neue Seiten ${weiche.seiten.join(", ")}` : a.titel || weiche.titel;
+  const titel = buchTitel(weiche, a);
   if (!titel) throw new Error("Der Titel fehlt.");
   // Die neuen Seiten gehen über den Posteingang; den Text liest der Server beim Einsetzen.
   const imEingang = weiche.art === "eingang" || weiche.art === "ersetzen";
@@ -100,14 +95,7 @@ export async function abschliessen(
       pdfSeiten.push(await fuersPdf(bild, s.breite, s.hoehe));
       melden("pdf", (i + 1) / seiten.length / 2, st);
     }
-    const bytes = await pdfBauen(pdfSeiten, {
-      titel,
-      autor: a.autor,
-      thema: [a.autor, titel, a.jahr].filter(Boolean).join(", "),
-      stichwoerter: ["DileHi", "Quellensammlung", ...("epoch" in weiche ? [weiche.epoch] : []), ...(a.jahr ? [a.jahr] : [])],
-      schrift: await schriftLaden(),
-      zaehlung: a.zaehlung,
-    });
+    const bytes = await pdfBauen(pdfSeiten, { ...pdfAngaben(weiche, a, titel), schrift: await schriftLaden() });
     melden("pdf", 1, st);
 
     const datei = new File([bytes as BlobPart], dateiname(titel), { type: "application/pdf" });

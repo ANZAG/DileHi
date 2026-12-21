@@ -3613,6 +3613,10 @@ export type Database = {
           created_at: string
           created_by: string
           device: string | null
+          finish_error: string | null
+          finish_failed_at: string | null
+          finish_item_id: string | null
+          finish_requested_at: string | null
           id: string
           pages: number
           title: string
@@ -3622,6 +3626,10 @@ export type Database = {
           created_at?: string
           created_by?: string
           device?: string | null
+          finish_error?: string | null
+          finish_failed_at?: string | null
+          finish_item_id?: string | null
+          finish_requested_at?: string | null
           id?: string
           pages?: number
           title?: string
@@ -3631,6 +3639,10 @@ export type Database = {
           created_at?: string
           created_by?: string
           device?: string | null
+          finish_error?: string | null
+          finish_failed_at?: string | null
+          finish_item_id?: string | null
+          finish_requested_at?: string | null
           id?: string
           pages?: number
           title?: string

@@ -94,12 +94,16 @@ describe("Sicherung eines angefangenen Buches", () => {
       const staende: { offen: number; fehler?: string }[] = [];
       const s = new Sicherung("p3", "handy", (st) => staende.push(st), put as unknown as typeof fetch);
       await s.geaendert(sitzung(1));
+      let oben = false;
+      void s.bisAllesOben().then(() => { oben = true; });
       await vi.waitFor(() => expect(staende.at(-1)?.fehler).toBe("offline"));
       expect(staende.at(-1)?.offen).toBe(3);
+      expect(oben).toBe(false);
 
       netz = true;
       await vi.advanceTimersByTimeAsync(30_000);
       await vi.waitFor(() => expect(staende.at(-1)).toEqual({ offen: 0, fehler: undefined }));
+      await vi.waitFor(() => expect(oben).toBe(true));
       s.beenden();
     } finally {
       vi.useRealTimers();

@@ -12,7 +12,7 @@ import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
-import { buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
+import { buchAbgeben, buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
 import { buchHolen, buchLoeschen, dateienHolen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
 import { LESBAR_GRENZE, pruefungFuer, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
@@ -20,6 +20,7 @@ import { useTexterkennung } from "@/components/scan/useTexterkennung";
 import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTitelVorschlag";
 import { MASS_SEITEN } from "@/lib/scan/titelei";
 import { abschliessen, seitenInReihenfolge, type Schritt } from "@/lib/scan/abschluss";
+import { buchTitel } from "@/lib/scan/buchPdf";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
@@ -83,7 +84,12 @@ const leereSitzung = (zuschnitt: Zuschnitt): Sitzung => ({
   version: 1, weiche: null, zuschnitt, schriftWahl: "auto", schrift: null, aufnahmen: [],
 });
 
-const SCHRITT_TEXT: Record<Schritt, string> = {
+/** Schritte beim Abschluss: ganze Bücher gehen an den Server, neue Seiten einer Quelle baut das Gerät. */
+type LaufSchritt = Schritt | "sichern" | "abgeben";
+
+const SCHRITT_TEXT: Record<LaufSchritt, string> = {
+  sichern: "Die letzten Seiten werden in SharePoint gesichert",
+  abgeben: "Wird dem Server übergeben",
   pdf: "PDF wird gebaut",
   hochladen: "Wird nach SharePoint geladen",
   zuordnen: "Quelle wird eingetragen",
@@ -145,10 +151,10 @@ const Scannen = () => {
   });
   const [vollbild, setVollbild] = useState(istHandy);
   const [zuschneiden, setZuschneiden] = useState<{ aufnahmeId: string; roh: Blob; zuschnitt: Zuschnitt } | null>(null);
-  const [lauf, setLauf] = useState<{ schritt: Schritt; anteil: number } | null>(null);
+  const [lauf, setLauf] = useState<{ schritt: LaufSchritt; anteil: number } | null>(null);
   const [fehler, setFehler] = useState<string | null>(null);
   const [verwerfenFragen, setVerwerfenFragen] = useState(false);
-  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; ersetzt?: string } | null>(null);
+  const [fertig, setFertig] = useState<{ name: string; eingang: boolean; ersetzt?: string; beimServer?: boolean } | null>(null);
   /** Aus der Vorschau einer Quelle bestellt, aber hier liegt noch ein anderes Buch. */
   const [tauschWartet, setTauschWartet] = useState<Extract<Weiche, { art: "ersetzen" }> | null>(null);
   /** Die nächste Aufnahme ersetzt diese Seite(n); `doppelVorher` stellt die Einstellung danach wieder her. */
@@ -295,6 +301,16 @@ const Scannen = () => {
       setFehler(`Das Buch liess sich nicht holen: ${err instanceof Error ? err.message : String(err)}`);
     } finally {
       setBuchLaedt(null);
+    }
+  };
+
+  /** Ein Buch, dessen Fertigstellen auf dem Server scheiterte, noch einmal abgeben. */
+  const nochmalAbgeben = async (projekt: string) => {
+    try {
+      await buchAbgeben(projekt);
+      setBuecher((alle) => alle.map((b) => (b.id === projekt ? { ...b, abgegeben: true, fehler: null } : b)));
+    } catch (err) {
+      setFehler(`Das Buch liess sich nicht abgeben: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
 
@@ -893,22 +909,58 @@ const Scannen = () => {
     const s = { ...gespeichert, angaben };
     aendern((x) => ({ ...x, angaben }));
     setFehler(null);
+    if (weiche.art !== "ersetzen") return abgeben(s, weiche);
     setLauf({ schritt: "pdf", anteil: 0 });
     try {
-      const stand = await abschliessen(s, s.abschluss ?? {}, (schritt, anteil, st) => {
+      await abschliessen(s, s.abschluss ?? {}, (schritt, anteil, st) => {
         setLauf({ schritt, anteil });
         aendern((x) => ({ ...x, abschluss: st }));
       });
-      setFertig(weiche.art === "ersetzen"
-        ? { name: weiche.titel, eingang: false, ersetzt: seitenText(weiche.seiten) }
-        : { name: stand.dateiName ?? angaben.titel ?? weiche.titel, eingang: weiche.art === "eingang" });
+      setFertig({ name: weiche.titel, eingang: false, ersetzt: seitenText(weiche.seiten) });
       sicherungLoeschen(s.projekt);
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
-      setSitzung(leereSitzung(weiche.art === "ersetzen" ? gemerkterZuschnitt() : s.zuschnitt));
+      setSitzung(leereSitzung(gemerkterZuschnitt()));
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.alle });
     } catch (err) {
       setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; „Hochladen“ versucht es noch einmal.`);
+    } finally {
+      setLauf(null);
+    }
+  };
+
+  /**
+   * Ein ganzes Buch dem Server übergeben: erst alles in die Sicherung, dann
+   * den Auftrag stellen. Das PDF baut der Server aus der Sicherung – ein
+   * Handy schafft das PDF eines dicken Buches nicht im Speicher.
+   */
+  const abgeben = async (s: Sitzung, weiche: Weiche) => {
+    setLauf({ schritt: "sichern", anteil: 0 });
+    try {
+      let projekt = s.projekt;
+      if (!projekt) {
+        const neu = await buchEintragen(buchTitel(weiche, s.angaben), geraet);
+        aendern((x) => ({ ...x, projekt: neu }));
+        projekt = neu;
+      }
+      if (sicherung.current?.projekt !== projekt) {
+        sicherung.current?.beenden();
+        sicherung.current = new Sicherung(projekt, geraet, setSicherungsStand);
+      }
+      const sich = sicherung.current;
+      await sich.geaendert({ ...s, projekt });
+      await sich.bisAllesOben();
+      setLauf({ schritt: "abgeben", anteil: 1 });
+      await buchAbgeben(projekt);
+      sich.beenden();
+      sicherung.current = null;
+      setSicherungsStand(null);
+      setFertig({ name: buchTitel(weiche, s.angaben), eingang: weiche.art === "eingang", beimServer: true });
+      await allesLoeschen();
+      bilderVergessen([...bilder.keys()]);
+      setSitzung(leereSitzung(s.zuschnitt));
+    } catch (err) {
+      setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; der Knopf versucht es noch einmal.`);
     } finally {
       setLauf(null);
     }
@@ -933,14 +985,16 @@ const Scannen = () => {
           <CheckCircle2 className="text-green-600 shrink-0 mt-0.5" size={20} />
           <div className="text-sm space-y-1 flex-1">
             <p className="font-medium">
-              {fertig.ersetzt ? `Die Fotos für ${fertig.ersetzt} aus „${fertig.name}“ sind hochgeladen.` : `„${fertig.name}“ ist hochgeladen.`}
+              {fertig.ersetzt
+                ? `Die Fotos für ${fertig.ersetzt} aus „${fertig.name}“ sind hochgeladen.`
+                : fertig.beimServer ? `„${fertig.name}“ ist beim Server.` : `„${fertig.name}“ ist hochgeladen.`}
             </p>
             <p className="text-muted-foreground">
               {fertig.ersetzt
                 ? "Der Server setzt sie meist in der nächsten halben Stunde ins PDF ein und liest ihren Text. Die alte Fassung bleibt in SharePoint erhalten."
                 : fertig.eingang
-                  ? "Die Datei liegt im Posteingang. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
-                  : "Die Quelle steht in der Quellensammlung. Ihren Text liest der Server, meist in der nächsten halben Stunde, und prüft dabei jede Seite. Was neu fotografiert werden sollte, steht dann an der Quelle."}
+                  ? "Er baut daraus das PDF und legt es in den Posteingang, meist in der nächsten Stunde. Zuordnen unter Verwaltung → Mitgliederbereich → Eingangskorb."
+                  : "Er baut daraus das PDF, trägt die Quelle in die Quellensammlung ein und liest den Text, meist in der nächsten Stunde. Dabei prüft er jede Seite; was neu fotografiert werden sollte, steht dann an der Quelle."}
             </p>
             <div className="flex gap-3 pt-1">
               <Link to="/intern/quellen" className="text-primary hover:underline">Zur Quellensammlung</Link>
@@ -960,7 +1014,7 @@ const Scannen = () => {
       )}
 
       {!tauschWartet && !tausch && (
-        <BuchFortsetzen buecher={buecher} onFortsetzen={(id) => void buchFortsetzen(id)} laedt={buchLaedt} />
+        <BuchFortsetzen buecher={buecher} onFortsetzen={(id) => void buchFortsetzen(id)} onNochmal={(id) => void nochmalAbgeben(id)} laedt={buchLaedt} />
       )}
 
       {anderswo && (
@@ -1192,8 +1246,13 @@ const Scannen = () => {
             <div className="p-4 rounded-lg border bg-card space-y-3">
               {lauf ? (
                 <div className="space-y-2">
-                  <p className="text-sm"><Loader2 className="inline animate-spin mr-2" size={14} />{SCHRITT_TEXT[lauf.schritt]} …</p>
-                  <Progress value={Math.round(lauf.anteil * 100)} className="h-1.5" />
+                  <p className="text-sm">
+                    <Loader2 className="inline animate-spin mr-2" size={14} />{SCHRITT_TEXT[lauf.schritt]} …
+                    {lauf.schritt === "sichern" && sicherungsStand && (
+                      sicherungsStand.fehler ? " (wartet auf Netz)" : sicherungsStand.offen > 0 ? ` (${sicherungsStand.offen} offen)` : ""
+                    )}
+                  </p>
+                  {lauf.schritt !== "sichern" && <Progress value={Math.round(lauf.anteil * 100)} className="h-1.5" />}
                 </div>
               ) : (
                 <>
@@ -1303,7 +1362,7 @@ const Scannen = () => {
                   ) : (
                   <p className="text-sm text-muted-foreground">
                     {ocr.offen > 0 && `Titel und Autor werden noch aus den ersten Seiten gelesen (${ocr.offen} offen). `}
-                    Nach dem Hochladen liest der Server den Text aller Seiten (meist in der nächsten halben Stunde) und prüft jede noch einmal. Was neu fotografiert werden sollte, steht dann an der Quelle.
+                    Wenn du fertig bist, baut der Server daraus das PDF, liest den Text und prüft jede Seite noch einmal (meist in der nächsten Stunde). Was neu fotografiert werden sollte, steht dann an der Quelle.
                   </p>
                   )}
                   <button
@@ -1312,7 +1371,7 @@ const Scannen = () => {
                     disabled={inArbeit > 0 || (!!tausch && seitenZahl !== tausch.seiten.length)}
                     className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : "PDF bauen und hochladen"}
+                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : "Fertig – an den Server geben"}
                   </button>
                 </>
               )}

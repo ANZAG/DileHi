@@ -149,6 +149,7 @@ export class Sicherung {
   private fehler: string | undefined;
   private bereit: Promise<void>;
   private abmelden: () => void;
+  private wartende: (() => void)[] = [];
 
   constructor(
     readonly projekt: string,
@@ -185,6 +186,19 @@ export class Sicherung {
     this.starten();
   }
 
+  /**
+   * Wartet, bis alles oben ist, auch der Stand der Sitzung. Fehlt das Netz,
+   * wartet es mit, bis die Sicherung wieder durchkommt.
+   */
+  bisAllesOben(): Promise<void> {
+    if (this.allesOben()) return Promise.resolve();
+    return new Promise((ok) => this.wartende.push(ok));
+  }
+
+  private allesOben() {
+    return !this.laeuft && !this.pause && this.offen.size === 0 && !this.sitzungNeu;
+  }
+
   /** Nichts mehr hochladen (das Buch ist fertig oder verworfen). */
   beenden(): void {
     this.beendet = true;
@@ -215,7 +229,13 @@ export class Sicherung {
     this.stand();
     if (this.laeuft || this.pause || this.beendet) return;
     this.laeuft = true;
-    void this.lauf().finally(() => { this.laeuft = false; });
+    void this.lauf().finally(() => {
+      this.laeuft = false;
+      if (!this.allesOben()) return;
+      const wartende = this.wartende;
+      this.wartende = [];
+      for (const ok of wartende) ok();
+    });
   }
 
   private async lauf(): Promise<void> {

@@ -23,7 +23,9 @@
  *   MODUS=verbessern  dasselbe, und ist es besser (mindestens so viel
  *                     echter Text, nicht grösser), ersetzt es die Datei in
  *                     SharePoint. Die alte Fassung bleibt im Versionsverlauf.
- *   MODUS=auftraege   der Lauf alle Viertelstunde: zuerst neu fotografierte
+ *   MODUS=auftraege   der Lauf alle Viertelstunde: zuerst gescannte Bücher
+ *                     zum PDF machen (scan_projects, Seiten aus der
+ *                     Sicherung in SharePoint), dann neu fotografierte
  *                     Seiten einsetzen (source_page_jobs), dann Scans lesen,
  *                     deren Lesen der Scanner dem Server aufgetragen hat
  *                     (source_text_jobs). Die Seiten ohne Text bekommen
@@ -57,6 +59,8 @@ import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/t
 import { LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, zaehltFuerLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
+import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "../src/lib/scan/buchPdf";
+import type { Sitzung } from "../src/lib/scan/speicher";
 import { fuerSalatPruefung, istZeichensalat, ohneWiederkehrendeZeilen, spracheRaten, textMasse, wortartig, zaehlungBereiche, zaehlungFinden, type Bereich } from "../src/lib/scan/text";
 
 const MODUS = (process.env.MODUS ?? "pruefen").trim();
@@ -802,8 +806,12 @@ async function markdownAblegen(q: Quelle, datei: string, texte: string[], unsich
   await hochladen(uploadUrl, new TextEncoder().encode(md));
 }
 
-/** Hochladen in Stücken von 10 MiB (wie im Browser), ohne Anmeldung an die Hochladeadresse. */
-async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<void> {
+/**
+ * Hochladen in Stücken von 10 MiB (wie im Browser), ohne Anmeldung an die Hochladeadresse.
+ *
+ * @returns Die Datei in SharePoint, wie Graph sie nach dem letzten Stück meldet.
+ */
+async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<{ id: string; name: string }> {
   const STUECK = 320 * 1024 * 32;
   for (let start = 0; start < bytes.length; start += STUECK) {
     const ende = Math.min(start + STUECK, bytes.length) - 1;
@@ -812,10 +820,89 @@ async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<void> {
       headers: { "Content-Range": `bytes ${start}-${ende}/${bytes.length}` },
       body: bytes.subarray(start, ende + 1),
     });
-    if (r.status === 200 || r.status === 201) return;
+    if (r.status === 200 || r.status === 201) return await r.json() as { id: string; name: string };
     if (r.status !== 202) throw new Error(`Hochladen: ${r.status} ${await r.text()}`);
   }
   throw new Error("Hochladen: Die letzte Antwort fehlte.");
+}
+
+/** Eine Datei holen, bei einem Aussetzer bis zu dreimal. */
+async function laden(url: string): Promise<Uint8Array> {
+  for (let versuch = 1; ; versuch++) {
+    try {
+      const r = await fetch(url);
+      if (r.ok) return new Uint8Array(await r.arrayBuffer());
+      if (r.status < 500 || versuch >= 3) throw new Error(`Herunterladen: ${r.status}`);
+    } catch (err) {
+      if (versuch >= 3) throw err;
+    }
+    await new Promise((ok) => setTimeout(ok, 2000 * versuch));
+  }
+}
+
+/** Eine fertige Seite vom Gerät fürs PDF: wie im Browser höchstens 2400 Punkte lang, JPEG-Qualität 75. */
+function geraeteseiteFuersPdf(bytes: Uint8Array, breite: number, hoehe: number): PdfSeite {
+  const f = PDF_MAX / Math.max(breite, hoehe);
+  if (f >= 1) return { jpeg: bytes, breite, hoehe };
+  const roh = jpeg.decode(bytes, { useTArray: true, maxMemoryUsageInMB: 1024 });
+  const klein = skalieren({ breite: roh.width, hoehe: roh.height, daten: new Uint8ClampedArray(roh.data.buffer, roh.data.byteOffset, roh.data.byteLength) }, f);
+  const neu = jpeg.encode({ data: Buffer.from(klein.daten.buffer, klein.daten.byteOffset, klein.daten.byteLength), width: klein.breite, height: klein.hoehe }, 75).data;
+  return { jpeg: new Uint8Array(neu), breite: klein.breite, hoehe: klein.hoehe };
+}
+
+/**
+ * Gescannte Bücher fertigstellen, deren PDF das Gerät dem Server
+ * aufgetragen hat (Modus auftraege). Ein Handy schafft das PDF eines
+ * dicken Buches nicht im Speicher; die Seiten liegen aber schon in der
+ * Sicherung (Scanner/<projekt>). In der Reihenfolge der Sitzung wird daraus
+ * das PDF – ohne Text, den liest derselbe Lauf gleich danach wie bei jedem
+ * Scan vom Gerät. Danach folgt der Server dem Ziel des Scans und löscht die
+ * Sicherung. Scheitert etwas, steht der Grund am Buch, und das Gerät kann
+ * es noch einmal abgeben.
+ */
+async function buecherFertigstellen(): Promise<void> {
+  const { buecher } = await werkstatt<{ buecher: { id: string; titel: string; pdf: string | null }[] }>("buecher");
+  for (const b of buecher) {
+    console.log(`\nBuch fertigstellen: ${b.titel || b.id}`);
+    try {
+      const { dateien } = await werkstatt<{ dateien: { name: string; url: string }[] }>("buch-dateien", { projekt: b.id });
+      const adressen = new Map(dateien.map((d) => [d.name, d.url]));
+      const stand = adressen.get("sitzung.json");
+      if (!stand) throw new Error("Der Stand des Buches fehlt in der Sicherung.");
+      const sitzung = JSON.parse(new TextDecoder().decode(await laden(stand))) as Sitzung;
+      const weiche = sitzung.weiche;
+      if (!weiche || weiche.art === "ersetzen") throw new Error("Es ist nicht festgelegt, wohin der Scan gehört.");
+      const angaben = sitzung.angaben ?? {};
+      const titel = buchTitel(weiche, angaben);
+      if (!titel) throw new Error("Der Titel fehlt. Trag ihn unter „Angaben fürs PDF“ ein und gib das Buch noch einmal ab.");
+      if (!b.pdf) {
+        const seiten = seitenInReihenfolge(sitzung);
+        if (!seiten.length) throw new Error("Das Buch hat keine Seiten.");
+        const pdfSeiten: PdfSeite[] = [];
+        for (const [i, s] of seiten.entries()) {
+          const url = adressen.get(`${s.bildId}.jpg`);
+          if (!url) {
+            throw new Error(`Seite ${i + 1} fehlt in der Sicherung. Gib das Buch auf dem Gerät noch einmal ab, auf dem diese Seite fotografiert wurde.`);
+          }
+          pdfSeiten.push(geraeteseiteFuersPdf(await laden(url), s.breite, s.hoehe));
+          if ((i + 1) % 100 === 0) console.log(`  ${i + 1} von ${seiten.length} Seiten geholt`);
+        }
+        const pdf = await pdfBauen(pdfSeiten, pdfAngaben(weiche, angaben, titel));
+        console.log(`  PDF: ${seiten.length} Seiten, ${Math.round(pdf.length / 1e5) / 10} MB`);
+        const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("buch-hochladen", {
+          projekt: b.id, name: dateiname(titel), eingang: weiche.art === "eingang", epoch: "epoch" in weiche ? weiche.epoch : "",
+        });
+        const item = await hochladen(uploadUrl, pdf);
+        await werkstatt("buch-hochgeladen", { projekt: b.id, driveItemId: item.id });
+      }
+      const { sourceId } = await werkstatt<{ sourceId: string | null }>("buch-fertig", { projekt: b.id, weiche, titel });
+      console.log(`  fertig${sourceId ? ` – Quelle ${sourceId}` : " – im Posteingang"}`);
+    } catch (err) {
+      const fehler = err instanceof Error ? err.message : String(err);
+      console.log(`  Fehler: ${fehler}`);
+      await werkstatt("buch-fehler", { projekt: b.id, fehler }).catch(() => undefined);
+    }
+  }
 }
 
 /**
@@ -965,6 +1052,9 @@ async function main() {
     return;
   }
   if (!process.env.FUNCTIONS_URL || !process.env.QUELLEN_TOKEN) throw new Error("FUNCTIONS_URL und QUELLEN_TOKEN fehlen.");
+  // Vor der Liste der Quellen: Ein fertiggestelltes Buch ist danach eine
+  // Quelle mit Auftrag „Text lesen“ und wird in diesem Lauf gleich gelesen.
+  if (NACHTS) await buecherFertigstellen();
   const { quellen } = await werkstatt<{ quellen: Quelle[] }>("liste");
   let auswahl = quellen.filter((q) => (q.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(q.file_name ?? "") || (MODUS === "doppelt" && WAHL.includes(q.id)));
   if (WAHL.length) auswahl = auswahl.filter((q) => WAHL.includes(q.id));

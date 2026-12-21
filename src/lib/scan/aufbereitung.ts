@@ -829,8 +829,13 @@ export function schaerfeMessen(bild: Pixel): { text: number; bild: number; felde
 
 /** Ab hier gilt eine Textseite als scharf genug (`schaerfeMessen().text`). */
 export const SCHAERFE_GRENZE = 3700;
-/** Ab hier gilt eine Bildseite als scharf genug (`schaerfeMessen().bild`). */
-export const SCHAERFE_GRENZE_BILD = 1800;
+/**
+ * Darunter ist eine Bildseite verwackelt (`schaerfeMessen().bild`). Bleistift-
+ * zeichnungen, Fotos und weiche Lithografien messen scharf schon ab etwa 700;
+ * erst eine verwackelte Tafel liegt deutlich darunter. Die Grenze warnt
+ * deshalb nur bei grober Unschärfe, alles andere sieht man am Bild selbst.
+ */
+export const SCHAERFE_GRENZE_BILD = 600;
 
 /**
  * Anteil deutlich farbiger Punkte im Inneren der Seite (ohne 10 % Rand, wo

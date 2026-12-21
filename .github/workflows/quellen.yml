@@ -37,8 +37,9 @@ name: Quellen nachbearbeiten
 #            genannten Quelle schreiben (Seiten bleiben, neue Fassung)
 #   leeren   den Suchtext der genannten Quellen entfernen (Datei bleibt)
 #   auftraege  (alle Viertelstunde von selbst, wenn die App etwas
-#            aufgetragen hat) zuerst neu fotografierte Seiten in ihre Quelle
-#            einsetzen, dann Scans vom Handy lesen, deren Text der Scanner
+#            aufgetragen hat) zuerst gescannte Bücher aus ihrer Sicherung
+#            zum PDF machen und als Quelle eintragen, dann neu fotografierte
+#            Seiten in ihre Quelle einsetzen, dann Scans vom Handy lesen, deren Text der Scanner
 #            dem Server aufgetragen hat: Textebene auf die Seiten ohne Text,
 #            Suchtext, Auftrag erledigt.
 #   doppelt  die genannten Quellen löschen, wenn es eine ältere mit gleichem
@@ -66,8 +67,8 @@ name: Quellen nachbearbeiten
 # write“). Ohne sie bleibt es beim Zeitplan.
 
 on:
-  # Alle Viertelstunde nachsehen, ob die App etwas aufgetragen hat (Seiten
-  # ersetzen, Text lesen). Nicht zur vollen Stunde, da drängeln sich bei
+  # Alle Viertelstunde nachsehen, ob die App etwas aufgetragen hat (Buch
+  # fertigstellen, Seiten ersetzen, Text lesen). Nicht zur vollen Stunde, da drängeln sich bei
   # GitHub die geplanten Läufe. Ohne Auftrag endet der Lauf nach Sekunden.
   schedule:
     - cron: "7,22,37,52 * * * *"
@@ -143,7 +144,7 @@ jobs:
             exit 0
           fi
           echo "$antwort"
-          zahl=$(echo "$antwort" | jq '(.text // 0) + (.seiten // 0)')
+          zahl=$(echo "$antwort" | jq '(.text // 0) + (.seiten // 0) + (.buecher // 0)')
           if [ "$zahl" -gt 0 ]; then echo "los=ja" >> "$GITHUB_OUTPUT"; fi
 
   nachbearbeiten:

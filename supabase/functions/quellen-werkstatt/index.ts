@@ -1,5 +1,9 @@
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { deleteFile, fileInFolder, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget, type DriveItem } from "../_shared/sharepoint.ts";
+import {
+  createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget,
+  scanDateien, scanOrdnerLoeschen, type DriveItem,
+} from "../_shared/sharepoint.ts";
+import { hatEinesDerRechte } from "../_shared/authz.ts";
 import { corsHeadersMit } from "../_shared/http.ts";
 
 /**
@@ -25,8 +29,8 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *   auftrag-erledigt  Den Auftrag „Text lesen“ einer Quelle löschen.
  *   auftrag-gescheitert  Das Lesen ging schief: erst morgen wieder versuchen.
  *   offen             Wie viele Aufträge warten (Text lesen, Seiten
- *                     ersetzen) – damit der Lauf alle Viertelstunde ohne
- *                     Arbeit gleich wieder aufhört.
+ *                     ersetzen, Bücher fertigstellen) – damit der Lauf alle
+ *                     Viertelstunde ohne Arbeit gleich wieder aufhört.
  *   seiten-auftraege  Die Aufträge „Seiten ersetzen“ (Tabelle
  *                     source_page_jobs), ohne gescheiterte.
  *   seiten-erledigt   Einen Auftrag „Seiten ersetzen“ löschen, samt seinem
@@ -51,6 +55,20 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *   neben-sitzung     Hochladeadresse für eine Datei neben der Datei der
  *                     Quelle, gleicher Name mit anderer Endung (`endung`,
  *                     etwa „md“). Eine vorhandene wird ersetzt.
+ *   buecher           Gescannte Bücher, deren PDF der Server bauen soll
+ *                     (Tabelle scan_projects, Auftrag vom Gerät).
+ *   buch-dateien      Die Dateien eines solchen Buches im Ordner
+ *                     Scanner/<projekt>, mit Download-Adressen.
+ *   buch-hochladen    Hochladeadresse für sein PDF (Quellensammlung/<epoch>
+ *                     oder mit `eingang: true` der Posteingang).
+ *   buch-hochgeladen  Das hochgeladene PDF vermerken: Scheitert danach
+ *                     etwas, lädt der nächste Lauf nicht noch einmal hoch.
+ *   buch-fertig       Dem Ziel des Scans folgen (`weiche`: neue Quelle, an
+ *                     eine Quelle hängen, Posteingang) – mit den Rechten
+ *                     dessen, der gescannt hat –, das Lesen bestellen,
+ *                     Ordner und Eintrag des Buches löschen.
+ *   buch-fehler       Das Fertigstellen ging schief (mit Grund); das Gerät
+ *                     zeigt es und kann einen neuen Auftrag stellen.
  *   doppelt-loeschen  Eine doppelt angelegte Quelle entfernen – nur, wenn es
  *                     eine ältere mit gleichem Titel und gleicher Grösse
  *                     gibt. Die Datei geht in den Papierkorb der Website
@@ -73,6 +91,34 @@ const NEUER_VERSUCH_MS = 20 * 60 * 60 * 1000;
 
 /** Gründe, aus denen eine Seite neu fotografiert werden sollte (source_page_checks.reason). */
 const GRUENDE = new Set(["unscharf", "kopf"]);
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+interface Buch {
+  id: string;
+  title: string;
+  created_by: string;
+  finish_requested_at: string | null;
+  finish_failed_at: string | null;
+  finish_item_id: string | null;
+}
+
+/** Ein Auftrag „PDF bauen“ wartet: gestellt und nicht vor dem letzten Fehler. */
+const buchWartet = (b: Buch) =>
+  !!b.finish_requested_at && (!b.finish_failed_at || Date.parse(b.finish_failed_at) < Date.parse(b.finish_requested_at));
+
+/** Bücher, deren PDF der Server bauen soll, das älteste zuerst. */
+async function wartendeBuecher(admin: SupabaseClient): Promise<Buch[]> {
+  const { data, error } = await admin.from("scan_projects")
+    .select("id, title, created_by, finish_requested_at, finish_failed_at, finish_item_id")
+    .not("finish_requested_at", "is", null).order("finish_requested_at");
+  if (error) throw error;
+  return ((data ?? []) as Buch[]).filter(buchWartet);
+}
+
+function dateiSpalten(item: DriveItem) {
+  return { drive_item_id: item.id, file_name: item.name, file_size: item.size ?? null, mime_type: item.file?.mimeType ?? null };
+}
 
 /** Aufträge „Text lesen“, die jetzt dran sind. */
 async function textAuftraege(admin: SupabaseClient): Promise<Set<string>> {
@@ -103,6 +149,15 @@ Deno.serve(async (req) => {
       const site = (data?.sharepoint_site_url as string | null) ?? "";
       if (!site) throw new Error("Es ist keine SharePoint-Website eingetragen.");
       return await resolveTarget(site);
+    };
+    const buch = async (): Promise<Buch> => {
+      const projekt = String(body.projekt ?? "");
+      if (!UUID.test(projekt)) throw new Error("Unbekanntes Buch.");
+      const { data, error } = await admin.from("scan_projects")
+        .select("id, title, created_by, finish_requested_at, finish_failed_at, finish_item_id").eq("id", projekt).maybeSingle();
+      if (error) throw error;
+      if (!data || !buchWartet(data as Buch)) throw new Error("Dieses Buch wartet nicht aufs Fertigstellen.");
+      return data as Buch;
     };
     const quelle = async () => {
       const { data } = await admin.from("sources")
@@ -144,15 +199,16 @@ Deno.serve(async (req) => {
       }
 
       case "offen": {
-        const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege] = await Promise.all([
+        const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege, buecher] = await Promise.all([
           admin.from("sources").select("drive_item_id").not("drive_item_id", "is", null),
           admin.from("source_page_jobs").select("id", { count: "exact", head: true }).is("error", null),
           textAuftraege(admin),
+          wartendeBuecher(admin),
         ]);
         if (e1 || e2) throw e1 ?? e2;
         // Ein Scan im Posteingang wartet, bis er einer Quelle gehört.
         const text = (quellen ?? []).filter((q) => auftraege.has(q.drive_item_id as string)).length;
-        return json(200, { text, seiten: seiten ?? 0 });
+        return json(200, { text, seiten: seiten ?? 0, buecher: buecher.length });
       }
 
       case "seiten-auftraege": {
@@ -330,6 +386,99 @@ Deno.serve(async (req) => {
           { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
         );
         return json(200, { uploadUrl: s.uploadUrl, name });
+      }
+
+      case "buecher": {
+        const buecher = await wartendeBuecher(admin);
+        return json(200, { buecher: buecher.map((b) => ({ id: b.id, titel: b.title, pdf: b.finish_item_id })) });
+      }
+
+      case "buch-dateien": {
+        const b = await buch();
+        return json(200, { dateien: await scanDateien(await target(), b.id) });
+      }
+
+      case "buch-hochladen": {
+        await buch();
+        const name = String(body.name ?? "").trim();
+        if (!name) throw new Error("Dateiname fehlt.");
+        const t = await target();
+        const eingang = body.eingang === true;
+        await ensureFolder(t, eingang ? INBOX : FOLDER);
+        return json(200, { uploadUrl: await createUploadSession(t, String(body.epoch ?? ""), name, eingang) });
+      }
+
+      case "buch-hochgeladen": {
+        const b = await buch();
+        const { error } = await admin.from("scan_projects").update({ finish_item_id: String(body.driveItemId ?? "") }).eq("id", b.id);
+        if (error) throw error;
+        return json(200, { ok: true });
+      }
+
+      case "buch-fertig": {
+        const b = await buch();
+        if (!b.finish_item_id) throw new Error("Das PDF ist noch nicht hochgeladen.");
+        const wer = b.created_by;
+        const { data: mitglied } = await admin.rpc("is_member", { _user_id: wer });
+        if (mitglied !== true) throw new Error("Wer das Buch gescannt hat, ist kein Mitglied mehr.");
+        const weiche = (body.weiche ?? {}) as Record<string, unknown>;
+        const art = String(weiche.art ?? "");
+        const t = await target();
+        let sourceId: string | null = null;
+        if (art === "eingang") {
+          const item = await graphJson<DriveItem>(`/drives/${t.driveId}/items/${encodeURIComponent(b.finish_item_id)}`);
+          if (!isInFolder(item.parentReference?.path, INBOX)) throw new Error("Das PDF liegt nicht im Posteingang.");
+        } else {
+          const item = await fileInFolder(t, b.finish_item_id);
+          // Brach ein früherer Lauf nach dem Eintragen ab, gibt es die Quelle schon.
+          const { data: schon } = await admin.from("sources").select("id").eq("drive_item_id", item.id).maybeSingle();
+          if (schon) {
+            sourceId = schon.id as string;
+          } else if (art === "neu") {
+            const epoch = String(weiche.epoch ?? "").slice(0, 100);
+            const folderId = weiche.folderId == null ? null : String(weiche.folderId);
+            if (folderId !== null && !UUID.test(folderId)) throw new Error("Unbekannter Ordner.");
+            const { data, error } = await admin.from("sources").insert({
+              epoch,
+              title: String(body.titel ?? item.name).slice(0, 300),
+              content: `Datei: ${item.name}`,
+              folder_id: folderId,
+              created_by: wer,
+              ...dateiSpalten(item),
+            }).select("id").single();
+            if (error) throw new Error(`Quelle nicht angelegt: ${error.message}`);
+            sourceId = data.id as string;
+          } else if (art === "quelle") {
+            const id = String(weiche.sourceId ?? "");
+            const { data: ziel } = await admin.from("sources").select("id, created_by").eq("id", id).maybeSingle();
+            if (!ziel) throw new Error("Die Quelle, an die der Scan soll, gibt es nicht mehr.");
+            // Dieselbe Regel wie beim Nachreichen einer Datei im Browser.
+            if (ziel.created_by !== wer && !(await hatEinesDerRechte(admin, wer, ["system.integrations"]))) {
+              throw new Error("Eine Datei nachreichen darf, wer die Quelle angelegt hat, oder wer die Dateiablage verwaltet.");
+            }
+            const { error } = await admin.from("sources").update({ ...dateiSpalten(item), file_path: null, file_missing: false }).eq("id", id);
+            if (error) throw error;
+            sourceId = id;
+          } else {
+            throw new Error(`Unbekanntes Ziel: ${art || "(keines)"}`);
+          }
+        }
+        const { error: auftrag } = await admin.from("source_text_jobs").insert({ file_key: b.finish_item_id, created_by: wer });
+        // 23505: schon bestellt.
+        if (auftrag && auftrag.code !== "23505") throw auftrag;
+        await scanOrdnerLoeschen(t, b.id);
+        const { error: weg } = await admin.from("scan_projects").delete().eq("id", b.id);
+        if (weg) throw weg;
+        return json(200, { sourceId });
+      }
+
+      case "buch-fehler": {
+        const b = await buch();
+        const { error } = await admin.from("scan_projects")
+          .update({ finish_failed_at: new Date().toISOString(), finish_error: String(body.fehler ?? "unbekannt").slice(0, 500) })
+          .eq("id", b.id);
+        if (error) throw error;
+        return json(200, { ok: true });
       }
 
       case "doppelt-loeschen": {
