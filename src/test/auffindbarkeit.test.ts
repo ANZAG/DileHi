@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   kuerzen, pfadVon, saeubern, seitenBeschreibung, seitenInhalt, seitenTitel, strukturierteDaten,
-  vereinsBeschreibung,
+  titelbild, vereinsBeschreibung,
 } from "@/lib/auffindbarkeit.mjs";
 
 /**
@@ -62,6 +62,41 @@ describe("saeubern", () => {
 
   it("macht aus h1 im Text eine h2 – die h1 hat die Seite", () => {
     expect(saeubern("<h1>A</h1>")).toBe("<h2>A</h2>");
+  });
+});
+
+describe("Bilder im Text", () => {
+  const bilder = {
+    uniform: { src: "https://x.test/gallery/uniform.webp", alt: "Pionier in Felduniform", breite: 800, hoehe: 1000 },
+    karte: { src: "https://x.test/gallery/karte.webp", alt: "" },
+  };
+  const daten = {
+    content: [
+      { type: "Einzelbild", props: { bildSchluessel: "uniform", bildunterschrift: "Pioniere des Bataillons Nr. 21" } },
+      { type: "Einzelbild", props: { bildSchluessel: "karte", bildunterschrift: "Provinz Hessen-Nassau" } },
+      { type: "Einzelbild", props: { bildSchluessel: "fehlt", bildunterschrift: "Ohne Bild" } },
+    ],
+  };
+
+  it("setzt Bild und Bildunterschrift als figure in den Text", () => {
+    const { html } = seitenInhalt(daten, bilder);
+    expect(html).toContain('<figure><img src="https://x.test/gallery/uniform.webp" alt="Pionier in Felduniform" width="800" height="1000" loading="lazy" decoding="async" /><figcaption>Pioniere des Bataillons Nr. 21</figcaption></figure>');
+    // Ohne Bildbeschreibung sagt die Unterschrift, was zu sehen ist.
+    expect(html).toContain('alt="Provinz Hessen-Nassau"');
+    // Die Unterschrift steht nur einmal da; ohne Bild bleibt sie ein Absatz.
+    expect(html.match(/Pioniere des Bataillons/g)).toHaveLength(1);
+    expect(html).toContain("<p>Ohne Bild</p>");
+  });
+
+  it("bleibt ohne Bildliste beim Text", () => {
+    expect(seitenInhalt(daten).html).not.toContain("<img");
+  });
+
+  it("findet das Kopfbild und gibt es an den Artikel", () => {
+    expect(titelbild(daten, bilder)?.src).toBe("https://x.test/gallery/uniform.webp");
+    const seite = { slug: "epochen/wk1", title: "Erster Weltkrieg", content: daten };
+    expect(strukturierteDaten(seite, marke, "de", "https://x.test/gallery/uniform.webp")?.image).toBe("https://x.test/gallery/uniform.webp");
+    expect(strukturierteDaten(seite, marke)?.image).toBeUndefined();
   });
 });
 

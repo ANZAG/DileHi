@@ -37,3 +37,5 @@ __pycache__/
 
 # Texterkennung, wird vor dev und build aus node_modules gefuellt (scripts/ocr-dateien.mjs)
 public/ocr/
+# Geänderte Seiten zwischen Bauen und Melden (scripts/indexnow.mjs)
+.indexnow.json

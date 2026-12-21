@@ -24,8 +24,11 @@ import {
   MANIFEST_DATEI, QUELLE_KONTAKT, QUELLE_SEITE,
   apacheHauptadresse, apacheSeiten, bildAdressen, dateiVon, fehlerDokument, hauptadressePruefen,
   kontaktDokument, mitModulVorladen, mitVorab, mitVorverbindung, redirectsSeiten, seiteInSprache, seitenDokument,
-  seitenStand, shellDokument, sichererSlug, sprachstand,
+  seitenStand, shellDokument, sichererSlug, speicherAdresse, sprachstand,
 } from "./vorabSeiten.mjs";
+import { LISTE_DATEI, STAND_DATEI, geaenderteAdressen, onlineStand, pruefsumme, schluesselVon } from "./indexnow.mjs";
+import { basisVon, pfadVon } from "../src/lib/auffindbarkeit.mjs";
+import { sprachPfad } from "../src/lib/sprachen.mjs";
 
 const DIST = "dist";
 const DATEI = `${DIST}/index.html`;
@@ -189,14 +192,23 @@ async function main() {
 
   // Fertiges HTML je Seite.
   const vorlageSeite = shellDokument(vorlage, { marke: branding });
+  const vereinsbild = speicherAdresse(branding.seo_image_path, url) || undefined;
+  const basis = basisVon(branding);
+  // Adresse → Prüfsumme der auffindbaren Seiten, für IndexNow.
+  const stand = {};
+  const festhalten = (slug, sprache, dokument, noindex = false) => {
+    if (basis && !noindex) stand[`${basis}${sprachPfad(pfadVon(slug), sprache)}`] = pruefsumme(dokument);
+    return dokument;
+  };
   const fertig = [];
   // Je Sprache die Seiten mit eigener Datei – für die Serverregeln.
   const uebersetzt = Object.fromEntries(sprachen.aktiv.map((s) => [s, []]));
   const seitenDatei = (seite, optionen) => {
     const eigene = shellDokument(mitVorab(roh, { ...gemeinsam, seite: seitenStand(seite, optionen) }), { marke: branding });
-    return seitenDokument(mitModulVorladen(eigene, manifest, QUELLE_SEITE), {
-      seite, marke: branding, menue, bilder, ...optionen, texte: sprachen.texte[optionen.sprache],
+    const dokument = seitenDokument(mitModulVorladen(eigene, manifest, QUELLE_SEITE), {
+      seite, marke: branding, menue, bilder, vereinsbild, ...optionen, texte: sprachen.texte[optionen.sprache],
     });
+    return festhalten(seite.slug, optionen.sprache, dokument, seite.noindex);
   };
   for (const seite of seiten) {
     if (!sichererSlug(seite.slug)) {
@@ -212,12 +224,14 @@ async function main() {
       uebersetzt[s].push(seite.slug);
     }
   }
-  schreiben(dateiVon("kontakt"), kontaktDokument(mitModulVorladen(vorlageSeite, manifest, QUELLE_KONTAKT), { marke: branding, menue, sprachen: sprachen.aktiv }));
+  schreiben(dateiVon("kontakt"), festhalten("kontakt", "de", kontaktDokument(mitModulVorladen(vorlageSeite, manifest, QUELLE_KONTAKT), {
+    marke: branding, menue, sprachen: sprachen.aktiv, vereinsbild,
+  })));
   fertig.push("kontakt");
   for (const s of sprachen.aktiv) {
-    schreiben(dateiVon("kontakt", s), kontaktDokument(mitModulVorladen(vorlageSeite, manifest, QUELLE_KONTAKT), {
-      marke: branding, menue, sprache: s, sprachen: sprachen.aktiv, texte: sprachen.texte[s],
-    }));
+    schreiben(dateiVon("kontakt", s), festhalten("kontakt", s, kontaktDokument(mitModulVorladen(vorlageSeite, manifest, QUELLE_KONTAKT), {
+      marke: branding, menue, sprache: s, sprachen: sprachen.aktiv, texte: sprachen.texte[s], vereinsbild,
+    })));
     uebersetzt[s].push("kontakt");
   }
   // Auch die Fehlerseite zeigt SeiteAnzeigen (Sammelroute in src/App.tsx).
@@ -235,6 +249,8 @@ async function main() {
   einsetzen(".htaccess", MARKE_SEITEN, apacheSeiten(fertig, { mit404, sprachen: uebersetzt }));
   einsetzen("_redirects", MARKE_SEITEN, redirectsSeiten(fertig, { sprachen: uebersetzt }));
 
+  await indexnowVorbereiten(basis, stand);
+
   // Eine Hauptadresse für die Seite.
   if (!branding.website_url?.trim()) {
     warnen("Keine Website-Adresse hinterlegt (Verwaltung → Erscheinungsbild). Ohne sie gibt es keine Canonical-Angaben und keine Umleitung von www bzw. ohne www.");
@@ -247,6 +263,26 @@ async function main() {
       warnen(`Hauptadresse nicht gesetzt: ${pruefung.grund}. Canonical-Angaben und Sitemap zeigen trotzdem auf ${branding.website_url} – das muss die Adresse sein, unter der die Seite wirklich antwortet.`);
     }
   }
+}
+
+/**
+ * Schlüsseldatei und Stand für IndexNow in den Build, die geänderten Adressen
+ * in LISTE_DATEI für den Schritt nach dem Hochladen (scripts/indexnow.mjs).
+ */
+async function indexnowVorbereiten(basis, stand) {
+  rmSync(LISTE_DATEI, { force: true });
+  const schluessel = schluesselVon(basis);
+  if (!schluessel || Object.keys(stand).length === 0) return;
+  schreiben(`${schluessel}.txt`, schluessel);
+  schreiben(STAND_DATEI, JSON.stringify(stand, null, 1));
+  const alt = await onlineStand(basis);
+  if (alt === undefined) {
+    melden("IndexNow: bisheriger Stand nicht abrufbar – diesmal keine Meldung.");
+    return;
+  }
+  const adressen = geaenderteAdressen(stand, alt);
+  writeFileSync(LISTE_DATEI, JSON.stringify({ basis, schluessel, adressen }));
+  melden(`IndexNow: ${adressen.length ? `${adressen.length} geänderte Seiten werden nach dem Hochladen gemeldet` : "keine geänderte Seite"}.`);
 }
 
 main()

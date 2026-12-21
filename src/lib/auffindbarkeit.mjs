@@ -153,19 +153,62 @@ function absatz(t) {
 }
 
 /**
+ * Das Bild eines Bausteins als <figure>, die Bildunterschrift darunter.
+ *
+ * `loading="lazy"`: Mit JavaScript ist der Vorab-Text unsichtbar, und ein
+ * verborgenes Bild mit lazy lädt der Browser gar nicht erst. Gelesen wird es
+ * nur von Abrufern ohne JavaScript – Suchmaschinen und Sprachmodellen.
+ */
+function abbildung(bild, unterschrift) {
+  const masse = Number(bild.breite) > 0 && Number(bild.hoehe) > 0
+    ? ` width="${Number(bild.breite)}" height="${Number(bild.hoehe)}"`
+    : "";
+  const alt = String(bild.alt ?? "").trim() || String(unterschrift ?? "").trim();
+  const zeile = typeof unterschrift === "string" && unterschrift.trim()
+    ? `<figcaption>${escHtml(unterschrift.trim())}</figcaption>`
+    : "";
+  return `<figure><img src="${escHtml(bild.src)}" alt="${escHtml(alt)}"${masse} loading="lazy" decoding="async" />${zeile}</figure>`;
+}
+
+/**
+ * Das Bild im Kopf der Seite, wenn sie mit einem beginnt. Gesucht wird nur in
+ * den ersten beiden Bausteinen: Ein Bild weiter unten steht nicht für die
+ * ganze Seite.
+ *
+ * @param daten  Der Inhalt der Seite (`seite.content`).
+ * @param bilder Bildplatz → Bild, wie es useSiteImages liefert.
+ */
+export function titelbild(daten, bilder) {
+  const bloecke = Array.isArray(daten?.content) ? daten.content.slice(0, 2) : [];
+  for (const block of bloecke) {
+    const schluessel = block?.props?.bildSchluessel;
+    const bild = typeof schluessel === "string" ? bilder?.[schluessel] : undefined;
+    if (bild?.src) return bild;
+  }
+  return undefined;
+}
+
+/**
  * Der Text einer Seite, wie ihn ein Leser ohne JavaScript bekommt.
  *
+ * @param bilder Bildplatz → Bild. Mit ihm stehen die Bilder der Bausteine samt
+ *               Bildunterschrift im Text; ohne bleibt es beim Text.
  * @returns `html` für das Vorab-HTML, `auszug` als Rückfall für die
  *          Beschreibung, `ueberschrift` – die erste Überschrift, dort die h1.
  */
-export function seitenInhalt(daten) {
+export function seitenInhalt(daten, bilder) {
   const bloecke = Array.isArray(daten?.content) ? daten.content : [];
   const teile = [];
   for (const block of bloecke) {
     const props = block?.props && typeof block.props === "object" ? block.props : {};
+    const schluessel = props.bildSchluessel;
+    const bild = typeof schluessel === "string" ? bilder?.[schluessel] : undefined;
+    if (bild?.src) teile.push({ art: "bild", html: abbildung(bild, props.bildunterschrift) });
     for (const k of TEXTFELDER) {
       const v = props[k];
       if (typeof v !== "string" || !v.trim()) continue;
+      // Steht schon als <figcaption> am Bild.
+      if (k === "bildunterschrift" && bild?.src) continue;
       if (UEBERSCHRIFTEN.includes(k)) teile.push({ art: "kopf", ebene: 2, text: v.trim() });
       else teile.push(absatz(v));
     }
@@ -226,8 +269,9 @@ export function seitenBeschreibung(seite, marke) {
  * die Anwendung aus den Vereinsangaben; gewählt wird nur die Art der Seite.
  *
  * @param sprache Nur für die Adresse; `seite` und `marke` kommen schon übersetzt.
+ * @param bild    Adresse des Kopfbilds (titelbild), für Artikel.
  */
-export function strukturierteDaten(seite, marke, sprache = "de") {
+export function strukturierteDaten(seite, marke, sprache = "de", bild) {
   if (seite?.seo_type === "keine") return undefined;
 
   const web = basisVon(marke);
@@ -292,6 +336,7 @@ export function strukturierteDaten(seite, marke, sprache = "de") {
         headline: name,
         url: adresse,
         description: beschreibung,
+        image: bild || undefined,
         author: verein,
         publisher: verein,
       };

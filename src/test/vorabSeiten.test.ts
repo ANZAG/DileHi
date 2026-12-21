@@ -6,8 +6,8 @@ import path from "node:path";
 import {
   APP_ADRESSEN, APP_BEREICHE, MANIFEST_DATEI, QUELLE_KONTAKT, QUELLE_SEITE, apacheHauptadresse, apacheSeiten,
   bildAdressen, dokument, fehlerDokument, gegenstueck, hauptadressePruefen, mitModulVorladen, mitVorab,
-  mitVorverbindung, redirectsSeiten, seitenDokument, seitenStand, sichererSlug, titelbild, vorladeModule,
-  vorladeZeile,
+  mitVorverbindung, redirectsSeiten, seitenDokument, seitenStand, sichererSlug, speicherAdresse, titelbild,
+  vorladeModule, vorladeZeile,
 // @ts-expect-error -- Bauskript ohne Typangaben
 } from "../../scripts/vorabSeiten.mjs";
 
@@ -103,6 +103,12 @@ describe("Apache-Regeln", () => {
     expect(r.trim().endsWith("RewriteRule ^ - [R=404,L]")).toBe(true);
     // Die Dateiregel steht vor dem 404 – sonst gäbe es auch die Bilder nicht.
     expect(r.indexOf("-f [OR]")).toBeLessThan(r.indexOf("R=404"));
+  });
+
+  it("leitet die Schreibweise mit Schrägstrich am Ende um, vor den Seiten", () => {
+    const r = apacheSeiten(["startseite", "verein"]);
+    expect(r).toContain("RewriteCond %{REQUEST_FILENAME} !-d\n  RewriteRule ^(.+)/$ /$1 [R=301,L]");
+    expect(r.indexOf("R=301")).toBeLessThan(r.indexOf("_vorab/verein.html"));
   });
 
   it("ohne 404, wenn es nicht sicher ist", () => {
@@ -206,6 +212,31 @@ describe("Schneller Start", () => {
     expect(aus).toMatch(/window\.__VORAB=\{.*"seite":\{"slug":"verein"/);
     // Vor dem Programm, sonst wäre er beim Start noch nicht da.
     expect(aus.indexOf("window.__VORAB")).toBeLessThan(aus.indexOf('<script type="module"'));
+  });
+
+  it("nimmt das Kopfbild als Bild für geteilte Links, sonst das des Vereins", () => {
+    const mitKopf = {
+      slug: "verein", title: "Über uns", seo_title: null, seo_description: null, seo_type: null, noindex: false,
+      content: { content: [{ type: "Titelbild", props: { bildSchluessel: "hero", ueberschrift: "Über uns" } }] },
+    };
+    const aus = seitenDokument(vorlage, { seite: mitKopf, marke, menue, bilder, vereinsbild: "https://abc.supabase.co/v.png" });
+    expect(aus).toContain('<meta property="og:image" content="https://abc.supabase.co/storage/v1/object/public/gallery/site/hero%20startseite.webp" data-rh="true" />');
+    expect(aus).toContain('<meta name="twitter:card" content="summary_large_image"');
+    expect(aus).toMatch(/"@type":"Article".*"image":"https:\/\/abc\.supabase\.co\/storage/);
+
+    const ohneKopf = { ...mitKopf, content: { content: [{ type: "Textabschnitt", props: { inhalt: "<p>Text</p>" } }] } };
+    expect(seitenDokument(vorlage, { seite: ohneKopf, marke, menue, bilder, vereinsbild: "https://abc.supabase.co/v.png" }))
+      .toContain('<meta property="og:image" content="https://abc.supabase.co/v.png"');
+    const ganzOhne = seitenDokument(vorlage, { seite: ohneKopf, marke, menue, bilder });
+    expect(ganzOhne).not.toContain("og:image");
+    expect(ganzOhne).toContain('<meta name="twitter:card" content="summary"');
+  });
+
+  it("bildet Speicheradressen nur mit Pfad und Datenbank", () => {
+    expect(speicherAdresse("branding/teilen.png", "https://abc.supabase.co/"))
+      .toBe("https://abc.supabase.co/storage/v1/object/public/gallery/branding/teilen.png");
+    expect(speicherAdresse(null, "https://abc.supabase.co")).toBe("");
+    expect(speicherAdresse("a.png", "")).toBe("");
   });
 
   it("lädt mit Fassungen dieselbe Auswahl vor, die die Anwendung trifft", () => {

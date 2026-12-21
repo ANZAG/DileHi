@@ -29,7 +29,16 @@ export function basisVon(marke: Marke | null | undefined): string;
 export function vereinsBeschreibung(marke: Marke | null | undefined): string | undefined;
 export function saeubern(html: string | null | undefined): string;
 export function nurText(html: string | null | undefined): string;
-export function seitenInhalt(daten: unknown): {
+/** Ein Bild aus der Bildliste der Website (useSiteImages). */
+export interface Seitenbild {
+  src: string;
+  alt?: string | null;
+  breite?: number | null;
+  hoehe?: number | null;
+}
+
+export function titelbild<B extends Seitenbild>(daten: unknown, bilder: Record<string, B> | null | undefined): B | undefined;
+export function seitenInhalt(daten: unknown, bilder?: Record<string, Seitenbild> | null): {
   html: string;
   auszug: string | undefined;
   ueberschrift: string | undefined;
@@ -38,7 +47,7 @@ export function seitenInhalt(daten: unknown): {
 export function kuerzen(text: string | null | undefined, hoechstens?: number): string | undefined;
 export function seitenTitel(seite: Seite, marke: Marke | null | undefined): string;
 export function seitenBeschreibung(seite: Seite, marke: Marke | null | undefined): string | undefined;
-export function strukturierteDaten(seite: Seite, marke: Marke | null | undefined, sprache?: string): Record<string, unknown> | undefined;
+export function strukturierteDaten(seite: Seite, marke: Marke | null | undefined, sprache?: string, bild?: string): Record<string, unknown> | undefined;
 export function kontaktSeite(marke: Marke | null | undefined, sprache?: string): {
   titel: string;
   beschreibung: string;
