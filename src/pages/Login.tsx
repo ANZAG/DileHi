@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { einstellungSchluessel, ladeEinrichtungNoetig } from "@/daten/einstellungen";
 import { useToast } from "@/hooks/use-toast";
+import { weiterNachAnmeldung } from "@/lib/weiter";
 import SEO from "@/components/SEO";
 
 const Login = () => {
@@ -53,7 +54,7 @@ const Login = () => {
   }, [toast, anWen]);
 
   if (user) {
-    return <Navigate to="/intern" replace />;
+    return <Navigate to={weiterNachAnmeldung(window.location.search)} replace />;
   }
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -73,7 +74,7 @@ const Login = () => {
         variant: "destructive",
       });
     } else {
-      navigate("/intern");
+      navigate(weiterNachAnmeldung(window.location.search));
     }
   };
 
