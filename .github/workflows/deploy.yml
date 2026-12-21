@@ -366,10 +366,26 @@ jobs:
             set ftp:ssl-protect-data true;
             set ssl:verify-certificate true;
             set ssl:check-hostname true;
-            set net:max-retries 3;
+            set net:max-retries 6;
             set net:timeout 20;
+            set net:reconnect-interval-base 10;
+            set net:reconnect-interval-multiplier 2;
+            set net:reconnect-interval-max 120;
             open -u $FTP_USERNAME,$FTP_PASSWORD $FTP_SERVER;
           "
+
+          # Der Server des Hosters ist von den GitHub-Rechnern aus immer wieder
+          # minutenlang nicht erreichbar ("max-retries exceeded"). Spiegeln ist
+          # wiederholbar: Ein zweiter Durchlauf laedt nur nach, was fehlt.
+          mehrfach() {
+            for versuch in 1 2 3; do
+              "$@" && return 0
+              [ "$versuch" = 3 ] && break
+              echo "::warning::FTP-Server nicht erreichbar, neuer Versuch in 90 Sekunden ($versuch/3)."
+              sleep 90
+            done
+            return 1
+          }
 
           # Die Passwortdatei zuerst, und zwar allein.
           #
@@ -388,7 +404,7 @@ jobs:
           # eine gibt. Sonst ist sie leer und alles bleibt beim Alten.
           AUSNAHME=""
           if [ -n "$SCHUTZDATEI" ] && [ -f "dist/$SCHUTZDATEI" ]; then
-            lftp -c "$ZUGANG put -O $ZIEL dist/$SCHUTZDATEI"
+            mehrfach lftp -c "$ZUGANG put -O $ZIEL dist/$SCHUTZDATEI"
             # Lesbar fuer Apache. Ein FTP-Server legt neue Dateien je nach
             # umask auch mal mit 600 an, und dann gehoert sie zwar dem
             # richtigen Konto, aber der Apache-Prozess kommt nicht hinein --
@@ -451,15 +467,15 @@ jobs:
             echo "::notice::Alles wird neu hochgeladen (von Hand verlangt)."
           fi
           if [ -d dist/assets ]; then
-            lftp -c "$ZUGANG mirror --reverse --verbose --parallel=4 $GLEICH ./dist/assets/ ${ZIEL}assets/"
+            mehrfach lftp -c "$ZUGANG mirror --reverse --verbose --parallel=4 $GLEICH ./dist/assets/ ${ZIEL}assets/"
           fi
           # Vor der index.html: Die Seite ruft die Dateien in ocr/ beim Namen.
           if [ -d dist/ocr ]; then
-            lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 $GLEICH ./dist/ocr/ ${ZIEL}ocr/"
+            mehrfach lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 $GLEICH ./dist/ocr/ ${ZIEL}ocr/"
           fi
-          lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 --exclude '^assets/' --exclude '^ocr/' $AUSNAHME ./dist/ $ZIEL"
+          mehrfach lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 --exclude '^assets/' --exclude '^ocr/' $AUSNAHME ./dist/ $ZIEL"
           if [ -d dist/assets ]; then
-            lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 $GLEICH ./dist/assets/ ${ZIEL}assets/"
+            mehrfach lftp -c "$ZUGANG mirror --reverse --delete --verbose --parallel=4 $GLEICH ./dist/assets/ ${ZIEL}assets/"
           fi
 
       # Geänderte Seiten an Bing & Co. melden (scripts/indexnow.mjs). Welche

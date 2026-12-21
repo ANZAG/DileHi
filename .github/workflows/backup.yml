@@ -238,7 +238,22 @@ jobs:
         run: |
           set -euo pipefail
           python3 - dilehi-sicherung-*.gpg <<'PY'
-          import json, os, sys, urllib.error, urllib.request
+          import json, os, sys, time, urllib.error, urllib.request
+
+          def oeffnen(anfrage, timeout):
+              # SharePoint und die Edge Function lassen den Verbindungsaufbau
+              # gelegentlich ins Leere laufen (TLS-Handshake-Timeout). Ein
+              # HTTP-Fehler dagegen ist eine Antwort und wird nicht wiederholt.
+              for versuch in range(1, 5):
+                  try:
+                      return urllib.request.urlopen(anfrage, timeout=timeout)
+                  except urllib.error.HTTPError:
+                      raise
+                  except (urllib.error.URLError, TimeoutError, ConnectionError) as fehler:
+                      if versuch == 4:
+                          raise
+                      print(f"::warning::Verbindung gescheitert ({fehler}), neuer Versuch in {30 * versuch} Sekunden.")
+                      time.sleep(30 * versuch)
 
           datei = sys.argv[1]
           anfrage = urllib.request.Request(
@@ -247,7 +262,7 @@ jobs:
               method="POST",
               headers={"x-backup-token": os.environ["BACKUP_TOKEN"], "Content-Type": "application/json"})
           try:
-              with urllib.request.urlopen(anfrage, timeout=120) as antwort:
+              with oeffnen(anfrage, 120) as antwort:
                   ablage = json.load(antwort)
           except urllib.error.HTTPError as fehler:
               print(f"::error::SharePoint-Ablage nicht erreichbar (HTTP {fehler.code}): {fehler.read()[:500].decode('utf-8', 'replace')}")
@@ -271,7 +286,7 @@ jobs:
                       "Content-Length": str(len(daten)),
                       "Content-Range": f"bytes {ab}-{bis}/{groesse}"})
                   try:
-                      urllib.request.urlopen(put, timeout=300).close()
+                      oeffnen(put, 300).close()
                   except urllib.error.HTTPError as fehler:
                       print(f"::error::Hochladen nach SharePoint fehlgeschlagen bei Byte {ab} (HTTP {fehler.code}): {fehler.read()[:500].decode('utf-8', 'replace')}")
                       sys.exit(1)
