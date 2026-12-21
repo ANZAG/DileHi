@@ -38,13 +38,13 @@ function Ort({ an, name, rechts = true, betont = false }: { an: Punkt; name: str
   const zeilen = name.split("\n");
   return (
     <g>
-      <circle cx={x} cy={y} r={betont ? 4 : 3.5} className={betont ? "fill-red-800 stroke-card" : "fill-foreground/70 stroke-card"} strokeWidth={1.5} />
+      <circle cx={x} cy={y} r={betont ? 4 : 3.5} className={betont ? "fill-karte-nassau stroke-karte-land" : "fill-karte-schrift/60 stroke-karte-land"} strokeWidth={1.5} />
       <text
         x={textX}
         y={y + 5 - (zeilen.length - 1) * 8}
         textAnchor={rechts ? "start" : "end"}
-        className="fill-foreground text-[14px] font-medium [paint-order:stroke] [stroke-linejoin:round]"
-        stroke="hsl(var(--card))"
+        className="fill-karte-schrift font-serif text-[15px] [paint-order:stroke] [stroke-linejoin:round]"
+        stroke="hsl(var(--karte-land))"
         strokeWidth={3}
       >
         {zeilen.map((zeile, i) => (
@@ -56,10 +56,10 @@ function Ort({ an, name, rechts = true, betont = false }: { an: Punkt; name: str
 }
 
 /**
- * Lagekarte Nassaus zu den drei Darstellungszeiten: Nassau in Rot (um 1300 der walramische
- * Besitz voll, der mit der ottonischen Linie geteilte schraffiert), das heutige Hessen als
- * gestrichelter Schatten, der jeweilige Rahmen (Reich um 1300, Deutsches Reich
- * 1914) hell getönt. Alle drei Zeitebenen liegen übereinander und werden nur
+ * Lagekarte Nassaus zu den drei Darstellungszeiten: Nassau in Rotbraun (um 1300 der walramische
+ * Besitz voll, der mit der ottonischen Linie geteilte schraffiert), das heutige Hessen nur
+ * angedeutet, der jeweilige Rahmen (Reich um 1300, Deutsches Reich 1914) hell
+ * in Ocker mit gestrichelter Grenze. Alle drei Zeitebenen liegen übereinander und werden nur
  * ein- und ausgeblendet, damit der Wechsel ruhig bleibt.
  */
 export function NassauKarte({ ansicht, zeit, fuellen = false, className }: Props) {
@@ -79,50 +79,50 @@ export function NassauKarte({ ansicht, zeit, fuellen = false, className }: Props
       preserveAspectRatio={fuellen ? "xMidYMid slice" : "xMidYMid meet"}
       className={cn(
         "block overflow-hidden",
-        fuellen ? "h-full w-full" : "h-auto w-full rounded-sm border border-foreground/15",
+        fuellen ? "h-full w-full" : "h-auto w-full rounded-sm border border-karte-grenze/20",
         className,
       )}
     >
       <defs>
         <pattern id={schraffur} width={uebersicht ? 2 : 4} height={uebersicht ? 2 : 4} patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width={uebersicht ? 2 : 4} height={uebersicht ? 2 : 4} className="fill-card" />
-          <rect width={uebersicht ? 1 : 2} height={uebersicht ? 2 : 4} className="fill-red-800/85" />
+          <rect width={uebersicht ? 2 : 4} height={uebersicht ? 2 : 4} className="fill-karte-land" />
+          <rect width={uebersicht ? 1 : 2} height={uebersicht ? 2 : 4} className="fill-karte-nassau/85" />
         </pattern>
       </defs>
-      <rect width={k.breite} height={k.hoehe} className="fill-sky-100/70 dark:fill-sky-950/40" />
-      <path d={k.land} className="fill-card" />
+      <rect width={k.breite} height={k.hoehe} className="fill-karte-wasser" />
+      <path d={k.land} className="fill-karte-land" />
 
       <Ebene sichtbar={zeit === "1300"}>
-        <path d={k.z1300.rahmen} className="fill-primary/15 stroke-primary/60" strokeWidth={strich * 1.4} />
+        <path d={k.z1300.rahmen} className="fill-primary/[0.07] stroke-karte-grenze/50" strokeWidth={strich * 1.2} strokeDasharray={uebersicht ? "3 2" : "5 3"} />
       </Ebene>
       <Ebene sichtbar={zeit === "1815"}>
-        <path d={k.z1815.grenzen} className="fill-none stroke-foreground/25" strokeWidth={strich} />
+        <path d={k.z1815.grenzen} className="fill-none stroke-karte-grenze/40" strokeWidth={strich} strokeDasharray={uebersicht ? "3 2" : "5 3"} />
       </Ebene>
       <Ebene sichtbar={zeit === "1916"}>
-        <path d={k.z1916.rahmen} className="fill-primary/15 stroke-primary/60" strokeWidth={strich * 1.4} />
-        <path d={k.z1916.grenzen} className="fill-none stroke-foreground/25" strokeWidth={strich} />
-        <path d={k.z1916.provinzen} className="fill-none stroke-foreground/20" strokeWidth={strich * 0.8} />
+        <path d={k.z1916.rahmen} className="fill-primary/[0.07] stroke-karte-grenze/50" strokeWidth={strich * 1.2} strokeDasharray={uebersicht ? "3 2" : "5 3"} />
+        <path d={k.z1916.grenzen} className="fill-none stroke-karte-grenze/40" strokeWidth={strich} strokeDasharray={uebersicht ? "3 2" : "5 3"} />
+        <path d={k.z1916.provinzen} className="fill-none stroke-karte-grenze/25" strokeWidth={strich * 0.8} />
       </Ebene>
 
-      <path d={k.seen} className="fill-sky-100 dark:fill-sky-950/60" />
-      <path d={k.fluesse} className="fill-none stroke-sky-500/60" strokeWidth={uebersicht ? 0.7 : 1.4} strokeLinejoin="round" strokeLinecap="round" />
+      <path d={k.seen} className="fill-karte-wasser" />
+      <path d={k.fluesse} className="fill-none stroke-karte-fluss/70" strokeWidth={uebersicht ? 0.7 : 1.4} strokeLinejoin="round" strokeLinecap="round" />
 
       <Ebene sichtbar={zeit === "1300"}>
-        <path d={k.z1300.gemeinsam} fill={`url(#${schraffur})`} className="stroke-red-900" strokeWidth={strich} />
-        <path d={k.z1300.walramisch} className="fill-red-800/85 stroke-red-900" strokeWidth={strich} />
+        <path d={k.z1300.gemeinsam} fill={`url(#${schraffur})`} className="stroke-karte-nassau" strokeWidth={strich} />
+        <path d={k.z1300.walramisch} className="fill-karte-nassau/85 stroke-karte-nassau" strokeWidth={strich} />
       </Ebene>
       <Ebene sichtbar={zeit === "1815"}>
-        <path d={k.z1815.nassau} className="fill-red-800/85 stroke-red-900" strokeWidth={strich} />
+        <path d={k.z1815.nassau} className="fill-karte-nassau/85 stroke-karte-nassau" strokeWidth={strich} />
       </Ebene>
       <Ebene sichtbar={zeit === "1916"}>
-        <path d={k.z1916.nassau} className="fill-red-800/85 stroke-red-900" strokeWidth={strich} />
+        <path d={k.z1916.nassau} className="fill-karte-nassau/85 stroke-karte-nassau" strokeWidth={strich} />
       </Ebene>
 
-      <path d={k.hessen} className="fill-foreground/[0.06] stroke-foreground/60" strokeWidth={uebersicht ? 0.8 : 1.2} strokeDasharray={uebersicht ? "2 2" : "4 3"} />
+      <path d={k.hessen} className="fill-karte-schrift/[0.04] stroke-karte-schrift/35" strokeWidth={uebersicht ? 0.8 : 1.2} strokeDasharray={uebersicht ? "2 2" : "4 3"} />
 
       {uebersicht ? (
         <>
-          <path d={k.ausschnittRahmen} className="fill-none stroke-foreground/70" strokeWidth={0.8} />
+          <path d={k.ausschnittRahmen} className="fill-none stroke-karte-schrift/70" strokeWidth={0.8} />
         </>
       ) : (
         <>
