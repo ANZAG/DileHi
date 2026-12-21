@@ -30,7 +30,9 @@
  *                     deren Lesen der Scanner dem Server aufgetragen hat
  *                     (source_text_jobs). Die Seiten ohne Text bekommen
  *                     eine Textebene, die Bilder bleiben; danach ist der
- *                     Auftrag erledigt.
+ *                     Auftrag erledigt. Dateien, die im Eingangskorb einer
+ *                     Quelle zugeordnet wurden, bekommen wie bei MODUS=text
+ *                     nur den Suchtext; die Datei bleibt, wie sie ist.
  *
  * Eingaben (Umgebung):
  *   FUNCTIONS_URL, QUELLEN_TOKEN   Zugang zur Edge Function
@@ -103,8 +105,10 @@ interface Quelle {
   file_size: number | null;
   mime_type: string | null;
   textSeiten: number;
-  /** Der Scanner hat das Lesen dem Server aufgetragen (Modus auftraege). */
+  /** Das Lesen ist dem Server aufgetragen (Modus auftraege). */
   nachts?: boolean;
+  /** Der Auftrag kam aus dem Eingangskorb: nur der Suchtext, die Datei bleibt. */
+  nurSuchtext?: boolean;
   epoch?: string | null;
 }
 
@@ -534,7 +538,17 @@ interface Bericht {
   nachfotografieren?: number;
 }
 
-async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoche?: string | null, nurTextebene = process.env.WEG === "textebene"): Promise<{ bericht: Bericht; texte: string[]; pdf?: Uint8Array; pruefung: { seite: number; grund: Nachfotografieren }[]; unsicher: Set<number> }> {
+/** Was ein Lauf mit einer Quelle tut; ohne Angabe gilt der MODUS. */
+interface Stufe {
+  /** Ein neues PDF bauen oder die Textebene ergänzen (Stufe 2). */
+  neuBauen: boolean;
+  /** Ein Scan vom Handy: Seiten zum Nachfotografieren vormerken. */
+  nachts: boolean;
+}
+
+const NUR_SUCHTEXT: Stufe = { neuBauen: false, nachts: false };
+
+async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoche?: string | null, nurTextebene = process.env.WEG === "textebene", stufe: Stufe = { neuBauen: NEU_BAUEN, nachts: NACHTS }): Promise<{ bericht: Bericht; texte: string[]; pdf?: Uint8Array; pruefung: { seite: number; grund: Nachfotografieren }[]; unsicher: Set<number> }> {
   const anfang = Date.now();
   const ordner = mkdtempSync(join(tmpdir(), "seiten-"));
   const zahl = seitenZahl(datei);
@@ -566,12 +580,12 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
     const ergaenzt = erzeuger.startsWith("DileHi Quellensammlung (Textebene");
     // Im nächtlichen Lauf kommt nur eine Textebene dazu; die Bilder des
     // Scanners bleiben, also darf auch ein von uns gebautes PDF.
-    const schonBearbeitet = NEU_BAUEN && !NACHTS && erzeuger.startsWith("DileHi Quellensammlung") && !ergaenzt;
+    const schonBearbeitet = stufe.neuBauen && !stufe.nachts && erzeuger.startsWith("DileHi Quellensammlung") && !ergaenzt;
     if (schonBearbeitet) bericht.ersetzen = "nein – schon bearbeitet";
     // WEG=textebene: auch Handyfotos nur um eine Textebene ergänzen – für
     // PDFs, deren Neubau grösser würde (die Bilder bleiben, der Text kommt dazu).
-    const weg = NEU_BAUEN && !schonBearbeitet
-      ? (nurTextebene || ergaenzt || NACHTS ? "textebene" : wegFuer(datei, zahl, zuLesen.length === zahl && zahl > 0))
+    const weg = stufe.neuBauen && !schonBearbeitet
+      ? (nurTextebene || ergaenzt || stufe.nachts ? "textebene" : wegFuer(datei, zahl, zuLesen.length === zahl && zahl > 0))
       : null;
     const bauen = weg === "neu";
     // Textebene auf Seiten ohne Text – und auf Seiten, deren alte Erkennung
@@ -580,11 +594,11 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
     if (weg) bericht.weg = weg === "neu" ? "neu gebaut" : `Textebene auf ${ebene.size} Seiten`;
     const pdfSeiten: (PdfSeite & { dpi: number })[] = new Array(zahl);
     const textSeiten: TextFuerSeite[] = [];
-    const alteWoerter = NEU_BAUEN ? dokument(datei).texte.reduce((n, t) => n + echteWoerter(t), 0) : 0;
+    const alteWoerter = stufe.neuBauen ? dokument(datei).texte.reduce((n, t) => n + echteWoerter(t), 0) : 0;
     // Stufe 2: Nur lesen, was gebraucht wird – beim Neubau alle Seiten, bei
     // der Textebene nur die Seiten ohne Text. Die übrigen behalten ihren
     // Text (sonst würde der Suchtext dieser Seiten beim Ersetzen leer).
-    if (NEU_BAUEN) {
+    if (stufe.neuBauen) {
       const noetig = bauen ? zuLesen : zuLesen.filter((i) => ebene.has(i));
       for (const i of zuLesen) if (!noetig.includes(i)) texte[i - 1] = imPdf[i - 1];
       zuLesen.splice(0, zuLesen.length, ...(schonBearbeitet ? [] : noetig));
@@ -698,7 +712,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             if (process.env.DEBUG_QUER) console.log(`  S${i}: ungedreht ${echteWoerter(rg.text)} Wörter, waagrecht ${waagrecht(rg.woerter).toFixed(2)}; gedreht waagrecht ${waagrecht(r.woerter).toFixed(2)}`);
             if (echteWoerter(rg.text) >= echteWoerter(r.text) && waagrecht(rg.woerter) >= 0.6) { r = rg; bild = g.bild; pdfBild = g.pdfBild; }
           }
-          if (NACHTS) {
+          if (stufe.nachts) {
             const grund = nachfotografieren(r, bild);
             if (grund) pruefung.push({ seite: i, grund });
             if (grund || r.sicherheit < 70) unsicher.add(i);
@@ -1281,21 +1295,31 @@ async function main() {
   for (const [n, q] of auswahl.entries()) {
     console.log(`\n[${n + 1}/${auswahl.length}] ${q.title} (${Math.round((q.file_size ?? 0) / 1e6)} MB)`);
     const datei = join(ordner, `${q.id}.pdf`);
+    const nurSuchtext = NACHTS && q.nurSuchtext === true;
     try {
+      // Wie bei MODUS=text: Wer schon Suchtext hat, ist fertig.
+      if (nurSuchtext && q.textSeiten >= 20) {
+        console.log(`  hat schon Text in der Suche (${q.textSeiten} Seiten)`);
+        await werkstatt("auftrag-erledigt", { sourceId: q.id });
+        continue;
+      }
       const { url } = await werkstatt<{ url: string }>("download", { sourceId: q.id });
       const r = await fetch(url);
       if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
-      let { bericht, texte, pdf, pruefung, unsicher } = await bearbeiten(datei, q.title, LIEST, q.epoch);
+      let { bericht, texte, pdf, pruefung, unsicher } = nurSuchtext
+        ? await bearbeiten(datei, q.title, true, q.epoch, false, NUR_SUCHTEXT)
+        : await bearbeiten(datei, q.title, LIEST, q.epoch);
       // Neubau zu gross: dann nur die Textebene – die Bilder bleiben, der Text kommt dazu.
       if (NEU_BAUEN && bericht.weg === "neu gebaut" && bericht.ersetzen === "nein – grösser") {
         console.log(`  Neubau zu gross (${bericht.neuMegabyte} MB) – stattdessen Textebene`);
         ({ bericht, texte, pdf, pruefung, unsicher } = await bearbeiten(datei, q.title, LIEST, q.epoch, true));
       }
       zuLesen.set(q.title, bericht.seiten - bericht.ausPdf);
-      if (MODUS === "text" && !bericht.fehler && texte.some((t) => t.trim())) {
+      const suchtext = MODUS === "text" || nurSuchtext;
+      if (suchtext && !bericht.fehler && texte.some((t) => t.trim())) {
         await werkstatt("text", { sourceId: q.id, seiten: texte });
-      } else if (MODUS === "text" && !bericht.fehler && bericht.hinweis && q.textSeiten > 0) {
+      } else if (suchtext && !bericht.fehler && bericht.hinweis && q.textSeiten > 0) {
         // Nicht lesbar und kein Text: Was noch in der Suche steht, ist
         // Zeichensalat aus einem früheren Lauf – weg damit.
         await werkstatt("text", { sourceId: q.id, seiten: [] });
@@ -1315,7 +1339,7 @@ async function main() {
         if (texte.some((t) => t.trim())) await werkstatt("text", { sourceId: q.id, seiten: texte });
         console.log(`  ersetzt: ${bericht.megabyte} MB → ${bericht.neuMegabyte} MB`);
       }
-      if (NACHTS && !bericht.fehler) {
+      if (NACHTS && !nurSuchtext && !bericht.fehler) {
         await werkstatt("pruefung", { sourceId: q.id, seiten: pruefung });
         if (pruefung.length) console.log(`  neu fotografieren: ${pruefung.map((x) => `S. ${x.seite} (${x.grund})`).join(", ")}`);
         if (texte.some((t) => t.trim())) {

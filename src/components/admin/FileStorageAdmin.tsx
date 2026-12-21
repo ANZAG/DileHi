@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
 import {
-  ladeQuellenInSupabase, ladeQuellenOhneSharePointDatei, quellenSchluessel
+  auftragAnstossen, ladeQuellenInSupabase, ladeQuellenOhneSharePointDatei, quellenSchluessel
 } from "@/daten/quellen";
 import { useToast } from "@/hooks/use-toast";
 import { useKategorien } from "@/hooks/useKategorien";
@@ -135,6 +135,9 @@ interface Eingang {
 
 const mb = (bytes: number) => `${(bytes / 1048576).toFixed(1)} MB`;
 
+/** Nur PDFs liest der Server; das Zuordnen bestellt dafür das Lesen. */
+const istPdf = (d: Eingang) => (d.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(d.name);
+
 /**
  * Der Eingangskorb.
  *
@@ -212,8 +215,12 @@ function Posteingang() {
     setFehler(gescheitert);
     setLaeuft(false);
     if (geschafft.length > 0) {
+      const pdfs = offen.filter((d) => geschafft.includes(d.id) && istPdf(d));
+      // Das Zuordnen hat das Lesen schon bestellt; so beginnt es gleich.
+      if (pdfs.length > 0) auftragAnstossen();
       toast({
         title: geschafft.length === 1 ? "Eine Datei zugeordnet" : `${geschafft.length} Dateien zugeordnet`,
+        description: pdfs.length > 0 ? "Den Text für die Suche liest der Server in den nächsten Minuten." : undefined,
       });
     }
     refetch();

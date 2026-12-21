@@ -162,6 +162,9 @@ Sehr grosse Scans über die Website hochzuladen ist mühsam. Schneller geht es
 4. Bei jeder Datei auswählen, wohin sie gehört: an eine vorhandene Quelle oder
    als neue Quelle in einer Epoche. Dann einmal **Dateien zuordnen** für alle.
    Die Dateien wandern dabei nach `Quellensammlung/<Epoche>/`.
+5. Mehr ist nicht zu tun: Bei PDFs liest der Server danach von selbst den
+   Text für die Suche (GitHub-Action „Quellen nachbearbeiten“, Modus
+   `auftraege`). Die Datei bleibt dabei, wie sie ist.
 
 Auch Scans aus **Quellensammlung → Scannen** mit „Weiß ich noch nicht" landen
 im Posteingang; ihr erkannter Text liegt schon bereit und gehört nach dem

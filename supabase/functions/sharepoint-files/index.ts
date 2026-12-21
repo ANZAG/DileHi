@@ -35,7 +35,8 @@ import { corsHeaders } from "../_shared/http.ts";
  *   delete          Quelle löschen, die Datei geht in den Papierkorb der Website.
  *   move            Eine Datei aus dem Supabase-Speicher nach SharePoint tragen.
  *   inbox           Was im Eingangskorb liegt und noch zu keiner Quelle gehört.
- *   claim           Eine Datei aus dem Eingangskorb einer Quelle zuordnen.
+ *   claim           Eine Datei aus dem Eingangskorb einer Quelle zuordnen und
+ *                   bei einem PDF das Lesen für die Suche bestellen.
  *   scan-hochladen  Hochladeadressen für Dateien eines angefangenen Buches
  *                   (Ordner Scanner/<projekt>, Tabelle scan_projects).
  *   scan-dateien    Seine Dateien mit Download-Adressen (alle oder `namen`).
@@ -263,6 +264,7 @@ Deno.serve(async (req) => {
           const { error } = await admin.from("sources")
             .update({ ...fileColumns(item), file_path: null, file_missing: false }).eq("id", sourceId);
           if (error) throw new Error(error.message);
+          await lesenBestellen(admin, item, user.id);
           return json(200, { ok: true, id: sourceId, name: item.name });
         }
 
@@ -278,6 +280,7 @@ Deno.serve(async (req) => {
           ...fileColumns(item),
         }).select("id").single();
         if (error) throw new Error(`Quelle nicht angelegt: ${error.message}`);
+        await lesenBestellen(admin, item, user.id);
         return json(200, { ok: true, id: data.id, name: item.name });
       }
 
@@ -314,6 +317,21 @@ Deno.serve(async (req) => {
     return json(status, { error: err instanceof Error ? err.message : String(err) });
   }
 });
+
+/**
+ * Bestellt für eine zugeordnete PDF-Datei das Lesen beim Server (Modus
+ * auftraege von „Quellen nachbearbeiten“), nur für den Suchtext. Hat ein
+ * Scan vom Handy schon einen Auftrag, bleibt seiner: Dort ergänzt der Server
+ * auch die Textebene im PDF.
+ */
+async function lesenBestellen(admin: SupabaseClient, item: DriveItem, wer: string): Promise<void> {
+  const pdf = (item.file?.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(item.name);
+  if (!pdf) return;
+  const { error } = await admin.from("source_text_jobs")
+    .upsert({ file_key: item.id, created_by: wer, nur_suchtext: true }, { onConflict: "file_key", ignoreDuplicates: true });
+  // Die Zuordnung steht schon; ohne Auftrag lässt sich der Text noch von Hand lesen.
+  if (error) console.error(`Lesen nicht bestellt: ${error.message}`);
+}
 
 function fileColumns(item: DriveItem) {
   return {
