@@ -191,12 +191,29 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    ist, liest die Texterkennung gleich nach der Aufnahme an zwei Streifen der
    Seite (ein bis drei Sekunden). Kommt der Hinweis erst nach der nächsten
    Aufnahme, nennt er die Seitenzahlen. Karten, Abbildungen und Einbände
-   gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe.
+   gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe, und
+   gewarnt wird nur bei grober Unschärfe.
 
-5. **PDF bauen und hochladen.** Das PDF zeigt die Seitenbilder. Den Text
-   liest danach der Server und legt ihn unsichtbar darüber – suchen und
-   markieren geht dann wie bei einem Scan aus dem Kopierer – und in die
-   Datenbank, sodass er in der Quellensammlung durchsuchbar ist.
+5. **Fertig – an den Server geben.** Das PDF baut der Server, nicht das
+   Gerät: Ein Buch mit 700 Seiten sprengt im Browser den Speicher eines
+   Handys. Der Knopf wartet, bis die Sicherung alles oben hat (Seiten und
+   Stand mit den Angaben), und trägt dann in `scan_projects` den Auftrag
+   ein (`finish_requested_at`). „Quellen nachbearbeiten“ (Modus
+   `auftraege`, gleich angestossen) holt die Seiten aus der Sicherung, baut
+   in der Reihenfolge der Sitzung das PDF (Seiten über 2400 Punkte
+   verkleinert, JPEG 75), lädt es nach Quellensammlung/<Epoche> oder in den
+   Posteingang und folgt der Weiche mit den Rechten dessen, der gescannt hat
+   (neue Quelle, an eine Quelle hängen). Im selben Lauf liest er den Text;
+   danach sind Ordner und Eintrag des Buches weg. Ist das PDF schon oben,
+   lädt ein zweiter Versuch es nicht noch einmal hoch (`finish_item_id`).
+   Scheitert etwas (etwa eine Seite fehlt in der Sicherung), steht der Grund
+   unter *Angefangene Bücher* mit „Nochmal versuchen“ und „Weitermachen“.
+   Nur neu fotografierte Seiten einer Quelle baut das Gerät selbst zum PDF.
+
+   Das PDF zeigt die Seitenbilder. Den Text liest der Server und legt ihn
+   unsichtbar darüber – suchen und markieren geht dann wie bei einem Scan
+   aus dem Kopierer – und in die Datenbank, sodass er in der
+   Quellensammlung durchsuchbar ist.
 
    Hat eine Seite viele unsichere Wörter (ab 8), liest die App sie auch
    ×0,8 und ×1,2 vergrössert; die Lesung mit den wenigsten unsicheren
@@ -328,6 +345,9 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   (Grenze 1800). Über die ganze Seite gemittelt galt vorher jede scharfe
   Farbtafel als unscharf und eine verwackelte nie. Stein: Text unscharf
   2967/3156, scharf 4311–5738; Tafel unscharf 519, scharf 3138–4468.
+  Bleistiftzeichnungen, Fotos und weiche Lithografien messen aber auch
+  scharf nur 690–1540 (Nassau-Band); deshalb warnt eine Bildseite erst
+  unter 600, also nur bei grober Unschärfe.
 - **Lesbarkeit (Textseiten):** Die Bildschärfe hängt an Schriftgrösse und
   Rauschen; an einem Band mit 748 Handyfotos übersah sie zwei Drittel der
   verwackelten Seiten. Deshalb liest Tesseract nach jeder Aufnahme zwei
@@ -457,7 +477,8 @@ erkennt sie an der geringen Sicherheit und lässt sie aus.
 
 **Text auf dem Server** (Handy und Rechner gleich): Der Scanner liest nur
 die ersten 16 Seiten – genug für Titel und Autor –, legt aber keinen Text
-ins PDF. Beim Hochladen merkt er die Datei in `source_text_jobs` vor, und
+ins PDF. Baut der Server das PDF eines abgegebenen Buches, merkt er es in
+`source_text_jobs` vor, und
 „Quellen nachbearbeiten“ (Modus `auftraege`, angestossen gleich nach dem
 Hochladen, sonst alle Viertelstunde) liest alle Seiten mit demselben
 Werkzeug, setzt eine Textebene ins PDF (die Bilder bleiben), legt den
@@ -668,8 +689,8 @@ Text mit.
 
 ## Zwischenspeicher
 
-Jede Aufnahme liegt sofort im Browser (IndexedDB), bis das PDF hochgeladen
-ist. Ein Absturz, ein gesperrtes Handy oder ein geschlossener Reiter kosten
+Jede Aufnahme liegt sofort im Browser (IndexedDB), bis das Buch an den
+Server gegeben ist. Ein Absturz, ein gesperrtes Handy oder ein geschlossener Reiter kosten
 also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Scheitert
 das Hochladen auf halbem Weg, merkt sich die Seite, was schon geschafft ist,
 und lädt beim zweiten Versuch nicht noch einmal hoch.
@@ -704,13 +725,19 @@ wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
   Fortsetzen noch hoch), holen Vorschau und Texterkennung sie nach.
 - Ging es mit dem Buch auf einem anderen Gerät weiter, bietet der Scanner
   an, diesen Stand zu holen.
-- Ist das PDF hochgeladen oder wird das Buch verworfen, verschwinden Ordner
-  und Eintrag. Der Ordner `Scanner` erscheint nicht im Eingangskorb.
+- Hat der Server das PDF gebaut und eingetragen oder wird das Buch
+  verworfen, verschwinden Ordner und Eintrag. Ein abgegebenes Buch steht
+  bis dahin unter *Angefangene Bücher* mit „Der Server macht das PDF“. Der
+  Ordner `Scanner` erscheint nicht im Eingangskorb.
 - Für die Fehlersuche liegen dort die Originalfotos so, wie die Kamera sie
   geliefert hat.
 
 Edge Function `sharepoint-files`, Aktionen `scan-hochladen`, `scan-dateien`,
-`scan-loeschen` (nur für eigene Bücher). Code in `src/lib/scan/sicherung.ts`
+`scan-loeschen` (nur für eigene Bücher); den Auftrag „PDF bauen“ arbeitet
+`quellen-werkstatt` ab (`buecher`, `buch-dateien`, `buch-hochladen`,
+`buch-hochgeladen`, `buch-fertig`, `buch-fehler`). Der Nutzer darf in
+`scan_projects` nur Titel, Seitenzahl, Gerät und den Auftrag schreiben,
+nie die Datei des PDFs. Code in `src/lib/scan/sicherung.ts`
 und `src/daten/scanBuecher.ts`.
 
 ## Aufbau für gute Ergebnisse

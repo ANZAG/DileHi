@@ -138,6 +138,9 @@ describe("Qualitätsprüfung", () => {
     expect(seitePruefen(befund({ bildseite: true, schaerfe: 2600, schaerfeBild: 3400, schaerfeFelder: 120 })).gruende).toEqual([]);
     // Verwackelte Tafel (Stein S. 72): auch ohne Zeilen erkannt.
     expect(seitePruefen(befund({ bildseite: true, zeilen: 0.5, schaerfe: 280, schaerfeBild: 520, schaerfeFelder: 74 })).gruende).toEqual(["unscharf"]);
+    // Weiche Bleistiftzeichnung oder Foto, scharf fotografiert: keine Warnung.
+    expect(seitePruefen(befund({ bildseite: true, zeilen: 0.5, schaerfe: 400, schaerfeBild: 690, schaerfeFelder: 112 })).gruende).toEqual([]);
+    expect(seitePruefen(befund({ bildseite: true, schaerfe: 900, schaerfeBild: 1540, schaerfeFelder: 236 })).gruende).toEqual([]);
     // Ältere Aufnahme ohne feldweise Messung: keine Warnung für Bildseiten.
     expect(seitePruefen(befund({ bildseite: true, schaerfe: 300 })).gruende).toEqual([]);
   });
