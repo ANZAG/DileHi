@@ -67,6 +67,16 @@ describe("seitenDokument", () => {
     expect(seitenDokument(vorlage, { seite: { ...seite, noindex: true }, marke, menue })).toContain('content="noindex, nofollow"');
   });
 
+  it("nennt frühere Auftritte als Events im Text", () => {
+    const mitAuftritten = {
+      ...seite,
+      content: { content: [{ type: "Auftritte", props: { auftritte: [{ jahre: "2019", titel: "Burgfest", ort: "Musterburg" }] } }] },
+    };
+    const root = seitenDokument(vorlage, { seite: mitAuftritten, marke, menue }).split('<div id="root">')[1];
+    expect(root).toMatch(/<script type="application\/ld\+json">\{"@context":"https:\/\/schema.org","@graph":\[\{"@type":"Event","name":"Burgfest","startDate":"2019"/);
+    expect(root).toContain('"url":"https://www.example.org/verein"');
+  });
+
   it("lässt kein Skript aus dem Seiteninhalt durch", () => {
     const boese = { ...seite, content: { content: [{ type: "Textabschnitt", props: { inhalt: "<p>x</p><script>alert(1)</script>" } }] } };
     const aus = seitenDokument(vorlage, { seite: boese, marke, menue });

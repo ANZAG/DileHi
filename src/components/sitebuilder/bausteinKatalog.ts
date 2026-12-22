@@ -71,6 +71,13 @@ export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
   },
 
   // Bild und Text
+  Auftritte: {
+    kurz: "Wo ihr schon zu sehen wart: Jahr, Veranstaltung, Ort und Veranstalter mit Link.",
+    skizze: [0, 1, 2].flatMap((i): Skizze => [
+      ["linie", 10, 14 + i * 18, 100, 1], ["wort", 10, 19 + i * 18, 14, 3],
+      ["titel", 34, 18 + i * 18, 44, 4], ["text", 34, 25 + i * 18, 60, 3],
+    ]),
+  },
   ZweiSpalten: {
     kurz: "Text auf der einen Seite, ein Bild auf der anderen.",
     skizze: [["titel", 8, 16, 46, 5], ["text", 8, 26, 50, 30], ["bild", 64, 14, 48, 44]],

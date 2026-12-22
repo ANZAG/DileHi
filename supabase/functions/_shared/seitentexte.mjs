@@ -20,11 +20,11 @@ export const TEXTFELDER = [
 ];
 
 /**
- * Textfelder, die bewusst nicht übersetzt werden: Namen von Personen und
- * Einrichtungen und die Bezeichnung einer Lizenz. Eine Maschine macht aus
+ * Textfelder, die bewusst nicht übersetzt werden: Namen von Personen,
+ * Einrichtungen und Orten und die Bezeichnung einer Lizenz. Eine Maschine macht aus
  * „Hans Müller" sonst gelegentlich „Hans Miller".
  */
-export const EIGENNAMEN = ["name", "license"];
+export const EIGENNAMEN = ["name", "license", "ort"];
 
 /** Felder mit einer Zieladresse. */
 export const ZIELFELDER = ["ziel", "ziel1", "ziel2", "zielFrei"];

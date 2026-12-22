@@ -140,6 +140,8 @@ const de = {
 
   /** Verweis unter einem Bild im Zeitstrahl auf die Seite der Darstellung. */
   zurDarstellung: "Zur Darstellung",
+  /** Vor dem Gastgeber eines früheren Auftritts. */
+  auftrittGastgeber: "auf Einladung von {name}",
   /**
    * Lagekarte im Zeitstrahl der Startseite: Legende, Beschreibung für
    * Screenreader und Quellen je Zeitpunkt. Leere Werte erscheinen nicht.
@@ -292,6 +294,7 @@ const en: Texte = {
   beschriftet: "{name}: {wert}",
 
   zurDarstellung: "About this portrayal",
+  auftrittGastgeber: "hosted by {name}",
   lagekarte: {
     hessenHeute: "Hesse today",
     quellen: "Map data: HistoGIS (ÖAW, CC BY 4.0), Natural Earth, © OpenStreetMap contributors (ODbL).",
@@ -431,6 +434,7 @@ const fr: Texte = {
   beschriftet: "{name} : {wert}",
 
   zurDarstellung: "Voir la reconstitution",
+  auftrittGastgeber: "à l’invitation de {name}",
   lagekarte: {
     hessenHeute: "Hesse actuelle",
     quellen: "Données cartographiques : HistoGIS (ÖAW, CC BY 4.0), Natural Earth, © les contributeurs d’OpenStreetMap (ODbL).",
