@@ -4,8 +4,9 @@ import {
   FotoNebenKopf, TextMitEinzug,
   Einzelbild, Galerie, Karten, Lagekarte, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
   Quellen, Rahmenkasten, Seitenkopf, Termine, Textabschnitt, Titelbild, Trennlinie,
-  Ueberschrift, Veranstalteranfrage, ZweiSpalten,
+  Ueberschrift, Veranstalteranfrage, ZweiSpalten, Auftritte,
 } from "./bausteine";
+import type { Auftritt } from "@/lib/auftritte.mjs";
 import { Aktionskaesten, Eckdaten, Willkommen, Zeitstrahl } from "./bausteineStartseite";
 import { Hinweiskasten, KASTEN_STILE, KASTEN_SYMBOLE, type KastenSymbol } from "./Hinweiskasten";
 import { Vereinsangaben } from "./Vereinsangaben";
@@ -231,6 +232,7 @@ export type Bausteine = {
     bildSeite: "links" | "rechts";
   } & typeof gemeinsameVorgaben;
   Kennzahlen: { eintraege: { titel: string; wert: string }[] } & typeof gemeinsameVorgaben;
+  Auftritte: { ueberschrift?: string; einleitung?: string; auftritte: Auftritt[] } & typeof layoutVorgaben;
   Einzelbild: {
     bildSchluessel: string;
     bildunterschrift?: string;
@@ -339,7 +341,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
     anfang: { title: "Seitenanfang", components: ["Seitenkopf", "Titelbild", "FotoNebenKopf", "Willkommen"] },
     text: {
       title: "Text",
-      components: ["Ueberschrift", "Textabschnitt", "TextMitEinzug", "Rahmenkasten", "Hinweiskasten", "Kennzahlen"],
+      components: ["Ueberschrift", "Textabschnitt", "TextMitEinzug", "Rahmenkasten", "Hinweiskasten", "Kennzahlen", "Auftritte"],
     },
     bildUndText: { title: "Bild und Text", components: ["ZweiSpalten", "BildMitKasten", "FotoMitKarte"] },
     bilder: { title: "Bilder", components: ["Einzelbild", "Lagekarte", "Galerie", "Personenbilder", "Bildnachweise", "Logos"] },
@@ -785,6 +787,36 @@ export const puckConfig: Config<{ components: Bausteine }> = {
         hintergrund: "karte",
       },
       render: alsBaustein(Kennzahlen),
+    },
+
+    Auftritte: {
+      label: "Auftritte",
+      fields: {
+        ueberschrift: { type: "text", label: "Überschrift" },
+        einleitung: { type: "textarea", label: "Text darunter" },
+        auftritte: {
+          type: "array", label: "Auftritte (neueste oben)",
+          arrayFields: {
+            jahre: { type: "text", label: "Jahr oder Jahre, z. B. 2018, 2019" },
+            titel: { type: "text", label: "Veranstaltung" },
+            ort: { type: "text", label: "Ort" },
+            name: { type: "text", label: "Veranstalter" },
+            ziel: { type: "text", label: "Website des Veranstalters" },
+            text: { type: "textarea", label: "Was wir gezeigt haben" },
+          },
+          getItemSummary: (item: { jahre?: string; titel?: string }) =>
+            [item?.jahre, item?.titel].filter(Boolean).join(" · ") || "Auftritt",
+        },
+        ...layoutFelder,
+      },
+      defaultProps: {
+        ...layoutVorgaben,
+        ueberschrift: "Wo wir schon waren",
+        einleitung: "",
+        auftritte: [],
+        abstandOben: "weit",
+      },
+      render: alsBaustein(Auftritte),
     },
 
     Einzelbild: {

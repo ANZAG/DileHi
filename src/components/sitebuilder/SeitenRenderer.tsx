@@ -2,7 +2,7 @@ import {
   Abstandhalter, Besucherhinweis, BildMitKasten, Bildnachweise, Darstellungen, EigenesHtml, FotoMitKarte,
   FotoNebenKopf, TextMitEinzug, Einzelbild, Galerie, Karten, Lagekarte, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
   Quellen, Rahmenkasten, Seitenkopf, Termine, Textabschnitt, Titelbild, Trennlinie,
-  Ueberschrift, Veranstalteranfrage, ZweiSpalten,
+  Ueberschrift, Veranstalteranfrage, ZweiSpalten, Auftritte,
 } from "./bausteine";
 import { Aktionskaesten, Eckdaten, Willkommen, Zeitstrahl } from "./bausteineStartseite";
 import { Hinweiskasten } from "./Hinweiskasten";
@@ -28,6 +28,7 @@ const BAUSTEINE: Record<string, BausteinKomponente> = {
   Rahmenkasten,
   Personenbilder,
   Kennzahlen,
+  Auftritte,
   Einzelbild,
   Lagekarte,
   Karten,

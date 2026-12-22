@@ -3,7 +3,7 @@ import { render, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactElement, ReactNode } from "react";
-import { Karten, Knopf, Logos } from "@/components/sitebuilder/bausteine";
+import { Auftritte, Karten, Knopf, Logos } from "@/components/sitebuilder/bausteine";
 import { Aktionskaesten } from "@/components/sitebuilder/bausteineStartseite";
 import { Hinweiskasten } from "@/components/sitebuilder/Hinweiskasten";
 import { useSiteMenu } from "@/hooks/useSiteMenu";
@@ -66,6 +66,10 @@ describe("Bausteine mit einem Skript als Ziel", () => {
 
   it("Aktionskästen", () => {
     expect(ohneSkript(adressen(<Aktionskaesten kaesten={[{ titel: "Mit", text: "", knopf: "Los", ziel: SKRIPT }]} />))).toBe(true);
+  });
+
+  it("Auftritte", () => {
+    expect(adressen(<Auftritte auftritte={[{ titel: "Fest", name: "Burgverein", ziel: SKRIPT }]} />)).toEqual([]);
   });
 
   it("Logos", () => {

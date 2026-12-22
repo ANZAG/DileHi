@@ -15,3 +15,4 @@ export * from "./karte";
 export * from "./personenUndKarten";
 export * from "./struktur";
 export * from "./anbindungen";
+export * from "./auftritte";

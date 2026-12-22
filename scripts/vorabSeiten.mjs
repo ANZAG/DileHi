@@ -23,6 +23,7 @@ import {
   SPRACHNAMEN, SPRACHRAUM, STANDARDSPRACHE, ZUSATZSPRACHEN, seitentexte, sprachPfad, sprachfassungen,
 } from "../src/lib/sprachen.mjs";
 import { zieleUmrechnen } from "../supabase/functions/_shared/seitentexte.mjs";
+import { auftritteAlsDaten, auftritteDerSeite } from "../src/lib/auftritte.mjs";
 
 /** Das Verzeichnis im Build, in dem die fertigen Seiten liegen. */
 export const VORAB_ORDNER = "_vorab";
@@ -388,10 +389,15 @@ export function seitenDokument(vorlage, {
   const { html: text, hatH1 } = seitenInhalt(daten, bilderInSprache(bilder, texte));
   const kopf = hatH1 ? "" : `<h1>${html(seite.title)}</h1>\n`;
   const fassungen = sprachfassungen(basis, pfadVon(seite.slug), sprachen);
+  const kanonisch = basis ? `${basis}${sprachPfad(pfadVon(seite.slug), sprache)}` : undefined;
+  // Im Text statt im Kopf: Der Kopf hat schon die Angaben zur Seite, und die
+  // Anwendung schreibt die Auftritte beim Start ohnehin selbst in die Seite.
+  const auftritte = auftritteAlsDaten(auftritteDerSeite(daten), eigene, kanonisch);
+  const auftrittDaten = auftritte ? `\n<script type="application/ld+json">${skriptJson(auftritte)}</script>` : "";
   return dokument(vorlage, {
     titel: seitenTitel(seite, eigene),
     beschreibung: seitenBeschreibung(seite, eigene),
-    kanonisch: basis ? `${basis}${sprachPfad(pfadVon(seite.slug), sprache)}` : undefined,
+    kanonisch,
     typ: seite.seo_type === "organisation" ? "website" : "article",
     noindex: Boolean(seite.noindex),
     jsonLd: strukturierteDaten(seite, eigene, sprache, kopfbild?.src),
@@ -399,7 +405,7 @@ export function seitenDokument(vorlage, {
     teilbild: kopfbild?.src || vereinsbild,
     sprache,
     fassungen,
-    inhalt: koerper({ marke: eigene, menue, sprache, texte, fassungen, inhalt: `<article>\n${kopf}${text}\n</article>` }),
+    inhalt: koerper({ marke: eigene, menue, sprache, texte, fassungen, inhalt: `<article>\n${kopf}${text}${auftrittDaten}\n</article>` }),
   });
 }
 

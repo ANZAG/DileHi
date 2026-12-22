@@ -7,6 +7,7 @@
  */
 
 import { seitentexte, sprachPfad } from "./sprachen.mjs";
+import { veranstalterAdresse } from "./auftritte.mjs";
 
 /** Die Startseite liegt unter der blanken Adresse, nicht unter /startseite. */
 export function pfadVon(slug) {
@@ -171,6 +172,32 @@ function abbildung(bild, unterschrift) {
 }
 
 /**
+ * Der Baustein „Auftritte“ als Liste: Jahr und Veranstaltung, Ort und
+ * Veranstalter mit Link. Der allgemeine Weg über TEXTFELDER kennt keine
+ * Links – gerade der Link zum Gastgeber ist hier aber der Beleg.
+ */
+function auftritteTeile(props) {
+  const wert = (obj, k) => (typeof obj?.[k] === "string" ? obj[k].trim() : "");
+  const eintraege = (Array.isArray(props.auftritte) ? props.auftritte : []).filter((a) => wert(a, "titel"));
+  if (eintraege.length === 0) return [];
+
+  const teile = [];
+  if (wert(props, "ueberschrift")) teile.push({ art: "kopf", ebene: 2, text: wert(props, "ueberschrift") });
+  if (wert(props, "einleitung")) teile.push(absatz(wert(props, "einleitung")));
+  const zeilen = eintraege.map((a) => {
+    const adresse = veranstalterAdresse(a.ziel);
+    const name = escHtml(wert(a, "name"));
+    const gastgeber = name && adresse ? `<a href="${escHtml(adresse)}">${name}</a>` : name;
+    const kopf = [wert(a, "jahre"), wert(a, "titel")].filter(Boolean).map(escHtml).join(" – ");
+    const wo = [escHtml(wert(a, "ort")), gastgeber].filter(Boolean).join(", ");
+    const was = wert(a, "text") ? ` ${escHtml(wert(a, "text"))}` : "";
+    return `<li><strong>${kopf}</strong>${wo ? ` (${wo})` : ""}${was}</li>`;
+  });
+  teile.push({ art: "html", html: `<ul>\n${zeilen.join("\n")}\n</ul>` });
+  return teile;
+}
+
+/**
  * Das Bild im Kopf der Seite, wenn sie mit einem beginnt. Gesucht wird nur in
  * den ersten beiden Bausteinen: Ein Bild weiter unten steht nicht für die
  * ganze Seite.
@@ -201,6 +228,10 @@ export function seitenInhalt(daten, bilder) {
   const teile = [];
   for (const block of bloecke) {
     const props = block?.props && typeof block.props === "object" ? block.props : {};
+    if (block?.type === "Auftritte") {
+      teile.push(...auftritteTeile(props));
+      continue;
+    }
     const schluessel = props.bildSchluessel;
     const bild = typeof schluessel === "string" ? bilder?.[schluessel] : undefined;
     if (bild?.src) teile.push({ art: "bild", html: abbildung(bild, props.bildunterschrift) });
