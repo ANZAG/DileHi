@@ -1,8 +1,12 @@
+import { useQuery } from "@tanstack/react-query";
 import { useBranding } from "@/hooks/useBranding";
+import { ladeAuftritte, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useSprache } from "@/hooks/useSprache";
 import { mitWerten } from "@/lib/texte";
 import { alsSkriptText } from "@/lib/termineDaten";
-import { auftritteAlsDaten, veranstalterAdresse, type Auftritt } from "@/lib/auftritte.mjs";
+import {
+  auftritteAlsDaten, auftritteAusTerminen, auftritteZusammenfuehren, veranstalterAdresse, type Auftritt,
+} from "@/lib/auftritte.mjs";
 import { abstandKlasse, breitenKlasse } from "../gestaltung";
 import { type Gemeinsam } from "./gemeinsam";
 
@@ -12,14 +16,29 @@ import { type Gemeinsam } from "./gemeinsam";
  *
  * Für Museen und Veranstalter ist das der Beleg, dass es den Verein wirklich
  * gibt; für Suchmaschinen stehen die Auftritte zusätzlich als Events mit dem
- * Verein als Mitwirkendem in der Seite. Die Reihenfolge ist die im Editor.
+ * Verein als Mitwirkendem in der Seite.
+ *
+ * Mit Kalender kommen die vergangenen Termine mit Haken „Als Auftritt zeigen“
+ * dazu, neueste zuerst; Einträge im Editor mit gleichem Titel oder Ort
+ * ergänzen sie um ältere Jahre und einen Satz. Ohne Kalender gilt die
+ * Reihenfolge im Editor.
  */
 export function Auftritte({
-  ueberschrift, einleitung, auftritte, breite, abstandOben, abstandUnten, abstand,
-}: Gemeinsam & { ueberschrift?: string; einleitung?: string; auftritte: Auftritt[] }) {
+  ueberschrift, einleitung, ausKalender, auftritte, breite, abstandOben, abstandUnten, abstand,
+}: Gemeinsam & {
+  ueberschrift?: string; einleitung?: string; ausKalender?: "ja" | "nein"; auftritte: Auftritt[];
+}) {
   const { t } = useSprache();
   const verein = useBranding();
-  const liste = (auftritte ?? []).filter((a) => a?.titel?.trim());
+  const mitKalender = ausKalender !== "nein";
+  const { data: termine = [] } = useQuery({
+    queryKey: veranstaltungSchluessel.auftritte(),
+    queryFn: () => ladeAuftritte(),
+    enabled: mitKalender,
+  });
+  const vonHand = auftritte ?? [];
+  const liste = (mitKalender ? auftritteZusammenfuehren(auftritteAusTerminen(termine), vonHand) : vonHand)
+    .filter((a) => a?.titel?.trim());
   if (liste.length === 0) return null;
 
   const fuerSuchmaschinen = auftritteAlsDaten(

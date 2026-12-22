@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import { aktiveNachName, useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { Hilfe } from "@/components/Hilfe";
 import { TERMIN_GRENZEN, zeichenAnzeige } from "./zeichengrenzen";
+import type { AuftrittAngaben } from "./types";
 
 interface Props {
   title: string; setTitle: (v: string) => void;
@@ -23,6 +24,9 @@ interface Props {
   organizerId?: string;
   setOrganizerId?: (v: string) => void;
   canChangeOrganizer?: boolean;
+  /** Ohne Angabe bietet das Formular den Haken „Als Auftritt zeigen“ nicht an. */
+  auftritt?: AuftrittAngaben;
+  setAuftritt?: (v: AuftrittAngaben) => void;
 }
 
 /**
@@ -55,6 +59,7 @@ export default function EventFormDialog({
   allDay, setAllDay, isPublic, setIsPublic,
   canSetPublic, isEdit, wantForumThread, setWantForumThread,
   organizerId, setOrganizerId, canChangeOrganizer,
+  auftritt, setAuftritt,
 }: Props) {
   const { data: verzeichnis } = useMitgliederverzeichnis({ enabled: !!canChangeOrganizer && isEdit });
   const members = useMemo(() => aktiveNachName(verzeichnis ?? []), [verzeichnis]);
@@ -127,6 +132,9 @@ export default function EventFormDialog({
           </div>
         )}
       </div>
+      {canSetPublic && isPublic && auftritt && setAuftritt && (
+        <AuftrittFelder auftritt={auftritt} setAuftritt={setAuftritt} isEdit={isEdit} />
+      )}
       {/* Auf dem Handy untereinander: Ein Datumsfeld braucht rund 180 px,
           in zwei Spalten blieben davon 150. */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -170,6 +178,60 @@ export default function EventFormDialog({
             </span>
           </span>
         </label>
+      )}
+    </div>
+  );
+}
+
+/**
+ * Haken „Als Auftritt zeigen“ und, wenn er gesetzt ist, der Gastgeber. Die
+ * beiden Felder erscheinen erst dann, damit ein gewöhnlicher Termin nicht
+ * mehr Felder hat als nötig.
+ */
+function AuftrittFelder({ auftritt, setAuftritt, isEdit }: {
+  auftritt: AuftrittAngaben; setAuftritt: (v: AuftrittAngaben) => void; isEdit: boolean;
+}) {
+  const id = `alsAuftritt-${isEdit ? "edit" : "create"}`;
+  return (
+    <div className="space-y-3">
+      <div className="flex items-center gap-2">
+        <input
+          type="checkbox"
+          id={id}
+          checked={auftritt.zeigen}
+          onChange={(e) => setAuftritt({ ...auftritt, zeigen: e.target.checked })}
+          className="rounded border-input"
+        />
+        <label htmlFor={id} className="text-sm font-medium cursor-pointer">
+          Auf der Website als Auftritt zeigen
+        </label>
+        <Hilfe k="termin_auftritt" />
+      </div>
+      {auftritt.zeigen && (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pl-6">
+          <div>
+            <label htmlFor={`${id}-veranstalter`} className="text-sm font-medium">Veranstalter</label>
+            <Input
+              id={`${id}-veranstalter`}
+              value={auftritt.veranstalter}
+              onChange={(e) => setAuftritt({ ...auftritt, veranstalter: e.target.value })}
+              maxLength={TERMIN_GRENZEN.veranstalter}
+              placeholder="z. B. Burgverein Frauenstein"
+            />
+          </div>
+          <div>
+            <label htmlFor={`${id}-adresse`} className="text-sm font-medium">Website des Veranstalters</label>
+            <Input
+              id={`${id}-adresse`}
+              type="url"
+              inputMode="url"
+              value={auftritt.veranstalterUrl}
+              onChange={(e) => setAuftritt({ ...auftritt, veranstalterUrl: e.target.value })}
+              maxLength={TERMIN_GRENZEN.veranstalterAdresse}
+              placeholder="https://…"
+            />
+          </div>
+        </div>
       )}
     </div>
   );

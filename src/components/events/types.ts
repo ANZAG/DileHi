@@ -8,8 +8,38 @@ export interface Event {
   end_date: string | null;
   all_day: boolean;
   is_public: boolean;
+  /** Erscheint nach dem Termin auf der Website unter den Auftritten. */
+  als_auftritt?: boolean;
+  veranstalter?: string | null;
+  veranstalter_url?: string | null;
   created_by: string;
   created_at: string;
+}
+
+/** Ob und mit welchem Gastgeber ein öffentlicher Termin als Auftritt gezeigt wird. */
+export interface AuftrittAngaben {
+  zeigen: boolean;
+  veranstalter: string;
+  veranstalterUrl: string;
+}
+
+export const KEIN_AUFTRITT: AuftrittAngaben = { zeigen: false, veranstalter: "", veranstalterUrl: "" };
+
+/**
+ * Die Spalten zu den Auftritts-Angaben. Ein interner Termin ist nie ein
+ * Auftritt – sonst stünde er nach dem Abwählen von „Öffentlich“ trotzdem in
+ * den Daten für die Website.
+ */
+export function auftrittSpalten(oeffentlich: boolean, a: AuftrittAngaben) {
+  const zeigen = oeffentlich && a.zeigen;
+  const adresse = a.veranstalterUrl.trim();
+  return {
+    als_auftritt: zeigen,
+    veranstalter: a.veranstalter.trim() || null,
+    // Wer „burgverein.de“ einträgt, meint die Website; die Datenbank nimmt
+    // nur Adressen mit http(s).
+    veranstalter_url: adresse ? (/^https?:\/\//i.test(adresse) ? adresse : `https://${adresse}`) : null,
+  };
 }
 
 export interface Attendee {

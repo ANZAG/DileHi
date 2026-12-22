@@ -76,6 +76,82 @@ export function auftritteAlsDaten(auftritte, verein, seitenAdresse) {
   return { "@context": "https://schema.org", "@graph": eintraege.slice(0, HOECHSTENS) };
 }
 
+/** Vergleichsform für Titel und Orte: ohne Gross/klein und doppelte Leerzeichen. */
+const schluessel = (wert) => text(wert).toLowerCase().replace(/\s+/g, " ");
+
+/**
+ * Termine aus dem Kalender als Auftritte: derselbe Titel an mehreren Daten
+ * wird ein Eintrag mit allen Jahren. Ort und Veranstalter kommen vom jüngsten
+ * Termin, der sie hat.
+ *
+ * @param termine Vergangene Termine, die als Auftritt gezeigt werden sollen.
+ */
+export function auftritteAusTerminen(termine) {
+  const gruppen = new Map();
+  const juengste = [...(Array.isArray(termine) ? termine : [])]
+    .filter((t) => text(t?.title) && text(t?.start_date))
+    .sort((a, b) => text(b.start_date).localeCompare(text(a.start_date)));
+  for (const t of juengste) {
+    const k = schluessel(t.title);
+    const g = gruppen.get(k) ?? { titel: text(t.title), jahre: [], ort: "", name: "", ziel: "" };
+    g.jahre.push(text(t.start_date).slice(0, 4));
+    g.ort ||= text(t.location);
+    g.name ||= text(t.veranstalter);
+    g.ziel ||= text(t.veranstalter_url);
+    gruppen.set(k, g);
+  }
+  return [...gruppen.values()].map((g) => ({ ...g, jahre: jahreIn(g.jahre.join(" ")).join(", ") }));
+}
+
+/**
+ * Einträge aus dem Kalender und von Hand in einer Liste, neueste zuerst.
+ *
+ * Steht ein Auftritt in beiden – gleicher Titel oder gleicher Ort –, wird er
+ * einer: Die Jahre kommen zusammen, was von Hand eingetragen ist, geht vor.
+ * So lassen sich Jahre vor dem Kalender und ein Satz zum Auftritt von Hand
+ * ergänzen. Der Ort zählt mit, weil ein übersetzter Titel nicht mehr zum
+ * deutschen im Kalender passt.
+ */
+export function auftritteZusammenfuehren(kalender, hand) {
+  const liste = (Array.isArray(kalender) ? kalender : []).map((a) => ({ ...a }));
+  for (const h of Array.isArray(hand) ? hand : []) {
+    if (!text(h?.titel)) continue;
+    const gleich = liste.find((a) =>
+      schluessel(a.titel) === schluessel(h.titel) || (text(h.ort) && schluessel(a.ort) === schluessel(h.ort)));
+    if (!gleich) {
+      liste.push({ ...h });
+      continue;
+    }
+    for (const feld of ["titel", "ort", "name", "ziel", "text"]) {
+      if (text(h[feld])) gleich[feld] = h[feld];
+    }
+    gleich.jahre = jahreIn(`${gleich.jahre ?? ""} ${h.jahre ?? ""}`).join(", ") || text(h.jahre) || gleich.jahre;
+  }
+  const neuestes = (a) => jahreIn(a.jahre).at(-1) ?? "";
+  // Stabil sortiert: Bei gleichem Jahr bleibt die Reihenfolge von Kalender und Editor.
+  return liste
+    .map((a, i) => ({ a, i }))
+    .sort((x, y) => neuestes(y.a).localeCompare(neuestes(x.a)) || x.i - y.i)
+    .map(({ a }) => a);
+}
+
+/**
+ * Die Seite mit den Kalender-Auftritten in jedem Auftritte-Baustein, der sie
+ * zeigen soll – für das Vorab-HTML, damit es dieselbe Liste hat wie die
+ * Anwendung.
+ */
+export function auftritteEinsetzen(daten, termine) {
+  if (!Array.isArray(daten?.content)) return daten;
+  const kalender = auftritteAusTerminen(termine);
+  return {
+    ...daten,
+    content: daten.content.map((b) => {
+      if (b?.type !== "Auftritte" || b?.props?.ausKalender === "nein") return b;
+      return { ...b, props: { ...b.props, auftritte: auftritteZusammenfuehren(kalender, b.props?.auftritte) } };
+    }),
+  };
+}
+
 /**
  * Alle Einträge aus den Auftritte-Bausteinen einer Seite, in Seitenreihenfolge.
  *

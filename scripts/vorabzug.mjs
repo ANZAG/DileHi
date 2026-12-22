@@ -28,6 +28,7 @@ import {
 } from "./vorabSeiten.mjs";
 import { LISTE_DATEI, STAND_DATEI, geaenderteAdressen, onlineStand, pruefsumme, schluesselVon } from "./indexnow.mjs";
 import { basisVon, pfadVon } from "../src/lib/auffindbarkeit.mjs";
+import { auftritteEinsetzen } from "../src/lib/auftritte.mjs";
 import { sprachPfad } from "../src/lib/sprachen.mjs";
 
 const DIST = "dist";
@@ -141,6 +142,20 @@ async function main() {
   } catch (e) {
     melden(`Seiten nicht erreichbar (${e.message}) – kein Vorab-HTML, kein 404.`);
   }
+  // Die Termine, die der Baustein „Auftritte“ im Browser nachlädt – damit
+  // das Vorab-HTML dieselbe Liste hat.
+  let auftritte = [];
+  if (seiten) {
+    try {
+      auftritte = await holen(
+        "events?select=title,start_date,location,veranstalter,veranstalter_url"
+        + `&is_public=eq.true&als_auftritt=eq.true&start_date=lte.${encodeURIComponent(new Date().toISOString())}`
+        + "&order=start_date.desc&limit=200",
+      );
+    } catch (e) {
+      melden(`Auftritte aus dem Kalender nicht erreichbar (${e.message}) – nur die von Hand eingetragenen.`);
+    }
+  }
   try {
     bilder = bildAdressen(await holen("site_images?select=*"), url);
   } catch (e) {
@@ -205,8 +220,11 @@ async function main() {
   const uebersetzt = Object.fromEntries(sprachen.aktiv.map((s) => [s, []]));
   const seitenDatei = (seite, optionen) => {
     const eigene = shellDokument(mitVorab(roh, { ...gemeinsam, seite: seitenStand(seite, optionen) }), { marke: branding });
+    // Nur ins HTML: Den Seitenstand bekommt die Anwendung wie gespeichert und
+    // holt die Termine selbst.
+    const mitKalender = { ...seite, content: auftritteEinsetzen(seite.content, auftritte) };
     const dokument = seitenDokument(mitModulVorladen(eigene, manifest, QUELLE_SEITE), {
-      seite, marke: branding, menue, bilder, vereinsbild, ...optionen, texte: sprachen.texte[optionen.sprache],
+      seite: mitKalender, marke: branding, menue, bilder, vereinsbild, ...optionen, texte: sprachen.texte[optionen.sprache],
     });
     return festhalten(seite.slug, optionen.sprache, dokument, seite.noindex);
   };

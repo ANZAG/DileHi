@@ -29,3 +29,19 @@ export function auftritteAlsDaten(
   seitenAdresse?: string,
 ): Record<string, unknown> | undefined;
 export function auftritteDerSeite(daten: unknown): Auftritt[];
+
+/** Ein vergangener Termin aus dem Kalender, der als Auftritt zählt. */
+export interface AuftrittTermin {
+  title: string;
+  start_date: string;
+  location?: string | null;
+  veranstalter?: string | null;
+  veranstalter_url?: string | null;
+}
+
+export function auftritteAusTerminen(termine: AuftrittTermin[] | null | undefined): Auftritt[];
+export function auftritteZusammenfuehren(
+  kalender: Auftritt[] | null | undefined,
+  hand: Auftritt[] | null | undefined,
+): Auftritt[];
+export function auftritteEinsetzen<D>(daten: D, termine: AuftrittTermin[] | null | undefined): D;

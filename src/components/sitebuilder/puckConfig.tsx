@@ -232,7 +232,9 @@ export type Bausteine = {
     bildSeite: "links" | "rechts";
   } & typeof gemeinsameVorgaben;
   Kennzahlen: { eintraege: { titel: string; wert: string }[] } & typeof gemeinsameVorgaben;
-  Auftritte: { ueberschrift?: string; einleitung?: string; auftritte: Auftritt[] } & typeof layoutVorgaben;
+  Auftritte: {
+    ueberschrift?: string; einleitung?: string; ausKalender?: "ja" | "nein"; auftritte: Auftritt[];
+  } & typeof layoutVorgaben;
   Einzelbild: {
     bildSchluessel: string;
     bildunterschrift?: string;
@@ -794,8 +796,15 @@ export const puckConfig: Config<{ components: Bausteine }> = {
       fields: {
         ueberschrift: { type: "text", label: "Überschrift" },
         einleitung: { type: "textarea", label: "Text darunter" },
+        ausKalender: {
+          type: "radio", label: "Auftritte aus dem Kalender",
+          options: [
+            { label: "Mitzeigen", value: "ja" },
+            { label: "Nur die Liste hier", value: "nein" },
+          ],
+        },
         auftritte: {
-          type: "array", label: "Auftritte (neueste oben)",
+          type: "array", label: "Weitere Auftritte und Ergänzungen",
           arrayFields: {
             jahre: { type: "text", label: "Jahr oder Jahre, z. B. 2018, 2019" },
             titel: { type: "text", label: "Veranstaltung" },
@@ -813,6 +822,7 @@ export const puckConfig: Config<{ components: Bausteine }> = {
         ...layoutVorgaben,
         ueberschrift: "Wo wir schon waren",
         einleitung: "",
+        ausKalender: "ja",
         auftritte: [],
         abstandOben: "weit",
       },
