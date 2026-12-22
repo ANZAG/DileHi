@@ -8,6 +8,8 @@ export const TERMIN_GRENZEN = {
   titel: 120,
   ort: 200,
   beschreibung: 5000,
+  veranstalter: 200,
+  veranstalterAdresse: 500,
 } as const;
 
 /** Ab diesem Anteil der Grenze erscheint die Zeichenanzeige. */

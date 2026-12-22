@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { auftritteAlsDaten, auftritteDerSeite, jahreIn, veranstalterAdresse } from "@/lib/auftritte.mjs";
+import {
+  auftritteAlsDaten, auftritteAusTerminen, auftritteDerSeite, auftritteEinsetzen, auftritteZusammenfuehren,
+  jahreIn, veranstalterAdresse,
+} from "@/lib/auftritte.mjs";
+import { auftrittSpalten, KEIN_AUFTRITT } from "@/components/events/types";
 import { seitenInhalt } from "@/lib/auffindbarkeit.mjs";
 
 const verein = { org_name: "Beispielverein", website_url: "https://www.example.org" };
@@ -97,5 +101,66 @@ describe("Auftritte im Vorab-HTML", () => {
 
   it("zeigt ohne Einträge auch keine Überschrift", () => {
     expect(seitenInhalt({ content: [{ type: "Auftritte", props: { ueberschrift: "Wo wir schon waren", auftritte: [] } }] }).html).toBe("");
+  });
+});
+
+describe("Auftritte aus dem Kalender", () => {
+  const TERMINE = [
+    { title: "Burgfest", start_date: "2026-08-29T08:00:00Z", location: "Musterburg", veranstalter: null, veranstalter_url: null },
+    { title: "Spektakel", start_date: "2026-06-06T08:00:00Z", location: "Stadtpark" },
+    { title: "Burgfest ", start_date: "2025-08-30T08:00:00Z", location: "Musterburg",
+      veranstalter: "Burgverein", veranstalter_url: "https://burgverein.example" },
+  ];
+
+  it("fasst denselben Titel zu einem Eintrag mit allen Jahren zusammen", () => {
+    expect(auftritteAusTerminen(TERMINE)).toEqual([
+      { titel: "Burgfest", jahre: "2025, 2026", ort: "Musterburg", name: "Burgverein", ziel: "https://burgverein.example" },
+      { titel: "Spektakel", jahre: "2026", ort: "Stadtpark", name: "", ziel: "" },
+    ]);
+  });
+
+  it("ergänzt Kalendereinträge um ältere Jahre und den Text von Hand", () => {
+    const liste = auftritteZusammenfuehren(auftritteAusTerminen(TERMINE), [
+      { ...BURGFEST, jahre: "2018, 2019" },
+      { jahre: "2012", titel: "Museumstag", ort: "Museum" },
+    ]);
+    expect(liste.map((a) => a.titel)).toEqual(["Burgfest", "Spektakel", "Museumstag"]);
+    expect(liste[0]).toMatchObject({ jahre: "2018, 2019, 2025, 2026", text: BURGFEST.text, name: BURGFEST.name });
+  });
+
+  it("erkennt einen übersetzten Eintrag am Ort", () => {
+    const liste = auftritteZusammenfuehren(auftritteAusTerminen(TERMINE), [
+      { jahre: "2019", titel: "Castle festival", ort: "Musterburg" },
+    ]);
+    expect(liste).toHaveLength(2);
+    expect(liste[0]).toMatchObject({ titel: "Castle festival", jahre: "2019, 2025, 2026" });
+  });
+
+  it("setzt die Termine nur in Bausteine ein, die den Kalender zeigen", () => {
+    const seite = {
+      content: [
+        { type: "Auftritte", props: { auftritte: [] } },
+        { type: "Auftritte", props: { ausKalender: "nein", auftritte: [] } },
+        { type: "Textabschnitt", props: { text: "x" } },
+      ],
+    };
+    const mit = auftritteEinsetzen(seite, TERMINE);
+    expect(mit.content[0].props.auftritte).toHaveLength(2);
+    expect(mit.content[1].props.auftritte).toHaveLength(0);
+    expect(mit.content[2]).toBe(seite.content[2]);
+    expect(seitenInhalt(mit).html).toContain("Burgverein");
+  });
+});
+
+describe("auftrittSpalten", () => {
+  it("macht einen internen Termin nie zum Auftritt", () => {
+    expect(auftrittSpalten(false, { ...KEIN_AUFTRITT, zeigen: true }).als_auftritt).toBe(false);
+    expect(auftrittSpalten(true, { ...KEIN_AUFTRITT, zeigen: true }).als_auftritt).toBe(true);
+  });
+
+  it("ergänzt eine Adresse ohne https und lässt leere Felder leer", () => {
+    expect(auftrittSpalten(true, { zeigen: true, veranstalter: " Burgverein ", veranstalterUrl: "burgverein.example" }))
+      .toEqual({ als_auftritt: true, veranstalter: "Burgverein", veranstalter_url: "https://burgverein.example" });
+    expect(auftrittSpalten(true, KEIN_AUFTRITT)).toEqual({ als_auftritt: false, veranstalter: null, veranstalter_url: null });
   });
 });

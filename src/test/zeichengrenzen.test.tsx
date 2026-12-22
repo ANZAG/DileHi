@@ -49,4 +49,24 @@ describe("EventFormDialog", () => {
     zeichne("x".repeat(110));
     expect(screen.getByLabelText("Titel *")).toHaveAccessibleDescription("110 von 120 Zeichen");
   });
+
+  it("fragt nach dem Veranstalter erst, wenn ein öffentlicher Termin als Auftritt gilt", () => {
+    const mit = (zeigen: boolean) => (
+      <QueryClientProvider client={new QueryClient()}>
+        <EventFormDialog
+          title="" setTitle={leer} description="" setDescription={leer} location="" setLocation={leer}
+          startDate="" setStartDate={leer} startTime="" setStartTime={leer}
+          endDate="" setEndDate={leer} endTime="" setEndTime={leer}
+          allDay={false} setAllDay={leer} isPublic setIsPublic={leer} canSetPublic isEdit={false}
+          auftritt={{ zeigen, veranstalter: "", veranstalterUrl: "" }} setAuftritt={leer}
+        />
+      </QueryClientProvider>
+    );
+    const { rerender } = render(mit(false));
+    expect(screen.getByLabelText("Auf der Website als Auftritt zeigen")).not.toBeChecked();
+    expect(screen.queryByLabelText("Veranstalter")).toBeNull();
+    rerender(mit(true));
+    expect(screen.getByLabelText("Veranstalter")).toHaveAttribute("maxLength", String(TERMIN_GRENZEN.veranstalter));
+    expect(screen.getByLabelText("Website des Veranstalters")).toBeInTheDocument();
+  });
 });

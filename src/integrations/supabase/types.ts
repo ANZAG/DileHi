@@ -1331,6 +1331,7 @@ export type Database = {
       events: {
         Row: {
           all_day: boolean
+          als_auftritt: boolean
           created_at: string
           created_by: string
           description: string | null
@@ -1344,9 +1345,12 @@ export type Database = {
           start_date: string
           title: string
           updated_at: string
+          veranstalter: string | null
+          veranstalter_url: string | null
         }
         Insert: {
           all_day?: boolean
+          als_auftritt?: boolean
           created_at?: string
           created_by: string
           description?: string | null
@@ -1360,9 +1364,12 @@ export type Database = {
           start_date: string
           title: string
           updated_at?: string
+          veranstalter?: string | null
+          veranstalter_url?: string | null
         }
         Update: {
           all_day?: boolean
+          als_auftritt?: boolean
           created_at?: string
           created_by?: string
           description?: string | null
@@ -1376,6 +1383,8 @@ export type Database = {
           start_date?: string
           title?: string
           updated_at?: string
+          veranstalter?: string | null
+          veranstalter_url?: string | null
         }
         Relationships: []
       }

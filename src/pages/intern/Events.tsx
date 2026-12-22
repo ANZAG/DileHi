@@ -48,6 +48,7 @@ const EventsPage = () => {
     allDay: ev.allDay, setAllDay: ev.setAllDay,
     isPublic: ev.isPublic, setIsPublic: ev.setIsPublic,
     canSetPublic: ev.canSetPublic,
+    auftritt: ev.auftritt, setAuftritt: ev.setAuftritt,
   };
 
   // Liegt hier, weil auch der Kalender ihn setzt: Ein Klick auf einen Tag

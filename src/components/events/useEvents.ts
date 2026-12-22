@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, differenceInCalendarDays } from "date-fns";
 import { getHessenHolidays } from "@/lib/holidays";
 import { calendarUrls } from "@/lib/publicAddresses";
-import type { Event, SpanSegment, VisibilityFilter } from "./types";
+import { KEIN_AUFTRITT, auftrittSpalten, type AuftrittAngaben, type Event, type SpanSegment, type VisibilityFilter } from "./types";
 import {
   aendereVeranstaltung,
   ladeAbspracheThemen,
@@ -50,6 +50,7 @@ export function useEvents() {
   const [allDay, setAllDay] = useState(false);
   const [isPublic, setIsPublic] = useState(false);
   const [wantForumThread, setWantForumThread] = useState(true);
+  const [auftritt, setAuftritt] = useState<AuftrittAngaben>(KEIN_AUFTRITT);
 
 
   const { data: events = [] } = useQuery({
@@ -111,6 +112,7 @@ export function useEvents() {
       await legeVeranstaltungAn({
         title, description: description || null, location: location || null,
         start_date: start, end_date: end, all_day: allDay, is_public: isPublic, created_by: user!.id,
+        ...auftrittSpalten(isPublic, auftritt),
         // Der Thread entsteht per Trigger; ob das Haekchen ueberhaupt gilt,
         // entscheidet app_settings.forum_event_thread.
         forum_thread_wanted: wantForumThread,
@@ -138,6 +140,7 @@ export function useEvents() {
       const updateData: TablesUpdate<"events"> = {
         title, description: description || null, location: location || null,
         start_date: start, end_date: end, all_day: allDay, is_public: isPublic,
+        ...auftrittSpalten(isPublic, auftritt),
       };
       // Neuer Ort: zwischengespeicherte Koordinaten verwerfen, damit die
       // Mitgliederkarte neu sucht, statt die alte Nadel zu zeigen.
@@ -195,6 +198,7 @@ export function useEvents() {
     setTitle(""); setDescription(""); setLocation("");
     setStartDate(""); setStartTime("10:00"); setEndDate(""); setEndTime("16:00");
     setAllDay(false); setIsPublic(false); setOrganizerId("");
+    setAuftritt(KEIN_AUFTRITT);
   };
 
   const openCreate = (date?: Date) => {
@@ -215,6 +219,11 @@ export function useEvents() {
     setEndTime(end ? format(end, "HH:mm") : "16:00");
     setAllDay(ev.all_day);
     setIsPublic(ev.is_public ?? false);
+    setAuftritt({
+      zeigen: ev.als_auftritt ?? false,
+      veranstalter: ev.veranstalter ?? "",
+      veranstalterUrl: ev.veranstalter_url ?? "",
+    });
     setOrganizerId(ev.created_by);
     setEditingEvent(ev);
     setShowEdit(true);
@@ -352,6 +361,7 @@ export function useEvents() {
     endDate, setEndDate, endTime, setEndTime,
     allDay, setAllDay, isPublic, setIsPublic,
     wantForumThread, setWantForumThread,
+    auftritt, setAuftritt,
     organizerId, setOrganizerId,
     events, filteredEvents, attendees,
     calendarDays, holidays, rowSpanSegments,

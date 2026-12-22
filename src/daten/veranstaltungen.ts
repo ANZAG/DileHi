@@ -5,6 +5,7 @@ import { alsJson } from "@/lib/json";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { alsFormField, type FormAnswer, type FormField, type FormResponse } from "@/components/event-forms/types";
 import type { Attendee } from "@/components/events/types";
+import type { AuftrittTermin } from "@/lib/auftritte.mjs";
 
 /**
  * Datenzugriff für Veranstaltungen und ihre Anmeldeformulare.
@@ -65,6 +66,8 @@ export const veranstaltungSchluessel = {
     ["veranstaltungen", "meine-auswertungen", userId, alle] as const,
   /** Die öffentlichen Termine auf der Website, je Jahr und Rückschau. */
   oeffentliche: (jahr: number, zurueck: number) => ["veranstaltungen", "oeffentliche", jahr, zurueck] as const,
+  /** Vergangene öffentliche Termine, die als Auftritt auf der Website stehen. */
+  auftritte: () => ["veranstaltungen", "auftritte"] as const,
   /** Die Standardvorlage für Anmeldeformulare. */
   formularvorlage: () => ["veranstaltungen", "formularvorlage"] as const,
   /** Die Termine, deren Auswertung jemand sehen darf – je Mitglied und danach, ob es alle sieht. */
@@ -657,6 +660,23 @@ export async function ladeOeffentlicheTermine(jahr: number, zurueck: number): Pr
     .lte("start_date", `${jahr + 1}-12-31`);
   const gefiltert = zurueck > 0 ? abfrage.gte("start_date", `${jahr - zurueck}-01-01`) : abfrage.or(nochAktuellFilter());
   const { data, error } = await gefiltert.order("start_date", { ascending: true });
+  if (error) throw error;
+  return data ?? [];
+}
+
+/**
+ * Öffentliche Termine, die als Auftritt markiert und schon begonnen haben,
+ * jüngste zuerst. Ein angekündigter Termin ist noch kein Beleg.
+ */
+export async function ladeAuftritte(jetzt = new Date()): Promise<AuftrittTermin[]> {
+  const { data, error } = await supabase
+    .from("events")
+    .select("title, start_date, location, veranstalter, veranstalter_url")
+    .eq("is_public", true)
+    .eq("als_auftritt", true)
+    .lte("start_date", jetzt.toISOString())
+    .order("start_date", { ascending: false })
+    .limit(200);
   if (error) throw error;
   return data ?? [];
 }
