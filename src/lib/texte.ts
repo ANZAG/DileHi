@@ -24,6 +24,8 @@ import { SEITENTEXTE, type Sprache } from "@/lib/sprachen.mjs";
  * Quelle –, fehlt, damit Legende und Quellenzeile es weglassen.
  */
 type KartenTexte = {
+  /** Kleine Zeile über der Karte im Zeitstrahl: welcher Raum, welche Zeit. */
+  raum: string;
   nassau: string;
   geteilt?: string;
   rahmen?: string;
@@ -154,6 +156,7 @@ const de = {
       frankfurt: "Frankfurt", koblenz: "Koblenz", kassel: "Kassel",
     },
     "1300": kartenTexte({
+      raum: "Historischer Raum · um 1300",
       nassau: "Walramische Linie",
       geteilt: "Gemeinsam mit der ottonischen Linie",
       rahmen: "Heiliges Römisches Reich",
@@ -162,11 +165,13 @@ const de = {
       quelle: "Besitz um 1300 vereinfacht nach Geschichtlicher Atlas von Hessen, Karte 15a (HIL, CC BY-SA 4.0); Reichsgrenze um 1250 nach Droysens Handatlas, vektorisiert von Alphathon (Wikimedia Commons, CC BY-SA 4.0). Kartenebene 1300 unter CC BY-SA 4.0.",
     }),
     "1815": kartenTexte({
+      raum: "Historischer Raum · 1816–1866",
       nassau: "Herzogtum Nassau",
       uebersicht: "Karte Mitteleuropas nach 1815 mit den Staaten des Deutschen Bundes, darin das Herzogtum Nassau.",
       ausschnitt: "Ausschnitt um Rhein, Main und Lahn mit dem Gebiet des Herzogtums Nassau 1816 bis 1866.",
     }),
     "1916": kartenTexte({
+      raum: "Historischer Raum · um 1914",
       nassau: "Provinz Hessen-Nassau",
       rahmen: "Deutsches Reich",
       uebersicht: "Karte Mitteleuropas 1914 mit dem Deutschen Reich, darin die preußische Provinz Hessen-Nassau.",
@@ -303,6 +308,7 @@ const en: Texte = {
       frankfurt: "Frankfurt", koblenz: "Koblenz", kassel: "Kassel",
     },
     "1300": {
+      raum: "Historical setting · c. 1300",
       nassau: "Walramian line",
       geteilt: "Shared with the Ottonian line",
       rahmen: "Holy Roman Empire",
@@ -311,11 +317,13 @@ const en: Texte = {
       quelle: "Lands around 1300 simplified after Geschichtlicher Atlas von Hessen, map 15a (HIL, CC BY-SA 4.0); imperial border around 1250 after Droysen’s Handatlas, vectorised by Alphathon (Wikimedia Commons, CC BY-SA 4.0). Map layer 1300 licensed under CC BY-SA 4.0.",
     },
     "1815": {
+      raum: "Historical setting · 1816–1866",
       nassau: "Duchy of Nassau",
       uebersicht: "Map of Central Europe after 1815 with the states of the German Confederation, including the Duchy of Nassau.",
       ausschnitt: "The area around the Rhine, Main and Lahn with the territory of the Duchy of Nassau from 1816 to 1866.",
     },
     "1916": {
+      raum: "Historical setting · c. 1914",
       nassau: "Province of Hesse-Nassau",
       rahmen: "German Empire",
       uebersicht: "Map of Central Europe in 1914 with the German Empire, including the Prussian Province of Hesse-Nassau.",
@@ -443,6 +451,7 @@ const fr: Texte = {
       frankfurt: "Francfort", koblenz: "Coblence", kassel: "Cassel",
     },
     "1300": {
+      raum: "Espace historique · vers 1300",
       nassau: "Ligne walramienne",
       geteilt: "En commun avec la ligne ottonienne",
       rahmen: "Saint-Empire romain germanique",
@@ -451,11 +460,13 @@ const fr: Texte = {
       quelle: "Possessions vers 1300 simplifiées d’après le Geschichtlicher Atlas von Hessen, carte 15a (HIL, CC BY-SA 4.0) ; frontière de l’Empire vers 1250 d’après l’atlas de Droysen, vectorisée par Alphathon (Wikimedia Commons, CC BY-SA 4.0). Couche cartographique 1300 sous licence CC BY-SA 4.0.",
     },
     "1815": {
+      raum: "Espace historique · 1816–1866",
       nassau: "Duché de Nassau",
       uebersicht: "Carte de l’Europe centrale après 1815 avec les États de la Confédération germanique, dont le duché de Nassau.",
       ausschnitt: "La région du Rhin, du Main et de la Lahn avec le territoire du duché de Nassau de 1816 à 1866.",
     },
     "1916": {
+      raum: "Espace historique · vers 1914",
       nassau: "Province de Hesse-Nassau",
       rahmen: "Empire allemand",
       uebersicht: "Carte de l’Europe centrale en 1914 avec l’Empire allemand, dont la province prussienne de Hesse-Nassau.",

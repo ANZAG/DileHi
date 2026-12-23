@@ -77,6 +77,14 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
+        karte: {
+          land: "hsl(var(--karte-land))",
+          wasser: "hsl(var(--karte-wasser))",
+          fluss: "hsl(var(--karte-fluss))",
+          nassau: "hsl(var(--karte-nassau))",
+          grenze: "hsl(var(--karte-grenze))",
+          schrift: "hsl(var(--karte-schrift))",
+        },
         // Zustände als eigene Farben statt fester Grün-, Gelb- und Rottöne,
         // damit sie hell wie dunkel lesbar bleiben. Werte in index.css.
         zustand: Object.fromEntries(

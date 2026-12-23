@@ -67,6 +67,16 @@
     --zustand-info: 217 70% 34%;
     --zustand-info-flaeche: 214 90% 94%;
     --zustand-info-rand: 214 70% 78%;
+
+    /* Lagekarte: warmes Papier, gedämpftes Wasser, Nassau in Rotbraun. Die
+       Karte soll zur Seite gehören statt nach Kartendienst auszusehen, aber
+       nicht künstlich gealtert wirken. */
+    --karte-land: 40 49% 89%;
+    --karte-wasser: 205 20% 84%;
+    --karte-fluss: 205 22% 52%;
+    --karte-nassau: 8 52% 36%;
+    --karte-grenze: 28 30% 30%;
+    --karte-schrift: 220 15% 20%;
   }
 
   .dark {
@@ -120,6 +130,13 @@
     --zustand-info: 213 95% 76%;
     --zustand-info-flaeche: 215 50% 17%;
     --zustand-info-rand: 215 40% 36%;
+
+    --karte-land: 35 14% 17%;
+    --karte-wasser: 210 18% 12%;
+    --karte-fluss: 205 25% 55%;
+    --karte-nassau: 8 50% 52%;
+    --karte-grenze: 35 25% 72%;
+    --karte-schrift: 40 15% 90%;
   }
 }
 
