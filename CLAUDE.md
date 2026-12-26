@@ -1,5 +1,18 @@
 # Hinweise für die Arbeit am Code
 
+## Arbeitsweise
+
+1. **Fehlendes früh nachfordern.** Fehlen Ziel, Abnahmekriterium, Zugang,
+   Testdaten oder eine fachliche Entscheidung, gleich zu Beginn gebündelt danach
+   fragen, mit einer Empfehlung je Frage. Was der Code oder die Dokumentation
+   beantwortet, selbst nachsehen. Was nicht blockiert, annehmen und die Annahme
+   nennen.
+2. **Prüfen, bevor etwas fertig heißt.** Vor dem Commit den Skill `verify`
+   ausführen und das Ergebnis nennen, auch das, was offen blieb.
+3. **Aus Korrekturen lernen.** Wird ein Fehler korrigiert, der wieder passieren
+   kann, eine kurze Regel für diese Datei vorschlagen. Lässt sie sich maschinell
+   prüfen, lieber als Lint-Regel, Test oder Hook.
+
 ## Kommentare
 
 1. **Code erklärt sich selbst.** Namen von Variablen, Funktionen und Typen sagen,
