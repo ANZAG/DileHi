@@ -1,5 +1,21 @@
 # Hinweise für die Arbeit am Code
 
+## Arbeitsweise
+
+1. **Fehlendes früh nachfordern.** Fehlen Ziel, Abnahmekriterium, Zugang,
+   Testdaten oder eine fachliche Entscheidung, gleich zu Beginn gebündelt danach
+   fragen, mit einer Empfehlung je Frage. Was der Code oder die Dokumentation
+   beantwortet, selbst nachsehen. Was nicht blockiert, annehmen und die Annahme
+   nennen.
+2. **Prüfen, bevor etwas fertig heißt.** Vor dem Commit den Skill `verify`
+   ausführen und das Ergebnis nennen, auch das, was offen blieb.
+3. **Vorher lesen:** [docs/PRODUCT.md](docs/PRODUCT.md) bei neuen Funktionen,
+   [docs/DESIGN.md](docs/DESIGN.md) bei Oberfläche und Texten,
+   [docs/SECURITY.md](docs/SECURITY.md) bei Datenbank, Rechten und Edge Functions.
+4. **Texte klingen nach Mensch, Seiten werden gefunden.** Sichtbare Texte mit dem
+   Skill `humanizer` durchsehen, öffentliche Seiten mit den Skills von
+   `searchfit-seo`.
+
 ## Kommentare
 
 1. **Code erklärt sich selbst.** Namen von Variablen, Funktionen und Typen sagen,
@@ -35,3 +51,17 @@
 
 Migrationen (`supabase/migrations`) sind eingespielte Geschichte und werden
 nicht nachträglich umgeschrieben.
+
+## Compounding Engineering
+
+Wenn ich dich korrigiere oder einen Fehler bei dir sehe:
+1. Frag am Ende der Aufgabe: „Soll ich das in die CLAUDE.md aufnehmen?“
+2. Wenn ja: Leg einen kurzen Stichpunkt unter `## Lessons learned` an
+3. Halte den Lessons-Abschnitt knapp, höchstens 1 Zeile pro Lektion
+
+## CLAUDE.md kurz halten
+
+Diese Datei darf höchstens 80 Zeilen lang werden. Wenn sie zu lang wird:
+- Ähnliche Lektionen zusammenfassen
+- Veraltete Einträge entfernen
+- Kürzungen vorschlagen, direkt löschen ist tabu
