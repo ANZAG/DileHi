@@ -6,7 +6,8 @@ import type { Rahmenart, Rahmenstand } from "@/lib/rahmentexte";
 import { ZUSATZSPRACHEN, type Sprache, type Zusatzsprache } from "@/lib/sprachen.mjs";
 import { ladeSeiteNachAdresse, type SitePage } from "@/daten/seiten";
 import { ladeAlleBesucherpunkte, ladeAlleEpochenquellen } from "@/daten/epochen";
-import { ladeGalerie, ladeMenuezeilen, ladeSeitenbilder } from "@/daten/website";
+import { ladeGalerie, ladeMenuezeilen, ladeSeitenbilder, ladeVereinszahlen } from "@/daten/website";
+import { platzhalterEinsetzen, platzhalterWerte, type Vereinszahlen } from "@/lib/vereinszahlen.mjs";
 
 /**
  * Datenzugriff für die Sprachfassungen der öffentlichen Seite:
@@ -114,18 +115,37 @@ export async function ladeSeiteInSprache(slug: string, sprache: Sprache): Promis
   const page = await ladeSeiteNachAdresse(slug);
   if (!page) return null;
 
-  const [vorhanden, eigene] = await Promise.all([
+  const [vorhanden, eigene, zahlen] = await Promise.all([
     supabase.from("site_page_translations").select("lang").eq("page_id", page.id).not("content", "is", null),
     sprache === "de"
       ? null
       : supabase.from("site_page_translations").select("*").eq("page_id", page.id).eq("lang", sprache).maybeSingle(),
+    // Ohne Zahlen bleiben die Platzhalter stehen; die Seite erscheint trotzdem.
+    ladeVereinszahlen().catch(() => null),
   ]);
   const sprachen = ZUSATZSPRACHEN.filter((s) => (vorhanden.data ?? []).some((z) => z.lang === s));
   const u = eigene?.data ? alsUebersetzung(eigene.data) : null;
   if (sprache !== "de" && u?.content) {
-    return { page: mitUebersetzung(page, u), textSprache: sprache, sprachen };
+    return { page: mitVereinszahlen(mitUebersetzung(page, u), zahlen, sprache), textSprache: sprache, sprachen };
   }
-  return { page, textSprache: "de", sprachen };
+  return { page: mitVereinszahlen(page, zahlen, "de"), textSprache: "de", sprachen };
+}
+
+/**
+ * Die Seite mit den aktuellen Zahlen statt `{{mitglieder}}` und `{{beitrag}}`.
+ *
+ * Nur für die Anzeige: Der Editor liest die Seite über `daten/seiten.ts` und
+ * behält die Platzhalter.
+ */
+export function mitVereinszahlen(page: SitePage, zahlen: Vereinszahlen | null, sprache: Sprache): SitePage {
+  const werte = platzhalterWerte(zahlen, sprache);
+  return {
+    ...page,
+    title: platzhalterEinsetzen(page.title, werte),
+    content: platzhalterEinsetzen(page.content, werte),
+    seo_title: platzhalterEinsetzen(page.seo_title, werte),
+    seo_description: platzhalterEinsetzen(page.seo_description, werte),
+  };
 }
 
 /** Der Stand aller Sprachfassungen, ohne die Bausteine – für die Übersicht. */
