@@ -30,6 +30,7 @@ import { LISTE_DATEI, STAND_DATEI, geaenderteAdressen, onlineStand, pruefsumme, 
 import { basisVon, pfadVon } from "../src/lib/auffindbarkeit.mjs";
 import { auftritteEinsetzen } from "../src/lib/auftritte.mjs";
 import { sprachPfad } from "../src/lib/sprachen.mjs";
+import { offenePlatzhalter, platzhalterEinsetzen, platzhalterWerte } from "../src/lib/vereinszahlen.mjs";
 
 const DIST = "dist";
 const DATEI = `${DIST}/index.html`;
@@ -156,6 +157,17 @@ async function main() {
       melden(`Auftritte aus dem Kalender nicht erreichbar (${e.message}) – nur die von Hand eingetragenen.`);
     }
   }
+  // Mitgliederzahl und Beitrag für die Platzhalter im Text – wie die
+  // Anwendung sie einsetzt (src/daten/sprachen.ts).
+  let zahlen = null;
+  if (seiten) {
+    try {
+      const zeilen = await holen("rpc/public_site_figures", { method: "POST", body: "{}" });
+      zahlen = Array.isArray(zeilen) ? zeilen[0] ?? null : null;
+    } catch (e) {
+      melden(`Vereinszahlen nicht erreichbar (${e.message}) – Platzhalter bleiben stehen.`);
+    }
+  }
   try {
     bilder = bildAdressen(await holen("site_images?select=*"), url);
   } catch (e) {
@@ -218,10 +230,13 @@ async function main() {
   const fertig = [];
   // Je Sprache die Seiten mit eigener Datei – für die Serverregeln.
   const uebersetzt = Object.fromEntries(sprachen.aktiv.map((s) => [s, []]));
-  const seitenDatei = (seite, optionen) => {
+  const seitenDatei = (gespeichert, optionen) => {
+    const seite = platzhalterEinsetzen(gespeichert, platzhalterWerte(zahlen, optionen.sprache));
+    const offen = offenePlatzhalter(seite);
+    if (offen.length) warnen(`Seite „${seite.slug}" (${optionen.sprache}): Platzhalter ohne Wert: ${offen.map((n) => `{{${n}}}`).join(", ")}.`);
     const eigene = shellDokument(mitVorab(roh, { ...gemeinsam, seite: seitenStand(seite, optionen) }), { marke: branding });
-    // Nur ins HTML: Den Seitenstand bekommt die Anwendung wie gespeichert und
-    // holt die Termine selbst.
+    // Nur ins HTML: Den Seitenstand bekommt die Anwendung so, wie sie ihn
+    // selbst lädt – mit den Zahlen, ohne die Termine, die holt sie selbst.
     const mitKalender = { ...seite, content: auftritteEinsetzen(seite.content, auftritte) };
     const dokument = seitenDokument(mitModulVorladen(eigene, manifest, QUELLE_SEITE), {
       seite: mitKalender, marke: branding, menue, bilder, vereinsbild, ...optionen, texte: sprachen.texte[optionen.sprache],

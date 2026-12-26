@@ -20,7 +20,7 @@ const OHNE_ANMELDUNG = [
   "get_current_statutes_path", "get_form_by_token", "get_public_personas",
   "get_public_settings", "get_response_by_edit_token", "has_leadership_role",
   "has_permission", "is_member", "module_enabled", "module_status",
-  "public_branding", "public_contribution_settings",
+  "public_branding", "public_contribution_settings", "public_site_figures",
   "remove_contribution_category", "restore_contribution_category",
   "seo_organization_pages", "setup_needed", "site_languages", "statutes_options",
   "submit_form_response", "update_response_by_edit_token",

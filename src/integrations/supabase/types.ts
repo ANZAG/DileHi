@@ -4638,6 +4638,13 @@ export type Database = {
           options: Json
         }[]
       }
+      public_site_figures: {
+        Args: never
+        Returns: {
+          contribution: number
+          members: number
+        }[]
+      }
       push_mark_failure: {
         Args: { _endpoint: string; _gone: boolean }
         Returns: undefined

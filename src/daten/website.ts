@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { Vereinszahlen } from "@/lib/vereinszahlen.mjs";
 
 /**
  * Datenzugriff für die öffentliche Website, soweit die Verwaltung sie pflegt:
@@ -87,6 +88,13 @@ export async function ladeSeoOrganisation() {
   const { data, error } = await supabase.rpc("seo_organization_pages");
   if (error) throw error;
   return data ?? [];
+}
+
+/** Mitgliederzahl und Jahresbeitrag für die Platzhalter im Seitentext (src/lib/vereinszahlen.mjs). */
+export async function ladeVereinszahlen(): Promise<Vereinszahlen | null> {
+  const { data, error } = await supabase.rpc("public_site_figures");
+  if (error) throw error;
+  return data?.[0] ?? null;
 }
 
 export async function ladeSeitenbilder(): Promise<Seitenbild[]> {
