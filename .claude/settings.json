@@ -2,11 +2,29 @@
   "$schema": "https://json.schemastore.org/claude-code-settings.json",
   "permissions": {
     "allow": [
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(pwd)",
+      "Bash(grep:*)",
+      "Bash(rg:*)",
+      "Read",
+      "Grep",
+      "Glob",
+      "Bash(npm install)",
+      "Bash(npm run build)",
+      "Bash(npm test:*)",
       "Bash(npm run lint)",
       "Bash(npm run seo:check)",
       "Bash(npm run functions:check)",
-      "Bash(npm test)",
       "Bash(npx tsc --noEmit -p tsconfig.app.json)"
+    ],
+    "deny": [
+      "mcp__Zoho_*",
+      "mcp__ZOHO_*",
+      "mcp__Catalyst_by_Zoho"
     ]
   },
   "hooks": {
@@ -34,5 +52,23 @@
         ]
       }
     ]
+  },
+  "enabledPlugins": {
+    "ai-marketing-team@synced": false,
+    "atlassian@synced": false,
+    "banner-design@synced": false,
+    "bio-research@synced": false,
+    "brand-voice@synced": false,
+    "cowork-plugin-management@synced": false,
+    "data@synced": false,
+    "gitkraken@synced": false,
+    "legal@synced": false,
+    "management-consulting@synced": false,
+    "marketing@synced": false,
+    "mintlify@synced": false,
+    "operations@synced": false,
+    "pdf-viewer@synced": false,
+    "product-management@synced": false,
+    "productivity@synced": false
   }
 }
