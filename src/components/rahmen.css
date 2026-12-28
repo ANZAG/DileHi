@@ -20,7 +20,7 @@
 .menue .konto>div>button>span{top:3px;right:2px;background:var(--gold);color:var(--ink)}
 .menue .an{background:var(--ink);color:#fff;padding:0 18px;margin-left:6px}
 .menue .an:hover{background:var(--gold);color:var(--ink)}
-.menue .auf,.menue .links>.an{display:none}
+.menue .auf,.menue .links>.an,.menue .links>.nur-klein{display:none}
 .menue :focus-visible,.schluss :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 
 @media (max-width:1000px){
@@ -32,6 +32,7 @@
   .menue>.an{display:none}
   .menue .links{display:none;order:9;flex:1 0 100%;flex-direction:column;align-items:stretch;margin:0;padding:4px 10px 10px 0;font-size:19px;max-height:calc(100svh - 110px);overflow-y:auto}
   .menue.offen .links{display:flex}
+  .menue .links>.nur-klein{display:inline-flex}
   .menue .links>.an{display:inline-flex;justify-content:center;margin:8px 0 0}
 }
 
