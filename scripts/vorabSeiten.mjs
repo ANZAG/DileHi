@@ -37,7 +37,7 @@ export const APP_ADRESSEN = ["kontakt", "login", "einrichtung", "passwort-zuruec
 /** Ganze Bereiche der Anwendung, samt allem darunter. */
 export const APP_BEREICHE = ["intern", "anmeldung", "oauth"];
 
-const html = (t) => String(t ?? "").replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
+export const html = (t) => String(t ?? "").replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
 
 /** JSON, das in einem <script> stehen darf, ohne es zu beenden. */
 export const skriptJson = (wert) => JSON.stringify(wert)

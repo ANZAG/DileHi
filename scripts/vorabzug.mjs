@@ -26,6 +26,7 @@ import {
   kontaktDokument, mitModulVorladen, mitVorab, mitVorverbindung, redirectsSeiten, seiteInSprache, seitenDokument,
   seitenStand, shellDokument, sichererSlug, speicherAdresse, sprachstand,
 } from "./vorabSeiten.mjs";
+import { mitSymbol, symbolAus } from "./vorabSymbol.mjs";
 import { LISTE_DATEI, STAND_DATEI, geaenderteAdressen, onlineStand, pruefsumme, schluesselVon } from "./indexnow.mjs";
 import { basisVon, pfadVon } from "../src/lib/auffindbarkeit.mjs";
 import { auftritteEinsetzen } from "../src/lib/auftritte.mjs";
@@ -106,6 +107,30 @@ function manifestHolen() {
     rmSync(path.dirname(datei), { recursive: true, force: true });
   } catch { /* bleibt liegen; schadet nicht */ }
   return manifest;
+}
+
+/**
+ * Legt das hochgeladene Symbol als feste Dateien in den Build.
+ *
+ * @returns Die Kopfzeilen dazu oder `null`, dann bleibt das vorgegebene Zeichen.
+ */
+async function symbolHolen(pfad) {
+  const adresse = speicherAdresse(pfad, url);
+  if (!adresse) return null;
+  try {
+    const antwort = await fetch(adresse, { signal: AbortSignal.timeout(15000) });
+    if (!antwort.ok) throw new Error(String(antwort.status));
+    const { dateien, links, kante } = symbolAus(Buffer.from(await antwort.arrayBuffer()), adresse);
+    for (const [datei, inhalt] of Object.entries(dateien)) schreiben(datei, inhalt);
+    melden(`Symbol: ${Object.keys(dateien).join(", ") || "Link auf das hochgeladene Bild"}.`);
+    if (kante !== null && kante < 180) {
+      warnen(`Das Symbol ist nur ${kante} Pixel gross (Verwaltung → Erscheinungsbild). Für Handy-Startbildschirme bleibt das vorgegebene Zeichen; ab 180 Pixeln, am besten 512, gilt das eigene überall.`);
+    }
+    return links;
+  } catch (e) {
+    warnen(`Symbol nicht übernommen (${e.message}) – im HTML steht das vorgegebene Zeichen.`);
+    return null;
+  }
 }
 
 async function main() {
@@ -197,9 +222,11 @@ async function main() {
 
   // Die gebaute index.html ohne alles, was hier dazukommt. Jede Datei bekommt
   // ihren eigenen Vorabstand: die Seiten zusätzlich sich selbst.
-  const roh = mitVorverbindung(readFileSync(DATEI, "utf8"), url);
+  const symbol = await symbolHolen(branding?.favicon_path);
+  const gebaut = mitVorverbindung(readFileSync(DATEI, "utf8"), url);
+  const roh = symbol ? mitSymbol(gebaut, symbol) : gebaut;
   const gemeinsam = {
-    branding, menue, ...(bilder ? { bilder } : {}),
+    branding, menue, ...(bilder ? { bilder } : {}), ...(symbol ? { symbol: branding.favicon_path } : {}),
     // Welche Sprachen es gibt und wie Menü und Rahmen in ihnen heissen – für
     // Sprachwahl und Menü, bevor die erste Abfrage beantwortet ist.
     ...(sprachen.aktiv.length ? { sprachen: sprachen.aktiv, texte: sprachen.texte } : {}),

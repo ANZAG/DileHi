@@ -38,7 +38,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
             ersatz="/favicon.ico"
             ersatzHinweis="Zurzeit das vorgegebene Symbol."
             laedt={laedtBild === "favicon"}
-            hinweis="Quadratisch, mindestens 64 × 64 Pixel. Es erscheint genau so, wie du es hochlädst."
+            hinweis="Quadratisch und als PNG, am besten 512 × 512 Pixel. Im Browsertab gilt es sofort, für Suchmaschinen und als App-Symbol ab dem nächsten nächtlichen Lauf."
             onDatei={(d) => void bildHochladen("favicon", d)}
             onEntfernen={() => void bildEntfernen("favicon")}
           />
