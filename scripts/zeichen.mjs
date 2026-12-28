@@ -16,6 +16,7 @@
 
 import { writeFileSync } from "node:fs";
 import { PNG } from "pngjs";
+import { ico } from "./vorabSymbol.mjs";
 
 const DUNKEL = [28, 25, 23];      // #1c1917, wie im SVG
 const HELL = [244, 242, 238];     // #f4f2ee
@@ -77,34 +78,6 @@ function zeichnen(groesse, { radius = 14, anteil = 1 } = {}) {
     }
   }
   return PNG.sync.write(png);
-}
-
-/**
- * Ein ICO mit PNG-Inhalt – das können alle heutigen Browser, und der Kopf ist
- * schneller geschrieben als ein Paket zum Umwandeln eingebunden.
- */
-function ico(bilder) {
-  const kopf = Buffer.alloc(6);
-  kopf.writeUInt16LE(0, 0);
-  kopf.writeUInt16LE(1, 2); // 1 = Symbol
-  kopf.writeUInt16LE(bilder.length, 4);
-
-  let versatz = 6 + bilder.length * 16;
-  const eintraege = bilder.map(({ groesse, daten }) => {
-    const e = Buffer.alloc(16);
-    e.writeUInt8(groesse >= 256 ? 0 : groesse, 0);
-    e.writeUInt8(groesse >= 256 ? 0 : groesse, 1);
-    e.writeUInt8(0, 2); // Farben in der Palette: keine
-    e.writeUInt8(0, 3);
-    e.writeUInt16LE(1, 4); // Ebenen
-    e.writeUInt16LE(32, 6); // Bits je Punkt
-    e.writeUInt32LE(daten.length, 8);
-    e.writeUInt32LE(versatz, 12);
-    versatz += daten.length;
-    return e;
-  });
-
-  return Buffer.concat([kopf, ...eintraege, ...bilder.map((b) => b.daten)]);
 }
 
 const dateien = [

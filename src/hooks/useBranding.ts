@@ -163,7 +163,7 @@ export function useWoerter(): Words {
  */
 export function useBrandingAnwenden() {
   const branding = useBranding();
-  const { color_primary, color_dark, color_surface, color_muted, color_accent_text, faviconUrl, org_name, org_short_name, font_headings, font_body } = branding;
+  const { color_primary, color_dark, color_surface, color_muted, color_accent_text, favicon_path, faviconUrl, org_name, org_short_name, font_headings, font_body } = branding;
 
   // `useLayoutEffect`: vor dem ersten Zeichnen, sonst stünde die Seite einen
   // Augenblick in den Vorgabefarben da.
@@ -236,7 +236,10 @@ export function useBrandingAnwenden() {
 
   // Alle Icon-Links werden ersetzt, nicht einer umgebogen: Sonst stünde neben
   // dem hochgeladenen Bild das mitgelieferte zur Auswahl, und der Browser entschiede.
+  // Steht das aktuelle Symbol schon im HTML, bleibt es bei dessen festen Adressen:
+  // Suchmaschinen erwarten, dass sich die Adresse eines Symbols nicht ändert.
   useEffect(() => {
+    if (favicon_path && vorabzug()?.symbol === favicon_path) return;
     document.querySelectorAll("link[rel~='icon']").forEach((el) => el.remove());
     for (const z of iconLinks(faviconUrl)) {
       const el = document.createElement("link");
@@ -245,7 +248,7 @@ export function useBrandingAnwenden() {
       if (z.type) el.type = z.type;
       document.head.append(el);
     }
-  }, [faviconUrl]);
+  }, [favicon_path, faviconUrl]);
 
   // Wie die Anwendung heisst, wenn jemand sie auf den Startbildschirm legt.
   // Das Manifest ist eine feste Datei und kennt den Verein nicht; auf dem

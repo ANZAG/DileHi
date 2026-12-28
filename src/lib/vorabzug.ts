@@ -27,6 +27,8 @@ export interface Vorabzug {
   seite?: Record<string, unknown> & { slug?: string; sprache?: string; sprachen?: string[] };
   /** Die Sprachen neben Deutsch, in denen es übersetzte Seiten gibt. */
   sprachen?: string[];
+  /** Das hochgeladene Symbol, dessen Links schon im HTML stehen (scripts/vorabSymbol.mjs). */
+  symbol?: string;
   /** Übersetzte Menüpunkte und Rahmentexte je Sprache (useRahmentexte). */
   texte?: Record<string, Record<string, string>>;
 }
