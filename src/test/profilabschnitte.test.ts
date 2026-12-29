@@ -41,7 +41,7 @@ describe("Der Beitragseinzug im Profil", () => {
 });
 
 describe("Die Art der Mitgliedschaft", () => {
-  it("erscheint nur, wo es etwas zu wählen gibt", () => {
+  it("erscheint nur, wo es mehrere gibt", () => {
     expect(mitgliedsartZeigen(0)).toBe(false);
     expect(mitgliedsartZeigen(1)).toBe(false);
     expect(mitgliedsartZeigen(2)).toBe(true);
@@ -54,7 +54,7 @@ describe("Die Maske fragt auch wirklich", () => {
   it("hängt beide Felder an diese Entscheidung", () => {
     // Sonst stehen die Funktionen da und niemand ruft sie auf.
     expect(profil).toContain("beitragseinzugZeigen(module, modell)");
-    expect(profil).toContain("mitgliedsartZeigen(mitgliedsarten.length)");
+    expect(profil).toContain("mitgliedsartZeigen(stufen.length)");
 
     // Und das Feld steht hinter seiner Bedingung, nicht daneben.
     const bedingung = profil.indexOf("{beitraegeAn && (");

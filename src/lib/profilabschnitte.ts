@@ -18,11 +18,10 @@ export function beitragseinzugZeigen(
 }
 
 /**
- * Ob nach der Art der Mitgliedschaft gefragt wird – nur, wenn es etwas zu wählen gibt.
+ * Ob die Art der Mitgliedschaft überhaupt etwas aussagt: nur, wenn es mehrere gibt.
  *
- * @param zurAuswahl Arten, wie die Maske sie anbietet: die angebotenen plus die
- *                   eigene, falls sie nicht mehr angeboten wird.
+ * @param arten Zahl der Arten, auch der nicht mehr angebotenen.
  */
-export function mitgliedsartZeigen(zurAuswahl: number): boolean {
-  return zurAuswahl > 1;
+export function mitgliedsartZeigen(arten: number): boolean {
+  return arten > 1;
 }

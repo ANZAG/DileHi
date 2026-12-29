@@ -14,7 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Hilfe } from "@/components/Hilfe";
+import { useBeitragsstufen } from "@/hooks/useBeitragsstufen";
+import { useWoerter } from "@/hooks/useBranding";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
+import { mitgliedsartZeigen } from "@/lib/profilabschnitte";
 import { invokeFunction } from "@/lib/functionError";
 import MitgliederImport from "./MitgliederImport";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
@@ -118,6 +121,9 @@ const MemberRegistry = () => {
   const [editDisplayName, setEditDisplayName] = useState("");
   const [editEntryDate, setEditEntryDate] = useState("");
   const [editExitDate, setEditExitDate] = useState("");
+  const [editArt, setEditArt] = useState("");
+  const stufen = useBeitragsstufen();
+  const woerter = useWoerter();
   const [editIsActive, setEditIsActive] = useState(true);
 
   const [deletingMember, setDeletingMember] = useState<MemberData | null>(null);
@@ -260,6 +266,7 @@ const MemberRegistry = () => {
           entryDate: editEntryDate || null,
           exitDate: editExitDate || null,
           isActive: editIsActive,
+          ...(editArt !== selectedMember.membership_type && { membershipType: editArt }),
         },
       });
     },
@@ -355,6 +362,7 @@ const MemberRegistry = () => {
     setEditDisplayName(m.display_name);
     setEditEntryDate(m.entry_date || "");
     setEditExitDate(m.exit_date || "");
+    setEditArt(m.membership_type);
     setEditIsActive(m.is_active);
   };
 
@@ -628,6 +636,21 @@ const MemberRegistry = () => {
                       ))}
                     </select>
                   </div>
+                  {mitgliedsartZeigen(stufen.length) && (
+                    <div>
+                      <label htmlFor="mr-art" className="text-xs text-muted-foreground">{woerter.mitgliedsart}</label>
+                      <select id="mr-art"
+                        value={editArt}
+                        onChange={(e) => setEditArt(e.target.value)}
+                        className="w-full h-9 rounded-md border border-input bg-background px-3 text-sm mt-1"
+                      >
+                        {!stufen.some((s) => s.key === editArt) && <option value={editArt} disabled>Bitte wählen</option>}
+                        {stufen.filter((s) => s.is_active || s.key === selectedMember.membership_type).map((s) => (
+                          <option key={s.key} value={s.key}>{s.label}{s.is_active ? "" : " (wird nicht mehr angeboten)"}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
                   {darfZusatzrollen && zusatzrollenKatalog.map((r) => (
                     <label key={r.key} className="flex items-start gap-2 text-sm">
                       <input

@@ -20,6 +20,7 @@ interface Auftrag {
   entryDate?: string | null;
   exitDate?: string | null;
   isActive?: boolean;
+  membershipType?: string;
   reassignToUserId?: string;
 }
 
@@ -36,11 +37,18 @@ const HANDLUNGEN: Record<string, Handlung> = {
     return {};
   },
 
-  async update_membership({ admin }, userId, { entryDate, exitDate, isActive }) {
+  async update_membership({ admin }, userId, { entryDate, exitDate, isActive, membershipType }) {
     const neu: Record<string, unknown> = {};
     if (entryDate !== undefined) neu.entry_date = entryDate;
     if (exitDate !== undefined) neu.exit_date = exitDate;
     if (isActive !== undefined) neu.is_active = isActive;
+    if (membershipType !== undefined) {
+      const { data: art, error } = await admin
+        .from("contribution_categories").select("key").eq("key", membershipType).maybeSingle();
+      if (error) throw error;
+      if (!art) throw new Abweisung(`Diese Mitgliedsart gibt es nicht: ${membershipType}`, 400);
+      neu.membership_type = membershipType;
+    }
     if (Object.keys(neu).length > 0) await erledigt(admin.from("profiles").update(neu).eq("id", userId));
     if (isActive !== undefined) {
       await erledigt(admin.auth.admin.updateUserById(userId, { ban_duration: isActive ? "none" : GESPERRT }));

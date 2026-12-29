@@ -108,12 +108,15 @@ describe("Verkabelung der Beitragsstufen", () => {
    */
   const entfernen = functionSource("remove_contribution_category");
 
-  it("stellt die Auswahl im Profil aus der Datenbank zusammen", () => {
-    const profil = readFileSync("src/pages/intern/Profile.tsx", "utf-8");
-    expect(profil).toContain("mitgliedsarten.map");
+  it("stellt die Auswahl in der Mitgliederverwaltung aus der Datenbank zusammen", () => {
+    const verwaltung = readFileSync("src/components/admin/MemberRegistry.tsx", "utf-8");
     // Fest eingetragene Werte fielen an neuen Beitragsstufen vorbei.
-    expect(profil).not.toContain('<option value="foerder"');
-    expect(profil).not.toContain('<option value="aktiv"');
+    expect(verwaltung).toContain("stufen.filter(");
+    expect(verwaltung).toContain("membershipType: editArt");
+  });
+
+  it("zeigt die Art im eigenen Profil nur an", () => {
+    expect(readFileSync("src/pages/intern/Profile.tsx", "utf-8")).not.toContain("membership_type:");
   });
 
   it("prüft den Löschvermerk auch im öffentlichen Aufnahmeantrag", async () => {

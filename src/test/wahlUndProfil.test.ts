@@ -79,15 +79,15 @@ describe("Stimmen", () => {
 });
 
 describe("Eigenes Profil", () => {
-  it("lässt Anschrift, Mitgliedsart und Beitragsintervall ändern", async () => {
-    await alsMitglied(MITGLIED, "update public.profiles set city = 'Köln', membership_type = 'foerdernd', contribution_interval = 'monatlich' where id = $1", [MITGLIED]);
-    const p = (await db.query<{ city: string; membership_type: string }>("select city, membership_type from public.profiles where id = $1", [MITGLIED])).rows[0];
+  it("lässt Anschrift und Beitragsintervall ändern", async () => {
+    await alsMitglied(MITGLIED, "update public.profiles set city = 'Köln', contribution_interval = 'monatlich' where id = $1", [MITGLIED]);
+    const p = (await db.query<{ city: string; contribution_interval: string }>("select city, contribution_interval from public.profiles where id = $1", [MITGLIED])).rows[0];
     expect(p.city).toBe("Köln");
-    expect(p.membership_type).toBe("foerdernd");
+    expect(p.contribution_interval).toBe("monatlich");
   });
 
-  it("lässt Eintritt, Austritt und Status nicht ändern", async () => {
-    for (const aenderung of ["entry_date = '1999-01-01'", "exit_date = '2030-01-01'", "is_active = false"]) {
+  it("lässt Mitgliedsart, Eintritt, Austritt und Status nicht ändern", async () => {
+    for (const aenderung of ["entry_date = '1999-01-01'", "exit_date = '2030-01-01'", "is_active = false", "membership_type = 'foerdernd'"]) {
       await expect(alsMitglied(MITGLIED, `update public.profiles set ${aenderung} where id = $1`, [MITGLIED])).rejects.toThrow(/Mitgliederverwaltung/);
     }
     const p = (await db.query<{ entry_date: string | Date; exit_date: unknown; is_active: boolean }>("select entry_date::text, exit_date, is_active from public.profiles where id = $1", [MITGLIED])).rows[0];

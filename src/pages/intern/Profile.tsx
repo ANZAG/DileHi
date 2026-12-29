@@ -97,7 +97,6 @@ function ausProfil(p: Profil | null | undefined) {
     city: p?.city || "",
     birthdate: p?.birthdate || "",
     phone: p?.phone || "",
-    membershipType: p?.membership_type || "aktiv",
     contributionInterval: p?.contribution_interval || "jaehrlich",
     entryDate: p?.entry_date || "",
     exitDate: p?.exit_date || "",
@@ -142,10 +141,8 @@ const Profile = () => {
   const { data: module } = useModule();
   const woerter = useWoerter();
 
-  // Die eigene Beitragsstufe bleibt auswählbar, auch wenn sie ausgelaufen ist –
-  // sonst änderte das Formular sie beim Speichern stillschweigend.
-  const { arten, modell } = useBeitragsmodell();
-  const alleStufen = useBeitragsstufen();
+  const { modell } = useBeitragsmodell();
+  const stufen = useBeitragsstufen();
 
   // Wann diese beiden Felder erscheinen, regelt src/lib/profilabschnitte.ts.
   const beitraegeAn = beitragseinzugZeigen(module, modell);
@@ -157,18 +154,6 @@ const Profile = () => {
     bereichAn(profilfelder, "einwilligungen", module) ||
     bereichAn(profilfelder, "darstellung", module) ||
     bereichAn(profilfelder, "nachweise", module);
-  const mitgliedsarten = useMemo(() => {
-    const liste = arten.map((a) => ({ key: a.key, label: a.label, ausgelaufen: false }));
-    const eigene = form.membershipType;
-    if (eigene && !liste.some((a) => a.key === eigene)) {
-      liste.push({
-        key: eigene,
-        label: alleStufen.find((s) => s.key === eigene)?.label ?? eigene,
-        ausgelaufen: true,
-      });
-    }
-    return liste;
-  }, [arten, alleStufen, form.membershipType]);
 
   // Antworten auf die frei zusammengestellten Profilfelder.
   const [extra, setExtra] = useState<Record<string, unknown>>({});
@@ -243,7 +228,6 @@ const Profile = () => {
         city: form.city,
         birthdate: form.birthdate || null,
         phone: form.phone,
-        membership_type: form.membershipType,
         contribution_interval: form.contributionInterval,
         extra: alsJson(extra),
         show_on_map: form.showOnMap,
@@ -544,22 +528,16 @@ const Profile = () => {
             <div data-tour="profil-mitgliedschaft" className="p-6 rounded-lg border bg-card space-y-4">
               <h3 className="font-serif text-lg font-semibold">{woerter.mitgliedschaft}</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {mitgliedsartZeigen(mitgliedsarten.length) && (
+                {mitgliedsartZeigen(stufen.length) && (
                 <div>
                   <label htmlFor="profile-membership" className="text-sm font-medium mb-1.5 block">{woerter.mitgliedsart}<Hilfe k="mitgliedsart" /></label>
-                  <select
+                  <Input
                     id="profile-membership"
-                    value={form.membershipType}
-                    onChange={(e) => setField("membershipType", e.target.value)}
-                    className={AUSWAHL}
-                  >
-                    {mitgliedsarten.map((a) => (
-                      <option key={a.key} value={a.key}>
-                        {a.label}
-                        {a.ausgelaufen ? " (wird nicht mehr angeboten)" : ""}
-                      </option>
-                    ))}
-                  </select>
+                    value={stufen.find((s) => s.key === profileData?.membership_type)?.label ?? ""}
+                    disabled
+                    className="max-h-10 bg-muted cursor-not-allowed"
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Zum Wechseln kurz melden bei: {woerter.leitung}</p>
                 </div>
                 )}
                 {beitraegeAn && (
