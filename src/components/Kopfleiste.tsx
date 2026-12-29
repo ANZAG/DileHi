@@ -11,7 +11,7 @@ import { useSiteMenuInSprache } from "@/hooks/useSiteMenuInSprache";
 import { useSprache } from "@/hooks/useSprache";
 import { zielFenster } from "@/lib/zielFenster";
 
-/** Dieser Menüpunkt steht für Besucher als dunkler Knopf am Ende der Leiste. */
+/** Dieser Menüpunkt steht als dunkler Knopf am Ende der Leiste. */
 const ANFRAGE = "/fuer-veranstalter";
 
 /**
@@ -66,15 +66,14 @@ export default function Kopfleiste() {
         >
           {t.mitglieder}
         </Link>
-        {anfrage && verweis(anfrage, user ? "nur-klein" : "an")}
+        {anfrage && verweis(anfrage, "an")}
       </nav>
       <div className="konto">
         {!user && <Sprachwahl />}
         {user && <NotificationBell />}
         <Benutzermenue />
       </div>
-      {/* Mitglieder fragen den eigenen Verein nicht an; für sie steht der Punkt nur im ausgeklappten Menü. */}
-      {anfrage && !user && verweis(anfrage, "an")}
+      {anfrage && verweis(anfrage, "an")}
       <button type="button" className="auf" aria-expanded={offen} aria-controls="hauptmenue" onClick={() => setOffen(!offen)}>
         {offen ? t.schliessen : t.menue}
       </button>
