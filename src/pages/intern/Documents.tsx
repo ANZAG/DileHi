@@ -47,6 +47,7 @@ import { useDokumentkategorien, sichtbare } from "@/hooks/useDokumentkategorien"
 import { Feld } from "@/components/ui/feld";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { datumDe } from "@/lib/datum";
 
 /** Die Dokumente des Vereins; die Ablagen und wer sie sehen darf stehen in der Datenbank. */
 const Documents = () => {
@@ -118,8 +119,9 @@ const Documents = () => {
   const { wegklappen, istWeg } = useWegklappen();
   const deleteMutation = useMutation({
     mutationFn: async (doc: { id: string; storage_path: string }) => {
-      await supabase.storage.from("documents").remove([doc.storage_path]);
+      // Erst der Eintrag: Lehnt die Datenbank ab, ist die Datei noch da.
       await loescheDokument(doc.id);
+      await supabase.storage.from("documents").remove([doc.storage_path]);
     },
     onSuccess: (_, doc) => {
       toast({ variant: "erfolg", title: "Dokument gelöscht" });
@@ -232,7 +234,7 @@ const Documents = () => {
                             <FileText size={18} className="text-primary shrink-0" />
                             <span className="min-w-0">
                               <span className="block text-sm font-medium truncate group-hover/doc:underline">{doc.title}</span>
-                              <span className="block text-xs text-muted-foreground truncate">{doc.file_name} · {new Date(doc.created_at).toLocaleDateString("de-DE")}</span>
+                              <span className="block text-xs text-muted-foreground truncate">{doc.file_name} · {datumDe(doc.created_at)}</span>
                             </span>
                           </button>
                           <div className="flex items-center gap-1 shrink-0 pl-2">

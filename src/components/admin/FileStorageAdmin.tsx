@@ -10,6 +10,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useKategorien } from "@/hooks/useKategorien";
 import { invokeFunction } from "@/lib/functionError";
+import { uhrzeitDe } from "@/lib/datum";
 
 
 /**
@@ -238,7 +239,7 @@ function Posteingang() {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {dataUpdatedAt > 0 && (
             <span>
-              Stand {new Date(dataUpdatedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr
+              Stand {uhrzeitDe(dataUpdatedAt)} Uhr
             </span>
           )}
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || laeuft}>

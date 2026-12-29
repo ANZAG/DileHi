@@ -7,9 +7,18 @@
 
 const TAG = 24 * 60 * 60 * 1000;
 
-/** Liest YYYY-MM-DD als Mitternacht in Ortszeit. */
+/**
+ * Der Kalendertag als Mitternacht in Ortszeit.
+ *
+ * Ein Zeitpunkt aus der Datenbank steht in UTC; kurz nach Mitternacht ist das
+ * dort noch der Vortag. Deshalb zählt bei ihm der Tag hierzulande.
+ */
 export function alsDatum(iso: string): Date {
-  const [j, m, t] = iso.slice(0, 10).split("-").map(Number);
+  if (iso.length > 10) {
+    const zeitpunkt = new Date(iso);
+    return new Date(zeitpunkt.getFullYear(), zeitpunkt.getMonth(), zeitpunkt.getDate());
+  }
+  const [j, m, t] = iso.split("-").map(Number);
   return new Date(j, m - 1, t);
 }
 
@@ -22,10 +31,20 @@ export function heuteIso(heute = new Date()): string {
   return alsIso(heute);
 }
 
-/** Formatiert als „15.09.2026“. */
+const TAG_DE = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+const UHRZEIT_DE = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit" });
+
+/** Formatiert als „15.09.2026“; Unlesbares bleibt stehen, wie es ist. */
 export function datumDe(iso: string): string {
-  return alsDatum(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+  const tag = alsDatum(iso);
+  return Number.isNaN(tag.getTime()) ? iso : TAG_DE.format(tag);
 }
+
+/** Formatiert einen Zeitpunkt als „14:30“. */
+export const uhrzeitDe = (zeitpunkt: string | number): string => UHRZEIT_DE.format(new Date(zeitpunkt));
+
+/** Formatiert einen Zeitpunkt als „15.09.2026, 14:30“. */
+export const zeitpunktDe = (iso: string): string => `${datumDe(iso)}, ${uhrzeitDe(iso)}`;
 
 /** Tage von heute bis zu einem Datum: 0 = heute, negativ = vorbei. */
 export function tageBis(iso: string, heute = new Date()): number {

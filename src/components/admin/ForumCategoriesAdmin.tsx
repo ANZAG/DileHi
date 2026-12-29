@@ -18,7 +18,7 @@ import {
   forumSchluessel,
 } from "@/daten/forum";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
 
 const STATUS_LABEL: Record<CategoryStatus, string> = {
   vorgeschlagen: "Vorgeschlagen",
@@ -65,19 +65,19 @@ export default function ForumCategoriesAdmin() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("forum_categories", plaetze),
     onSettled: invalidate,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const save = useMutation({
     mutationFn: (c: Partial<ForumCategory> & { id?: string }) => speichereRubrik(c),
     onSuccess: () => { invalidate(); setDraft(null); },
-    onError: (e: Error) => toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const remove = useMutation({
     mutationFn: (id: string) => loescheRubrik(id),
     onSuccess: () => { invalidate(); toast({ variant: "erfolg", title: "Rubrik gelöscht" }); },
-    onError: (e: Error) => toast({ title: "Nicht gelöscht", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const toggleRight = useMutation({
@@ -85,7 +85,7 @@ export default function ForumCategoriesAdmin() {
       categoryId: string; role: string; patch: Record<string, boolean>;
     }) => setzeRubrikRecht(categoryId, role, patch),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: forumSchluessel.rubrikRechte() }),
-    onError: (e: Error) => toast({ title: "Recht nicht geändert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Recht nicht geändert" },
   });
 
   const rightFor = (categoryId: string, role: string) =>
@@ -256,7 +256,7 @@ export default function ForumCategoriesAdmin() {
                 name: draft.name.trim(),
                 description: draft.description.trim() || null,
                 status: "aktiv",
-                sort_order: (categories.at(-1)?.sort_order ?? 0) + 10,
+                sort_order: naechsterPlatz(categories),
                 created_by: user?.id,
               })}
             >

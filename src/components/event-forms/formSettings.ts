@@ -4,7 +4,6 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ausJson } from "@/lib/json";
 import { speichereFormularEinstellungen, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import type { Json } from "@/integrations/supabase/types";
-import { toast } from "@/hooks/use-toast";
 
 /**
  * Einziger Schreibweg für event_forms.settings.
@@ -45,13 +44,7 @@ export function useFormSettings(formId: string | undefined, eventId: string | un
         }
       });
     },
-    onError: (err: Error) => {
-      toast({
-        title: "Einstellung nicht gespeichert",
-        description: err.message,
-        variant: "destructive",
-      });
-    },
+    meta: { fehler: "Einstellung nicht gespeichert" },
   });
 }
 

@@ -5,6 +5,7 @@ import { aendereAlternativtext, ladeAlternativtext, legeBildplatzAn } from "@/da
 import { convertToWebP } from "@/lib/imageConversion";
 import { bildAblegen } from "@/lib/bildablage";
 import { bildVorschauen, leereAuswahlMerker, leereVorschauMerker, type BildVorschau } from "./auswahl";
+import { kurzname } from "@/lib/kurzname";
 
 /**
  * Bildauswahl mit Hochladen für Bausteine im Editor.
@@ -85,9 +86,7 @@ export default function BildFeld({
 
       // Der Schlüssel muss eindeutig sein und lesbar bleiben – er steht später
       // in der Bilderverwaltung.
-      const basis = datei.name.replace(/\.[^.]+$/, "").toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "bild";
+      const basis = kurzname(datei.name.replace(/\.[^.]+$/, "")) || "bild";
       const slot = `${basis}-${Date.now().toString(36)}`;
 
       await legeBildplatzAn({

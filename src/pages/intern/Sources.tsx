@@ -29,6 +29,7 @@ import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { Wischen } from "@/components/ui/wischen";
+import { folgeDownload, speichereAls } from "@/lib/herunterladen";
 
 const sanitizeFileName = (name: string) =>
   name.replace(/[^a-zA-Z0-9._-]/g, "_");
@@ -196,7 +197,6 @@ const Sources = () => {
       setForm({ epoch: activeEpoch, title: "", content: "", url: "" });
       toast({ variant: "erfolg", title: "Quelle hinzugefügt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const createFolder = useMutation({
@@ -213,7 +213,6 @@ const Sources = () => {
       setFolderName("");
       toast({ variant: "erfolg", title: "Ordner erstellt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -232,7 +231,7 @@ const Sources = () => {
       toast({ variant: "erfolg", title: "Quelle gelöscht" });
       return wegklappen(id, () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }));
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   // Einen Ordner mit allem darin löschen, Dateien eingeschlossen. Die Kaskade
@@ -269,8 +268,7 @@ const Sources = () => {
         queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }),
       ])).finally(() => setFolderDeleteConfirm(null));
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const updateSourceTitle = useMutation({
@@ -280,7 +278,6 @@ const Sources = () => {
       setEditingSource(null);
       toast({ variant: "erfolg", title: "Titel aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const moveSource = useMutation({
@@ -289,7 +286,7 @@ const Sources = () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
       toast({ variant: "erfolg", title: "Quelle verschoben" });
     },
-    onError: () => toast({ title: "Fehler beim Verschieben", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Verschieben" },
   });
 
   const handleFilesSelected = (files: FileList | File[]) => {
@@ -436,9 +433,7 @@ const Sources = () => {
         const d = await downloadUrl(s.id, lesefassung);
         // Die Adresse gilt ohne Anmeldung und nur Minuten; SharePoint schickt
         // die Datei als Download, die Seite bleibt stehen.
-        const a = document.createElement("a");
-        a.href = d.url;
-        a.click();
+        folgeDownload(d.url);
       } catch (err) {
         toast({ title: "Download-Fehler", description: (err as Error).message, variant: "destructive" });
       }
@@ -450,12 +445,7 @@ const Sources = () => {
       toast({ title: "Download-Fehler", variant: "destructive" });
       return;
     }
-    const url = URL.createObjectURL(data);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = title;
-    a.click();
-    URL.revokeObjectURL(url);
+    speichereAls(data, title);
   };
 
   // Eine Datei an eine Quelle hängen, deren Datei fehlt; Titel, Ordner und

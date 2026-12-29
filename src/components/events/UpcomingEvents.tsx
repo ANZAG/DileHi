@@ -1,12 +1,11 @@
 import { useEffect } from "react";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { ChevronDown, Users, Check, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import type { Event, TerminAktionen } from "./types";
 import EventBody from "./EventBody";
 import { istNochAktuell } from "./nochAktuell";
+import { nachMuster } from "@/lib/datumsmuster";
 
 interface Props extends TerminAktionen {
   filteredEvents: Event[];
@@ -83,9 +82,9 @@ export default function UpcomingEvents({
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="text-center min-w-[40px] shrink-0">
                         <div className="text-xs text-muted-foreground">
-                          {format(parseISO(ev.start_date), "MMM", { locale: de })}
+                          {nachMuster(ev.start_date, "MMM")}
                         </div>
-                        <div className="text-lg font-bold">{format(parseISO(ev.start_date), "d")}</div>
+                        <div className="text-lg font-bold">{nachMuster(ev.start_date, "d")}</div>
                       </div>
                       <div className="min-w-0">
                         {/* Eingeklappt gekürzt; aufgeklappt steht der Titel voll

@@ -23,6 +23,7 @@ import {
   bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintragEin, trageBilderAus,
   verzeichneBilder,
 } from "@/daten/bibliothek";
+import { zeitpunktDe } from "@/lib/datum";
 
 const ART_LABEL: Record<Art, string> = {
   darstellung: "Darstellungen", seite: "Seiten", quelle: "Quellen", bild: "Bildtafeln", thema: "Themenseiten",
@@ -348,7 +349,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
                     </span>
                   </span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {new Date(v.changed_at).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}
+                    {zeitpunktDe(v.changed_at)}
                   </span>
                 </li>
               ))}

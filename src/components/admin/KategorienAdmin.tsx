@@ -9,11 +9,11 @@ import {
   benenneKategorieUm, kategorieSchluessel, ladeKategorien, legeKategorieAn, loescheKategorie,
   zaehleKategorieVerwendung,
 } from "@/daten/kategorien";
-import { useToast } from "@/hooks/use-toast";
 import { kategorienAktualisieren } from "@/hooks/useKategorien";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { kurzname } from "@/lib/kurzname";
 
 
 /**
@@ -23,7 +23,6 @@ import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
  * sortieren nach Themen – Kleidung, Handwerk, Lager.
  */
 export default function KategorienAdmin() {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [neuOffen, setNeuOffen] = useState(false);
   const [neuLabel, setNeuLabel] = useState("");
@@ -49,35 +48,34 @@ export default function KategorienAdmin() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("site_categories", plaetze),
     onSettled: frisch,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
 
   const anlegen = useMutation({
     mutationFn: async () => {
-      const key = neuLabel.trim().toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+      const key = kurzname(neuLabel);
       if (!key) throw new Error("Bitte einen Namen eingeben.");
       await legeKategorieAn({
         key,
         label: neuLabel.trim(),
-        sort_order: (kategorien[kategorien.length - 1]?.sort_order ?? 0) + 10,
+        sort_order: naechsterPlatz(kategorien),
       });
     },
     onSuccess: () => { setNeuOffen(false); setNeuLabel(""); frisch(); },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const umbenennen = useMutation({
     mutationFn: ({ key, label }: { key: string; label: string }) => benenneKategorieUm(key, label),
     onSuccess: () => { setBearbeitet(null); frisch(); },
+    meta: { fehler: "Nicht umbenannt" },
   });
 
   const entfernen = useMutation({
     mutationFn: loescheKategorie,
     onSuccess: frisch,
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   return (

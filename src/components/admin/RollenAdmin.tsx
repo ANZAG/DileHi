@@ -21,7 +21,8 @@ import { Hilfe } from "@/components/Hilfe";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { Feld } from "@/components/ui/feld";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { kurzname } from "@/lib/kurzname";
 
 type Role = RolleMitStand;
 
@@ -56,14 +57,13 @@ export default function RollenAdmin() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("role_catalog", plaetze),
     onSettled: erneuern,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const aendern = useMutation({
     mutationFn: ({ key, werte }: { key: string; werte: TablesUpdate<"role_catalog"> }) => aendereRolle(key, werte),
     onSuccess: erneuern,
-    onError: (e: Error) =>
-      toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const standardSetzen = useMutation({
@@ -72,20 +72,16 @@ export default function RollenAdmin() {
       erneuern();
       toast({ variant: "erfolg", title: "Standardrolle geändert" });
     },
-    onError: (e: Error) =>
-      toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const anlegen = useMutation({
     mutationFn: async () => {
       const label = neuLabel.trim();
       // Der Schlüssel steht später in user_roles und soll dort lesbar sein.
-      const key = label.toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+      const key = kurzname(label, { trenner: "_", laenge: 30 });
       if (!key) throw new Error("Die Beschriftung ergibt keinen brauchbaren Schlüssel.");
-      const letzte = rollen[rollen.length - 1]?.sort_order ?? 0;
-      await legeRolleAn({ key, label, sort_order: letzte + 10 });
+      await legeRolleAn({ key, label, sort_order: naechsterPlatz(rollen) });
     },
     onSuccess: () => {
       setNeuOffen(false);
@@ -97,8 +93,7 @@ export default function RollenAdmin() {
         description: "Was sie darf, stellst du nebenan unter Berechtigungen ein.",
       });
     },
-    onError: (e: Error) =>
-      toast({ title: "Nicht angelegt", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const loeschen = useMutation({
@@ -108,12 +103,8 @@ export default function RollenAdmin() {
       erneuern();
       toast({ variant: "erfolg", title: "Rolle entfernt" });
     },
-    onError: (e: Error) => {
-      setNachfrage(null);
-      // Die Datenbank sagt selbst, warum es nicht geht – Grundausstattung,
-      // noch besetzt, oder die letzte mit Rechteverwaltung.
-      toast({ title: "Nicht möglich", description: e.message, variant: "destructive" });
-    },
+    onError: () => setNachfrage(null),
+    meta: { fehler: "Nicht möglich" },
   });
 
   if (isLoading) {

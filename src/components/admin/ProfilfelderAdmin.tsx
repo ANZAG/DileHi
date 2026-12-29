@@ -15,6 +15,7 @@ import { useAntragsfelder } from "@/hooks/useAntragsfelder";
 import { alsJson } from "@/lib/json";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
+import { sitzungsmerker } from "@/lib/merker";
 
 /**
  * Ungespeicherte Felder überleben einen Reiterwechsel in der Verwaltung. Die
@@ -23,23 +24,9 @@ import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
  */
 const ENTWURF = "ding.profilfelder.entwurf";
 
-function gemerkterEntwurf(): Profilfeld[] | null {
-  try {
-    const roh = sessionStorage.getItem(ENTWURF);
-    return roh ? (JSON.parse(roh) as Profilfeld[]) : null;
-  } catch {
-    return null;
-  }
-}
-
-function entwurfMerken(felder: Profilfeld[] | null) {
-  try {
-    if (felder) sessionStorage.setItem(ENTWURF, JSON.stringify(felder));
-    else sessionStorage.removeItem(ENTWURF);
-  } catch {
-    // Ohne Speicher (privates Fenster) bleibt es beim Hinweis und der Rückfrage.
-  }
-}
+const gemerkterEntwurf = () => sitzungsmerker.liesJson<Profilfeld[]>(ENTWURF);
+const entwurfMerken = (felder: Profilfeld[] | null) =>
+  sitzungsmerker.setze(ENTWURF, felder && JSON.stringify(felder));
 
 /**
  * Was im Mitgliederprofil steht.
@@ -80,8 +67,7 @@ export default function ProfilfelderAdmin() {
   const bereichSchalten = useMutation({
     mutationFn: (feld: Profilfeld) => schalteProfilbereich(feld.id, !feld.is_active),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.profilfelder() }),
-    onError: (err: Error) =>
-      toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const speichern = useMutation({
@@ -107,8 +93,7 @@ export default function ProfilfelderAdmin() {
       queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.profilfelder() });
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   if (isLoading) {

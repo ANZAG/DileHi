@@ -64,8 +64,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     mutationFn: () =>
       legeFormularAn({ eventId: eventId!, titel: event?.title || "Anmeldeformular", userId: user!.id }),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.formular(eventId) }),
-    onError: (err: Error) =>
-      toast({ title: "Formular konnte nicht angelegt werden", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Formular konnte nicht angelegt werden" },
   });
 
   // Nur die Aenderung senden; zusammengefuehrt wird in der Datenbank.
@@ -95,7 +94,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.felder() });
       toast({ variant: "erfolg", title: "Formular gespeichert" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const deleteForm = useMutation({
@@ -108,7 +106,6 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       setDirty(false);
       toast({ variant: "erfolg", title: "Formular gelöscht" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const updateForm = useMutation({
@@ -117,6 +114,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
       await aendereFormular(form.id, updates);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.formular(eventId) }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   // Nach dem Anmeldeschluss das Formular schließen.

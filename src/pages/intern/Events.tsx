@@ -7,8 +7,7 @@ import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Plus, Download, Link as LinkIcon } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
+import { parseISO } from "date-fns";
 import { useEvents } from "@/components/events/useEvents";
 import EventCalendar from "@/components/events/EventCalendar";
 import EventFormDialog from "@/components/events/EventFormDialog";
@@ -18,6 +17,7 @@ import CalendarSyncDialog from "@/components/events/CalendarSyncDialog";
 import Sichtbarkeitsfilter from "@/components/events/Sichtbarkeitsfilter";
 import type { TerminAktionen } from "@/components/events/types";
 import { SEITE } from "@/lib/layout";
+import { nachMuster } from "@/lib/datumsmuster";
 
 const EventsPage = () => {
   const ev = useEvents();
@@ -117,7 +117,7 @@ const EventsPage = () => {
                 Veranstaltung hinzufügen
                 {ev.selectedDate && (
                   <span className="hidden sm:inline ml-1 opacity-80">
-                    ({format(ev.selectedDate, "d. MMM", { locale: de })})
+                    ({nachMuster(ev.selectedDate, "d. MMM")})
                   </span>
                 )}
               </Button>
@@ -243,7 +243,6 @@ const EventsPage = () => {
         onOpenChange={ev.setShowCalendarSync}
         personalIcalUrl={ev.personalIcalUrl}
         icalUrl={ev.icalUrl}
-        copyCalendarUrl={ev.copyCalendarUrl}
       />
     </div>
   );

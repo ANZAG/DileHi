@@ -70,14 +70,14 @@ export default function MeineNachweise() {
       qc.invalidateQueries({ queryKey: nachweisSchluessel.alle });
       toast({ variant: "erfolg", title: "Nachweis gespeichert" });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
   const loeschen = useMutation({
     mutationFn: loescheNachweis,
     onSuccess: (_, id) => wegklappen(id, () => qc.invalidateQueries({ queryKey: nachweisSchluessel.alle })),
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const bearbeiten = (n: Nachweis) =>

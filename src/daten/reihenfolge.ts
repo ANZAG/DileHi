@@ -36,3 +36,7 @@ export async function speichereReihenfolge(tabelle: SortierbareTabelle, plaetze:
   const fehler = ergebnisse.find((e) => e.error)?.error;
   if (fehler) throw fehler;
 }
+
+/** Platz am Ende einer sortierten Liste. Zehnerschritte lassen Lücken zum Dazwischenschieben. */
+export const naechsterPlatz = (liste: readonly { sort_order: number }[]): number =>
+  Math.max(0, ...liste.map((e) => e.sort_order)) + 10;

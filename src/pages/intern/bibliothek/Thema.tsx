@@ -11,8 +11,9 @@ import {
   KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, offeneFragen, themenBaum,
   type Abschnitt, type Stufe, type ThemaImBaum,
 } from "@/lib/bibliothek";
+import { datumDe } from "@/lib/datum";
 
-const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE") : null);
+const datum = (iso: string | null) => (iso ? datumDe(iso) : null);
 
 /** Die Kette der Elternseiten, von oben nach unten. Ein Kreis bricht ab. */
 function elternKette(themen: Thema[], t: Thema): Thema[] {

@@ -61,8 +61,7 @@ export default function AntragsfelderAdmin() {
       queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.felder() });
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   if (isLoading) {

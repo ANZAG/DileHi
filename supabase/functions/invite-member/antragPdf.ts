@@ -33,7 +33,7 @@ function datum(wert: string | null): string {
   return tag.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", timeZone: "Europe/Berlin" });
 }
 
-const betragText = (n: number) => n.toFixed(2).replace(".", ",");
+const betragText = (n: number) => n.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** Ein Amt, das im Aufnahmeantrag ausgewiesen wird; Auswahl und Reihenfolge kommen aus role_catalog. */
 export interface Amt { label: string; name: string }

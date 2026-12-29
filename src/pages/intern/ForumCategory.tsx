@@ -9,7 +9,6 @@ import { de } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { forumSchluessel, legeThemaAn, ladeRubriken, ladeLesestand, ladeThemen, istUngelesen } from "@/daten/forum";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
@@ -28,7 +27,6 @@ const ForumEditor = (props: ComponentProps<typeof ForumEditorNachgeladen>) => (
 export default function ForumCategory() {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
-  const { toast } = useToast();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -68,8 +66,7 @@ export default function ForumCategory() {
       setComposing(false); setTitle(""); setBody("");
       navigate(`/intern/forum/thema/${thread.id}`);
     },
-    onError: (err: Error) =>
-      toast({ title: "Thema konnte nicht angelegt werden", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Thema konnte nicht angelegt werden" },
   });
 
   const bodyIsEmpty = body.replace(/<[^>]*>/g, "").trim() === "";

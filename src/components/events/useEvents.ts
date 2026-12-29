@@ -125,7 +125,7 @@ export function useEvents() {
       resetForm();
       toast({ title: "Veranstaltung erstellt" });
     },
-    onError: () => toast({ title: "Fehler beim Erstellen", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Erstellen" },
   });
 
   const updateEvent = useMutation({
@@ -161,7 +161,7 @@ export function useEvents() {
       resetForm();
       toast({ title: "Veranstaltung aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Speichern" },
   });
 
   const deleteEvent = useMutation({
@@ -191,7 +191,7 @@ export function useEvents() {
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.meineAnmeldungen() });
     },
     // Sonst bliebe eine gescheiterte Zu- oder Absage stumm.
-    onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Speichern" },
   });
 
   const resetForm = () => {
@@ -312,14 +312,6 @@ export function useEvents() {
 
   const formatTimeDisplay = zeitangabe;
 
-
-  const copyCalendarUrl = () => {
-    if (personalIcalUrl) {
-      navigator.clipboard.writeText(personalIcalUrl);
-      toast({ title: "Kalender-URL kopiert", description: "Füge diese URL in deinem Kalender-Programm als Abo hinzu." });
-    }
-  };
-
   // Offene Formulare, die das Mitglied noch nicht ausgefüllt hat (für den Hinweis).
   const openUnsubmittedForms = useMemo(() => {
     const now = new Date();
@@ -371,7 +363,6 @@ export function useEvents() {
     eventsForDay, isMultiDay, toDateOnly,
     eventAttendees, isAttending, hasDeclined, eventDeclines, canEdit,
     formatTimeDisplay,
-    copyCalendarUrl,
     getFormForEvent, hasSubmittedForm, getThreadForEvent,
     openUnsubmittedForms,
   };

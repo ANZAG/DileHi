@@ -9,8 +9,9 @@ import {
 import type { Bild } from "@/hooks/useBibliothek";
 import { STATUS, themenDerKarte } from "@/lib/bibliothek";
 import { CornerUpLeft } from "lucide-react";
+import { datumDe } from "@/lib/datum";
 
-const datum = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("de-DE") : null);
+const datum = (iso: string | null) => (iso ? datumDe(iso) : null);
 
 /** Wie eine Quelle in der Fundstelle heisst: Titel, Ort, Jahr. */
 const kurztitel = (q: Quelle) => [q.title, [q.place_publisher, q.year].filter(Boolean).join(" ")].filter(Boolean).join(", ");

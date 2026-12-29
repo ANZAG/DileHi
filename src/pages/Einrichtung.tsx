@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { Copy, Loader2, ShieldCheck } from "lucide-react";
+import { Loader2, ShieldCheck } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
 import { einstellungSchluessel, ladeEinrichtungNoetig } from "@/daten/einstellungen";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import SEO from "@/components/SEO";
 import { invokeFunction } from "@/lib/functionError";
+import KopierKnopf from "@/components/KopierKnopf";
 
 /**
  * Der erste Bildschirm einer frischen Installation: legt den ersten Zugang an,
@@ -93,16 +94,7 @@ export default function Einrichtung() {
               </p>
               <div className="flex gap-2">
                 <Input readOnly value={fertig.einladung ?? ""} className="font-mono text-xs" />
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    navigator.clipboard?.writeText(fertig.einladung ?? "");
-                    toast({ variant: "erfolg", title: "Kopiert" });
-                  }}
-                >
-                  <Copy size={15} />
-                </Button>
+                <KopierKnopf text={fertig.einladung ?? ""} label="Einladungslink kopieren" className="shrink-0" />
               </div>
             </div>
           )}

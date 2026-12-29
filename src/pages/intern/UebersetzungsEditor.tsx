@@ -98,7 +98,7 @@ export default function UebersetzungsEditor() {
       selbstGesichert.current = true;
       frisch();
     },
-    onError: (err: Error) => toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gesichert" },
   });
 
   const maschine = useMutation({
@@ -108,7 +108,7 @@ export default function UebersetzungsEditor() {
       frisch();
     },
     // Fehlt der DeepL-Schlüssel, sagt die Funktion das – und was zu tun ist.
-    onError: (err: Error) => toast({ title: "Nicht übersetzt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht übersetzt" },
   });
 
   const entfernen = useMutation({
@@ -117,7 +117,7 @@ export default function UebersetzungsEditor() {
       toast({ variant: "erfolg", title: "Sprachfassung gelöscht", description: "Unter dieser Adresse erscheint wieder die deutsche Seite." });
       frisch();
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const schranke = useRechteschranke(darf, ["site.content_edit", "site.layout_edit"]);

@@ -2,12 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ladeLoeschprotokoll, ladeNamen, wahlSchluessel } from "@/daten/wahlen";
 import { FileText } from "lucide-react";
 import type { AuditLogEntry } from "@/components/elections/types";
-
-const formatTimestamp = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-    " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
-};
+import { zeitpunktDe } from "@/lib/datum";
 
 /** Überschrift und Erklärung – auch dann, wenn noch nichts im Protokoll steht. */
 const Rahmen = ({ children }: { children: React.ReactNode }) => (
@@ -69,7 +64,7 @@ const AuditLogPanel = () => {
                   <p className="text-sm text-muted-foreground mt-1">{entry.election_description}</p>
                 )}
                 <p className="text-xs text-muted-foreground mt-2">
-                  Gelöscht von <strong>{getDisplayName(entry.deleted_by)}</strong> am {formatTimestamp(entry.deleted_at)}
+                  Gelöscht von <strong>{getDisplayName(entry.deleted_by)}</strong> am {zeitpunktDe(entry.deleted_at)}
                 </p>
                 {snapshot && snapshot.length > 0 && (
                   <div className="mt-3 space-y-1">

@@ -52,7 +52,6 @@ export default function FormTemplateAdmin() {
       setDirty(false);
       toast({ variant: "erfolg", title: "Vorlage gespeichert", description: "Neue Formulare übernehmen diese Vorlage." });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const resetToBuiltIn = () => {

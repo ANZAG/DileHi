@@ -279,7 +279,7 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
       toast({ variant: "erfolg", title: "Beschluss gespeichert" });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const loeschen = useMutation({
@@ -291,7 +291,7 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
       qc.invalidateQueries({ queryKey: beschlussSchluessel.alle });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   return (

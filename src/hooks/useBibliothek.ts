@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import {
   bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKarte, ladeKarten, ladeSeiten,
@@ -7,6 +6,7 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { invokeFunction } from "@/lib/functionError";
 import type { BaumKnoten, KartenStatus, RahmenZeile, Rechte, Stufe } from "@/lib/bibliothek";
+import { useMerker } from "@/hooks/useMerker";
 
 /**
  * Daten der Wissensbibliothek. Alles kommt aus der Datenbank, nichts aus dem
@@ -248,76 +248,16 @@ export const useBildAdresse = (pfad: string | null) =>
   }).data ?? null;
 
 /**
- * „Ich stelle dar: …“ – je Darstellung gemerkt, im Browser der Person. Die
- * Wahl gilt auf allen Seiten der Darstellung, auch in einem zweiten Reiter.
+ * „Ich stelle dar: …“ – je Darstellung gemerkt. Die Wahl gilt auf allen Seiten
+ * der Darstellung, auch in einem zweiten Reiter.
  */
-const ROLLE_EREIGNIS = "bibliothek-rolle";
-const rolleLesen = (darstellung: string) => {
-  try {
-    return localStorage.getItem(`bibliothek-rolle-${darstellung}`);
-  } catch {
-    return null;
-  }
-};
+export const useGewaehlteRolle = (darstellung: string | undefined) =>
+  useMerker(darstellung && `bibliothek-rolle-${darstellung}`);
 
-export function useGewaehlteRolle(darstellung: string | undefined): [string | null, (rolle: string | null) => void] {
-  const [rolle, setRolle] = useState<string | null>(() => (darstellung ? rolleLesen(darstellung) : null));
-  useEffect(() => {
-    if (!darstellung) return;
-    setRolle(rolleLesen(darstellung));
-    const neu = () => setRolle(rolleLesen(darstellung));
-    window.addEventListener(ROLLE_EREIGNIS, neu);
-    window.addEventListener("storage", neu);
-    return () => {
-      window.removeEventListener(ROLLE_EREIGNIS, neu);
-      window.removeEventListener("storage", neu);
-    };
-  }, [darstellung]);
-  const waehlen = (r: string | null) => {
-    if (!darstellung) return;
-    try {
-      if (r) localStorage.setItem(`bibliothek-rolle-${darstellung}`, r);
-      else localStorage.removeItem(`bibliothek-rolle-${darstellung}`);
-    } catch {
-      // Ohne Speicher gilt die Wahl nur auf dieser Seite.
-    }
-    setRolle(r);
-    window.dispatchEvent(new Event(ROLLE_EREIGNIS));
-  };
-  return [rolle, waehlen];
-}
-
-const gemerkt = (schluessel: string) => {
-  try {
-    return localStorage.getItem(schluessel) === "ja";
-  } catch {
-    return false;
-  }
-};
-
-/** Ein Schalter, den sich der Browser merkt und der in allen offenen Ansichten gleich steht. */
+/** Ein Schalter, den sich der Browser merkt. */
 function useMerkschalter(schluessel: string): [boolean, (an: boolean) => void] {
-  const [an, setAn] = useState(() => gemerkt(schluessel));
-  useEffect(() => {
-    const neu = () => setAn(gemerkt(schluessel));
-    window.addEventListener(schluessel, neu);
-    window.addEventListener("storage", neu);
-    return () => {
-      window.removeEventListener(schluessel, neu);
-      window.removeEventListener("storage", neu);
-    };
-  }, [schluessel]);
-  const setzen = (z: boolean) => {
-    try {
-      if (z) localStorage.setItem(schluessel, "ja");
-      else localStorage.removeItem(schluessel);
-    } catch {
-      // Ohne Speicher gilt die Wahl nur auf dieser Seite.
-    }
-    setAn(z);
-    window.dispatchEvent(new Event(schluessel));
-  };
-  return [an, setzen];
+  const [wert, setze] = useMerker(schluessel);
+  return [wert === "ja", (an) => setze(an ? "ja" : null)];
 }
 
 /**

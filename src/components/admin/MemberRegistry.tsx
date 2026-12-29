@@ -19,7 +19,7 @@ import { useDefaultRole } from "@/hooks/useDefaultRole";
 import { invokeFunction } from "@/lib/functionError";
 import MitgliederImport from "./MitgliederImport";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
-import { heuteIso } from "@/lib/datum";
+import { datumDe, heuteIso } from "@/lib/datum";
 import {
   entzieheRollen,
   ladeAntragsdateien,
@@ -220,7 +220,6 @@ const MemberRegistry = () => {
         toast({ variant: "erfolg", title: "Einladung versendet" });
       }
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const updateMember = useMutation({
@@ -265,7 +264,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Mitglied aktualisiert" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const deactivateMember = useMutation({
@@ -283,7 +281,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ title: "Mitglied deaktiviert", description: "Der Zugang zum Mitgliederbereich ist gesperrt." });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const reactivateMember = useMutation({
@@ -300,7 +297,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Mitglied reaktiviert", description: "Der Zugang zum Mitgliederbereich steht wieder offen." });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const resetPassword = useMutation({
@@ -312,7 +308,6 @@ const MemberRegistry = () => {
     onSuccess: (data) => {
       toast({ variant: "erfolg", title: "Link verschickt", description: `${data?.email || "Das Mitglied"} bekommt eine Mail, um ein neues Passwort festzulegen.` });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const deleteUser = useMutation({
@@ -333,7 +328,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Benutzer gelöscht und Vorgänge übertragen" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const uploadMembershipFile = async (userId: string, file: File) => {
@@ -380,7 +374,7 @@ const MemberRegistry = () => {
     return map[val] || val || "–";
   };
 
-  const formatDate = (d: string) => d ? new Date(d).toLocaleDateString("de-DE") : "–";
+  const formatDate = (d: string) => d ? datumDe(d) : "–";
 
   return (
     <div className="space-y-4">

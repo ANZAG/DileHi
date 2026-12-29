@@ -1,6 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { alsJson, ausJson } from "@/lib/json";
+import { kurzname } from "@/lib/kurzname";
 
 /**
  * Datenzugriff fürs Forum: Rubriken, Themen, Beiträge, Lesestand, Umfragen.
@@ -135,13 +136,7 @@ export interface ForumPost {
 }
 
 /** Aus einem Titel eine lesbare Adresse machen. */
-export const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 60) || "thema";
+export const slugify = (text: string) => kurzname(text, { laenge: 60 }) || "thema";
 
 export async function ladeRubriken(): Promise<ForumCategory[]> {
   const { data, error } = await supabase.from("forum_categories").select("*").order("sort_order");

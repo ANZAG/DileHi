@@ -12,6 +12,7 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { Feld } from "@/components/ui/feld";
+import { datumDe } from "@/lib/datum";
 
 interface Stand {
   statutes_link: boolean;
@@ -61,8 +62,7 @@ export default function SatzungEinstellung() {
       qc.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   if (!entwurf) {
@@ -141,7 +141,7 @@ export default function SatzungEinstellung() {
                 </SelectItem>
                 {dokumente.map((d) => (
                   <SelectItem key={d.id} value={d.id}>
-                    {d.title} ({new Date(d.created_at).toLocaleDateString("de-DE")})
+                    {d.title} ({datumDe(d.created_at)})
                   </SelectItem>
                 ))}
               </SelectContent>

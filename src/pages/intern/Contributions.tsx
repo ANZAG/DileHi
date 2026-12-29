@@ -4,7 +4,6 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { format } from "date-fns";
 import { de } from "date-fns/locale";
 import { Check, X, Pencil, Banknote, CalendarIcon, LayoutGrid, List } from "lucide-react";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
@@ -40,6 +39,9 @@ import {
   speichereBeitrag,
   speichereBeitragssatz,
 } from "@/daten/mitglieder";
+import { datumDe, heuteIso, alsDatum } from "@/lib/datum";
+import { euro } from "@/lib/geld";
+import { useAnsicht, type Ansicht } from "@/hooks/useMerker";
 
 /** Kontodaten aus den Vereinsangaben – nur für Mitglieder lesbar. */
 function useVereinskonto() {
@@ -128,7 +130,6 @@ const RateEditor = ({
       setEditing(false);
       toast({ variant: "erfolg", title: "Beitragssatz gespeichert" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const isCurrentYear = year === currentYear;
@@ -158,7 +159,7 @@ const RateEditor = ({
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-sm font-medium">{rate != null ? `${Number(rate).toFixed(2)} €` : "–"}</span>
+      <span className="text-sm font-medium">{rate != null ? euro(rate) : "–"}</span>
       {canEditThis && (
         <Button
           size="sm" variant="ghost" className="h-6 w-6 p-0"
@@ -179,7 +180,7 @@ const Contributions = () => {
   const qc = useQueryClient();
   const [selectedYear, setSelectedYear] = useState(String(currentYear));
   const [bearbeitet, setBearbeitet] = useState<Eintrag | null>(null);
-  const [ansicht, setzeAnsicht] = useAnsicht();
+  const [ansicht, setzeAnsicht] = useAnsicht("beitraege-ansicht");
 
   const { data: profiles = [] } = useQuery({
     queryKey: mitgliedSchluessel.beitragszahler(),
@@ -233,7 +234,7 @@ const Contributions = () => {
       setBearbeitet(null);
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const memberRows: Eintrag[] = useMemo(() => {
@@ -278,13 +279,13 @@ const Contributions = () => {
                     <div className="flex items-center gap-3">
                       <span className="font-medium text-sm">{y}</span>
                       {yearRate && (
-                        <span className="text-xs text-muted-foreground">{Number(yearRate.amount).toFixed(2)} €</span>
+                        <span className="text-xs text-muted-foreground">{euro(yearRate.amount)}</span>
                       )}
                     </div>
                     {myContrib?.paid_at && (
                       <span className="text-xs text-muted-foreground">
-                        Bezahlt am {format(new Date(myContrib.paid_at + "T00:00:00"), "dd.MM.yyyy")}
-                        {myContrib.amount ? ` · ${Number(myContrib.amount).toFixed(2)} €` : ""}
+                        Bezahlt am {datumDe(myContrib.paid_at)}
+                        {myContrib.amount ? ` · ${euro(myContrib.amount)}` : ""}
                       </span>
                     )}
                   </div>
@@ -389,28 +390,6 @@ interface Eintrag {
   interval: string | null;
 }
 
-/** Liste oder Kacheln; die Wahl bleibt im Browser gespeichert. */
-type Ansicht = "liste" | "kacheln";
-
-function useAnsicht(): [Ansicht, (a: Ansicht) => void] {
-  const [ansicht, setzen] = useState<Ansicht>(() => {
-    try {
-      return localStorage.getItem("beitraege-ansicht") === "kacheln" ? "kacheln" : "liste";
-    } catch {
-      // Privates Fenster, blockierte Speicherung: dann eben die Liste.
-      return "liste";
-    }
-  });
-  const merken = (a: Ansicht) => {
-    setzen(a);
-    try {
-      localStorage.setItem("beitraege-ansicht", a);
-    } catch {
-      // Nicht schlimm – die Wahl gilt dann nur für diesen Besuch.
-    }
-  };
-  return [ansicht, merken];
-}
 
 function AnsichtSchalter({
   ansicht,
@@ -461,8 +440,8 @@ function BeitragEintrag({
   const [zuruecksetzenFragen, setZuruecksetzenFragen] = useState(false);
   const bezahlt = m.status === "bezahlt" || m.status === "teilzahlung";
   const details = [
-    m.amount ? `${Number(m.amount).toFixed(2)} €` : null,
-    m.paidAt ? format(new Date(m.paidAt + "T00:00:00"), "dd.MM.yyyy") : null,
+    m.amount ? euro(m.amount) : null,
+    m.paidAt ? datumDe(m.paidAt) : null,
     m.notes || null,
   ].filter(Boolean).join(" · ");
 
@@ -489,7 +468,7 @@ function BeitragEintrag({
       className="w-full sm:basis-full border-t pt-2"
       frage={`Zahlung von ${m.name} zurücksetzen?`}
       hinweis={m.paidAt
-        ? `Der Beitrag gilt dann wieder als offen; das Zahlungsdatum ${format(new Date(m.paidAt + "T00:00:00"), "dd.MM.yyyy")} wird gelöscht.`
+        ? `Der Beitrag gilt dann wieder als offen; das Zahlungsdatum ${datumDe(m.paidAt)} wird gelöscht.`
         : "Der Beitrag gilt dann wieder als offen."}
       bestaetigen="Ja, zurücksetzen"
       onBestaetigen={() => { setZuruecksetzenFragen(false); onZuruecksetzen(); }}
@@ -563,12 +542,9 @@ function ZahlungDialog({
   if (eintrag && vorbelegt !== eintrag.userId) {
     setVorbelegt(eintrag.userId);
     setBetrag(eintrag.amount ? String(eintrag.amount) : satz != null ? String(satz) : "");
-    setDatum(eintrag.paidAt ? new Date(eintrag.paidAt + "T00:00:00") : new Date());
+    setDatum(eintrag.paidAt ? alsDatum(eintrag.paidAt) : new Date());
     setNotiz(eintrag.notes || "");
   }
-
-  const alsDatum = (d: Date) =>
-    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 
   return (
     <Dialog open={!!eintrag} onOpenChange={(o) => { if (!o) { setVorbelegt(null); onSchliessen(); } }}>
@@ -597,7 +573,7 @@ function ZahlungDialog({
             </div>
             {satz != null && (
               <p className="text-xs text-muted-foreground mt-1">
-                Satz dieser Stufe: {Number(satz).toFixed(2)} €. Ein kleinerer Betrag
+                Satz dieser Stufe: {euro(satz)}. Ein kleinerer Betrag
                 wird als Teilzahlung verbucht.
               </p>
             )}
@@ -613,7 +589,7 @@ function ZahlungDialog({
                   className={cn("h-9 w-full justify-start font-normal", !datum && "text-muted-foreground")}
                 >
                   <CalendarIcon size={14} className="mr-2" />
-                  {datum ? format(datum, "dd.MM.yyyy") : "Datum wählen"}
+                  {datum ? datumDe(heuteIso(datum)) : "Datum wählen"}
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0" align="start">
@@ -654,7 +630,7 @@ function ZahlungDialog({
               setVorbelegt(null);
               onSpeichern({
                 betrag,
-                datum: datum ? alsDatum(datum) : alsDatum(new Date()),
+                datum: heuteIso(datum),
                 notiz,
               });
             }}

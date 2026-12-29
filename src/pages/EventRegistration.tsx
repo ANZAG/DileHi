@@ -15,8 +15,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardDescription } from "@/components/ui/card";
 import FormFieldRenderer, { isFieldVisible } from "@/components/event-forms/FormFieldRenderer";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { Calendar, MapPin, ArrowLeft } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
@@ -24,6 +22,7 @@ import SEO from "@/components/SEO";
 import { alsAntwort, type AnwesenheitsAntwort, type Antworten, type FormField } from "@/components/event-forms/types";
 import { findFieldByRole } from "@/components/event-forms/fieldRoles";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { nachMuster } from "@/lib/datumsmuster";
 
 interface FormData {
   form: { id: string; title: string; description: string | null; is_open: boolean; event_id: string; settings?: { opens_at?: string; closes_at?: string } };
@@ -316,8 +315,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
         <h1 className="text-xl font-bold mb-2">Anmeldung nicht möglich</h1>
         <p className="text-muted-foreground">
           {opensAt && now < opensAt
-            ? `Die Anmeldung öffnet am ${format(opensAt, "d. MMMM yyyy, HH:mm 'Uhr'", { locale: de })}.`
-            : `Die Anmeldung ist seit dem ${format(closesAt!, "d. MMMM yyyy, HH:mm 'Uhr'", { locale: de })} geschlossen.`}
+            ? `Die Anmeldung öffnet am ${nachMuster(opensAt, "d. MMMM yyyy, HH:mm 'Uhr'")}.`
+            : `Die Anmeldung ist seit dem ${nachMuster(closesAt!, "d. MMMM yyyy, HH:mm 'Uhr'")} geschlossen.`}
         </p>
       </div>
     );
@@ -387,8 +386,8 @@ export default function EventRegistration({ tokenOverride, internal = false }: P
           <CardContent className="flex flex-wrap gap-4 text-sm text-muted-foreground">
             <span className="inline-flex items-center gap-1">
               <Calendar size={14} />
-              {format(parseISO(formData.event.start_date), "d. MMMM yyyy", { locale: de })}
-              {formData.event.end_date && ` – ${format(parseISO(formData.event.end_date), "d. MMMM yyyy", { locale: de })}`}
+              {nachMuster(formData.event.start_date, "d. MMMM yyyy")}
+              {formData.event.end_date && ` – ${nachMuster(formData.event.end_date, "d. MMMM yyyy")}`}
             </span>
             {formData.event.location && (
               <span className="inline-flex items-center gap-1">

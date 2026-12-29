@@ -4599,7 +4599,10 @@ export type Database = {
         Args: { _member_id: string; _user_id: string }
         Returns: boolean
       }
-      may_moderate_event_form: { Args: { _form_id: string }; Returns: boolean }
+      may_moderate_event_form: {
+        Args: { _form_id: string; _user_id: string }
+        Returns: boolean
+      }
       inventory_available: {
         Args: {
           _except?: string

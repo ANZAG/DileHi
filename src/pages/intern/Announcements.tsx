@@ -16,6 +16,8 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { zeitpunktDe } from "@/lib/datum";
+import { nachMuster } from "@/lib/datumsmuster";
 
 const Announcements = () => {
   const { user, hasPermission } = useAuth();
@@ -89,7 +91,6 @@ const Announcements = () => {
       setForm({ title: "", content: "" });
       toast({ variant: "erfolg", title: "Ankündigung erstellt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -111,7 +112,6 @@ const Announcements = () => {
       queryClient.invalidateQueries({ queryKey: ankuendigungSchluessel.antworten() });
       setReplyTexts((prev) => ({ ...prev, [announcementId]: "" }));
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const uploadFile = async (announcementId: string, file: File) => {
@@ -216,7 +216,7 @@ const Announcements = () => {
                         <span className="min-w-0 flex-1">
                           <span className="font-serif text-base sm:text-lg font-semibold">{a.title}</span>{" "}
                           <span className="text-xs text-muted-foreground ml-2">
-                            {new Date(a.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })}
+                            {nachMuster(a.created_at, "d. MMMM yyyy")}
                           </span>{" "}
                           {announcementReplies.length > 0 && (
                             <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground ml-2">
@@ -266,7 +266,7 @@ const Announcements = () => {
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-medium">{getName(reply.created_by)}</span>
                                   <span className="text-xs text-muted-foreground">
-                                    {new Date(reply.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                    {zeitpunktDe(reply.created_at)}
                                   </span>
                                 </div>
                                 <p className="text-sm text-muted-foreground mt-0.5">{reply.content}</p>

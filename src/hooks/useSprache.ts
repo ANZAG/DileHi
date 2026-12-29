@@ -7,6 +7,7 @@ import {
 } from "@/lib/sprachen.mjs";
 import { TEXTE, type Texte } from "@/lib/texte";
 import { vorabzug } from "@/lib/vorabzug";
+import { merker } from "@/lib/merker";
 
 /**
  * In welcher Sprache die Seite gerade spricht.
@@ -29,22 +30,19 @@ export function useSprache(): { sprache: Sprache; t: Texte; pfad: (adresse: stri
 const GEWAEHLT = "seite-sprache";
 const ERKANNT = "seite-sprache-erkannt";
 
-const lesen = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
-const schreiben = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ohne Merker */ } };
-
 /** Was der Besucher in der Sprachwahl angeklickt hat – sonst null. */
 export function gewaehlteSprache(): Sprache | null {
-  const wert = lesen(GEWAEHLT);
+  const wert = merker.lies(GEWAEHLT);
   return istSprache(wert) ? wert : null;
 }
 
 export function spracheMerken(sprache: Sprache) {
-  schreiben(GEWAEHLT, sprache);
+  merker.setze(GEWAEHLT, sprache);
 }
 
 /** Wurde die Browsersprache schon einmal ausgewertet? Das geschieht genau einmal. */
-export const browserspracheGeprueft = () => lesen(ERKANNT) === "1";
-export const browserspracheAbhaken = () => schreiben(ERKANNT, "1");
+export const browserspracheGeprueft = () => merker.lies(ERKANNT) === "1";
+export const browserspracheAbhaken = () => merker.setze(ERKANNT, "1");
 
 const nurZusatz = (werte: unknown): Zusatzsprache[] =>
   ZUSATZSPRACHEN.filter((s) => Array.isArray(werte) && werte.includes(s));

@@ -21,7 +21,8 @@ import { useDokumentkategorien, type Dokumentkategorie } from "@/hooks/useDokume
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { kurzname } from "@/lib/kurzname";
 
 
 /**
@@ -105,41 +106,35 @@ export default function DokumentkategorienAdmin() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("document_categories", plaetze),
     onSettled: frisch,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const anlegen = useMutation({
     mutationFn: async () => {
-      const key = neuLabel.trim().toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40);
+      const key = kurzname(neuLabel);
       if (!key) throw new Error("Bitte einen Namen eingeben.");
-      const letzte = kategorien[kategorien.length - 1]?.sort_order ?? 0;
       await legeAblageAn({
         key,
         label: neuLabel.trim(),
-        sort_order: letzte + 10,
+        sort_order: naechsterPlatz(kategorien),
         required_permission: STUFEN.find((s) => s.value === neuStufe)?.recht ?? null,
       });
     },
     onSuccess: () => { setNeuOffen(false); setNeuLabel(""); setNeuStufe("alle"); frisch(); },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const umbenennen = useMutation({
     mutationFn: ({ key, label }: { key: string; label: string }) => aendereAblage(key, { label }),
     onSuccess: () => { setBearbeitet(null); frisch(); },
-    onError: (err: Error) =>
-      toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const stufeSetzen = useMutation({
     mutationFn: ({ key, stufe }: { key: string; stufe: string }) =>
       aendereAblage(key, { required_permission: STUFEN.find((s) => s.value === stufe)?.recht ?? null }),
     onSuccess: frisch,
-    onError: (err: Error) =>
-      toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const entfernen = useMutation({

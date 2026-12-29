@@ -14,7 +14,7 @@ import {
 import { istMinderjaehrig, type EinwilligungsArt } from "@/hooks/useEinwilligungen";
 import { Feld } from "@/components/ui/feld";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
 
 /**
  * Einwilligungen in der Verwaltung.
@@ -116,7 +116,7 @@ export default function EinwilligungenAdmin() {
                           <td
                             key={a.id}
                             className="px-3 py-2"
-                            title={e ? `${e.granted ? "Ja" : "Nein"} am ${datumDe(e.decided_at.slice(0, 10))}${e.guardian_name ? `, durch ${e.guardian_name}` : ""}` : "Noch nicht entschieden"}
+                            title={e ? `${e.granted ? "Ja" : "Nein"} am ${datumDe(e.decided_at)}${e.guardian_name ? `, durch ${e.guardian_name}` : ""}` : "Noch nicht entschieden"}
                           >
                             {e?.granted === true ? (
                               <Check size={16} className="text-zustand-gut" aria-label="ja" />
@@ -168,7 +168,7 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("consent_types", plaetze),
     onSettled: () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const speichern = useMutation({
@@ -182,19 +182,18 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
       qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle });
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const anlegen = useMutation({
     mutationFn: async () => {
-      const letzte = arten[arten.length - 1]?.sort_order ?? 0;
-      await legeEinwilligungsArtAn({ label: neu!.label.trim(), text: neu!.text.trim(), sort_order: letzte + 10 });
+      await legeEinwilligungsArtAn({ label: neu!.label.trim(), text: neu!.text.trim(), sort_order: naechsterPlatz(arten) });
     },
     onSuccess: () => {
       setNeu(null);
       qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle });
     },
-    onError: (err: Error) => toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   return (

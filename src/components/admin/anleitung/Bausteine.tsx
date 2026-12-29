@@ -1,6 +1,6 @@
-import { useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { useKopieren } from "@/hooks/useKopieren";
 
 /**
  * Bausteine für Einrichtungsanleitungen in der Verwaltung.
@@ -45,17 +45,7 @@ export function Eingabe({ label, wert, setze, beispiel }: {
 
 /** Ein Text zum Einfügen, mit einem Knopf, der ihn in die Zwischenablage legt. */
 export function Kopierfeld({ text, mehrzeilig = false }: { text: string; mehrzeilig?: boolean }) {
-  const [kopiert, setKopiert] = useState(false);
-
-  const kopieren = async () => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setKopiert(true);
-      window.setTimeout(() => setKopiert(false), 1500);
-    } catch {
-      // Ohne Zugriff auf die Zwischenablage bleibt der Text markierbar stehen.
-    }
-  };
+  const { kopiert, kopiere } = useKopieren();
 
   return (
     <div className="my-2 flex items-start gap-2 rounded-md border bg-background p-2">
@@ -64,12 +54,12 @@ export function Kopierfeld({ text, mehrzeilig = false }: { text: string; mehrzei
       </pre>
       <button
         type="button"
-        onClick={kopieren}
+        onClick={() => kopiere(text)}
         className="shrink-0 inline-flex items-center gap-1 rounded px-2 py-1 text-xs text-muted-foreground hover:bg-muted hover:text-foreground"
         aria-label="In die Zwischenablage kopieren"
       >
-        {kopiert ? <Check size={13} className="text-green-700" /> : <Copy size={13} />}
-        {kopiert ? "Kopiert" : "Kopieren"}
+        {kopiert === text ? <Check size={13} className="text-green-700" /> : <Copy size={13} />}
+        {kopiert === text ? "Kopiert" : "Kopieren"}
       </button>
     </div>
   );

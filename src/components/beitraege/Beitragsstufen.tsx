@@ -16,7 +16,8 @@ import {
 import { useBeitragsstufenStatus, type BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 import { beschreibung, meldung, nachfrageText } from "./meldungen";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { kurzname } from "@/lib/kurzname";
 
 /**
  * Beitragsstufen anlegen und wieder loswerden – als Liste direkt in der
@@ -45,7 +46,7 @@ export default function Beitragsstufen() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("contribution_categories", plaetze),
     onSettled: alles,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const anlegen = useMutation({
@@ -53,12 +54,9 @@ export default function Beitragsstufen() {
       const label = neuLabel.trim();
       // Der Schlüssel wird aus der Beschriftung gebildet. Er steht später in
       // profiles.membership_type und soll dort lesbar sein.
-      const key = label.toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+      const key = kurzname(label, { trenner: "_", laenge: 30 });
       if (!key) throw new Error("Die Beschriftung ergibt keinen brauchbaren Schlüssel.");
-      const letzte = stufen[stufen.length - 1]?.sort_order ?? 0;
-      await legeBeitragsstufeAn({ key, label, sort_order: letzte + 10 });
+      await legeBeitragsstufeAn({ key, label, sort_order: naechsterPlatz(stufen) });
     },
     onSuccess: () => {
       setNeuOffen(false);
@@ -66,8 +64,7 @@ export default function Beitragsstufen() {
       alles();
       toast({ variant: "erfolg", title: "Beitragsstufe angelegt" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const entfernen = useMutation({
@@ -82,8 +79,7 @@ export default function Beitragsstufen() {
         variant: ergebnis.ok ? undefined : "destructive",
       });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht entfernt" },
   });
 
   const wiederAnbieten = useMutation({

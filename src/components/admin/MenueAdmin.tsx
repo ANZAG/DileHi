@@ -19,6 +19,7 @@ import type { MenuBereich } from "@/hooks/useSiteMenu";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { naechsterPlatz } from "@/daten/reihenfolge";
 
 interface Eintrag {
   id: string;
@@ -106,7 +107,6 @@ const BEREICHE: {
 const OBEN = "oben";
 
 export default function MenueAdmin() {
-  const { toast } = useToast();
   // Die Beispiele im Hinweistext tragen Platzhalter: „{satzung}“ heisst bei
   // einer Interessengemeinschaft „Absprachen“.
   const woerter = useWoerter();
@@ -138,7 +138,7 @@ export default function MenueAdmin() {
   const aendern = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: TablesUpdate<"site_menu"> }) => aendereMenuepunkt(id, patch),
     onSuccess: frisch,
-    onError: (err: Error) => toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   const anlegen = useMutation({
@@ -149,7 +149,7 @@ export default function MenueAdmin() {
         ...zielSpalten(neuZiel),
         parent_id: aktiv.untermenues ? neuUnter || null : null,
         area: bereich,
-        sort_order: (oben[oben.length - 1]?.sort_order ?? 0) + 10,
+        sort_order: naechsterPlatz(oben),
       });
     },
     onSuccess: () => {
@@ -159,15 +159,14 @@ export default function MenueAdmin() {
       setNeuUnter("");
       frisch();
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
   const entfernen = useMutation({
     mutationFn: loescheMenuepunkt,
     onSuccess: (_, id) => wegklappen(id, frisch),
-    onError: (err: Error) => toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht entfernt" },
   });
 
   /** Tauscht die Reihenfolge mit dem Nachbarn – nur innerhalb derselben Ebene. */
@@ -191,7 +190,7 @@ export default function MenueAdmin() {
           .map(({ e, platz }) => aendereMenuepunkt(e.id, { sort_order: platz })),
       ),
     onSettled: frisch,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const geschwisterVon = (elternId: string | null) =>
@@ -411,8 +410,7 @@ function FussUeberschrift({ spalte, hinweis }: {
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   return (

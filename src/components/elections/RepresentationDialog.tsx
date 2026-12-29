@@ -13,6 +13,7 @@ import {
   vertretungsAenderungen,
   wahlSchluessel,
 } from "@/daten/wahlen";
+import { zeitpunktDe } from "@/lib/datum";
 
 interface Props {
   groupId: string;
@@ -20,12 +21,6 @@ interface Props {
   isReadOnly: boolean;
   onClose: () => void;
 }
-
-const formatTimestamp = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-    " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
-};
 
 const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Props) => {
   const { user } = useAuth();
@@ -90,7 +85,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
       toast({ variant: "erfolg", title: "Vertretung aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   // Abwesend heißt vote_count 0 ohne represented_by und zählt nicht zu den
@@ -119,7 +113,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
       toast({ variant: "erfolg", title: "Anwesenheit aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   return (
@@ -159,7 +152,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                           <p className="text-muted-foreground mt-0.5">{entry.details}</p>
                         </div>
                         <span className="text-xs text-muted-foreground whitespace-nowrap ml-3">
-                          {formatTimestamp(entry.changed_at)}
+                          {zeitpunktDe(entry.changed_at)}
                           <br />von {getLogName(entry.changed_by)}
                         </span>
                       </div>

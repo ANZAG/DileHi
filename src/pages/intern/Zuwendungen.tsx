@@ -17,9 +17,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
 import { datumDe, heuteIso, tageBis } from "@/lib/datum";
-import { bescheidReichtBis, bestaetigungHtml, drucken, euro, type Bestaetigung } from "@/lib/zuwendung";
+import { bescheidReichtBis, bestaetigungHtml, drucken, type Bestaetigung } from "@/lib/zuwendung";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
+import { euro } from "@/lib/geld";
 
 
 interface Mitglied { id: string; display_name: string }
@@ -179,7 +180,6 @@ function Spenden() {
   }, [offen]);
 
   const neuLaden = () => qc.invalidateQueries({ queryKey: zuwendungSchluessel.alle });
-  const fehler = (titel: string) => (err: Error) => toast({ title: titel, description: err.message, variant: "destructive" });
 
   const ausstellen = useMutation({
     mutationFn: stelleBestaetigungAus,
@@ -189,13 +189,13 @@ function Spenden() {
       toast({ variant: "erfolg", title: `Bestätigung Nr. ${beleg.number} ausgestellt`, description: "Ausdrucken, unterschreiben, übergeben." });
       drucken(bestaetigungHtml(beleg));
     },
-    onError: fehler("Nicht ausgestellt"),
+    meta: { fehler: "Nicht ausgestellt" },
   });
 
   const loeschen = useMutation({
     mutationFn: loescheZuwendung,
     onSuccess: neuLaden,
-    onError: fehler("Nicht gelöscht"),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const uebernehmen = useMutation({
@@ -204,7 +204,7 @@ function Spenden() {
       neuLaden();
       toast({ title: n ? `${n} Beiträge übernommen` : "Nichts Neues", description: n ? undefined : `Alle bezahlten Beiträge ${beitragsjahr} sind schon übernommen.` });
     },
-    onError: fehler("Nicht übernommen"),
+    meta: { fehler: "Nicht übernommen" },
   });
 
   const hin = hindernisse(steuer);
@@ -310,7 +310,6 @@ function Spenden() {
 }
 
 function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglieder: Mitglied[]; beitraegeAbziehbar: boolean; onFertig: () => void }) {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [wer, setWer] = useState("");
   const [name, setName] = useState("");
@@ -339,7 +338,7 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
       qc.invalidateQueries({ queryKey: zuwendungSchluessel.alle });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const bereit = (aussen ? name.trim() && anschrift.trim() : !!wer) && betragZahl > 0 && !!datum;
@@ -423,7 +422,6 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
 }
 
 function Bestaetigungen() {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [jahr, setJahr] = useState(new Date().getFullYear());
   const [zuruecknehmenId, setZuruecknehmenId] = useState<string | null>(null);
@@ -436,7 +434,7 @@ function Bestaetigungen() {
   const zuruecknehmen = useMutation({
     mutationFn: ({ id, grund }: { id: string; grund: string }) => nimmBestaetigungZurueck(id, grund),
     onSuccess: () => qc.invalidateQueries({ queryKey: zuwendungSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht zurückgenommen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht zurückgenommen" },
   });
 
   const gueltig = data.filter((b) => !b.cancelled_at);

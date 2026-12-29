@@ -11,10 +11,10 @@ import {
 import { evaluateVisibility } from "./conditions";
 
 import { format, eachDayOfInterval, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { Feld } from "@/components/ui/feld";
+import { nachMuster } from "@/lib/datumsmuster";
 
 /**
  * Eine Zeile zum Ankreuzen, für alle Feldarten dieselbe. Das <label>
@@ -339,7 +339,7 @@ function AttendanceDaysField({
           }
         }}
       >
-        {days[0] ? format(days[0], "EEEE, d. MMMM yyyy", { locale: de }) : "Gesamte Veranstaltung"}
+        {days[0] ? nachMuster(days[0], "EEEE, d. MMMM yyyy") : "Gesamte Veranstaltung"}
       </AuswahlZeile>
     );
   }
@@ -362,7 +362,7 @@ function AttendanceDaysField({
       onChange({ all_days: range.length === dayKeys.length, days: range });
     };
 
-    const dayLabel = (key: string) => format(parseISO(key), "EEE, d. MMM", { locale: de });
+    const dayLabel = (key: string) => nachMuster(key, "EEE, d. MMM");
 
     return (
       <div className="space-y-2">
@@ -417,7 +417,7 @@ function AttendanceDaysField({
             checked={!!current.days?.includes(key) || !!current.all_days}
             onCheckedChange={() => toggleDay(key)}
           >
-            {format(day, "EEEE, d. MMMM", { locale: de })}
+            {nachMuster(day, "EEEE, d. MMMM")}
           </AuswahlZeile>
         );
       })}
@@ -641,15 +641,7 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
 /** Formatiert den Termin einer Helferaufgabe fuer die Anzeige. */
 export function formatTaskWhen(when?: string | null): string | null {
   if (!when) return null;
-  try {
-    const hasTime = when.includes("T");
-    const d = parseISO(when);
-    return hasTime
-      ? format(d, "EE d.MM., HH:mm 'Uhr'", { locale: de })
-      : format(d, "EE d.MM.", { locale: de });
-  } catch {
-    return when;
-  }
+  return nachMuster(when, when.includes("T") ? "EE d.MM., HH:mm 'Uhr'" : "EE d.MM.");
 }
 
 /**

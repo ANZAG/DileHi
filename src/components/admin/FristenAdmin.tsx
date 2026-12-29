@@ -144,7 +144,7 @@ export default function FristenAdmin() {
       erneuern();
       toast({ variant: "erfolg", title: "Frist gespeichert" });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -156,13 +156,13 @@ export default function FristenAdmin() {
       toast({ variant: "erfolg", title: "Erledigt" });
       return wegklappen(id, erneuern);
     },
-    onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const loeschen = useMutation({
     mutationFn: loescheFrist,
     onSuccess: (_, id) => wegklappen(id, erneuern),
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const offen = fristen.filter((f) => !f.done_at);
@@ -292,7 +292,7 @@ export default function FristenAdmin() {
             {erledigt.map((f) => (
               <li key={f.id} className="p-3 flex flex-wrap items-center justify-between gap-2 text-sm">
                 <span className="text-muted-foreground">
-                  {f.title} · fällig {datumDe(f.due_date)} · erledigt {datumDe(f.done_at!.slice(0, 10))}
+                  {f.title} · fällig {datumDe(f.due_date)} · erledigt {datumDe(f.done_at!)}
                 </span>
                 <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => erledigen.mutate({ id: f.id, erledigt: false })}>
                   <RotateCcw size={12} className="mr-1" /> Wieder öffnen

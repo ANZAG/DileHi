@@ -1,6 +1,7 @@
 import { datumDe, plusMonate } from "@/lib/datum";
 import type { Tables } from "@/integrations/supabase/types";
 import { ausJson } from "@/lib/json";
+import { euro } from "@/lib/geld";
 
 /**
  * Zuwendungsbestätigung nach amtlichem Muster.
@@ -111,10 +112,6 @@ export function betragInWorten(betrag: number): string {
   const rest = cent % 100;
   const teil = `${alsVorsilbe(zahlInWorten(euro))} Euro`;
   return rest ? `${teil} und ${alsVorsilbe(zahlInWorten(rest))} Cent` : teil;
-}
-
-export function euro(betrag: number): string {
-  return Number(betrag).toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €";
 }
 
 function esc(text: string | null | undefined): string {

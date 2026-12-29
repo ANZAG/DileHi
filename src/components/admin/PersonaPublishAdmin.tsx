@@ -76,8 +76,7 @@ export default function PersonaPublishAdmin() {
     },
     onSuccess: (_d, { next }) =>
       toast({ title: next ? "Darstellung ist öffentlich" : "Darstellung nicht mehr öffentlich" }),
-    onError: (err: Error) =>
-      toast({ title: "Freigabe fehlgeschlagen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Freigabe fehlgeschlagen" },
   });
 
   const q = search.trim().toLowerCase();

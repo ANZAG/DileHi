@@ -11,6 +11,7 @@ import {
   type Darstellung, type Treffer,
 } from "@/hooks/useBibliothek";
 import { STUFE, fuerLesende, abschnitt, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
+import { datumDe } from "@/lib/datum";
 
 const ART: Record<Treffer["kind"], { label: string; mehrzahl: string; pfad: (id: string) => string; icon: typeof FileText }> = {
   topic: { label: "Themenseite", mehrzahl: "Themenseiten", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
@@ -26,7 +27,6 @@ const ERKLAERUNG: Record<Stufe, string> = {
   A: "Analogie oder Rückschluss – kein Beleg für unsere Einheit selbst.",
 };
 
-const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
 
 /**
  * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht“,
@@ -205,7 +205,7 @@ export default function BibliothekStart() {
                       <li key={k.id} className="py-2">
                         <Link to={`/intern/bibliothek/karte/${k.id}`} className="line-clamp-2 hover:underline">{k.statement}</Link>
                         <span className="text-xs text-muted-foreground">
-                          <span className="font-mono">{k.id}</span> · {datum(k.updated_at)}
+                          <span className="font-mono">{k.id}</span> · {datumDe(k.updated_at)}
                         </span>
                       </li>
                     ))}

@@ -97,8 +97,7 @@ export function useErscheinungsbild() {
       queryClient.invalidateQueries({ queryKey: beitragsstufenSchluessel.status() });
       queryClient.invalidateQueries({ queryKey: fristSchluessel.bescheid() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const bildHochladen = async (art: "logo" | "favicon", datei: File | undefined) => {

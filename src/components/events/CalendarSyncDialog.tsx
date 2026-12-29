@@ -1,19 +1,15 @@
-import { Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { useToast } from "@/hooks/use-toast";
+import KopierKnopf from "@/components/KopierKnopf";
 
 interface Props {
   open: boolean;
   onOpenChange: (v: boolean) => void;
   personalIcalUrl: string | null;
   icalUrl: string;
-  copyCalendarUrl: () => void;
 }
 
-export default function CalendarSyncDialog({ open, onOpenChange, personalIcalUrl, icalUrl, copyCalendarUrl }: Props) {
-  const { toast } = useToast();
+export default function CalendarSyncDialog({ open, onOpenChange, personalIcalUrl, icalUrl }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -32,9 +28,7 @@ export default function CalendarSyncDialog({ open, onOpenChange, personalIcalUrl
             <label htmlFor="cal-personal" className="text-sm font-medium">Meine zugesagten Termine</label>
             <div className="flex gap-2">
               <Input id="cal-personal" readOnly value={personalIcalUrl || "Wird geladen..."} className="text-xs font-mono" />
-              <Button size="icon" variant="outline" onClick={copyCalendarUrl} disabled={!personalIcalUrl}>
-                <Copy size={16} />
-              </Button>
+              <KopierKnopf text={personalIcalUrl ?? ""} label="Adresse meiner zugesagten Termine kopieren" />
             </div>
             <p className="text-xs text-muted-foreground">
               Enthält nur Events, denen du zugesagt hast. Wird automatisch aktualisiert.
@@ -45,12 +39,7 @@ export default function CalendarSyncDialog({ open, onOpenChange, personalIcalUrl
             <label htmlFor="cal-all" className="text-sm font-medium">Alle Termine</label>
             <div className="flex gap-2">
               <Input id="cal-all" readOnly value={icalUrl} className="text-xs font-mono" />
-              <Button size="icon" variant="outline" onClick={() => {
-                navigator.clipboard.writeText(icalUrl);
-                toast({ variant: "erfolg", title: "URL kopiert" });
-              }}>
-                <Copy size={16} />
-              </Button>
+              <KopierKnopf text={icalUrl} label="Adresse aller Termine kopieren" />
             </div>
             <p className="text-xs text-muted-foreground">
               Enthält alle Termine, unabhängig von deiner Zusage.

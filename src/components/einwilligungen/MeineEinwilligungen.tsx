@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
 import { datumDe } from "@/lib/datum";
 import {
   einwilligungSchluessel, ladeGeburtsdatum, ladeMeineEinwilligungen, ladeMeineNotfallkontakte, legeNotfallkontaktAn,
@@ -26,7 +25,6 @@ import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
  */
 export default function MeineEinwilligungen() {
   const { user } = useAuth();
-  const { toast } = useToast();
   const qc = useQueryClient();
   const { data: arten = [] } = useEinwilligungsArten();
 
@@ -61,7 +59,7 @@ export default function MeineEinwilligungen() {
         guardian_name: minderjaehrig ? erziehungsberechtigt.trim() || null : null,
       }),
     onSuccess: () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const kontaktSpeichern = useMutation({
@@ -76,7 +74,7 @@ export default function MeineEinwilligungen() {
       setNeuerKontakt(null);
       qc.invalidateQueries({ queryKey: einwilligungSchluessel.kontakte() });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -133,7 +131,7 @@ export default function MeineEinwilligungen() {
                 <EinwilligungsStand granted={eintrag?.granted} />
                 {eintrag && (
                   <span className="text-xs text-muted-foreground">
-                    am {datumDe(eintrag.decided_at.slice(0, 10))}{eintrag.guardian_name ? ` durch ${eintrag.guardian_name}` : ""}
+                    am {datumDe(eintrag.decided_at)}{eintrag.guardian_name ? ` durch ${eintrag.guardian_name}` : ""}
                   </span>
                 )}
               </p>

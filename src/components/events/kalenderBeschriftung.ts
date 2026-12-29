@@ -1,6 +1,6 @@
-import { format, isSameDay, isSameYear, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
+import { isSameDay, isSameYear, parseISO } from "date-fns";
 import type { Event } from "./types";
+import { nachMuster } from "@/lib/datumsmuster";
 
 /**
  * Vorgelesener Name eines Termins im Kalender: Titel und Datum.
@@ -13,7 +13,7 @@ export function terminBeschriftung(ev: Pick<Event, "title" | "start_date" | "end
   const ende = ev.end_date ? parseISO(ev.end_date) : null;
   const datum =
     ende && !isSameDay(start, ende)
-      ? `${format(start, isSameYear(start, ende) ? "d. MMMM" : "d. MMMM yyyy", { locale: de })} bis ${format(ende, "d. MMMM yyyy", { locale: de })}`
-      : format(start, "EEEE, d. MMMM yyyy", { locale: de });
+      ? `${nachMuster(start, isSameYear(start, ende) ? "d. MMMM" : "d. MMMM yyyy")} bis ${nachMuster(ende, "d. MMMM yyyy")}`
+      : nachMuster(start, "EEEE, d. MMMM yyyy");
   return `${ev.title}, ${datum}${ev.is_public ? ", öffentlich" : ""}`;
 }

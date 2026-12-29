@@ -17,13 +17,14 @@ import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
 import { datumDe, heuteIso } from "@/lib/datum";
 import {
-  belegPfad, euro, FREIBETRAG_VORGABE, KATEGORIE, PAUSCHALE, pauschaleStand, STATUS,
+  belegPfad, FREIBETRAG_VORGABE, KATEGORIE, PAUSCHALE, pauschaleStand, STATUS,
   type Auslage, type Kategorie, type PauschalArt,
 } from "@/hooks/useAuslagen";
 import { supabase } from "@/integrations/supabase/client";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { euro } from "@/lib/geld";
 
 type Termin = AuslagenTermin;
 
@@ -125,7 +126,7 @@ function MeineAuslagen() {
       if (a.receipt_path) await supabase.storage.from("receipts").remove([a.receipt_path]);
     },
     onSuccess: (_, a) => wegklappen(a.id, () => qc.invalidateQueries({ queryKey: auslagenSchluessel.alle })),
-    onError: (err: Error) => toast({ title: "Nicht zurückgezogen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht zurückgezogen" },
   });
 
   const offenSumme = meine.filter((a) => a.status === "submitted" || a.status === "approved").reduce((s, a) => s + Number(a.amount), 0);
@@ -242,7 +243,7 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
       toast({ variant: "erfolg", title: "Eingereicht", description: "Die Kasse bekommt Bescheid." });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht eingereicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht eingereicht" },
   });
 
   return (
@@ -279,7 +280,7 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
               <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value={KEINE}>keine</SelectItem>
-                {termine.map((t) => <SelectItem key={t.id} value={t.id}>{t.title} ({datumDe(t.start_date.slice(0, 10))})</SelectItem>)}
+                {termine.map((t) => <SelectItem key={t.id} value={t.id}>{t.title} ({datumDe(t.start_date)})</SelectItem>)}
               </SelectContent>
             </Select>
           </Feld>
@@ -318,7 +319,6 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
 }
 
 function Pruefen() {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const { data: mitglieder = [] } = useMitglieder();
   const { data: termine = [] } = useTermine();
@@ -333,7 +333,7 @@ function Pruefen() {
     mutationFn: ({ id, status, notiz }: { id: string; status: Auslage["status"]; notiz?: string | null }) =>
       entscheideAuslage(id, status, notiz),
     onSuccess: () => qc.invalidateQueries({ queryKey: auslagenSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const nameVon = (id: string) => mitglieder.find((m) => m.id === id)?.display_name ?? "Mitglied";
@@ -462,7 +462,6 @@ function PruefZeile({ a, name, termin, knoepfe, darunter }: {
 }
 
 function Pauschalen() {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const { data: mitglieder = [] } = useMitglieder();
   const [jahr, setJahr] = useState(new Date().getFullYear());
@@ -492,13 +491,13 @@ function Pauschalen() {
       setNeu(null);
       qc.invalidateQueries({ queryKey: auslagenSchluessel.pauschalen() });
     },
-    onError: (err: Error) => toast({ title: "Nicht eingetragen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht eingetragen" },
   });
 
   const loeschen = useMutation({
     mutationFn: loeschePauschalzahlung,
     onSuccess: () => qc.invalidateQueries({ queryKey: auslagenSchluessel.pauschalen() }),
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const imJahr = zahlungen.filter((z) => z.paid_on.startsWith(String(jahr)));

@@ -112,7 +112,7 @@ describe("Rollen", () => {
     const aufrufe = datenbank();
     await setzeRollenrecht("kasse", "expenses.manage", true);
     await setzeRollenrecht("kasse", "expenses.manage", false);
-    expect(aufrufe[0]).toMatchObject({ was: "insert role_permissions", wert: { role: "kasse", permission: "expenses.manage", granted: true } });
+    expect(aufrufe[0]).toMatchObject({ was: "upsert role_permissions", wert: { role: "kasse", permission: "expenses.manage", granted: true } });
     expect(aufrufe[1].was).toBe("delete role_permissions");
     expect(filterVon(aufrufe[1])).toEqual(['role eq "kasse"', 'permission eq "expenses.manage"']);
   });

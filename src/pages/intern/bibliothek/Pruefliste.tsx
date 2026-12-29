@@ -9,6 +9,8 @@ import {
   KAPITEL_AUSRUESTUNG, abschnitt, fuerRolle, inReihenfolge, kapitelDer, rahmenFuerRolle, rahmenStufe, themenBaum,
   type RahmenZeile, type Stufe,
 } from "@/lib/bibliothek";
+import { datumDe, heuteIso } from "@/lib/datum";
+import { merker } from "@/lib/merker";
 
 /**
  * Prüfliste für eine Rolle: alle Themenseiten aus Kapitel 8 in ihrer
@@ -22,26 +24,14 @@ import {
 
 const speicherSchluessel = (darstellung: string, rolle: string | null) => `bibliothek-pruefliste-${darstellung}-${rolle ?? "alle"}`;
 
-function abgehaktLesen(schluessel: string): Set<string> {
-  try {
-    const roh = localStorage.getItem(schluessel);
-    return new Set(roh ? (JSON.parse(roh) as string[]) : []);
-  } catch {
-    return new Set();
-  }
-}
+const abgehaktLesen = (schluessel: string) => new Set(merker.liesJson<string[]>(schluessel) ?? []);
 
 function useAbgehakt(schluessel: string): [Set<string>, (punkt: string) => void, () => void] {
   const [abgehakt, setAbgehakt] = useState<Set<string>>(() => abgehaktLesen(schluessel));
   useEffect(() => setAbgehakt(abgehaktLesen(schluessel)), [schluessel]);
   const speichern = (neu: Set<string>) => {
     setAbgehakt(neu);
-    try {
-      if (neu.size) localStorage.setItem(schluessel, JSON.stringify([...neu]));
-      else localStorage.removeItem(schluessel);
-    } catch {
-      // Ohne Speicher gilt das Häkchen nur, solange die Seite offen ist.
-    }
+    merker.setze(schluessel, neu.size ? JSON.stringify([...neu]) : null);
   };
   const umschalten = (punkt: string) => {
     const neu = new Set(abgehakt);
@@ -79,7 +69,7 @@ export default function BibliothekPruefliste() {
     .filter((t) => fuerRolle(t.roles, rolle))
     .map((t) => ({ thema: t, zeilen: rahmenFuerRolle(t.frame, rolle) }));
   const rollenName = d.roles.find((r) => r.id === rolle)?.titel ?? "alle Rollen";
-  const heute = new Date().toLocaleDateString("de-DE");
+  const heute = datumDe(heuteIso());
 
   // Was sich abhaken lässt: jede Zeile ausser „nicht empfohlen“, bei Seiten ohne Rahmen die Seite selbst.
   const punkte = seiten.flatMap(({ thema, zeilen }) =>

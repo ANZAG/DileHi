@@ -45,6 +45,7 @@ import { antwortAlsText } from "@/components/event-forms/antwortText";
 import { Feld } from "@/components/ui/feld";
 import { Kennzahlenreihe, OffenePunkte, type CoverageItem } from "@/components/evaluation/AnmeldungsUebersicht";
 import { Reiterleiste, Reitertafel, type Reiter } from "@/components/ui/reiter";
+import { speichereAls } from "@/lib/herunterladen";
 
 interface ProgramItem {
   point: string;
@@ -296,15 +297,10 @@ export default function EventFormEvaluation({
       .join("\r\n");
 
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
     // Schrägstriche und Doppelpunkte im Titel ergäben einen Dateinamen, den
     // Windows zurückweist.
     const dateiname = (event?.title || "export").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-    a.download = `anmeldungen-${dateiname || "export"}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    speichereAls(blob, `anmeldungen-${dateiname || "export"}.csv`);
   };
 
   const deleteResponse = useMutation({

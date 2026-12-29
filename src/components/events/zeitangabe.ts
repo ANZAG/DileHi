@@ -1,6 +1,6 @@
 import { format, isSameDay, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import type { Event } from "./types";
+import { nachMuster } from "@/lib/datumsmuster";
 
 /**
  * Wann ein Termin ist, in einer Zeile – für die aufgeklappte Liste und den
@@ -17,13 +17,13 @@ export function zeitangabe(ev: Pick<Event, "start_date" | "end_date" | "all_day"
 
   if (ev.all_day) {
     if (mehrtaegig) {
-      return `${format(start, "d. MMM", { locale: de })} – ${format(ende, "d. MMM", { locale: de })}`;
+      return `${nachMuster(start, "d. MMM")} – ${nachMuster(ende, "d. MMM")}`;
     }
     return "Ganztägig";
   }
   if (mehrtaegig) {
     const mitTag = "EEEEEE d. MMM, HH:mm";
-    return `${format(start, mitTag, { locale: de })} – ${format(ende, mitTag, { locale: de })}`;
+    return `${nachMuster(start, mitTag)} – ${nachMuster(ende, mitTag)}`;
   }
   return `${format(start, "HH:mm")}${ende ? ` – ${format(ende, "HH:mm")}` : ""}`;
 }

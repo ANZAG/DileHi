@@ -4,7 +4,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Globe, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import {
   BildAnsicht, KartenZeile, Rahmen, RechteAbzeichen, Text,
 } from "@/components/bibliothek/Bausteine";
@@ -199,7 +198,6 @@ export function BibliothekQuelle() {
  */
 function Verbindungen({ quelle }: { quelle: { id: string; collection_source_id: string | null; public_source_id: string | null } }) {
   const { pflegen } = useBibliotheksrechte();
-  const { toast } = useToast();
   const qc = useQueryClient();
 
   const { data: sammlung = [] } = useQuery({
@@ -214,7 +212,7 @@ function Verbindungen({ quelle }: { quelle: { id: string; collection_source_id: 
   const setzen = useMutation({
     mutationFn: (werte: Parameters<typeof verknuepfeQuelle>[1]) => verknuepfeQuelle(quelle.id, werte),
     onSuccess: () => qc.invalidateQueries({ queryKey: bibliothekSchluessel.quellen() }),
-    onError: (e: Error) => toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const buch = sammlung.find((s) => s.id === quelle.collection_source_id);

@@ -60,8 +60,7 @@ export default function SeitenEditor() {
   const entwurf = useMutation({
     mutationFn: (daten: Data) => sichereEntwurf(pageId!, daten),
     onSuccess: () => toast({ variant: "erfolg", title: "Entwurf gesichert" }),
-    onError: (err: Error) =>
-      toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gesichert" },
   });
 
   const fassungUebernehmen = useMutation({
@@ -75,8 +74,7 @@ export default function SeitenEditor() {
       setFassungenOffen(false);
       toast({ variant: "erfolg", title: "Als Entwurf übernommen" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht übernommen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht übernommen" },
   });
 
   const veroeffentlichen = useMutation({
@@ -87,8 +85,7 @@ export default function SeitenEditor() {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.fassungen(pageId!) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht veröffentlicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht veröffentlicht" },
   });
 
   const zurueckziehen = useMutation({

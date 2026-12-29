@@ -71,8 +71,7 @@ export default function OnboardingAdmin() {
       erneuern();
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const geaendert =

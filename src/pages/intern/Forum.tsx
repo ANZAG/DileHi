@@ -79,8 +79,7 @@ export default function Forum() {
         description: "Die Moderation schaltet die Rubrik frei, dann erscheint sie hier.",
       });
     },
-    onError: (err: Error) =>
-      toast({ title: "Vorschlag fehlgeschlagen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Vorschlag fehlgeschlagen" },
   });
 
   const active = categories.filter((c) => c.status === "aktiv");

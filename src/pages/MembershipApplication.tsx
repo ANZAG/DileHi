@@ -14,6 +14,7 @@ import { useBeitragsmodell, beitragsTextSchluessel } from "@/hooks/useBeitragsmo
 import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
 import FormFieldRenderer, { type Feldzweck } from "@/components/event-forms/FormFieldRenderer";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { betragDe, euro } from "@/lib/geld";
 
 /**
  * Was der Browser in ein Kernfeld selbst eintragen darf. Wer sein Adressbuch
@@ -178,7 +179,6 @@ const MembershipApplication = () => {
       .catch(() => undefined);
   }, []);
 
-  const fmt = (n: number) => n.toFixed(2).replace(".", ",") + " \u20AC";
   // Die Textbausteine des Antrags mit den aktuellen Werten. Sie stehen
   // wortgleich auf dem PDF, das daraus entsteht. Fehlen sie, bleibt der
   // Abschnitt leer statt kaputt.
@@ -186,7 +186,7 @@ const MembershipApplication = () => {
   // gilt der Rückfall aus der Datenbank – derselbe, der auch im PDF steht.
   const gewaehlteArt = arten.find((a) => a.key === form.membership_type);
   const betrag = gewaehlteArt?.amount ?? rate;
-  const werte = { verein: org_name, beitrag: betrag.toFixed(2).replace(".", ",") };
+  const werte = { verein: org_name, beitrag: betragDe(betrag) };
   const zeilen = (key: string) =>
     fuelleText(texte[key]?.body ?? "", werte)
       .split("\n")
@@ -198,9 +198,6 @@ const MembershipApplication = () => {
   const erklaerung = [...zeilen("erklaerung"), ...zeilen(beitragsTextSchluessel(modell))];
   const zustimmungen = zeilen("zustimmungen");
   const datenschutz = zeilen("datenschutz").join(" ");
-
-  const halfFmt = (n: number) =>
-    (Math.round((n / 2) * 100) / 100).toFixed(2).replace(".", ",") + " \u20AC";
 
   // Pflichtfelder legt die Verwaltung fest, nicht eine feste Liste hier – sonst
   // liefen Einstellung und Prüfung auseinander.
@@ -366,7 +363,7 @@ const MembershipApplication = () => {
                     options={arten.map((a) => ({
                       value: a.key,
                       label: modell === "fest" && a.amount !== null
-                        ? `${a.label} (${fmt(a.amount)})`
+                        ? `${a.label} (${euro(a.amount)})`
                         : a.label,
                     }))}
                     onChange={(v) => set("membership_type", v)}
@@ -380,7 +377,7 @@ const MembershipApplication = () => {
               {modell === "fest" && (
                 <>
                   <div className="p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
-                    Jahresbeitrag <strong className="text-foreground">{fmt(betrag)}</strong>
+                    Jahresbeitrag <strong className="text-foreground">{euro(betrag)}</strong>
                   </div>
 
                   <div className="space-y-1">
@@ -390,8 +387,8 @@ const MembershipApplication = () => {
                       name="contribution_interval"
                       value={form.contribution_interval}
                       options={[
-                        { value: "jaehrlich", label: `Jährlich (${fmt(betrag)})` },
-                        { value: "halbjaehrlich", label: `Halbjährlich (2 × ${halfFmt(betrag)})` },
+                        { value: "jaehrlich", label: `Jährlich (${euro(betrag)})` },
+                        { value: "halbjaehrlich", label: `Halbjährlich (2 × ${euro(betrag / 2)})` },
                       ]}
                       onChange={(v) => set("contribution_interval", v)}
                     />

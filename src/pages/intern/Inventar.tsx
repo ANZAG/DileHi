@@ -278,7 +278,6 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
   darfAbsagen: boolean;
   verwalter: boolean;
 }) {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const [loeschenFragen, setLoeschenFragen] = useState(false);
 
@@ -286,7 +285,7 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
     mutationFn: (patch: Partial<Ausleihe> | "loeschen") =>
       patch === "loeschen" ? loescheAusleihe(ausleihe.id) : aendereAusleihe(ausleihe.id, patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: inventarSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   return (
@@ -381,7 +380,7 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
       toast({ variant: "erfolg", title: "Reserviert", description: gegenstand.name });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht reserviert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht reserviert" },
   });
 
   return (
@@ -483,7 +482,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
       toast({ variant: "erfolg", title: "Gespeichert" });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const loeschen = useMutation({
@@ -495,7 +494,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
       qc.invalidateQueries({ queryKey: inventarSchluessel.alle });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   return (

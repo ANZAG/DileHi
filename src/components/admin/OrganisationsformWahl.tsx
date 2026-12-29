@@ -71,8 +71,7 @@ export default function OrganisationsformWahl({
       toast({ variant: "erfolg", title: "Übernommen", description: FORMEN[wahl].label });
       nachSpeichern?.();
     },
-    onError: (err: Error) =>
-      toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   return (

@@ -13,13 +13,12 @@ import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Trash2, UserCheck, UserPlus, Check, X, ChevronDown } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { ordneAnmeldungZu, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import type { FormField, FormResponse, FormAnswer } from "@/components/event-forms/types";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
+import { nachMuster } from "@/lib/datumsmuster";
 
 interface Member { id: string; display_name: string; is_active: boolean | null }
 
@@ -59,9 +58,6 @@ export default function EvalResponsesTable({
       qc.invalidateQueries({ queryKey: veranstaltungSchluessel.anmeldungen(formId) });
       toast({ variant: "erfolg", title: "Zuordnung gespeichert" });
       setOpenAssignId(null);
-    },
-    onError: (err) => {
-      toast({ title: "Fehler", description: err.message, variant: "destructive" });
     },
   });
 
@@ -151,7 +147,7 @@ export default function EvalResponsesTable({
                       );
                     })}
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {format(parseISO(resp.created_at), "dd.MM.yy", { locale: de })}
+                      {nachMuster(resp.created_at, "dd.MM.yy")}
                     </TableCell>
                     {canDelete && (
                       <TableCell>
@@ -300,7 +296,7 @@ function AnmeldungsKarte({ resp, dataFields, zuordnung, onDelete }: AnmeldungsKa
         </span>
         <span className="flex items-center gap-2 shrink-0">
           <span className="text-xs text-muted-foreground">
-            {format(parseISO(resp.created_at), "dd.MM.yy", { locale: de })}
+            {nachMuster(resp.created_at, "dd.MM.yy")}
           </span>
           <ChevronDown
             size={16}

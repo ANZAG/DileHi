@@ -98,7 +98,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
       invalidate();
       toast({ variant: "erfolg", title: `${liste.wort} hinzugefügt` });
     },
-    onError: () => toast({ title: "Fehler", description: `${liste.wort} konnte nicht gespeichert werden.`, variant: "destructive" }),
+    meta: { fehler: `${liste.wort} nicht gespeichert` },
   });
 
   const deleteMutation = useMutation({
@@ -107,6 +107,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
       invalidate();
       toast({ variant: "erfolg", title: `${liste.wort} gelöscht` });
     },
+    meta: { fehler: `${liste.wort} nicht gelöscht` },
   });
 
   const updateMutation = useMutation({
@@ -116,7 +117,6 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
       invalidate();
       toast({ variant: "erfolg", title: `${liste.wort} aktualisiert` });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const reorderMutation = useMutation({
@@ -124,7 +124,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
     onSuccess: () => {
       invalidate();
     },
-    onError: () => toast({ title: "Fehler beim Sortieren", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Sortieren" },
   });
 
   const invalidate = () => {

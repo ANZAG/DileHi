@@ -44,9 +44,6 @@ const RolesPermissionsPanel = () => {
       });
       queryClient.invalidateQueries({ queryKey: rollenSchluessel.rechte() });
     },
-    onError: (err) => {
-      toast({ title: "Fehler", description: (err as Error).message, variant: "destructive" });
-    },
     onSuccess: () => {
       toast({ variant: "erfolg", title: "Berechtigung aktualisiert" });
     },

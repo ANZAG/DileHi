@@ -10,10 +10,9 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
+import { datumDe } from "@/lib/datum";
 
 const statusBadge = (status: string) => {
   switch (status) {
@@ -36,10 +35,7 @@ function zusatzAngaben(roh: unknown): [string, { label: string; wert: unknown }]
     .map(([id, e]) => [id, e as { label: string; wert: unknown }]);
 }
 
-const formatDate = (d: string | null) => {
-  if (!d) return "–";
-  try { return format(parseISO(d), "dd.MM.yyyy", { locale: de }); } catch { return d; }
-};
+const formatDate = (d: string | null) => (d ? datumDe(d) : "–");
 
 const intervalLabel = (v: string) =>
   v === "halbjaehrlich" ? "Halbjährlich" : "Jährlich";
@@ -104,7 +100,6 @@ const MemberApplicationsAdmin = () => {
         description: `${app.first_name} ${app.last_name} wurde eingeladen, das Profil befüllt und der Antrag als PDF im Profil hinterlegt.`,
       });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const rejectMutation = useMutation({
@@ -118,7 +113,6 @@ const MemberApplicationsAdmin = () => {
       setRejectNotes("");
       toast({ title: "Antrag abgelehnt" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   if (isLoading) return <div className="text-sm text-muted-foreground py-6">Lade Anträge…</div>;

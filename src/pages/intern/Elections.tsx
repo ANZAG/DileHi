@@ -34,14 +34,7 @@ import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-
-/**
- * Datum für die Themenzeile. Themen heißen oft gleich ("Antrag auf Aufnahme in
- * den Verein"); erst das Datum sagt, welche Versammlung gemeint ist. Die Uhrzeit
- * hilft beim Unterscheiden nicht und bleibt weg.
- */
-const themenDatum = (iso: string) =>
-  new Date(iso).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
+import { datumDe } from "@/lib/datum";
 
 const Elections = () => {
   const { user, hasPermission } = useAuth();
@@ -139,8 +132,8 @@ const Elections = () => {
       // Mitglieder scheitert – dann soll es wenigstens in der Liste stehen.
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.themen() });
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigte() });
-      toast({ title: "Fehler", variant: "destructive" });
     },
+    meta: { fehler: "Thema nicht vollständig angelegt" },
   });
 
   const createElection = useMutation({
@@ -158,7 +151,6 @@ const Elections = () => {
       setElectionForm({ title: "", description: "", candidates: "" });
       toast({ variant: "erfolg", title: "Abstimmung erstellt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const closeGroup = useMutation({
@@ -173,7 +165,6 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.ergebnisse() });
       toast({ variant: "erfolg", title: "Thema geschlossen" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const deleteGroup = useMutation({
@@ -191,7 +182,7 @@ const Elections = () => {
       queryClient.invalidateQueries({ queryKey: wahlSchluessel.abstimmungen() });
       toast({ variant: "erfolg", title: "Thema gelöscht" });
     },
-    onError: () => toast({ title: "Fehler beim Löschen", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Löschen" },
   });
 
   const refreshAll = () => {
@@ -273,11 +264,11 @@ const Elections = () => {
                         {isClosed ? (
                           <span className="text-xs px-2 py-0.5 rounded bg-muted text-muted-foreground flex items-center gap-1">
                             <Lock size={12} /> Geschlossen
-                            {group.closed_at && ` ${themenDatum(group.closed_at)}`}
+                            {group.closed_at && ` ${datumDe(group.closed_at)}`}
                           </span>
                         ) : (
                           <span className="text-xs text-muted-foreground">
-                            angelegt {themenDatum(group.created_at)}
+                            angelegt {datumDe(group.created_at)}
                           </span>
                         )}
                         {!open && groupElections.length > 0 && (

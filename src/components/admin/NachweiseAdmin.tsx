@@ -16,7 +16,7 @@ import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachwe
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
 
 interface Mitglied {
   id: string;
@@ -84,13 +84,13 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
     mutationFn: ({ id, geprueft }: { id: string; geprueft: boolean }) =>
       setzeNachweisGeprueft(id, geprueft ? user!.id : null),
     onSuccess: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   const loeschen = useMutation({
     mutationFn: loescheNachweis,
     onSuccess: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const eintragen = useMutation({
@@ -106,7 +106,7 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
       qc.invalidateQueries({ queryKey: nachweisSchluessel.alle });
       toast({ variant: "erfolg", title: "Nachweis eingetragen" });
     },
-    onError: (err: Error) => toast({ title: "Nicht eingetragen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht eingetragen" },
   });
 
   const aufmerksamkeit = nachweise.filter((n) => {
@@ -305,7 +305,7 @@ function Arten() {
   const sortieren = useMutation({
     mutationFn: (plaetze: Platz[]) => speichereReihenfolge("certificate_types", plaetze),
     onSettled: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() }),
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const speichern = useMutation({
@@ -319,25 +319,24 @@ function Arten() {
       qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
       toast({ variant: "erfolg", title: "Gespeichert" });
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const anlegen = useMutation({
     mutationFn: async () => {
-      const letzte = arten[arten.length - 1]?.sort_order ?? 0;
-      await legeNachweisArtAn({ label: neuLabel.trim(), sort_order: letzte + 10 });
+      await legeNachweisArtAn({ label: neuLabel.trim(), sort_order: naechsterPlatz(arten) });
     },
     onSuccess: () => {
       setNeuLabel("");
       qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
     },
-    onError: (err: Error) => toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const loeschen = useMutation({
     mutationFn: loescheNachweisArt,
     onSuccess: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() }),
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   return (

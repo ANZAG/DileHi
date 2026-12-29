@@ -12,6 +12,7 @@ import {
   dateiLesen, FELDER, zeilenPruefen, zuordnungRaten, VORLAGE_CSV,
   type Feld, type ImportStatus, type Pruefung,
 } from "@/lib/import";
+import { speichereAls } from "@/lib/herunterladen";
 
 type Ergebnis =
   | { email: string; status: "created"; userId: string; warning?: string }
@@ -108,14 +109,8 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
     }
   };
 
-  const vorlageHerunterladen = () => {
-    const url = URL.createObjectURL(new Blob([VORLAGE_CSV], { type: "text/csv;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "Mitglieder-Vorlage.csv";
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  };
+  const vorlageHerunterladen = () =>
+    speichereAls(new Blob([VORLAGE_CSV], { type: "text/csv;charset=utf-8" }), "Mitglieder-Vorlage.csv");
 
   const importieren = async () => {
     setLaeuft(true);

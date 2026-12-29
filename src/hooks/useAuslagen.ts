@@ -66,11 +66,6 @@ export const PAUSCHALE: Record<PauschalArt, { label: string; paragraf: string }>
 /** Vorgaben, falls die Einstellungen nicht lesbar sind. Stand 2026. */
 export const FREIBETRAG_VORGABE: Record<PauschalArt, number> = { volunteer: 960, trainer: 3300 };
 
-
-export function euro(betrag: number): string {
-  return Number(betrag).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-}
-
 /**
  * Wie viel von einem Freibetrag ein Mitglied in einem Jahr schon bekommen hat.
  *

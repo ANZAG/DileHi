@@ -99,8 +99,7 @@ function Mailvorlagen() {
       toast({ variant: "erfolg", title: "Gespeichert" });
       queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.mailvorlagen() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   if (isLoading) {
@@ -203,8 +202,7 @@ export function Antragstexte() {
       // Die Zeilen der Verwaltung und die Texte, die der Antrag selbst liest.
       queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.texte() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   if (isLoading) {

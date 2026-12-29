@@ -26,6 +26,7 @@ import {
   wahlSchluessel,
   zaehleVerbrauchteStimmen,
 } from "@/daten/wahlen";
+import { zeitpunktDe } from "@/lib/datum";
 
 interface Props {
   election: Election;
@@ -38,15 +39,6 @@ interface Props {
   /** Das Thema, zu dem die Abstimmung gehört – steht auf dem Ergebnisbild als Überschrift. */
   groupTitle?: string | null;
 }
-
-const formatTimestamp = (iso: string) => {
-  const d = new Date(iso);
-  return (
-    d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-    " " +
-    d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false })
-  );
-};
 
 const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleVotes, defaultOpen = true, groupTitle = null }: Props) => {
   const { user, hasPermission } = useAuth();
@@ -131,10 +123,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
       setVoteAllocation({});
       toast({ variant: "erfolg", title: "Stimmen abgegeben" });
     },
-    onError: (err) => {
-      const msg = err?.message || "Fehler bei der Stimmabgabe";
-      toast({ title: msg, variant: "destructive" });
-    },
+    meta: { fehler: "Stimmen nicht abgegeben" },
   });
 
   const deleteElection = useMutation({
@@ -147,7 +136,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
       setShowDeleteConfirm(false);
       toast({ variant: "erfolg", title: "Abstimmung gelöscht" });
     },
-    onError: () => toast({ title: "Fehler beim Löschen", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Löschen" },
   });
 
   const saveEdit = useMutation({
@@ -163,7 +152,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
       setEditing(false);
       toast({ variant: "erfolg", title: "Abstimmung aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Speichern" },
   });
 
   // Das Limit wird an prev geprüft, nicht am womöglich veralteten allocatedTotal.
@@ -217,7 +206,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                 )}
               </span>
               {election.status === "closed" && election.closed_at && (
-                <span className="text-xs text-muted-foreground">{formatTimestamp(election.closed_at)}</span>
+                <span className="text-xs text-muted-foreground">{zeitpunktDe(election.closed_at)}</span>
               )}
             </span>
           </span>

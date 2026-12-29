@@ -1,11 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import type { Data } from "@puckeditor/core";
-import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { websiteSchluessel } from "@/daten/website";
 import { ladeFassungen, type SitePage } from "@/daten/seiten";
+import { zeitpunktDe } from "@/lib/datum";
 
-const zeitpunkt = (iso: string) => format(parseISO(iso), "dd.MM.yyyy, HH:mm");
 
 /**
  * Liste der früheren Stände einer Seite, aus der man einen als Entwurf
@@ -28,7 +27,7 @@ export function FruehereFassungen({ seite, beschaeftigt, onUebernehmen, onSchlie
     zeilen.push({
       schluessel: "jetzt",
       text: seite.is_published && seite.published_at
-        ? `Jetzt online, seit ${zeitpunkt(seite.published_at)}`
+        ? `Jetzt online, seit ${zeitpunktDe(seite.published_at)}`
         : "Zuletzt veröffentlicht",
       inhalt: seite.content,
     });
@@ -36,7 +35,7 @@ export function FruehereFassungen({ seite, beschaeftigt, onUebernehmen, onSchlie
   for (const f of fassungen) {
     zeilen.push({
       schluessel: f.id,
-      text: `Online vom ${zeitpunkt(f.valid_from)} bis ${zeitpunkt(f.created_at)}`,
+      text: `Online vom ${zeitpunktDe(f.valid_from)} bis ${zeitpunktDe(f.created_at)}`,
       inhalt: f.content,
     });
   }
