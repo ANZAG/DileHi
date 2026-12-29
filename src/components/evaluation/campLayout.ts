@@ -67,16 +67,16 @@ export function layoutCamp(items: Stellflaeche[], profile: LayoutProfile): void 
       // Über den angestrebten Rand hinaus nur, wenn es nicht anders geht.
       const overhang = Math.max(0, x + item.w - fieldWidth);
       for (const y of ys) {
-        const candidate: Rect = { x, y, w: item.w, h: item.h };
-        if (placed.some((r) => overlaps(candidate, r))) continue;
-
         const cx = x + item.w / 2;
         const cy = y + item.h / 2;
         const distance = Math.hypot(cx - anchor.x, cy - anchor.y);
         // Überhang wiegt schwer, damit der Platz nicht ausfranst.
         const score = distance + overhang * 10;
 
-        if (!best || score < best.score - 0.001) best = { x, y, score };
+        // Der Vergleich mit allen Zelten ist das Teure: nur für Stellen, die besser wären.
+        if (best && score >= best.score - 0.001) continue;
+        const candidate: Rect = { x, y, w: item.w, h: item.h };
+        if (!placed.some((r) => overlaps(candidate, r))) best = { x, y, score };
       }
     }
 
