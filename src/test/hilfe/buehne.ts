@@ -23,6 +23,8 @@ const SUPABASE = `
 create role anon nologin;
 create role authenticated nologin;
 create role service_role nologin;
+-- Die Rolle, mit der sich die Datenbank-Schnittstelle anmeldet.
+create role authenticator noinherit nologin;
 
 -- Wie bei Supabase: Jede neue Funktion im Schema public ist von sich aus für
 -- anon und authenticated ausführbar. Ohne diese Zeile sah die Bühne nur, was
@@ -86,6 +88,12 @@ create function auth.uid() returns uuid language sql stable as
   $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
 create function auth.role() returns text language sql stable as
   $$ select current_setting('request.jwt.claim.role', true) $$;
+create function auth.jwt() returns jsonb language sql stable as
+  $$ select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb $$;
+create table auth.sessions (
+  id uuid primary key,
+  user_id uuid not null references auth.users(id) on delete cascade
+);
 
 create table storage.buckets (
   id text primary key,

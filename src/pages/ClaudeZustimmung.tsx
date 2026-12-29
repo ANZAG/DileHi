@@ -8,10 +8,11 @@ import { useBranding } from "@/hooks/useBranding";
 import { Button } from "@/components/ui/button";
 import SEO from "@/components/SEO";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { istBekannteAnwendung } from "@/lib/anwendungsAdresse";
 
 /** Was der Claude-Zugang kann – dieselben Werkzeuge wie in supabase/functions/mcp/werkzeuge.ts. */
 const KANN = [
-  "Termine ansehen und neue eintragen",
+  "Termine ansehen und neue für Mitglieder eintragen",
   "Ankündigungen auf die Pinnwand stellen, wenn du das darfst",
   "Abstimmungen als Entwurf anlegen, wenn du das darfst (abstimmen und starten nicht)",
   "Seiten der Website lesen und als Entwurf ändern, wenn du das darfst",
@@ -82,6 +83,22 @@ export default function ClaudeZustimmung() {
       <p className="text-sm text-muted-foreground">
         Diese Anfrage ist abgelaufen oder ungültig. Starte die Verbindung bitte noch einmal in Claude.
       </p>,
+    );
+  }
+
+  if (!istBekannteAnwendung(anfrage.redirect_uri)) {
+    return rahmen(
+      <>
+        <h1 className="font-serif text-xl font-semibold">Diese Anwendung kann sich nicht verbinden</h1>
+        <p className="text-sm text-muted-foreground break-words">
+          Sie heißt „{anfrage.client.name}“, leitet aber nach {anfrage.redirect_uri} weiter. Verbinden lässt sich hier nur Claude.
+          Hast du die Verbindung nicht selbst gestartet, hat dir jemand diesen Link untergeschoben.
+        </p>
+        {fehler && <p className="text-sm text-destructive">{fehler}</p>}
+        <div className="flex justify-end pt-2">
+          <Button disabled={beschaeftigt} onClick={() => entscheiden(false)}>Ablehnen</Button>
+        </div>
+      </>,
     );
   }
 
