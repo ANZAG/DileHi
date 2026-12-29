@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { EINBLENDEN } from "@/lib/einblenden";
+import { PASSWORT_LAENGE } from "@/lib/passwort";
 import { Lock, Loader2 } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
 import { supabase } from "@/integrations/supabase/client";
@@ -66,8 +67,8 @@ const ResetPassword = () => {
       toast({ title: "Passwörter stimmen nicht überein", variant: "destructive" });
       return;
     }
-    if (password.length < 6) {
-      toast({ title: "Passwort muss mindestens 6 Zeichen haben", variant: "destructive" });
+    if (password.length < PASSWORT_LAENGE) {
+      toast({ title: `Passwort muss mindestens ${PASSWORT_LAENGE} Zeichen haben`, variant: "destructive" });
       return;
     }
     setLoading(true);
@@ -145,7 +146,7 @@ const ResetPassword = () => {
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
             {/* Die Regel vorher nennen, nicht erst in der Fehlermeldung danach. */}
-            <p id="reset-regel" className="text-xs text-muted-foreground mt-1.5">Mindestens 6 Zeichen.</p>
+            <p id="reset-regel" className="text-xs text-muted-foreground mt-1.5">Mindestens {PASSWORT_LAENGE} Zeichen.</p>
           </div>
           <div>
             <label htmlFor="reset-confirm-password" className="text-sm font-medium mb-1.5 block">Passwort bestätigen</label>

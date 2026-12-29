@@ -17,7 +17,7 @@ describe("IndexNow", () => {
 
   it("zählt neue Programmteile und den Vorabstand nicht als Änderung", () => {
     const seite = (js: string, vorab: string, text: string) =>
-      `<head><script>window.__VORAB={"bilder":${vorab}}</script><script type="module" src="/assets/${js}"></script>`
+      `<head><script type="application/json" id="vorab">{"bilder":${vorab}}</script><script type="module" src="/assets/${js}"></script>`
       + `<link rel="modulepreload" crossorigin href="/assets/x-${js}"></head><body><p>${text}</p></body>`;
     expect(pruefsumme(seite("index-AAAA.js", "{}", "Text"))).toBe(pruefsumme(seite("index-BBBB.js", '{"neu":1}', "Text")));
     expect(pruefsumme(seite("index-AAAA.js", "{}", "Text"))).not.toBe(pruefsumme(seite("index-AAAA.js", "{}", "Neuer Text")));

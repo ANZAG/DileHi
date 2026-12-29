@@ -54,11 +54,19 @@ export function sichererSlug(slug) {
 }
 
 /**
- * Der Stand vom Bauen als `window.__VORAB`, vor das Programm gesetzt, damit
- * er beim Start schon dasteht (src/lib/vorabzug.ts).
+ * Das einzige Skript, das im HTML selbst steht. Die Content-Security-Policy in
+ * public/.htaccess lässt es an seiner Prüfsumme durch; wer es ändert, trägt
+ * dort die neue ein.
+ */
+export const MIT_JS = 'document.documentElement.classList.add("mit-js")';
+
+/**
+ * Der Stand vom Bauen, vor das Programm gesetzt, damit er beim Start schon
+ * dasteht (src/lib/vorabzug.ts). Als Daten statt als Skript: Eingebettete
+ * Skripte sperrt die Content-Security-Policy.
  */
 export function mitVorab(vorlage, daten) {
-  const skript = `<script>window.__VORAB=${skriptJson(daten)}</script>`;
+  const skript = `<script type="application/json" id="vorab">${skriptJson(daten)}</script>`;
   return vorlage.replace(/(<script type="module")/, () => `${skript}\n    <script type="module"`);
 }
 
@@ -343,7 +351,7 @@ export function dokument(vorlage, {
   }
 
   const kopfzeilen = [
-    `<script>document.documentElement.classList.add("mit-js")</script>`,
+    `<script>${MIT_JS}</script>`,
     `<style>.mit-js .vorab-inhalt{display:none}.vorab-inhalt{max-width:46rem;margin:0 auto;padding:1.5rem 1rem;line-height:1.6}</style>`,
     kanonisch ? `<link rel="canonical" href="${html(kanonisch)}" data-rh="true" />` : "",
     kanonisch ? `<meta property="og:url" content="${html(kanonisch)}" data-rh="true" />` : "",
