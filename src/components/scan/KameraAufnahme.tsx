@@ -598,7 +598,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     onZuschnitt(lageAuto ? { ...z, drehungVersatz: ((zuschnitt.drehungVersatz ?? 0) + 90) % 360 } : z);
   };
 
-  const randText = !randAuto ? null : randGefunden === null ? "Suche Buch …" : randGefunden ? "Buch gefunden" : "Kein Buch erkannt – dunkles Tuch unterlegen oder Rahmen ziehen";
+  const randText = !randAuto ? null : randGefunden === null ? "Suche Buch …" : randGefunden ? "Buch gefunden" : "Kein Buch erkannt – etwas höher halten, dunkles Tuch unterlegen oder Rahmen ziehen";
   /**
    * Hochkant füllt das Kamerabild den Bildschirm wie beim iPhone. Quer wäre
    * dann oben und unten ein Stück vom Buch abgeschnitten (mit den Ecken des

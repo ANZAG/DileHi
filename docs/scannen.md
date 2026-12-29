@@ -33,10 +33,13 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    gilt das als unsicher. Bei einer Doppelseite
    gehört die Fläche jenseits des Bundes dazu; liegt die zweite Seite im
    Schatten, wird gleich gross daneben mit milderer Schwelle nachgesehen.
-   Das klappt auf einer dunklen oder farbigen Unterlage
-   (Karton, Holz, Tuch); auf einem weissen Tisch verschwimmt das Papier mit
-   dem Tisch – dann steht „Kein Buch erkannt". Ein dunkles Tuch darunter
-   hilft, sonst wird das Viereck von Hand gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
+   Am sichersten klappt das auf einer dunklen oder farbigen Unterlage
+   (Karton, Holz, Tuch). Auf einem hellen Tisch sind Papier und Tisch fast
+   gleich hell; dort rechnet der Scanner aus dem Bildrand, wie der leere
+   Tisch in diesem Licht aussähe, und nimmt, was davon abweicht
+   (`lib/scan/hellerTisch.ts`). Dafür muss ringsum etwas leerer Tisch zu
+   sehen sein. Steht „Kein Buch erkannt" da, hilft mehr Abstand oder ein dunkles
+   Tuch darunter, sonst wird das Viereck von Hand gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
    Das Viereck gilt für alle Seiten, solange Kamera und Buch stehen bleiben;
    den Bund setzt man bei einer Doppelseite einmal.
 

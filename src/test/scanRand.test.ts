@@ -141,8 +141,23 @@ describe("Rand des Buches finden", () => {
     expect(v![2].y).toBeGreaterThan(0.84);
   });
 
-  it("meldet auf einem weissen Tisch nichts, statt eine Seite abzuschneiden", () => {
-    expect(seitenFinden(szene(TISCH, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 }))).toBeNull();
+  it("findet das Buch auf einem weissen Tisch, auch im Lichtverlauf", () => {
+    const erwartet = [{ x: 0.1, y: 0.2 }, { x: 0.9, y: 0.2 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }] as const;
+    const b = szene(TISCH, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 });
+    for (const licht of [0, 0.25]) {
+      const daten = b.daten.map((v, i) => (i % 4 === 3 ? v : v * (1 - licht * (((i >> 2) % b.breite) / b.breite))));
+      const v = seitenFinden({ ...b, daten }, { doppel: true });
+      expect(v).not.toBeNull();
+      expect(abstandVierecke(v!, [...erwartet] as never)).toBeLessThan(0.05);
+      expect(v![0].x).toBeLessThanOrEqual(0.1);
+      expect(v![2].y).toBeGreaterThanOrEqual(0.8);
+    }
+  });
+
+  it("füllt eine Seite das ganze Bild, bleibt es dabei: Der Rahmen um den Text schnitte die Seitenzahl weg", () => {
+    const b = szene(PAPIER, { x0: 0.15, y0: 0.12, x1: 0.85, y1: 0.8 });
+    for (let y = 736; y < 748; y++) for (let x = 290; x < 312; x++) if (x % 9 < 6) b.daten.set([40, 40, 40], (y * b.breite + x) * 4);
+    expect(seitenFinden(b)).toBeNull();
   });
 
   it("meldet nichts, wenn gar kein Buch im Bild ist", () => {
