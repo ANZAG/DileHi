@@ -339,7 +339,7 @@ export default function EventFormEvaluation({
   const verantwortlicheUndLinks = (
     <div className="grid lg:grid-cols-2 gap-4 mb-6">
       <div className="border rounded-lg p-4 space-y-3">
-        <h3 className="font-semibold text-sm">Verantwortliche</h3>
+        <h2 className="font-semibold text-sm">Verantwortliche</h2>
         <div>
           <Label htmlFor="event-verantwortlich" className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
           {canModerate ? (
@@ -421,9 +421,9 @@ export default function EventFormEvaluation({
       </div>
 
       <div className="border rounded-lg p-4 space-y-4">
-        <h3 className="font-semibold text-sm flex items-center gap-1.5">
+        <h2 className="font-semibold text-sm flex items-center gap-1.5">
           <LinkIcon size={14} aria-hidden /> Links
-        </h3>
+        </h2>
 
         {form?.public_token && (
           <LinkWithQr
@@ -502,7 +502,7 @@ export default function EventFormEvaluation({
 
   const zeltpool = (
     <div className="border rounded-lg p-4 mb-6 space-y-3">
-      <h3 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h3>
+      <h2 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h2>
       <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
       <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
         {allMemberTents.map((mt) => {
@@ -569,9 +569,9 @@ export default function EventFormEvaluation({
 
       {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
         <div className="border rounded-lg p-4 mb-6">
-          <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
             <MapPin size={18} /> Bild vom Platz
-          </h3>
+          </h2>
           <EventMapSettings
             eventId={eventId}
             formId={form.id}

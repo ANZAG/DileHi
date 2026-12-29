@@ -109,7 +109,7 @@ export function OffenePunkte({
 
   return (
     <section aria-labelledby="offene-punkte" className="rounded-lg border p-4">
-      <h3 id="offene-punkte" className="text-sm font-semibold">Offene Punkte</h3>
+      <h2 id="offene-punkte" className="text-sm font-semibold">Offene Punkte</h2>
       {punkte.length === 0 && allergien.length === 0 ? (
         <p className="mt-2 flex items-center gap-1.5 text-sm text-muted-foreground">
           <Check size={14} aria-hidden className="text-emerald-700 dark:text-emerald-400" /> Nichts offen.

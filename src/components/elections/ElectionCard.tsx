@@ -306,6 +306,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                   <button
                     onClick={() => adjustVote(c.id, -1)}
                     disabled={count === 0}
+                    aria-label={`Eine Stimme weniger für ${c.name}`}
                     className="p-1 rounded hover:bg-muted disabled:opacity-30"
                   >
                     <Minus size={16} />
@@ -314,6 +315,7 @@ const ElectionCard = ({ election, results, hasVoted, myVoteCount, totalPossibleV
                   <button
                     onClick={() => adjustVote(c.id, 1)}
                     disabled={allocatedTotal >= remainingVotes}
+                    aria-label={`Eine Stimme mehr für ${c.name}`}
                     className="p-1 rounded hover:bg-muted disabled:opacity-30"
                   >
                     <Plus size={16} />

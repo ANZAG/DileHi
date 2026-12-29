@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Feld } from "@/components/ui/feld";
 import { Textarea } from "@/components/ui/textarea";
 import {
   aendereAntragstext, aendereMailvorlage, aufnahmeSchluessel, ladeAntragstextzeilen, ladeMailvorlagen,
@@ -300,13 +300,11 @@ function Kopf({ label, hinweis, platzhalter }: {
 }
 
 function Zeile({ label, hinweis, children }: {
-  label: string; hinweis: string; children: React.ReactNode;
+  label: string; hinweis: string; children: React.ReactElement;
 }) {
   return (
     <div>
-      <Label className="text-sm">{label}</Label>
-      <p className="text-xs text-muted-foreground mb-1">{hinweis}</p>
-      {children}
+      <Feld label={label} labelClassName="text-sm" hinweis={hinweis}>{children}</Feld>
     </div>
   );
 }

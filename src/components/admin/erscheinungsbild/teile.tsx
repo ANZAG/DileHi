@@ -16,7 +16,7 @@ export function Abschnitt({ titel, hinweis, children }: {
 }) {
   return (
     <section className="p-5 rounded-lg border bg-card">
-      <h3 className="font-serif text-base font-semibold">{titel}</h3>
+      <h2 className="font-serif text-base font-semibold">{titel}</h2>
       {hinweis && <p className="text-sm text-muted-foreground mb-3">{hinweis}</p>}
       {children}
     </section>
@@ -41,7 +41,7 @@ export function AufklappAbschnitt({ titel, stand, hinweis, children }: {
           size={16}
           className="shrink-0 text-muted-foreground transition-transform group-open:rotate-90"
         />
-        <h3 className="font-serif text-base font-semibold">{titel}</h3>
+        <h2 className="font-serif text-base font-semibold">{titel}</h2>
         <span className="ml-auto text-sm text-muted-foreground">{stand}</span>
       </summary>
       <div className="mt-3">
@@ -89,7 +89,7 @@ export function Farbwahl({ label, wert, setze, hinweis, vorschau = "knopf" }: {
           className="h-9 w-12 rounded border cursor-pointer bg-background"
           aria-label={label}
         />
-        <Input value={wert} onChange={(e) => setze(e.target.value)} className="font-mono" />
+        <Input value={wert} onChange={(e) => setze(e.target.value)} className="font-mono" aria-label={`${label} als Farbcode`} />
       </div>
       {gueltig && vorschau === "flaeche" ? (
         // Bei der Flächenfarbe zeigt ein Knopf nichts Nützliches. Gebraucht

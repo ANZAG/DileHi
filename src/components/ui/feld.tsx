@@ -16,10 +16,13 @@ import { Select, SelectTrigger } from "@/components/ui/select";
 export function Feld({
   label,
   labelClassName,
+  hinweis,
   children,
 }: {
   label: React.ReactNode;
   labelClassName?: string;
+  /** Erklärt unter der Beschriftung, was hier hingehört. */
+  hinweis?: React.ReactNode;
   children: React.ReactElement;
 }) {
   const eigene = React.useId();
@@ -28,6 +31,7 @@ export function Feld({
   return (
     <>
       <Label htmlFor={id} className={labelClassName}>{label}</Label>
+      {hinweis && <p className="text-xs text-muted-foreground mb-1">{hinweis}</p>}
       {mitKennung(feld, id)}
     </>
   );

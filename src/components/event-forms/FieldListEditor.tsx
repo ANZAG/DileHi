@@ -106,7 +106,7 @@ export default function FieldListEditor({
                         }`}
                       >
                         <div className="flex items-start gap-2 p-3">
-                          <div {...dp.dragHandleProps} className="cursor-grab text-muted-foreground pt-0.5">
+                          <div {...dp.dragHandleProps} aria-label="Frage verschieben" className="cursor-grab text-muted-foreground pt-0.5">
                             <GripVertical size={16} />
                           </div>
                           <button
@@ -169,6 +169,8 @@ export default function FieldListEditor({
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"
+                              aria-label={isOpen ? "Frage zuklappen" : "Frage bearbeiten"}
+                              aria-expanded={isOpen}
                               onClick={() => onActiveChange(isOpen ? null : field.id)}
                             >
                               {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}

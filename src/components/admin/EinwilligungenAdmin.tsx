@@ -92,7 +92,7 @@ export default function EinwilligungenAdmin() {
         {zeilen.length === 0 ? (
           <p className="text-sm text-muted-foreground">Alle haben der Fotofreigabe zugestimmt.</p>
         ) : (
-          <div className="overflow-x-auto rounded-lg border">
+          <div className="overflow-x-auto rounded-lg border" tabIndex={0} role="region" aria-label="Einwilligungen je Mitglied">
             <table className="w-full text-sm">
               <thead className="bg-muted/40 text-left text-xs text-muted-foreground">
                 <tr>

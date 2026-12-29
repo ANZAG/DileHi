@@ -150,7 +150,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
         {!formLoading && !form && (
           <div className="text-center py-12 border-2 border-dashed rounded-lg">
             <FileText size={48} className="mx-auto text-muted-foreground mb-4" />
-            <h3 className="font-semibold text-lg mb-2">Noch kein Formular vorhanden</h3>
+            <h2 className="font-semibold text-lg mb-2">Noch kein Formular vorhanden</h2>
             <p className="text-sm text-muted-foreground mb-4">Erstelle ein Anmeldeformular für diese Veranstaltung.</p>
             <Button onClick={() => createForm.mutate()} disabled={createForm.isPending}>
               <Plus size={16} className="mr-1" /> Formular anlegen
@@ -198,7 +198,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
 
             <div className="border rounded-lg p-4">
               <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
-                <h3 className="font-semibold text-sm">Anmeldezeitraum</h3>
+                <h2 className="font-semibold text-sm">Anmeldezeitraum</h2>
                 <div className="flex items-center gap-2">
                   <Label htmlFor="form-open" className="text-sm">Anmeldung möglich</Label>
                   <Switch

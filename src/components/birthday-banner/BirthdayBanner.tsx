@@ -51,7 +51,8 @@ const BirthdayBanner = () => {
 
   return (
     <div
-      role="banner"
+      role="region"
+      aria-label="Geburtstage"
       className="relative rounded-lg border border-amber-300 bg-amber-50 dark:bg-amber-950/30 dark:border-amber-700 px-4 py-3 text-sm"
     >
       <button

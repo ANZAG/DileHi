@@ -377,9 +377,9 @@ const MemberRegistry = () => {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm">
+          <h2 className="font-semibold text-sm">
             Neues Mitglied einladen<Hilfe k="einladung_rolle" />
-          </h3>
+          </h2>
           <MitgliederImport rollen={hauptrollen} standardRolle={inviteRole} />
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -590,7 +590,7 @@ const MemberRegistry = () => {
           {selectedMember && (
             <div className="space-y-5">
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h3>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
                   <span className="text-muted-foreground">Anzeigename</span>
                   <Input
@@ -614,7 +614,7 @@ const MemberRegistry = () => {
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft verwalten</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft verwalten</h3>
                 <div className="space-y-3">
                   <div>
                     <label htmlFor="mr-role" className="text-xs text-muted-foreground">Rolle</label>
@@ -676,7 +676,7 @@ const MemberRegistry = () => {
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedsantrag</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedsantrag</h3>
                 {membershipFiles.length > 0 ? (
                   <div className="space-y-1">
                     {membershipFiles.map((f) => (

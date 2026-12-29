@@ -263,7 +263,6 @@ export default function FormFieldRenderer({
       role="group"
       aria-labelledby={`${id}-frage`}
       aria-describedby={beschreibungId}
-      aria-required={field.required || undefined}
       className="space-y-1.5"
     >
       <Gruppentitel id={`${id}-frage`} className="text-sm font-medium">{field.label}{stern}</Gruppentitel>

@@ -16,9 +16,9 @@ export default function EvalHelperTasks({ tasks }: { tasks: HelperTaskResult[] }
 
   return (
     <div className="border rounded-lg p-4 mb-6">
-      <h3 className="font-semibold mb-3 flex items-center gap-2">
+      <h2 className="font-semibold mb-3 flex items-center gap-2">
         <HandHelping size={16} /> Helfer
-      </h3>
+      </h2>
       <div className="space-y-2">
         {tasks.map((task) => {
           const when = formatTaskWhen(task.when);

@@ -216,7 +216,7 @@ const EpochenListeAdmin = ({ art }: { art: keyof typeof LISTEN }) => {
                           snapshot.isDragging ? "shadow-lg" : ""
                         }`}
                       >
-                        <div {...provided.dragHandleProps} className="mt-0.5 touch-none cursor-grab active:cursor-grabbing shrink-0">
+                        <div {...provided.dragHandleProps} aria-label="Verschieben" className="mt-0.5 touch-none cursor-grab active:cursor-grabbing shrink-0">
                           <GripVertical size={14} className="text-muted-foreground/40" />
                         </div>
 

@@ -15,7 +15,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         hinweis="Logo, Farben und Schriften. Was hier steht, gilt auf der öffentlichen Seite und im Mitgliederbereich."
       >
         <div>
-          <h4 className="text-sm font-medium mb-1">Logo und Symbol</h4>
+          <h3 className="text-sm font-medium mb-1">Logo und Symbol</h3>
           <p className="text-sm text-muted-foreground mb-3">Das Logo steht in der Kopfzeile, das Symbol im Browsertab.</p>
         <div className="grid sm:grid-cols-2 gap-6">
           {/* Beide zeigen, was gerade wirkt, nicht „leer“: Das Favicon liegt
@@ -66,7 +66,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         </div>
 
         <div className="pt-5 mt-5 border-t">
-          <h4 className="text-sm font-medium mb-1">Farben</h4>
+          <h3 className="text-sm font-medium mb-1">Farben</h3>
           <p className="text-sm text-muted-foreground mb-3">Eure Farbe zieht sich durch die ganze Seite: Knöpfe, Links und Hervorhebungen.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <Farbwahl
@@ -106,7 +106,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         </div>
 
         <div className="pt-5 mt-5 border-t">
-          <h4 className="text-sm font-medium mb-1">Schriften</h4>
+          <h3 className="text-sm font-medium mb-1">Schriften</h3>
           <p className="text-sm text-muted-foreground mb-3">Alle Schriften stehen unter einer freien Lizenz.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>

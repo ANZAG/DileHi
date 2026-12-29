@@ -47,10 +47,10 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
 
   return (
     <div className="border rounded-lg p-4 mb-6">
-      <h3 className="font-semibold mb-3 flex items-center gap-2">
+      <h2 className="font-semibold mb-3 flex items-center gap-2">
         <UtensilsCrossed size={16} />
         {showDiets ? "Verpflegung je Tag" : "Teilnehmer je Tag"}
-      </h3>
+      </h2>
 
       <div
         className="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset"
