@@ -470,9 +470,16 @@ export function Galerie({
       )}
 
       {lightbox !== null && bilder[lightbox] && (
-        <div
-          className="fixed inset-0 z-50 bg-background/95 flex items-center justify-center p-4"
-          onClick={() => setLightbox(null)}
+        <dialog
+          ref={(d) => { if (d && !d.open) d.showModal(); }}
+          onClose={() => setLightbox(null)}
+          onClick={(e) => e.currentTarget.close()}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") blaettern(-1);
+            if (e.key === "ArrowRight") blaettern(1);
+          }}
+          aria-label={bilder[lightbox].alt || ueberschrift}
+          className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-background/95 p-4"
         >
           <button className="absolute top-4 right-4 text-foreground p-2 z-10" aria-label={t.schliessen}>
             <X size={28} />
@@ -507,7 +514,7 @@ export function Galerie({
               </p>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

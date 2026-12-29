@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { X, History, UserX, UserCheck } from "lucide-react";
 import {
   aendereStimmrechte,
@@ -116,24 +117,19 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-background border rounded-lg shadow-xl w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col m-4">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="font-serif text-lg font-semibold">
-            Stellvertretung – {groupTitle}
-          </h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowLog(!showLog)}
-              className="p-1.5 rounded hover:bg-muted text-muted-foreground"
-              title="Änderungsprotokoll"
-            >
-              <History size={18} />
-            </button>
-            <button onClick={onClose} className="p-1.5 rounded hover:bg-muted text-muted-foreground">
-              <X size={18} />
-            </button>
-          </div>
+    <Dialog open onOpenChange={(offen) => !offen && onClose()}>
+      <DialogContent className="flex max-w-3xl flex-col gap-0 overflow-hidden p-0">
+        <div className="flex items-center justify-between gap-2 border-b p-4 pr-12">
+          <DialogTitle className="font-serif">Stellvertretung – {groupTitle}</DialogTitle>
+          <button
+            onClick={() => setShowLog(!showLog)}
+            className="p-1.5 rounded hover:bg-muted text-muted-foreground"
+            aria-label="Änderungsprotokoll"
+            aria-pressed={showLog}
+            title="Änderungsprotokoll"
+          >
+            <History size={18} />
+          </button>
         </div>
 
         <div className="overflow-auto flex-1 p-4">
@@ -163,11 +159,11 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground mb-3">
+              <DialogDescription className="mb-3">
                 Wer nicht da sein kann, überträgt seine Stimme an ein anwesendes
                 Mitglied. Die Vertretung stimmt dann zusätzlich zu ihrer eigenen
                 Stimme mit ab. Jede Änderung landet im Protokoll oben rechts.
-              </p>
+              </DialogDescription>
               <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
@@ -226,6 +222,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                                       representativeId: null,
                                     })}
                                     className="text-destructive hover:text-destructive/80"
+                                    aria-label={`Vertretung für ${getName(ru.user_id)} aufheben`}
                                   >
                                     <X size={12} />
                                   </button>
@@ -237,6 +234,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                         {!isReadOnly && !isRepresented && !isAbsent && (
                           <select
                             className="mt-1 text-xs rounded border border-input bg-background px-2 py-1"
+                            aria-label={`Vertretung durch ${getName(member.user_id)} hinzufügen`}
                             value=""
                             onChange={(e) => {
                               if (e.target.value) {
@@ -266,8 +264,8 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
             </>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

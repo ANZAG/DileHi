@@ -1,8 +1,9 @@
-import { useState, useEffect, useCallback, useLayoutEffect } from "react";
+import { useState, useEffect, useCallback, useLayoutEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, ChevronRight, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { useEscape } from "@/hooks/useEscape";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useOnboarding, type Schritt } from "./useOnboarding";
 import { zeichen } from "./icons";
@@ -43,10 +44,13 @@ export default function OnboardingTour({ ersterAufruf }: {
   const [liste, setListe] = useState<Schritt[]>([]);
   const [index, setIndex] = useState(0);
   const [loch, setLoch] = useState<Loch | null>(null);
+  /** Wo die Tastatur vor der Führung stand; dorthin kehrt sie zurück. */
+  const zuvor = useRef<Element | null>(null);
 
   const zeigen = useCallback(
     (schritte: Schritt[], ab?: string) => {
       if (schritte.length === 0) return;
+      zuvor.current = document.activeElement;
       const start = ab ? Math.max(0, schritte.findIndex((s) => s.key === ab)) : 0;
       setListe(schritte);
       setIndex(start);
@@ -170,7 +174,16 @@ export default function OnboardingTour({ ersterAufruf }: {
     setListe([]);
     setIndex(0);
     setLoch(null);
+    if (zuvor.current instanceof HTMLElement) zuvor.current.focus({ preventScroll: true });
   }, []);
+
+  // Schliessen markiert nur den aktuellen Schritt. Wer abbricht, hat den Rest
+  // nicht gesehen und soll ihn wiederfinden.
+  const schliessen = () => {
+    if (aktuell) merken([aktuell.key]);
+    beenden();
+  };
+  useEscape(!!aktuell, schliessen);
 
   if (!aktuell) return null;
 
@@ -193,13 +206,6 @@ export default function OnboardingTour({ ersterAufruf }: {
     const vorheriger = liste[index - 1];
     setIndex(index - 1);
     if (vorheriger.route && vorheriger.route !== location.pathname) navigate(vorheriger.route);
-  };
-
-  // Schliessen markiert ebenfalls nur den aktuellen Schritt. Wer abbricht,
-  // hat den Rest nicht gesehen und soll ihn wiederfinden.
-  const schliessen = () => {
-    merken([aktuell.key]);
-    beenden();
   };
 
   return (
@@ -285,6 +291,9 @@ function Karte({
   onSchliessen: () => void;
 }) {
   const Icon = zeichen(schritt.icon);
+  const karte = useRef<HTMLDivElement>(null);
+  // Vorlesen und Tabulator beginnen in der Karte, nicht irgendwo dahinter.
+  useEffect(() => karte.current?.focus({ preventScroll: true }), [schritt.key]);
   const schmal = typeof window !== "undefined" && window.innerWidth < 640;
   const mittig = !loch || schmal;
 
@@ -315,10 +324,14 @@ function Karte({
     >
       <motion.div
         key={schritt.key}
+        ref={karte}
+        role="dialog"
+        aria-label={schritt.title}
+        tabIndex={-1}
         initial={{ opacity: 0, y: 12, scale: 0.98 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        className={`pointer-events-auto relative bg-card rounded-xl border shadow-xl overflow-hidden ${
+        className={`pointer-events-auto relative outline-none bg-card rounded-xl border shadow-xl overflow-hidden ${
           mittig ? "w-full max-w-md mb-safe" : "w-full"
         }`}
       >
