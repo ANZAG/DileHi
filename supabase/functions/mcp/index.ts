@@ -16,7 +16,8 @@ import { WERKZEUGE } from "./werkzeuge.ts";
 const KOPF = { ...corsHeadersMit("mcp-protocol-version", "mcp-session-id"), "Access-Control-Expose-Headers": "WWW-Authenticate" };
 
 const HINWEISE =
-  "Zugang zum Mitgliederbereich eines Vereins: Kalender, Pinnwand und Entwürfe der Website-Seiten. " +
+  "Zugang zum Mitgliederbereich eines Vereins: Kalender, Pinnwand, Abstimmungen, " +
+  "Wissensbibliothek und Entwürfe der Website-Seiten. " +
   "Alles geschieht im Namen des angemeldeten Mitglieds. Nichts wird gelöscht oder veröffentlicht; " +
   "Ankündigungen vor dem Anlegen kurz bestätigen lassen.";
 

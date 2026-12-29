@@ -378,6 +378,12 @@ sich eine Musterseite am Handy prüfen, bevor sie verschoben wird. Beim
 nächsten normalen Einlesen erscheinen sie unter „nicht mehr im Ordner“ und
 lassen sich dort wieder entfernen.
 
+**Entwürfe von Mitgliedern:** Über den Claude-Zugang kann jedes Mitglied mit
+Leserecht eigene Themenseiten schreiben. Sie landen in `_themen_entwurf`, mit
+`angelegt_von` in den Kopfdaten. Ändern kann sie über Claude nur, wer sie
+angelegt hat, auch nach dem Verschieben nach `themen/`; massgeblich ist der
+Eintrag in `library_topic_authors`, nicht das Feld in der Datei.
+
 Gelöschtes wird nicht von selbst entfernt: Was in der Bibliothek steht, aber
 nicht mehr im Ordner, listet die Seite auf. Entfernt wird es erst mit
 **Aus der Bibliothek entfernen**. Eine Datei, die nur gerade nicht
