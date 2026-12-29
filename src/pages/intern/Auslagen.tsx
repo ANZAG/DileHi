@@ -304,7 +304,9 @@ function Pruefen() {
     meta: { fehler: "Nicht geändert" },
   });
 
-  const nameVon = (id: string) => mitglieder.find((m) => m.id === id)?.display_name ?? "Mitglied";
+  const nameVon = (id: string | null) => id === null
+    ? "Ehemaliges Mitglied"
+    : mitglieder.find((m) => m.id === id)?.display_name ?? "Mitglied";
   const zuPruefen = auslagen.filter((a) => a.status === "submitted");
   const zuErstatten = auslagen.filter((a) => a.status === "approved");
   const erledigt = auslagen.filter((a) => a.status === "paid" || a.status === "rejected").reverse().slice(0, 20);
