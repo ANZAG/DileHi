@@ -561,13 +561,13 @@ const MemberRegistry = () => {
               >
                 <div className="flex items-center justify-between gap-2">
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-medium truncate">{m.display_name}</span>
+                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                      <span className="text-sm font-medium">{m.display_name}</span>
                       <Badge variant={["officiatus_1", "officiatus_2", "schatzmeister"].includes(m.role) ? "default" : "secondary"} className="text-xs shrink-0">
                         {roleLabel(m.role)}
                       </Badge>
                       {m.zusatzrollen.map((z) => (
-                        <Badge key={z} variant="outline" className="ml-1 text-xs">{roleLabel(z)}</Badge>
+                        <Badge key={z} variant="outline" className="text-xs">{roleLabel(z)}</Badge>
                       ))}
                     </div>
                     <div className="text-xs text-muted-foreground mt-0.5 truncate">

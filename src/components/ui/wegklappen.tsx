@@ -72,7 +72,7 @@ export const Wegklappen = forwardRef<HTMLElement, WegklappenProps>(function Wegk
       )}
     >
       {/* Abschneiden erst beim Zuklappen: sonst fehlten Schatten und Fokusrahmen. */}
-      <div className={cn("min-h-0", weg && "overflow-hidden")}>{children}</div>
+      <div className={cn("min-h-0 min-w-0", weg && "overflow-hidden")}>{children}</div>
     </Element>
   );
 });

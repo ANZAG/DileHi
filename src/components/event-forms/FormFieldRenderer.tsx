@@ -84,6 +84,8 @@ interface Props {
 export interface Feldzweck {
   autoComplete: string;
   type?: "email" | "tel";
+  /** Bildschirmtastatur, wenn sie nicht aus `type` folgt. */
+  inputMode?: "numeric";
 }
 
 /** Feldarten mit genau einem Eingabeelement – nur die kann ein `<label>` benennen. */
@@ -122,6 +124,7 @@ export default function FormFieldRenderer({
           <Input
             {...feldAttribute}
             type={zweck?.type}
+            inputMode={zweck?.inputMode}
             autoComplete={zweck?.autoComplete}
             value={alsText(value)}
             onChange={(e) => onChange(e.target.value)}

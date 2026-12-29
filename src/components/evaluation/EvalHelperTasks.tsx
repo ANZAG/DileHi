@@ -34,7 +34,7 @@ export default function EvalHelperTasks({ tasks }: { tasks: HelperTaskResult[] }
                   {when && <span className="font-normal text-muted-foreground"> · {when}</span>}
                 </p>
                 {task.names.length > 0 && (
-                  <p className="text-xs text-muted-foreground truncate" title={task.names.join(", ")}>
+                  <p className="text-xs text-muted-foreground sm:truncate" title={task.names.join(", ")}>
                     {task.names.join(", ")}
                   </p>
                 )}
@@ -58,9 +58,9 @@ export default function EvalHelperTasks({ tasks }: { tasks: HelperTaskResult[] }
                   ) : (
                     <span
                       className="inline-flex items-center gap-1 text-xs text-amber-700 dark:text-amber-400"
-                      title={`Es fehlen noch ${short} Personen`}
+                      title={short === 1 ? "Es fehlt noch 1 Person" : `Es fehlen noch ${short} Personen`}
                     >
-                      <AlertTriangle size={14} /> {short} fehlen
+                      <AlertTriangle size={14} /> {short} {short === 1 ? "fehlt" : "fehlen"}
                     </span>
                   ))}
               </div>

@@ -87,7 +87,7 @@ export default function FormTemplateAdmin() {
             Die Fragen, die bei einer Veranstaltung mit „Vorlage laden“ ins Anmeldeformular kommen, etwa zu Anreise oder Übernachtung. Schon angelegte Formulare ändern sich dadurch nicht.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={resetToBuiltIn}>
             <RotateCcw size={14} className="mr-1" /> Auf Werksvorlage zurücksetzen
           </Button>

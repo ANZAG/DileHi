@@ -27,7 +27,7 @@ const ZWECK: Record<string, Feldzweck> = {
   phone: { autoComplete: "tel", type: "tel" },
   birthdate: { autoComplete: "bday" },
   street: { autoComplete: "street-address" },
-  zip: { autoComplete: "postal-code" },
+  zip: { autoComplete: "postal-code", inputMode: "numeric" },
   city: { autoComplete: "address-level2" },
 };
 

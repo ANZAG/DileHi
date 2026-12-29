@@ -1,329 +1,196 @@
-import { useState, useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Gruppentitel } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { MapPin, Ruler, Trash2, Upload, X } from "lucide-react";
+import { Trash2, Upload } from "lucide-react";
 import { fehlermeldung } from "@/lib/fehlermeldung";
-import { Feld } from "@/components/ui/feld";
 
 interface Props {
   eventId: string;
   formId: string;
   mapImagePath?: string | null;
+  /** Bildpunkte je Meter. */
   mapScale?: number | null;
   onChange: (patch: { map_image_path?: string | null; map_scale?: number | null }) => void;
 }
 
-interface Point {
+/** Punkt auf dem Bild, als Anteil von Breite und Höhe. */
+interface Punkt {
   x: number;
   y: number;
 }
 
-/** Hintergrundbild des Lagerplans hochladen und seinen Maßstab festlegen. */
+const HOECHSTENS_MB = 10;
+const speicher = () => supabase.storage.from("internal-files");
+const alsZahl = (s: string) => parseFloat(s.replace(",", "."));
+const meter = (n: number) => n.toFixed(0);
+
+/**
+ * Bild vom Platz hinter den Lagerplan legen und seinen Maßstab festlegen: zwei
+ * Punkte antippen, deren Abstand bekannt ist, und die Strecke eintragen.
+ */
 export default function EventMapSettings({ eventId, formId, mapImagePath, mapScale, onChange }: Props) {
   const { toast } = useToast();
-  const fileRef = useRef<HTMLInputElement>(null);
-  const imageRef = useRef<HTMLImageElement>(null);
-
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
-  const [uploading, setUploading] = useState(false);
-  const [points, setPoints] = useState<Point[]>([]);
-  const [realMeters, setRealMeters] = useState<string>("");
-  const [directScale, setDirectScale] = useState<string>(mapScale ? String(mapScale) : "");
+  const dateiwahl = useRef<HTMLInputElement>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const [groesse, setGroesse] = useState<{ breite: number; hoehe: number } | null>(null);
+  const [laedt, setLaedt] = useState(false);
+  const [entfernen, setEntfernen] = useState(false);
+  const [punkte, setPunkte] = useState<Punkt[]>([]);
+  const [strecke, setStrecke] = useState("");
+  const [direkt, setDirekt] = useState("");
 
   useEffect(() => {
-    if (!mapImagePath) {
-      setPreviewUrl(null);
-      setImageSize(null);
-      return;
-    }
-    let cancelled = false;
-    (async () => {
-      const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(mapImagePath, 600);
-      if (error || !data?.signedUrl) return;
-      if (cancelled) return;
-      setPreviewUrl(data.signedUrl);
-    })();
-    return () => { cancelled = true; };
+    setUrl(null);
+    setGroesse(null);
+    setPunkte([]);
+    setStrecke("");
+    if (!mapImagePath) return;
+    let abgebrochen = false;
+    speicher().createSignedUrl(mapImagePath, 600).then(({ data }) => {
+      if (!abgebrochen && data?.signedUrl) setUrl(data.signedUrl);
+    });
+    return () => { abgebrochen = true; };
   }, [mapImagePath]);
 
-  useEffect(() => {
-    setPoints([]);
-    setRealMeters("");
-  }, [previewUrl]);
+  const melde = (title: string, description: string) => toast({ title, description, variant: "destructive" });
 
-  const pixelDistance = () => {
-    if (points.length < 2 || !imageSize) return 0;
-    const dx = (points[1].x - points[0].x) * imageSize.width;
-    const dy = (points[1].y - points[0].y) * imageSize.height;
-    return Math.sqrt(dx * dx + dy * dy);
-  };
-
-  const computedScale = () => {
-    const px = pixelDistance();
-    const m = parseFloat(realMeters.replace(",", "."));
-    if (px > 0 && m > 0) return px / m;
-    return undefined;
-  };
-
-  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith("image/")) {
-      toast({ title: "Ungültiges Format", description: "Bitte ein Bild hochladen (JPG/PNG/WebP).", variant: "destructive" });
-      return;
-    }
-    if (file.size > 10 * 1024 * 1024) {
-      toast({ title: "Datei zu groß", description: "Maximal 10 MB erlaubt.", variant: "destructive" });
-      return;
-    }
-
-    setUploading(true);
+  const ladeHoch = async (datei?: File) => {
+    if (!datei) return;
+    if (!datei.type.startsWith("image/")) return melde("Das ist kein Bild", "Bitte wähle ein Foto oder einen Screenshot aus.");
+    if (datei.size > HOECHSTENS_MB * 1024 * 1024) return melde("Das Bild ist zu groß", `Höchstens ${HOECHSTENS_MB} MB.`);
+    setLaedt(true);
     try {
-      if (mapImagePath) {
-        await supabase.storage.from("internal-files").remove([mapImagePath]);
-      }
-
-      const ext = file.name.split(".").pop() || "jpg";
-      const path = `event-maps/${eventId}/${formId}.${ext}`;
-      const { error } = await supabase.storage.from("internal-files").upload(path, file, {
-        cacheControl: "3600",
-        upsert: true,
-      });
+      const endung = datei.name.split(".").pop() || "jpg";
+      const pfad = `event-maps/${eventId}/${formId}-${Date.now()}.${endung}`;
+      const { error } = await speicher().upload(pfad, datei, { cacheControl: "3600" });
       if (error) throw error;
-
-      onChange({ map_image_path: path, map_scale: mapScale ?? undefined });
-      toast({ variant: "erfolg", title: "Kartenbild hochgeladen" });
+      // Der Maßstab gehört zum alten Bild; am neuen ergäbe er falsche Größen.
+      onChange({ map_image_path: pfad, map_scale: null });
+      // Erst jetzt weg damit: Scheitert das Hochladen, bleibt das alte Bild stehen.
+      if (mapImagePath) await speicher().remove([mapImagePath]);
     } catch (err) {
-      toast({ title: "Fehler beim Upload", description: fehlermeldung(err), variant: "destructive" });
+      melde("Das Bild ließ sich nicht hochladen", fehlermeldung(err));
     } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
+      setLaedt(false);
+      if (dateiwahl.current) dateiwahl.current.value = "";
     }
   };
 
-  const handleRemove = async () => {
-    if (!mapImagePath) return;
-    try {
-      await supabase.storage.from("internal-files").remove([mapImagePath]);
-      onChange({ map_image_path: null, map_scale: null });
-      toast({ variant: "erfolg", title: "Kartenbild entfernt" });
-    } catch (err) {
-      toast({ title: "Fehler beim Löschen", description: fehlermeldung(err), variant: "destructive" });
-    }
+  const entferne = async () => {
+    setEntfernen(false);
+    onChange({ map_image_path: null, map_scale: null });
+    if (mapImagePath) await speicher().remove([mapImagePath]);
   };
 
-  const handleImageLoad = () => {
-    const img = imageRef.current;
-    if (!img) return;
-    setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
+  const setzePunkt = (e: React.MouseEvent<HTMLElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const punkt = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    setPunkte((alt) => (alt.length >= 2 ? [punkt] : [...alt, punkt]));
   };
 
-  const handleImageClick = (e: React.MouseEvent<HTMLImageElement>) => {
-    const img = imageRef.current;
-    if (!img) return;
-    const rect = img.getBoundingClientRect();
-    const x = (e.clientX - rect.left) / rect.width;
-    const y = (e.clientY - rect.top) / rect.height;
-    if (points.length >= 2) {
-      setPoints([{ x, y }]);
-    } else {
-      setPoints([...points, { x, y }]);
-    }
+  const laengeImBild = punkte.length === 2 && groesse
+    ? Math.hypot((punkte[1].x - punkte[0].x) * groesse.breite, (punkte[1].y - punkte[0].y) * groesse.hoehe)
+    : 0;
+  const gemessen = laengeImBild && alsZahl(strecke) > 0 ? laengeImBild / alsZahl(strecke) : 0;
+
+  const uebernimm = (massstab: number) => {
+    if (!(massstab > 0)) return;
+    onChange({ map_scale: massstab });
+    setPunkte([]);
+    setStrecke("");
+    setDirekt("");
   };
 
-  const applyReferenceScale = () => {
-    const scale = computedScale();
-    if (!scale) {
-      toast({ title: "Maßstab nicht berechenbar", description: "Bitte zwei Punkte setzen und eine reale Länge eingeben.", variant: "destructive" });
-      return;
-    }
-    onChange({ map_scale: scale });
-    setDirectScale(String(scale.toFixed(2)));
-    toast({ variant: "erfolg", title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
-  };
-
-  const applyDirectScale = () => {
-    const scale = parseFloat(directScale.replace(",", "."));
-    if (!scale || scale <= 0) {
-      toast({ title: "Ungültiger Maßstab", description: "Bitte eine positive Zahl eingeben.", variant: "destructive" });
-      return;
-    }
-    onChange({ map_scale: scale });
-    toast({ variant: "erfolg", title: "Maßstab übernommen", description: `${scale.toFixed(2)} Pixel = 1 m` });
-  };
-
-  const hasScale = typeof mapScale === "number" && mapScale > 0;
+  const hatMassstab = typeof mapScale === "number" && mapScale > 0;
+  const anleitung = punkte.length === 2
+    ? "Daneben getippt? Einfach noch einmal tippen."
+    : punkte.length === 1
+    ? "Jetzt der zweite Punkt."
+    : hatMassstab && groesse
+      ? `Das Bild zeigt ${meter(groesse.breite / mapScale)} × ${meter(groesse.hoehe / mapScale)} m. Zum Neumessen zwei Punkte antippen.`
+      : "Tippe auf dem Bild zwei Punkte an, deren Abstand du kennst, etwa die Enden eines Zauns.";
 
   return (
-    <div className="border-t pt-4 space-y-4">
-      <div className="flex items-center gap-2">
-        <MapPin size={16} className="text-primary" />
-        <h3 className="font-semibold text-sm">Lagerplan-Karte (Hintergrundbild)</h3>
-      </div>
+    <div className="space-y-4">
+      <input ref={dateiwahl} type="file" accept="image/*" className="hidden" aria-label="Bild vom Platz" onChange={(e) => ladeHoch(e.target.files?.[0])} />
 
-      {!mapImagePath ? (
-        <div className="space-y-2">
-          <Feld label="Kartenbild hochladen (z. B. Screenshot, Luftbild, Skizze)" labelClassName="text-xs text-muted-foreground">
-            <input
-              ref={fileRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFileSelect}
-            />
-          </Feld>
-          <Button
-            variant="outline"
-            size="sm"
-            className="w-full"
-            onClick={() => fileRef.current?.click()}
-            disabled={uploading}
-          >
-            <Upload size={14} className="mr-1" /> {uploading ? "Wird hochgeladen..." : "Bild auswählen"}
-          </Button>
-          <p className="text-xs text-muted-foreground">Max. 10 MB. Das Bild erscheint im Lagerplan hinter den Zelten.</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          <div className="relative inline-block max-w-full">
-            {previewUrl ? (
-              <>
-                <img
-                  ref={imageRef}
-                  src={previewUrl}
-                  alt="Kartenbild"
-                  className="max-w-full max-h-64 object-contain border rounded cursor-crosshair"
-                  onLoad={handleImageLoad}
-                  onClick={handleImageClick}
-                />
-                {/* Referenzpunkte und Linie */}
-                {points.map((p, i) => (
-                  <div
-                    key={i}
-                    className="absolute w-3 h-3 -ml-1.5 -mt-1.5 rounded-full bg-primary border-2 border-background shadow"
-                    style={{ left: `${p.x * 100}%`, top: `${p.y * 100}%` }}
-                    title={i === 0 ? "Startpunkt" : "Endpunkt"}
+      {!mapImagePath && (
+        <p className="text-sm">Ein Luftbild, ein Screenshot der Karte oder eine Skizze. Das Bild liegt dann im richtigen Maßstab hinter den Zelten.</p>
+      )}
+
+      {mapImagePath && (
+        <>
+          {/* Immer zwei Zeilen hoch: Rutschte das Bild zwischen den Tipps, säße der zweite Punkt falsch. */}
+          <p className="text-sm" style={{ minHeight: "2lh" }} aria-live="polite">{anleitung}</p>
+          {url ? (
+            <div className="relative w-fit max-w-full cursor-crosshair" onClick={setzePunkt}>
+              <img
+                src={url}
+                alt="Bild vom Platz"
+                className="block max-w-full rounded-lg"
+                style={{ maxHeight: "70vh" }}
+                onLoad={(e) => setGroesse({ breite: e.currentTarget.naturalWidth, hoehe: e.currentTarget.naturalHeight })}
+              />
+              <svg className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden>
+                {punkte.length === 2 && ["#fff", "#121212"].map((farbe, i) => (
+                  <line
+                    key={farbe} stroke={farbe} strokeWidth={i ? 2 : 5}
+                    x1={`${punkte[0].x * 100}%`} y1={`${punkte[0].y * 100}%`} x2={`${punkte[1].x * 100}%`} y2={`${punkte[1].y * 100}%`}
                   />
                 ))}
-                {points.length === 2 && (
-                  <svg
-                    className="absolute inset-0 w-full h-full pointer-events-none"
-                    style={{ left: 0, top: 0 }}
-                  >
-                    <line
-                      x1={`${points[0].x * 100}%`}
-                      y1={`${points[0].y * 100}%`}
-                      x2={`${points[1].x * 100}%`}
-                      y2={`${points[1].y * 100}%`}
-                      stroke="hsl(var(--primary))"
-                      strokeWidth="2"
-                      strokeDasharray="4 2"
-                    />
-                  </svg>
-                )}
-                <button
-                  onClick={handleRemove}
-                  className="absolute top-1 right-1 p-1 bg-destructive text-destructive-foreground rounded shadow hover:bg-destructive/90"
-                  title="Bild entfernen"
-                >
-                  <X size={12} />
-                </button>
-              </>
-            ) : (
-              <div className="h-32 flex items-center justify-center border rounded bg-muted text-sm text-muted-foreground">
-                Vorschau lädt...
-              </div>
-            )}
-          </div>
-
-          <div className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Ruler size={16} className="text-primary" />
-              <span className="text-sm font-medium">Maßstab angeben</span>
+                {punkte.map((p, i) => <circle key={i} cx={`${p.x * 100}%`} cy={`${p.y * 100}%`} r={8} fill="#ffc124" stroke="#121212" strokeWidth={2} />)}
+              </svg>
             </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Bild wird geladen…</p>
+          )}
 
-            {/* Variante A: Referenzstrecke */}
-            <div className="space-y-2 p-3 border rounded bg-muted/30">
-              <Gruppentitel className="text-xs font-semibold">Variante 1: Referenzstrecke auf dem Bild</Gruppentitel>
-              <p className="text-xs text-muted-foreground">
-                1. Zwei Punkte auf dem Bild klicken (z. B. eine bekannte Kante).<br />
-                2. Reale Länge dieser Strecke eingeben.
-              </p>
-              {points.length === 2 && imageSize && (
-                <p className="text-xs text-muted-foreground">
-                  Gemessene Strecke: <strong>{pixelDistance().toFixed(1)} Pixel</strong>
-                </p>
-              )}
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  step="0.1"
-                  min="0.1"
-                  placeholder="Reale Länge in m"
-                  value={realMeters}
-                  onChange={(e) => setRealMeters(e.target.value)}
-                  className="h-8 text-sm"
-                />
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  onClick={applyReferenceScale}
-                  disabled={points.length < 2 || !realMeters}
-                >
-                  Übernehmen
-                </Button>
-              </div>
-              {points.length === 0 && (
-                <p className="text-xs text-primary">Tipp: Auf das Bild klicken, um den ersten Punkt zu setzen.</p>
-              )}
-              {points.length === 1 && (
-                <p className="text-xs text-primary">Tipp: Zweiten Punkt auf das Bild klicken.</p>
-              )}
-              {points.length > 0 && (
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  className="h-7 text-xs"
-                  onClick={() => setPoints([])}
-                >
-                  <Trash2 size={12} className="mr-1" /> Punkte zurücksetzen
-                </Button>
-              )}
-            </div>
+          {punkte.length === 2 && (
+            <form
+              className="massform flex flex-wrap items-center gap-2 text-sm"
+              onSubmit={(e) => { e.preventDefault(); uebernimm(gemessen); }}
+            >
+              <label htmlFor="platz-strecke">So weit liegen die Punkte auseinander:</label>
+              <Input id="platz-strecke" inputMode="decimal" autoComplete="off" autoFocus className="w-24" value={strecke} onChange={(e) => setStrecke(e.target.value)} />
+              <span>m</span>
+              <Button type="submit" className="h-11" disabled={!gemessen}>Übernehmen</Button>
+            </form>
+          )}
+        </>
+      )}
 
-            {/* Variante B: Direkteingabe */}
-            <div className="space-y-2 p-3 border rounded bg-muted/30">
-              <Gruppentitel className="text-xs font-semibold">Variante 2: Direkteingabe</Gruppentitel>
-              <p className="text-xs text-muted-foreground">Pixel pro Meter (px/m). Beispiel: 100 Pixel = 1 m → 100</p>
-              <div className="flex items-center gap-2">
-                <Input
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  placeholder="px/m"
-                  aria-label="Pixel pro Meter"
-                  value={directScale}
-                  onChange={(e) => setDirectScale(e.target.value)}
-                  className="h-8 text-sm"
-                />
-                <Button size="sm" variant="secondary" onClick={applyDirectScale} disabled={!directScale}>
-                  Übernehmen
-                </Button>
-              </div>
-            </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" variant="outline" className="h-11" onClick={() => dateiwahl.current?.click()} disabled={laedt}>
+          <Upload size={16} className="mr-1.5" /> {laedt ? "Lädt hoch…" : mapImagePath ? "Anderes Bild" : "Bild auswählen"}
+        </Button>
+        {mapImagePath && !entfernen && (
+          <Button type="button" variant="ghost" className="h-11" onClick={() => setEntfernen(true)}>
+            <Trash2 size={16} className="mr-1.5" /> Entfernen
+          </Button>
+        )}
+      </div>
+      {entfernen && (
+        <Rueckfrage
+          frage="Bild vom Platz entfernen?"
+          hinweis="Die Zelte bleiben stehen, nur das Bild dahinter verschwindet."
+          bestaetigen="Ja, entfernen"
+          onBestaetigen={entferne}
+          onAbbrechen={() => setEntfernen(false)}
+        />
+      )}
 
-            {hasScale && (
-              <p className="text-xs text-muted-foreground">
-                Aktiver Maßstab: <strong>{mapScale.toFixed(2)} Pixel = 1 m</strong>.
-                Ein Zelt von 3 m Breite wird im Lagerplan {(mapScale * 3).toFixed(0)} Pixel breit dargestellt.
-              </p>
-            )}
-          </div>
-        </div>
+      {mapImagePath && (
+        <details className="text-sm">
+          <summary className="cursor-pointer py-2">Maßstab als Zahl eingeben</summary>
+          <form className="massform flex flex-wrap items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); uebernimm(alsZahl(direkt)); }}>
+            <Input inputMode="decimal" autoComplete="off" aria-label="Bildpunkte je Meter" className="w-24" placeholder={hatMassstab ? mapScale.toFixed(1).replace(".", ",") : ""} value={direkt} onChange={(e) => setDirekt(e.target.value)} />
+            <span>Bildpunkte sind 1 m</span>
+            <Button type="submit" variant="outline" className="h-11" disabled={!(alsZahl(direkt) > 0)}>Übernehmen</Button>
+          </form>
+        </details>
       )}
     </div>
   );

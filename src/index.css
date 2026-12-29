@@ -149,15 +149,56 @@
 }
 
 /*
- * iOS zoomt beim Tippen in ein Eingabefeld unter 16 px hinein und danach
- * nicht wieder heraus. Auf dem Handy beim Scannen deshalb keine kleineren
- * Felder – sonst ragt die Vollbild-Kamera später über den Bildschirm.
+ * iOS zoomt beim Tippen in ein Eingabefeld unter 16 px hinein und danach nicht
+ * wieder heraus. Mit dem Finger bedient, ist deshalb kein Feld kleiner.
  */
 @media (pointer: coarse) {
-  .ohne-zoom input:not([type="checkbox"]):not([type="radio"]),
-  .ohne-zoom select,
-  .ohne-zoom textarea {
+  input:not([type="checkbox"]):not([type="radio"]),
+  select,
+  textarea,
+  [contenteditable="true"] {
     font-size: 16px !important;
+  }
+
+  .leaflet-container.leaflet-touch .leaflet-bar a {
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+  }
+}
+
+/* Unterhalb von „sm“, damit Klassen wie `sm:text-sm` weiter gelten. */
+@media (pointer: coarse) and (max-width: 639px) {
+  .text-xs {
+    font-size: 0.8125rem;
+  }
+}
+
+/*
+ * Ein Finger trifft keine 14 px. Kleine Symbole, Haken und Schalter behalten
+ * ihr Aussehen und bekommen rundum eine unsichtbare Fläche, die mitzählt –
+ * höchstens 8 px je Seite, damit sie nicht den Nachbarn verdeckt. Knöpfe mit
+ * Beschriftung werden mindestens 40 px hoch.
+ *
+ * In der Ebene „base“, damit jede Klasse am Element Vorrang behält.
+ */
+@layer base {
+  @media (pointer: coarse) {
+    :where(button:has(> svg:only-child), [role="checkbox"], [role="switch"], [role="radio"], a.inline-flex, button.text-primary, button.text-xs) {
+      position: relative;
+    }
+    :where(button:has(> svg:only-child), [role="checkbox"], [role="switch"], [role="radio"], a.inline-flex, button.text-primary, button.text-xs)::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, min(2.75rem, 100% + 1rem));
+      height: max(100%, min(2.75rem, 100% + 1rem));
+      transform: translate(-50%, -50%);
+    }
+    :where(button[class*="px-"][class*="py-"], button.w-full, summary, input.flex, select) {
+      min-height: 2.5rem;
+    }
   }
 }
 

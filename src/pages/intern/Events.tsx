@@ -134,7 +134,7 @@ const EventsPage = () => {
             </p>
             <div className="space-y-2">
               {ev.openUnsubmittedForms.map(({ form, event }) => (
-                <div key={form.id} className="flex items-center justify-between gap-2">
+                <div key={form.id} className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-sm">{event!.title}</span>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" asChild>

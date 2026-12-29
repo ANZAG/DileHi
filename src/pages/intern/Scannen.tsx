@@ -977,7 +977,7 @@ const Scannen = () => {
   const letzteSeite = alleSeiten.length ? bilder.get(alleSeiten[alleSeiten.length - 1].bildId) : undefined;
 
   return (
-    <div className={`${SEITE} ohne-zoom`}>
+    <div className={SEITE}>
       <Seitenkopf krumen={[{ label: "Quellensammlung", to: "/intern/quellen" }]} titel="Buch scannen" />
 
       {fertig && (

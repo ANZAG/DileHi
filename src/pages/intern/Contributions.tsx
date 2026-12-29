@@ -468,12 +468,12 @@ function BeitragEintrag({
 
   const aktionen = (
     <div className="flex gap-1 flex-wrap">
-      <Button size="sm" variant="outline" className="h-7 text-xs" onClick={onBearbeiten}>
+      <Button size="sm" variant="outline" className="h-7 px-2 sm:px-3 text-xs" onClick={onBearbeiten}>
         <Pencil size={12} className="mr-1" /> {bezahlt ? "Zahlung ändern" : "Zahlung erfassen"}
       </Button>
       {bezahlt && (
         <Button
-          size="sm" variant="ghost" className="h-7 text-xs"
+          size="sm" variant="ghost" className="h-7 px-2 sm:px-3 text-xs"
           aria-label={`Zahlung von ${m.name} zurücksetzen`}
           aria-expanded={zuruecksetzenFragen}
           onClick={() => setZuruecksetzenFragen(!zuruecksetzenFragen)}
@@ -515,9 +515,8 @@ function BeitragEintrag({
   }
 
   return (
-    // Auf dem Handy standen die Knöpfe neben dem Namen und schnitten ihn auf
-    // „Alisa Treis…“ ab – gerade das, woran die Zeile zu erkennen ist. Dort
-    // nun untereinander, und der Name bricht um, statt zu enden.
+    // Auf dem Handy steht der Name über den Knöpfen und bricht um: Abgeschnitten
+    // wäre gerade das weg, woran die Zeile zu erkennen ist.
     <div className="p-3 rounded-lg border bg-card flex flex-col items-start gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
       <div className="min-w-0 w-full sm:w-auto sm:flex-1">
         <div className="flex items-center gap-2 flex-wrap">

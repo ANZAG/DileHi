@@ -16,7 +16,7 @@ import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup, FileText } from "lucide-react";
+import { ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup, FileText } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { readFormSettings, useFormSettings } from "@/components/event-forms/formSettings";
 import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fieldRoles";
@@ -25,11 +25,7 @@ import EvalCatering from "@/components/evaluation/EvalCatering";
 import { aggregateCatering } from "@/components/evaluation/aggregateCatering";
 import LinkWithQr from "@/components/evaluation/LinkWithQr";
 import {
-  CLUB_TENTS,
   TENT_TYPES,
-  calcTentArea,
-  calcClubTentArea,
-  getClubTentDimensions,
   type FormField,
   type FormResponse,
   type FormAnswer,
@@ -37,7 +33,7 @@ import {
   type ZeltAntwort, type AnwesenheitsAntwort,
   alsAntwort
 } from "@/components/event-forms/types";
-import { autoLayout, type TentItem } from "@/components/evaluation/TentVisualizer";
+import { sammleZelte } from "@/components/evaluation/lagerzelte";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
 import { useModule, moduleOn } from "@/hooks/useModule";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
@@ -104,10 +100,8 @@ export default function EventFormEvaluation({
   const [newProgPoint, setNewProgPoint] = useState("");
   const [newProgPerson, setNewProgPerson] = useState("");
   const [poolTentIds, setPoolTentIds] = useState<string[]>([]);
-  const [vizHeight, setVizHeight] = useState(450);
   const [eventLeadId, setEventLeadId] = useState<string>("");
   const [groupLink, setGroupLink] = useState("");
-  const [layoutVersion, setLayoutVersion] = useState(0);
 
   const { data: event } = useVeranstaltung(eventId);
   const { data: form, isLoading: formularLaedt } = useFormular(eventId);
@@ -176,9 +170,10 @@ export default function EventFormEvaluation({
     const helperCounts = new Map<string, string[]>(helperTasks.map((t) => [t.key, []]));
 
 
-    const tents: { type: string; diameter?: number; length?: number; width?: number; capacity: number; respondent: string; member_tent_id?: string }[] = [];
+    const { zelte: tentItems, ohneGroesse, angemeldet: zeltzahl, schlafplaetze: totalCapacity } = sammleZelte({
+      responses, tentField, profilzelte: allMemberTents, poolIds: poolTentIds, vereinszelte: selectedClubTents,
+    });
     const dayCount: Record<string, number> = {};
-    let totalCapacity = 0;
     let carsCount = 0;
     let totalSeats = 0;
     let trailerCount = 0;
@@ -187,36 +182,6 @@ export default function EventFormEvaluation({
     let shoppers = 0;
 
     for (const resp of responses) {
-      if (tentField) {
-        const tv = alsAntwort<ZeltAntwort>(getAnswer(resp, tentField.id));
-        if (tv?.tents && Array.isArray(tv.tents)) {
-          for (const t of tv.tents) {
-            if (t.tent_type) {
-              tents.push({
-                type: t.tent_type,
-                diameter: t.diameter ? Number(t.diameter) : undefined,
-                length: t.length ? Number(t.length) : undefined,
-                width: t.width ? Number(t.width) : undefined,
-                capacity: t.capacity || 1,
-                respondent: resp.respondent_name,
-                member_tent_id: t.member_tent_id,
-              });
-              totalCapacity += t.capacity || 1;
-            }
-          }
-        } else if (tv?.has_tent && tv.tent_type) {
-          tents.push({
-            type: tv.tent_type,
-            diameter: tv.diameter ? Number(tv.diameter) : undefined,
-            length: tv.length ? Number(tv.length) : undefined,
-            width: tv.width ? Number(tv.width) : undefined,
-            capacity: tv.capacity || 1,
-            respondent: resp.respondent_name,
-          });
-          totalCapacity += tv.capacity || 1;
-        }
-      }
-
       if (attendanceField) {
         const av = alsAntwort<AnwesenheitsAntwort>(getAnswer(resp, attendanceField.id));
         if (av?.days) {
@@ -250,107 +215,6 @@ export default function EventFormEvaluation({
         }
       }
     }
-
-    let memberTentArea = 0;
-    const tentItems: TentItem[] = [];
-    const registeredMemberTentIds = new Set<string>();
-    for (const t of tents) {
-      if (t.member_tent_id) registeredMemberTentIds.add(t.member_tent_id);
-    }
-
-    for (const t of tents) {
-      const area = calcTentArea(t.type, t.diameter, t.length, t.width, spacing);
-      memberTentArea += area;
-      const typeInfo = TENT_TYPES.find((tt) => tt.value === t.type);
-      if (typeInfo) {
-        let w = 0, h = 0, innerW = 0, innerH = 0;
-        if (typeInfo.shape === "circle" && t.diameter) {
-          innerW = t.diameter; innerH = t.diameter;
-          const d = t.diameter + 2 * typeInfo.guyRope + 2 * spacing;
-          w = d; h = d;
-        } else if (t.length && t.width) {
-          innerW = t.width; innerH = t.length;
-          w = t.width + 2 * typeInfo.guyRope + 2 * spacing;
-          h = t.length + 2 * typeInfo.guyRope + 2 * spacing;
-        }
-        tentItems.push({
-          id: `resp-${t.respondent}-${tentItems.length}`,
-          label: t.respondent, typeName: typeInfo.label,
-          area, w, h, innerW, innerH,
-          guyRope: typeInfo.guyRope, shape: typeInfo.shape,
-          category: "member", x: 0, y: 0,
-        });
-      }
-    }
-
-    let poolTentArea = 0;
-    for (const ptId of poolTentIds) {
-      if (registeredMemberTentIds.has(ptId)) continue;
-      const pt = allMemberTents.find((t) => t.id === ptId);
-      if (!pt) continue;
-      const ownerName = pt.profiles?.display_name || "Mitglied";
-      let area = 0, w = 0, h = 0, innerW = 0, innerH = 0;
-      if (pt.shape === "circle" && pt.diameter) {
-        innerW = Number(pt.diameter); innerH = Number(pt.diameter);
-        const d = Number(pt.diameter) + 2 * Number(pt.guy_rope) + 2 * spacing;
-        w = d; h = d;
-        area = Math.PI * (d / 2) ** 2;
-      } else if (pt.length && pt.width) {
-        innerW = Number(pt.width); innerH = Number(pt.length);
-        w = Number(pt.width) + 2 * Number(pt.guy_rope) + 2 * spacing;
-        h = Number(pt.length) + 2 * Number(pt.guy_rope) + 2 * spacing;
-        area = w * h;
-      }
-      poolTentArea += area;
-      tentItems.push({
-        id: `pool-${ptId}`,
-        label: `${pt.name} (${ownerName})`, typeName: pt.tent_type,
-        area, w, h, innerW, innerH,
-        guyRope: Number(pt.guy_rope), shape: pt.shape,
-        category: "member", x: 0, y: 0,
-      });
-    }
-
-    let clubTentArea = 0;
-    for (const ctId of selectedClubTents) {
-      const area = calcClubTentArea(ctId, spacing);
-      clubTentArea += area;
-      const ct = CLUB_TENTS.find((c) => c.id === ctId);
-      if (ct) {
-        const dims = getClubTentDimensions(ctId, spacing);
-        let innerW = 0, innerH = 0;
-        if (ct.shape === "circle" && "diameter" in ct) {
-          innerW = ct.diameter; innerH = ct.diameter;
-        } else if ("width" in ct && "length" in ct) {
-          innerW = ct.width; innerH = ct.length;
-        }
-        const catMap: Record<string, string> = {
-          kuechenzelt: "kitchen", versorgung_klein: "supply",
-          versorgung_gross: "supply", scheune: "group_tent",
-        };
-        tentItems.push({
-          id: `club-${ctId}`, label: ct.label, typeName: "",
-          area, w: dims.w, h: dims.h, innerW, innerH,
-          guyRope: ct.guyRope, shape: ct.shape,
-          category: catMap[ct.id] || "club", x: 0, y: 0,
-        });
-      }
-    }
-
-    autoLayout(tentItems);
-
-    // Benötigte Grundfläche ist das umschließende Rechteck aller platzierten Zelte
-    // samt Abspannung; die Summe der Einzelflächen verfälschten Kreiszelte und Lücken.
-    let boundingArea = 0;
-    if (tentItems.length > 0) {
-      const minX = Math.min(...tentItems.map((t) => t.x));
-      const minY = Math.min(...tentItems.map((t) => t.y));
-      const maxX = Math.max(...tentItems.map((t) => t.x + t.w));
-      const maxY = Math.max(...tentItems.map((t) => t.y + t.h));
-      boundingArea = (maxX - minX) * (maxY - minY);
-    }
-
-    const totalArea = boundingArea;
 
     const helperResults: HelperTaskResult[] = helperTasks
       .filter((t) => t.label?.trim())
@@ -407,8 +271,8 @@ export default function EventFormEvaluation({
       allergyNotes: catering.allergies,
       dietOptions: dietField?.options ?? [],
       hasDiet: !!dietField,
-      hasTransportFields, hasKitchenFields, tents, totalCapacity, dayCount, carsCount, totalSeats, trailerCount, canTowCount, kitchenHelpers, shoppers, memberTentArea: memberTentArea + poolTentArea, clubTentArea, totalArea, tentItems, helperResults };
-  }, [responses, fields, selectedClubTents, spacing, poolTentIds, allMemberTents]);
+      hasTransportFields, hasKitchenFields, ohneGroesse, zeltzahl, totalCapacity, dayCount, carsCount, totalSeats, trailerCount, canTowCount, kitchenHelpers, shoppers, tentItems, helperResults };
+  }, [responses, fields, selectedClubTents, poolTentIds, allMemberTents]);
 
   const exportCSV = () => {
     const dataFields = fields.filter((f) => f.type !== "section");
@@ -461,11 +325,6 @@ export default function EventFormEvaluation({
     const updated = programItems.filter((_, i) => i !== index);
     setProgramItems(updated);
     doSaveSettings({ program_items: updated });
-  };
-
-  const resetLayout = () => {
-    doSaveSettings({ tent_positions: null });
-    setLayoutVersion((v) => v + 1);
   };
 
   const savedGroupLink =
@@ -692,37 +551,36 @@ export default function EventFormEvaluation({
 
   const lageplanUndRechner = (
     <>
-      {/* Der Lageplan hinter dem Zeltplan; der Rechner darunter rechnet mit seinem Massstab. */}
-      {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
-        <EventMapSettings
-          eventId={eventId}
-          formId={form.id}
-          mapImagePath={readFormSettings(form).map_image_path}
-          mapScale={readFormSettings(form).map_scale}
-          onChange={(patch) => doSaveSettings(patch)}
-        />
-      )}
-
       {moduleOn(module, "camp_logistics") && <EvalAreaCalculator
         spacing={spacing}
         setSpacing={setSpacing}
         selectedClubTents={selectedClubTents}
         setSelectedClubTents={setSelectedClubTents}
         saveSettings={doSaveSettings}
-        memberTentArea={summary.memberTentArea}
-        clubTentArea={summary.clubTentArea}
-        totalArea={summary.totalArea}
-        tentItems={summary.tentItems}
-        vizHeight={vizHeight}
-        setVizHeight={setVizHeight}
-        resetLayout={resetLayout}
-        layoutVersion={layoutVersion}
-        savedPositions={readFormSettings(form).tent_positions}
-        onPositionsChange={(positions) => doSaveSettings({ tent_positions: positions })}
+        zelte={summary.tentItems}
+        ohneGroesse={summary.ohneGroesse}
+        standorte={readFormSettings(form).tent_positions}
+        wiese={readFormSettings(form).wiese}
+        aenderbar={canModerate || event?.created_by === user?.id}
         eventTitle={event?.title}
         mapImagePath={readFormSettings(form).map_image_path}
         mapScale={readFormSettings(form).map_scale}
       />}
+
+      {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
+        <div className="border rounded-lg p-4 mb-6">
+          <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
+            <MapPin size={18} /> Bild vom Platz
+          </h3>
+          <EventMapSettings
+            eventId={eventId}
+            formId={form.id}
+            mapImagePath={readFormSettings(form).map_image_path}
+            mapScale={readFormSettings(form).map_scale}
+            onChange={(patch) => doSaveSettings(patch)}
+          />
+        </div>
+      )}
     </>
   );
 
@@ -773,7 +631,7 @@ export default function EventFormEvaluation({
             <>
               <Kennzahlenreihe
                 anmeldungen={responses.length}
-                zelte={summary.tents.length}
+                zelte={summary.zeltzahl}
                 schlafplaetze={summary.totalCapacity}
                 fahrzeuge={summary.carsCount}
                 abgleich={summary.coverage}
