@@ -62,9 +62,9 @@ const termineAnzeigen: Werkzeug<Anmeldung> = {
 const terminAnlegen: Werkzeug<Anmeldung> = {
   name: "termin_anlegen",
   description:
-    "Trägt einen Termin in den Kalender des Vereins ein. Ohne Uhrzeit ist er ganztägig. " +
-    "Öffentliche Termine erscheinen auch auf der Website; im Zweifel nur für Mitglieder anlegen " +
-    "und vorher fragen. Zeiten in Ortszeit (Berlin).",
+    "Trägt einen Termin in den Kalender des Vereins ein, sichtbar für Mitglieder. Auf die Website " +
+    "kommt er erst, wenn ihn jemand im Kalender öffentlich schaltet. Ohne Uhrzeit ist er " +
+    "ganztägig. Zeiten in Ortszeit (Berlin).",
   inputSchema: {
     type: "object",
     properties: {
@@ -75,7 +75,6 @@ const terminAnlegen: Werkzeug<Anmeldung> = {
       bis_uhrzeit: { type: "string", description: "Ende, HH:MM" },
       ort: { type: "string", maxLength: TERMIN.ort },
       beschreibung: { type: "string", maxLength: TERMIN.beschreibung },
-      oeffentlich: { type: "boolean", description: "Auch auf der Website zeigen", default: false },
     },
     required: ["titel", "datum"],
   },
@@ -102,15 +101,14 @@ const terminAnlegen: Werkzeug<Anmeldung> = {
       all_day: ganztags,
       location: textOderNichts(e, "ort", TERMIN.ort),
       description: textOderNichts(e, "beschreibung", TERMIN.beschreibung),
-      is_public: e.oeffentlich === true,
+      is_public: false,
       created_by: k.user.id,
       // Wie die Vorgabe im Formular; ob es den Faden gibt, entscheidet die Einstellung des Vereins.
       forum_thread_wanted: true,
     });
     if (error) throw new Error(error.message);
-    return `Eingetragen: ${alsBerlinerZeit(start, ganztags)} – ${titel}` +
-      (e.oeffentlich === true ? " (öffentlich)" : " (nur Mitglieder)") +
-      `. Ändern oder löschen lässt er sich im Kalender: ${await websiteAdresse(k)}/intern/veranstaltungen`;
+    return `Eingetragen: ${alsBerlinerZeit(start, ganztags)} – ${titel} (nur Mitglieder). ` +
+      `Öffentlich schalten, ändern oder löschen lässt er sich im Kalender: ${await websiteAdresse(k)}/intern/veranstaltungen`;
   },
 };
 

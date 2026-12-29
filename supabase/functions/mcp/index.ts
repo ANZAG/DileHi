@@ -18,7 +18,7 @@ const KOPF = { ...corsHeadersMit("mcp-protocol-version", "mcp-session-id"), "Acc
 const HINWEISE =
   "Zugang zum Mitgliederbereich eines Vereins: Kalender, Pinnwand und Entwürfe der Website-Seiten. " +
   "Alles geschieht im Namen des angemeldeten Mitglieds. Nichts wird gelöscht oder veröffentlicht; " +
-  "öffentliche Termine und Ankündigungen vor dem Anlegen kurz bestätigen lassen.";
+  "Ankündigungen vor dem Anlegen kurz bestätigen lassen.";
 
 const json = (daten: unknown, status = 200, kopf: Record<string, string> = {}) =>
   new Response(JSON.stringify(daten), {
@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
 
   if (req.method !== "POST") return json({ error: "Nur POST" }, 405, { Allow: "POST, OPTIONS" });
 
-  const wer = await anmeldung(req);
+  const wer = await anmeldung(req, true);
   if (!wer) {
     // Ohne 401 und diesen Kopf beginnt Claude die Anmeldung nicht.
     return json({ error: "Anmeldung nötig" }, 401, {
