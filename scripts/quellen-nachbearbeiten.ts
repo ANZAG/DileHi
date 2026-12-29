@@ -33,6 +33,9 @@
  *                     Auftrag erledigt. Dateien, die im Eingangskorb einer
  *                     Quelle zugeordnet wurden, bekommen wie bei MODUS=text
  *                     nur den Suchtext; die Datei bleibt, wie sie ist.
+ *                     Zum Schluss Lesefassungen für grosse Bücher.
+ *   MODUS=lesefassungen  nur die Lesefassungen: eine kleinere zweite Datei
+ *                     fürs Handy, das Original bleibt unberührt.
  *
  * Eingaben (Umgebung):
  *   FUNCTIONS_URL, QUELLEN_TOKEN   Zugang zur Edge Function
@@ -42,10 +45,11 @@
  *   GRENZE         höchstens so viele Quellen (0 = alle)
  *   DATEI          nur lokal: ein PDF lesen und berichten, ohne Netz
  *
- * Braucht poppler-utils (pdfinfo, pdftotext, pdftoppm) und die Modelle der
+ * Braucht poppler-utils (pdfinfo, pdftotext, pdftoppm), ImageMagick
+ * (convert, nur für Lesefassungen) und die Modelle der
  * Texterkennung in public/ocr (scripts/ocr-dateien.mjs).
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, copyFileSync, createWriteStream, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { cpus, tmpdir } from "node:os";
 import { basename, join } from "node:path";
@@ -58,6 +62,7 @@ import { aufbereiten, LEER_TINTE, seiteAufbereiten, TEXTSEITE_ZEILEN, textLage, 
 import { textOderBild } from "../src/lib/scan/textzeilen";
 import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
+import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
 import { LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
@@ -110,6 +115,8 @@ interface Quelle {
   nachts?: boolean;
   /** Der Auftrag kam aus dem Eingangskorb: nur der Suchtext, die Datei bleibt. */
   nurSuchtext?: boolean;
+  /** Gross und ohne aktuelle kleinere Fassung fürs Handy. */
+  lesefassungFehlt?: boolean;
   epoch?: string | null;
 }
 
@@ -1098,7 +1105,94 @@ function berichtSchreiben(zeilen: Bericht[], zuLesen: Map<string, number>) {
   writeFileSync("bericht.json", JSON.stringify(zeilen, null, 2));
 }
 
+/** Masse und Farben aus dem Kopf eines JPEGs; `null`, wenn es keins ist. */
+function jpegKopf(j: Buffer): KleinesBild | null {
+  if (j.length < 4 || j.readUInt16BE(0) !== 0xffd8) return null;
+  for (let i = 2; i < j.length - 9 && j[i] === 0xff; i += 2 + j.readUInt16BE(i + 2)) {
+    if (j[i + 1] < 0xc0 || j[i + 1] > 0xc3) continue;
+    const farben = j[i + 9];
+    return farben === 1 || farben === 3 ? { jpeg: new Uint8Array(j), hoehe: j.readUInt16BE(i + 5), breite: j.readUInt16BE(i + 7), farben } : null;
+  }
+  return null;
+}
+
+/** Ein Bild mit ImageMagick verkleinern: rund zehnmal so schnell wie jpeg-js, und es liest auch JPEG 2000. */
+const mitImageMagick: Verkleinern = (bild, kante) => new Promise((fertig) => {
+  const p = spawn("convert", [
+    // Schon beim Entpacken grob verkleinern spart bei grossen Scans die meiste Zeit.
+    ...(bild.art === "jpeg" ? ["-define", `jpeg:size=${2 * kante}x${2 * kante}`] : []),
+    `${bild.art === "jpeg" ? "jpeg" : "jp2"}:-`,
+    "-resize", `${kante}x${kante}>`, "-strip",
+    // Eine farblose Seite schriebe convert sonst grau, das PDF erwartet aber drei Farbwerte.
+    ...(bild.farben === 3 ? ["-type", "TrueColor"] : bild.farben === 1 ? ["-type", "Grayscale"] : []),
+    "-sampling-factor", "4:2:0", "-interlace", "none", "-quality", "60", "jpeg:-",
+  ], { stdio: ["pipe", "pipe", "ignore"] });
+  const teile: Buffer[] = [];
+  p.stdout.on("data", (d: Buffer) => teile.push(d));
+  p.stdin.on("error", () => undefined);
+  p.on("error", () => fertig(null));
+  p.on("close", (code) => fertig(code === 0 ? jpegKopf(Buffer.concat(teile)) : null));
+  p.stdin.end(bild.daten);
+});
+
+/** Eine Lesefassung bauen und prüfen, dass kein Text und keine Seite fehlt. */
+async function lesefassungAus(datei: string): Promise<{ bytes: Uint8Array | null; zeile: string }> {
+  const original = readFileSync(datei);
+  const { bytes, lohnt, bilder } = await lesefassungBauen(original, mitImageMagick, cpus().length);
+  const mb = (n: number) => Math.round(n / 1e5) / 10;
+  const zeile = `${mb(original.length)} → ${mb(bytes.length)} MB, Bilder ${Object.entries(bilder).map(([art, z]) => `${art} ${z.klein}/${z.alle}`).join(", ")}`;
+  if (!lohnt) return { bytes: null, zeile: `${zeile} – lohnt sich nicht` };
+  const neu = `${datei}.klein.pdf`;
+  writeFileSync(neu, bytes);
+  try {
+    if (seitenZahl(neu) !== seitenZahl(datei)) throw new Error("Die Lesefassung hat nicht gleich viele Seiten.");
+    const text = (d: string) => lauf("pdftotext", ["-enc", "UTF-8", d, "-"]).toString();
+    if (text(neu) !== text(datei)) throw new Error("Der Text der Lesefassung weicht ab.");
+  } finally {
+    rmSync(neu, { force: true });
+  }
+  return { bytes, zeile };
+}
+
+/** Was gleich noch gelesen wird, ändert sich dabei – dann erst danach. */
+const brauchtLesefassung = (q: Quelle) => q.lesefassungFehlt === true && !q.nachts;
+
+/** Grossen Büchern eine kleinere Fassung fürs Handy danebenlegen. */
+async function lesefassungenBauen(offen: Quelle[]): Promise<void> {
+  const ordner = mkdtempSync(join(tmpdir(), "lesefassung-"));
+  for (const [n, q] of offen.entries()) {
+    console.log(`\n[Lesefassung ${n + 1}/${offen.length}] ${q.title}`);
+    const datei = join(ordner, `${q.id}.pdf`);
+    try {
+      const r = await fetch((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url);
+      if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
+      await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
+      const { bytes, zeile } = await lesefassungAus(datei);
+      let itemId: string | undefined;
+      if (bytes) {
+        const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("lesefassung-sitzung", { sourceId: q.id });
+        itemId = (await hochladen(uploadUrl, bytes)).id;
+      }
+      await werkstatt("lesefassung-fertig", { sourceId: q.id, itemId, vonGroesse: q.file_size });
+      console.log(`  ${zeile}`);
+    } catch (err) {
+      const fehler = err instanceof Error ? err.message : String(err);
+      console.log(`  ⚠ ${fehler}`);
+      await werkstatt("lesefassung-fertig", { sourceId: q.id, fehler }).catch(() => undefined);
+    } finally {
+      rmSync(datei, { force: true });
+    }
+  }
+  rmSync(ordner, { recursive: true, force: true });
+}
+
 async function main() {
+  if (process.env.DATEI && MODUS === "lesefassungen") {
+    const { bytes, zeile } = await lesefassungAus(process.env.DATEI);
+    console.log(zeile);
+    if (bytes && process.env.NEU_PDF) writeFileSync(process.env.NEU_PDF, bytes);
+    return;
+  }
   if (process.env.DATEI) {
     const { bericht, texte, pdf } = await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE);
     console.log(JSON.stringify(bericht, null, 2));
@@ -1122,8 +1216,14 @@ async function main() {
     await seitenAuftraegeAbarbeiten(quellen);
     auswahl = auswahl.filter((q) => q.nachts);
   }
+  if (MODUS === "lesefassungen") auswahl = auswahl.filter((q) => brauchtLesefassung(q) || (NEU && WAHL.includes(q.id)));
   if (GRENZE > 0) auswahl = auswahl.slice(0, GRENZE);
   console.log(`${auswahl.length} von ${quellen.length} Quellen werden bearbeitet (${MODUS}).`);
+
+  if (MODUS === "lesefassungen") {
+    await lesefassungenBauen(auswahl);
+    return;
+  }
 
   if (MODUS === "angaben") {
     // Titel, Autor, Jahr und Seitenbeschriftung ins PDF schreiben, ohne die
@@ -1406,6 +1506,9 @@ async function main() {
   rmSync(ordner, { recursive: true, force: true });
   await Promise.all([...planer.values()].map(async (p) => (await p).terminate()));
   berichtSchreiben(zeilen, zuLesen);
+  // Frisch geholt: Dieser Lauf hat eben Bücher angelegt und Dateien ersetzt.
+  // Nur drei je Lauf: Wer gerade ein Buch abgibt, soll nicht auf alle warten.
+  if (NACHTS) await lesefassungenBauen((await werkstatt<{ quellen: Quelle[] }>("liste")).quellen.filter(brauchtLesefassung).slice(0, 3));
 }
 
 await main();

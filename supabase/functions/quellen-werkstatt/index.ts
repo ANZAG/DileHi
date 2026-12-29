@@ -1,11 +1,12 @@
 import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
-  createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget,
-  scanDateien, scanOrdnerLoeschen, type DriveItem,
+  createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, LESEFASSUNGEN,
+  lesefassungLoeschen, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, type DriveItem, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
 import { corsHeadersMit } from "../_shared/http.ts";
+import { lesefassungFehlt, type LesefassungZeile } from "../_shared/lesefassung.ts";
 
 /**
  * Werkstatt für vorhandene Quellen – aufgerufen von der GitHub-Action
@@ -27,11 +28,13 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *                     Seiten, die schon Text in der Suche haben, und ob das
  *                     Lesen dem Server aufgetragen ist (`nachts`, Tabelle
  *                     source_text_jobs; `nurSuchtext`: aus dem Eingangskorb).
+ *                     `lesefassungFehlt`: gross und ohne aktuelle kleinere
+ *                     Fassung (Tabelle source_reading_copies).
  *   auftrag-erledigt  Den Auftrag „Text lesen“ einer Quelle löschen.
  *   auftrag-gescheitert  Das Lesen ging schief: erst morgen wieder versuchen.
  *   offen             Wie viele Aufträge warten (Text lesen, Seiten
- *                     ersetzen, Bücher fertigstellen) – damit der Lauf alle
- *                     Viertelstunde ohne Arbeit gleich wieder aufhört.
+ *                     ersetzen, Bücher fertigstellen, Lesefassungen
+ *                     bauen) – damit der Lauf alle Viertelstunde ohne Arbeit gleich wieder aufhört.
  *   seiten-auftraege  Die Aufträge „Seiten ersetzen“ (Tabelle
  *                     source_page_jobs), ohne gescheiterte.
  *   seiten-erledigt   Einen Auftrag „Seiten ersetzen“ löschen, samt seinem
@@ -42,6 +45,11 @@ import { corsHeadersMit } from "../_shared/http.ts";
  *   text              Text je Seite in die Suche (ersetzt, was da war).
  *   ersetzen-sitzung  Hochladeadresse für eine neue Fassung der Datei.
  *   ersetzt           Nach dem Hochladen: Grösse und Namen nachtragen.
+ *   lesefassung-sitzung  Hochladeadresse für die kleinere Fassung einer
+ *                     Quelle. Gibt es schon eine, wird sie ersetzt.
+ *   lesefassung-fertig  Das Ergebnis vermerken: `itemId` der hochgeladenen
+ *                     Fassung, ohne sie „lohnt sich nicht“, oder `fehler`.
+ *                     `vonGroesse`: Grösse des Originals, aus dem sie entstand.
  *   versionen         Versionsverlauf der Datei (neueste zuerst).
  *   wiederherstellen  Eine frühere Fassung (versionId) wieder zur aktuellen
  *                     machen – SharePoint legt dafür eine neue Fassung an,
@@ -100,6 +108,38 @@ interface Buch extends Buchabgabe {
   title: string;
   created_by: string;
   finish_item_id: string | null;
+}
+
+/** Je Quelle, was über ihre Lesefassung vermerkt ist. */
+async function lesefassungen(admin: SupabaseClient): Promise<Map<string, LesefassungZeile>> {
+  const { data, error } = await admin.from("source_reading_copies").select("source_id, item_id, of_size, error, tried_at");
+  if (error) throw error;
+  return new Map((data ?? []).map((z) => [z.source_id as string, z as LesefassungZeile]));
+}
+
+async function lesefassungVon(admin: SupabaseClient, sourceId: string): Promise<string | null> {
+  const { data, error } = await admin.from("source_reading_copies").select("item_id").eq("source_id", sourceId).maybeSingle();
+  if (error) throw error;
+  return (data?.item_id as string | null | undefined) ?? null;
+}
+
+/**
+ * Die Datei der Quelle ist eine andere: Ihre Lesefassung zeigt noch den alten
+ * Stand. Die Grösse allein verrät das nicht sicher, deshalb ausdrücklich.
+ */
+async function lesefassungVeraltet(admin: SupabaseClient, sourceId: string): Promise<void> {
+  const { error } = await admin.from("source_reading_copies").update({ of_size: 0 }).eq("source_id", sourceId);
+  if (error) throw error;
+}
+
+/** Löscht eine Quelle mit Text, Datei und Lesefassung. */
+async function quelleLoeschen(admin: SupabaseClient, target: SharePointTarget, q: { id: string; drive_item_id: string }): Promise<void> {
+  const klein = await lesefassungVon(admin, q.id);
+  await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
+  const { error } = await admin.from("sources").delete().eq("id", q.id);
+  if (error) throw error;
+  await deleteFile(target, q.drive_item_id);
+  if (klein) await lesefassungLoeschen(target, klein);
 }
 
 /** Bücher, deren PDF der Server bauen soll, das älteste zuerst. */
@@ -175,12 +215,14 @@ Deno.serve(async (req) => {
         const { data: dateien } = await admin.rpc("source_text_files");
         const seiten = new Map(((dateien ?? []) as { file_key: string; pages: number }[]).map((d) => [d.file_key, d.pages]));
         const nachts = await textAuftraege(admin);
+        const klein = await lesefassungen(admin);
         return json(200, {
           quellen: (quellen ?? []).map((q) => ({
             ...q,
             textSeiten: seiten.get(q.drive_item_id as string) ?? 0,
             nachts: nachts.has(q.drive_item_id as string),
             nurSuchtext: nachts.get(q.drive_item_id as string) === true,
+            lesefassungFehlt: lesefassungFehlt(q, klein.get(q.id as string)),
           })),
         });
       }
@@ -200,16 +242,18 @@ Deno.serve(async (req) => {
       }
 
       case "offen": {
-        const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege, buecher] = await Promise.all([
-          admin.from("sources").select("drive_item_id").not("drive_item_id", "is", null),
+        const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege, buecher, klein] = await Promise.all([
+          admin.from("sources").select("id, drive_item_id, file_name, mime_type, file_size").not("drive_item_id", "is", null),
           admin.from("source_page_jobs").select("id", { count: "exact", head: true }).is("error", null),
           textAuftraege(admin),
           wartendeBuecher(admin),
+          lesefassungen(admin),
         ]);
         if (e1 || e2) throw e1 ?? e2;
         // Ein Scan im Posteingang wartet, bis er einer Quelle gehört.
         const text = (quellen ?? []).filter((q) => auftraege.has(q.drive_item_id as string)).length;
-        return json(200, { text, seiten: seiten ?? 0, buecher: buecher.length });
+        const fehlend = (quellen ?? []).filter((q) => lesefassungFehlt(q, klein.get(q.id as string))).length;
+        return json(200, { text, seiten: seiten ?? 0, buecher: buecher.length, lesefassungen: fehlend });
       }
 
       case "seiten-auftraege": {
@@ -288,7 +332,51 @@ Deno.serve(async (req) => {
         const q = await quelle();
         const item = await fileInFolder(await target(), q.drive_item_id);
         await admin.from("sources").update({ file_size: item.size ?? null, file_name: item.name ?? q.file_name }).eq("id", q.id);
+        await lesefassungVeraltet(admin, q.id);
         return json(200, { size: item.size ?? null });
+      }
+
+      case "lesefassung-sitzung": {
+        const q = await quelle();
+        const t = await target();
+        const bisher = await lesefassungVon(admin, q.id);
+        if (bisher) {
+          const r = await graph(`/drives/${t.driveId}/items/${encodeURIComponent(bisher)}/createUploadSession`, {
+            method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }),
+          });
+          if (r.ok) return json(200, { uploadUrl: (await r.json() as { uploadUrl: string }).uploadUrl });
+          // 404: in SharePoint von Hand gelöscht – dann eine neue anlegen.
+          if (r.status !== 404) throw new Error(`SharePoint: ${await graphReason(r)}`);
+        }
+        await ensureFolder(t);
+        const ordner = await ensureFolder(t, LESEFASSUNGEN, FOLDER);
+        const name = `${safeFileName(q.title.replace(/\.pdf$/i, "")).slice(0, 120)} (kleine Fassung).pdf`;
+        const s = await graphJson<{ uploadUrl: string }>(
+          `/drives/${t.driveId}/items/${encodeURIComponent(ordner.id)}:/${encodeURIComponent(name)}:/createUploadSession`,
+          { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) }
+        );
+        return json(200, { uploadUrl: s.uploadUrl });
+      }
+
+      case "lesefassung-fertig": {
+        const q = await quelle();
+        const t = await target();
+        const fehler = body.fehler ? String(body.fehler).slice(0, 500) : null;
+        const item = body.itemId ? await fileInFolder(t, String(body.itemId)) : null;
+        const bisher = await lesefassungVon(admin, q.id);
+        // Nach einem Fehler bleibt die bisherige vermerkt, damit der nächste
+        // Bau sie ersetzt; lohnt sich keine mehr, ist sie überflüssig.
+        if (bisher && !item && !fehler) await lesefassungLoeschen(t, bisher);
+        const { error } = await admin.from("source_reading_copies").upsert({
+          source_id: q.id,
+          item_id: item?.id ?? (fehler ? bisher : null),
+          file_size: item?.size ?? null,
+          of_size: fehler ? 0 : Number(body.vonGroesse) || 0,
+          error: fehler,
+          tried_at: new Date().toISOString(),
+        });
+        if (error) throw error;
+        return json(200, { ok: true });
       }
 
       case "versionen": {
@@ -312,6 +400,7 @@ Deno.serve(async (req) => {
         if (!resp.ok) throw new Error(`SharePoint: ${await graphReason(resp)}`);
         const item = await fileInFolder(t, q.drive_item_id);
         await admin.from("sources").update({ file_size: item.size ?? null }).eq("id", q.id);
+        await lesefassungVeraltet(admin, q.id);
         return json(200, { size: item.size ?? null });
       }
 
@@ -492,10 +581,7 @@ Deno.serve(async (req) => {
         if (!bleibt) throw new Error("Keine ältere Quelle mit gleichem Titel und gleicher Grösse – nicht gelöscht.");
         const { count } = await admin.from("library_sources").select("*", { count: "exact", head: true }).eq("collection_source_id", q.id);
         if (count) throw new Error("Auf diese Quelle wird verwiesen – nicht gelöscht.");
-        await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
-        const { error } = await admin.from("sources").delete().eq("id", q.id);
-        if (error) throw error;
-        await deleteFile(await target(), q.drive_item_id);
+        await quelleLoeschen(admin, await target(), q);
         return json(200, { geloescht: q.id, bleibt: bleibt.id });
       }
 
@@ -516,10 +602,7 @@ Deno.serve(async (req) => {
         if (mitText < 100 || mitText < seitenOriginal / 2) throw new Error(`Das Original hat erst ${mitText} von ${seitenOriginal} Seiten mit Text – nicht gelöscht.`);
         const { count } = await admin.from("library_sources").select("*", { count: "exact", head: true }).eq("collection_source_id", q.id);
         if (count) throw new Error("Auf diese Quelle wird verwiesen – nicht gelöscht.");
-        await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
-        const { error } = await admin.from("sources").delete().eq("id", q.id);
-        if (error) throw error;
-        await deleteFile(await target(), q.drive_item_id);
+        await quelleLoeschen(admin, await target(), q);
         return json(200, { geloescht: q.id, original: original.id, seiten: seitenOriginal });
       }
 
@@ -534,10 +617,7 @@ Deno.serve(async (req) => {
         if ((mitText ?? 0) < 100 || (mitText ?? 0) < (alle ?? 0) / 2) throw new Error(`Das PDF hat erst ${mitText ?? 0} von ${alle ?? 0} Seiten mit Text – nicht gelöscht.`);
         const { count } = await admin.from("library_sources").select("*", { count: "exact", head: true }).eq("collection_source_id", q.id);
         if (count) throw new Error("Auf diese Quelle wird verwiesen – nicht gelöscht.");
-        await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
-        const { error } = await admin.from("sources").delete().eq("id", q.id);
-        if (error) throw error;
-        await deleteFile(await target(), q.drive_item_id);
+        await quelleLoeschen(admin, await target(), q);
         return json(200, { geloescht: q.id, pdf: pdf.id, seitenMitText: mitText });
       }
 

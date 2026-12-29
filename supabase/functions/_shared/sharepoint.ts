@@ -29,6 +29,13 @@ export const SICHERUNGEN = "Sicherungen";
  */
 export const SCANNER = "Scanner";
 
+/**
+ * Kleinere Fassungen grosser Bücher fürs Handy (Tabelle `source_reading_copies`).
+ * Unter FOLDER, damit für sie dieselben Prüfungen gelten und der Eingangskorb
+ * sie nicht als unzugeordnete Dateien zeigt.
+ */
+export const LESEFASSUNGEN = "Lesefassungen";
+
 /** Stückgrösse beim Hochladen. Graph verlangt ein Vielfaches von 320 KiB. */
 export const CHUNK = 320 * 1024 * 32; // 10 MiB
 
@@ -385,6 +392,14 @@ export async function deleteFile(target: SharePointTarget, itemId: string): Prom
   await fileInFolder(target, itemId);
   const resp = await graph(`/drives/${target.driveId}/items/${encodeURIComponent(itemId)}`, { method: "DELETE" });
   if (!resp.ok && resp.status !== 404) throw new Error(`SharePoint: ${await graphReason(resp)}`);
+}
+
+/**
+ * Löscht die Lesefassung einer Quelle. Sie lässt sich jederzeit neu bauen;
+ * fehlt sie schon, soll daran nichts scheitern.
+ */
+export async function lesefassungLoeschen(target: SharePointTarget, itemId: string): Promise<void> {
+  await deleteFile(target, itemId).catch((err) => console.warn("Lesefassung nicht gelöscht:", err));
 }
 
 /** Lädt vom Server aus in Stücken hoch – für das Verschieben aus Supabase. */
