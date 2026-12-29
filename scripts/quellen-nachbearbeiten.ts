@@ -458,11 +458,13 @@ async function seiteLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
   // Kopfstehend nur bei deutlich mehr echten Wörtern: Auf Bildtafeln mit
   // kurzer Unterschrift liest Tesseract kopfüber oft „sicherer“.
   const ew = echteWoerter(r.text), ek = echteWoerter(kopf.text);
+  // Bei Quertext liest Tesseract Buchstabe für Buchstabe, mal so, mal so herum sicherer.
+  if (kopf.woerter.length && waagrecht(kopf.woerter) < 0.6) return r;
   return kopf.sicherheit >= 50 && kopf.sicherheit >= r.sicherheit + 15 && ek >= 20 && ek >= ew * 1.5 + 5 ? { ...kopf, kopf: true } : r;
 }
 
 /** Grund, aus dem eine Seite neu fotografiert werden sollte (source_page_checks). */
-type Nachfotografieren = "unscharf" | "kopf";
+type Nachfotografieren = "unscharf";
 
 /**
  * Wie in der App (`streifenLesbarkeit`): Lesbarkeit je Hälfte der Seite,
@@ -485,9 +487,8 @@ function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
   return lage.zeilen >= 2 ? lesbarkeitOhneText(mitSicherheit(), lage.tinte) : null;
 }
 
-/** Soll die Seite neu fotografiert werden? */
+/** Soll die Seite neu fotografiert werden? Kopfstehende nicht: Die dreht der Server im PDF um. */
 function nachfotografieren(r: Lesung, bild: Pixel): Nachfotografieren | null {
-  if (r.kopf) return "kopf";
   const wert = seiteLesbar(r, bild);
   return wert !== null && wert < LESBAR_GRENZE ? "unscharf" : null;
 }
@@ -548,7 +549,7 @@ interface Stufe {
 
 const NUR_SUCHTEXT: Stufe = { neuBauen: false, nachts: false };
 
-async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoche?: string | null, nurTextebene = process.env.WEG === "textebene", stufe: Stufe = { neuBauen: NEU_BAUEN, nachts: NACHTS }): Promise<{ bericht: Bericht; texte: string[]; pdf?: Uint8Array; pruefung: { seite: number; grund: Nachfotografieren }[]; unsicher: Set<number> }> {
+async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoche?: string | null, nurTextebene = process.env.WEG === "textebene", stufe: Stufe = { neuBauen: NEU_BAUEN, nachts: NACHTS }): Promise<{ bericht: Bericht; texte: string[]; pdf?: Uint8Array; pruefung: { seite: number; grund: Nachfotografieren }[]; unsicher: Set<number>; gelesen: number[] | null }> {
   const anfang = Date.now();
   const ordner = mkdtempSync(join(tmpdir(), "seiten-"));
   const zahl = seitenZahl(datei);
@@ -561,8 +562,8 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
   // Nur für Scans aus dem Scanner (Modus auftraege): Seiten zum Nachfotografieren.
   const pruefung: { seite: number; grund: Nachfotografieren }[] = [];
   const unsicher = new Set<number>();
+  const zuLesen: number[] = [];
   try {
-    const zuLesen: number[] = [];
     // Text, den das PDF schon hat; bei Scans nur als Vergleich.
     const imPdf: string[] = new Array(zahl).fill("");
     for (let i = 1; i <= zahl; i++) {
@@ -735,8 +736,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           if (text.split(/\s+/).filter(Boolean).length < 5) bericht.leer++;
           else if (r.sicherheit < 70) bericht.unsicher++;
           if (bauen) pdfSeiten[i - 1] = fuersPdf(r.kopf ? vierteldrehen(vierteldrehen(pdfBild)) : pdfBild, r.woerter, dpi, scanPpi(datei, i));
-          // Textebene: nur aufrecht gelesene Seiten mit Text (sonst lägen die Wörter falsch).
-          if (ebene.has(i) && !r.kopf && text && text !== imPdf[i - 1]) textSeiten.push({ seite: i, woerter: r.woerter, bildBreite: bild.breite, bildHoehe: bild.hoehe });
+          if (ebene.has(i) && text && text !== imPdf[i - 1]) textSeiten.push({ seite: i, woerter: r.woerter, bildBreite: bild.breite, bildHoehe: bild.hoehe, kopf: r.kopf });
         }));
         process.stdout.write(`  ${Math.min(k + parallel, zuLesen.length)}/${zuLesen.length} Seiten gelesen\r`);
       }
@@ -759,7 +759,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
         else {
           const r = await textEbeneEinfuegen(new Uint8Array(readFileSync(datei)), textSeiten, new Uint8Array(readFileSync(join(OCR, "NotoSans-Regular.ttf"))), angabenFuer(datei, titel, epoche, texte, wahl.schrift));
           pdf = r.bytes;
-          bericht.weg = `Textebene auf ${r.gesetzt} Seiten${r.entfernt ? `, alte auf ${r.entfernt} ersetzt` : ""}${r.gedreht ? ` (davon ${r.gedreht} gedreht)` : ""}`;
+          bericht.weg = `Textebene auf ${r.gesetzt} Seiten${r.entfernt ? `, alte auf ${r.entfernt} ersetzt` : ""}${r.gedreht ? ` (davon ${r.gedreht} gedreht)` : ""}${r.umgedreht ? `, ${r.umgedreht} umgedreht` : ""}`;
           bericht.neuMegabyte = Math.round((pdf.length / 1e6) * 10) / 10;
           bericht.alteWoerter = alteWoerter;
           const neu = join(ordner, "neu.pdf");
@@ -768,7 +768,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           // Besser: mehr echter Text, und höchstens wenig grösser (die Schrift, der Text).
           const groesser = bericht.neuMegabyte > bericht.megabyte * 1.15 + 2;
           // Ersetzte alte Ebenen sind ein Gewinn, auch wenn ihr Müll „Wörter“ zählte.
-          const gewinn = bericht.neueWoerter > alteWoerter * 1.02 || r.entfernt > 0;
+          const gewinn = bericht.neueWoerter > alteWoerter * 1.02 || r.entfernt > 0 || r.umgedreht > 0;
           bericht.ersetzen = !gewinn ? "nein – kein Gewinn an Text" : groesser ? "nein – grösser" : "ja";
         }
       }
@@ -805,7 +805,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
   if (!schreiben) bericht.gelesen = 0;
   bericht.nachfotografieren = bericht.hinweis ? 0 : pruefung.length;
   // Nicht lesbar (Handschrift): Dann sagt die Lesbarkeit nichts über die Schärfe.
-  return { bericht, texte, pdf, pruefung: bericht.hinweis ? [] : pruefung.sort((a, b) => a.seite - b.seite), unsicher };
+  return { bericht, texte, pdf, pruefung: bericht.hinweis ? [] : pruefung.sort((a, b) => a.seite - b.seite), unsicher, gelesen: zuLesen.length < zahl ? zuLesen : null };
 }
 
 /** Der Text als Markdown neben das PDF – für die Auswertung, auch mit KI-Werkzeugen. */
@@ -1307,13 +1307,13 @@ async function main() {
       const r = await fetch(url);
       if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
-      let { bericht, texte, pdf, pruefung, unsicher } = nurSuchtext
+      let { bericht, texte, pdf, pruefung, unsicher, gelesen } = nurSuchtext
         ? await bearbeiten(datei, q.title, true, q.epoch, false, NUR_SUCHTEXT)
         : await bearbeiten(datei, q.title, LIEST, q.epoch);
       // Neubau zu gross: dann nur die Textebene – die Bilder bleiben, der Text kommt dazu.
       if (NEU_BAUEN && bericht.weg === "neu gebaut" && bericht.ersetzen === "nein – grösser") {
         console.log(`  Neubau zu gross (${bericht.neuMegabyte} MB) – stattdessen Textebene`);
-        ({ bericht, texte, pdf, pruefung, unsicher } = await bearbeiten(datei, q.title, LIEST, q.epoch, true));
+        ({ bericht, texte, pdf, pruefung, unsicher, gelesen } = await bearbeiten(datei, q.title, LIEST, q.epoch, true));
       }
       zuLesen.set(q.title, bericht.seiten - bericht.ausPdf);
       const suchtext = MODUS === "text" || nurSuchtext;
@@ -1340,7 +1340,8 @@ async function main() {
         console.log(`  ersetzt: ${bericht.megabyte} MB → ${bericht.neuMegabyte} MB`);
       }
       if (NACHTS && !nurSuchtext && !bericht.fehler) {
-        await werkstatt("pruefung", { sourceId: q.id, seiten: pruefung });
+        // Was dieser Lauf nicht gelesen hat, behält sein Urteil vom letzten Mal.
+        await werkstatt("pruefung", { sourceId: q.id, seiten: pruefung, ...(gelesen ? { nur: gelesen } : {}) });
         if (pruefung.length) console.log(`  neu fotografieren: ${pruefung.map((x) => `S. ${x.seite} (${x.grund})`).join(", ")}`);
         if (texte.some((t) => t.trim())) {
           await markdownAblegen(q, datei, texte, unsicher).catch((err) => console.log(`  Markdown: ${err instanceof Error ? err.message : String(err)}`));

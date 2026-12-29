@@ -512,7 +512,8 @@ Sicherheit über Wörter aus mindestens drei Zeichen), je Seitenhälfte, die
 schlechtere zählt; unter 45 ist sie unscharf. Findet er auf einer Seite mit
 deutlichen Zeilen und viel Tinte kaum Wörter oder nur wenige unsichere
 Bruchstücke, ebenfalls. Liest sich eine
-Seite nur kopfüber, steht sie auf dem Kopf. Diese Seiten kommen in
+Seite nur kopfüber, dreht der Server sie im PDF selbst um (`/Rotate`, das
+Bild bleibt, wie es ist) und legt den Text passend darauf. Die unscharfen Seiten kommen in
 `source_page_checks`, und die Quelle zeigt sie: „Neu fotografieren: S. 257,
 362 unscharf“ mit *Jetzt fotografieren* (öffnet den Scanner zum Ersetzen
 dieser Seiten, wie unten) und *Ausblenden* (etwa bei einem Fehlalarm auf

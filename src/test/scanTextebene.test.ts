@@ -119,18 +119,21 @@ describe("Aufräumen", () => {
 });
 
 describe("Gedrehte Seiten", () => {
-  for (const drehung of [0, 90, 180, 270]) {
-    it(`setzt die Ebene auch bei /Rotate ${drehung} an die richtige Stelle`, async () => {
+  for (const [drehung, kopf] of [[0, false], [90, false], [180, false], [270, false], [0, true], [90, true], [180, true]] as const) {
+    it(`setzt die Ebene auch bei /Rotate ${drehung}${kopf ? " auf dem Kopf" : ""} an die richtige Stelle`, async () => {
       const doc = await PDFDocument.create();
       const seite = doc.addPage([400, 600]);
       seite.setRotation(degrees(drehung));
       const quer = drehung % 180 !== 0;
       const [bb, bh] = quer ? [1200, 800] : [800, 1200]; // Bild in der Ansicht, 2 Punkte je PDF-Punkt
       const r = await textEbeneEinfuegen(await doc.save(), [{
-        seite: 1, bildBreite: bb, bildHoehe: bh,
+        seite: 1, bildBreite: bb, bildHoehe: bh, kopf,
         woerter: [{ text: "Waffenrock", x0: 100, y0: 100, x1: 400, y1: 160 }],
       }], new Uint8Array(readFileSync("ocr-modelle/NotoSans-Regular.ttf")));
       expect(r.gesetzt).toBe(1);
+      expect(r.umgedreht).toBe(kopf ? 1 : 0);
+      const gedreht = (await PDFDocument.load(r.bytes)).getPage(0).getRotation().angle;
+      expect(gedreht).toBe((drehung + (kopf ? 180 : 0)) % 360);
       const ordner = mkdtempSync(join(tmpdir(), "dreh-"));
       writeFileSync(join(ordner, "d.pdf"), r.bytes);
       const html = execFileSync("pdftotext", ["-bbox", join(ordner, "d.pdf"), "-"]).toString("utf8");
