@@ -319,7 +319,7 @@ function pgm(bild: Pixel): Buffer {
  * fürs PDF (Bildseiten farbig, Einbände nur gestreckt), `bild` die graue
  * Fassung zum Lesen.
  */
-function zumLesen(roh: Pixel, nichtVierteln = false): { bild: Pixel; pdfBild: Pixel; dunkel: boolean; quer: boolean; zeilen: number } {
+function zumLesen(roh: Pixel, nichtVierteln = false): { bild: Pixel; pdfBild: Pixel; dunkel: boolean; quer: boolean; zeilen: number; bildseite: boolean } {
   const { bild: pdfBild, befund } = seiteAufbereiten(roh, { farbig: false, nichtVierteln });
   if (befund.dunkel) kontrastStrecken(pdfBild);
   const bild = { breite: pdfBild.breite, hoehe: pdfBild.hoehe, daten: new Uint8ClampedArray(pdfBild.daten) };
@@ -331,7 +331,7 @@ function zumLesen(roh: Pixel, nichtVierteln = false): { bild: Pixel; pdfBild: Pi
       bild.daten[i] = bild.daten[i + 1] = bild.daten[i + 2] = g;
     }
   }
-  return { bild, pdfBild, dunkel: befund.dunkel, quer: befund.quer, zeilen: befund.zeilen };
+  return { bild, pdfBild, dunkel: befund.dunkel, quer: befund.quer, zeilen: befund.zeilen, bildseite: befund.bildseite };
 }
 
 /**
@@ -532,9 +532,16 @@ function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
   return wert !== null && wert < LESBAR_GRENZE;
 }
 
-/** Soll die Seite neu fotografiert werden? Kopfstehende nicht: Die dreht der Server im PDF um. */
-function nachfotografieren(r: Lesung, bild: Pixel): Nachfotografieren | null {
-  return schlechtGelesen(r, bild) && !klarLesbar(r.woerter.map(mitSicherheit)) ? "unscharf" : null;
+/**
+ * Soll die Seite neu fotografiert werden? Kopfstehende nicht: Die dreht der Server im PDF um.
+ *
+ * Ein ganzseitiges Bild auch nicht: Aus Fenstern und Schraffuren liest die
+ * Erkennung nur Bruchstücke, das sagt nichts über die Schärfe. Die hat schon
+ * das Gerät am Bild gemessen (`seitePruefen`).
+ */
+function nachfotografieren(r: Lesung, bild: Pixel, bildseite: boolean): Nachfotografieren | null {
+  if (bildseite || !schlechtGelesen(r, bild)) return null;
+  return klarLesbar(r.woerter.map(mitSicherheit), schaerfeMessen(bild).text) ? null : "unscharf";
 }
 
 /**
@@ -763,7 +770,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             for (let n = 0; n < q.quer; n += 90) pdfBild = vierteldrehen(pdfBild);
           }
           if (stufe.nachts) {
-            const grund = nachfotografieren(r, bild);
+            const grund = nachfotografieren(r, bild, seite.bildseite);
             if (grund) pruefung.push({ seite: i, grund });
             if (grund || r.sicherheit < 70) unsicher.add(i);
           }
@@ -1036,7 +1043,7 @@ async function austauschen(
     alt.removePage(n - 1);
     alt.insertPage(n - 1, kopie);
     texte[String(n)] = lesetext(seitentextAufraeumen(r.text));
-    const grund = nachfotografieren(r, lage.bild);
+    const grund = nachfotografieren(r, lage.bild, z.bildseite);
     if (grund) pruefung.push({ seite: n, grund });
     console.log(`  Seite ${n}: ${echteWoerter(r.text)} Wörter (Sicherheit ${Math.round(r.sicherheit)}), gelesen ${z.bild.breite}×${z.bild.hoehe} bei ${roh.dpi} dpi, Schrift ${buchSchrift ?? "?"}`);
     if (process.env.DEBUG_BILD) {

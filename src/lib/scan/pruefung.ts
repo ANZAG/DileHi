@@ -115,6 +115,9 @@ const KLAR_ANTEIL = 0.3;
 /** … und die Seite höchstens so viele hat: Auf einer verwackelten Textseite bleiben immer ein paar Wörter klar. */
 const WENIG_TEXT = 60;
 
+/** Schärfe, die keine verwackelte Seite erreicht. Gemessen: völlig unlesbar bis 3900, Strichzeichnungen ab 4600. */
+const KANTEN_SCHARF = 4300;
+
 /** Die richtig gelesenen Wörter: aus mindestens drei Buchstaben oder zwei Ziffern. */
 const klareWoerter = <T extends { text: string; sicherheit: number }>(woerter: T[]) =>
   woerter.filter((w) => w.sicherheit >= WORT_KLAR && /^\P{L}*\p{L}{3,}\P{L}*$|^\d{2,}$/u.test(w.text.trim()));
@@ -125,11 +128,13 @@ const klareWoerter = <T extends { text: string; sicherheit: number }>(woerter: T
  * unsichere Wörter; das drückt die Lesbarkeit, obwohl die Unterschrift
  * gestochen scharf ist. Auf einer verwackelten Seite ist kein Wort klar.
  *
- * @param woerter Gefundene Wörter auf der ganzen Seite.
+ * @param woerter  Gefundene Wörter auf der ganzen Seite.
+ * @param schaerfe Schärfe der Textfelder (Befund). Sind die Kanten gestochen
+ *                 scharf, darf es auch viel Text sein, etwa eine volle Tabelle.
  */
-export function klarLesbar(woerter: { text: string; sicherheit: number }[]): boolean {
+export function klarLesbar(woerter: { text: string; sicherheit: number }[], schaerfe = 0): boolean {
   const alle = woerter.filter(zaehltFuerLesbarkeit).length, klar = klareWoerter(woerter).length;
-  return alle < WENIG_TEXT && klar >= KLAR_MIN && klar >= alle * KLAR_ANTEIL;
+  return (alle < WENIG_TEXT || schaerfe >= KANTEN_SCHARF) && klar >= KLAR_MIN && klar >= alle * KLAR_ANTEIL;
 }
 
 /** Ein gelesenes Wort und ob es waagrecht steht (breiter als hoch). */
@@ -166,9 +171,6 @@ export function sicherheitKurz(woerter: { text: string; sicherheit: number }[]):
   const werte = woerter.filter(zaehltFuerLesbarkeit).map((w) => w.sicherheit);
   return werte.length < KURZ_WOERTER ? null : werte.reduce((a, b) => a + b, 0) / werte.length;
 }
-
-/** Schärfe, die keine verwackelte Seite erreicht. Gemessen: völlig unlesbar bis 3900, Strichzeichnungen ab 4600. */
-const KANTEN_SCHARF = 4300;
 
 /**
  * Lesbarkeit, wenn die Erkennung auf der ganzen Seite kaum Wörter fand

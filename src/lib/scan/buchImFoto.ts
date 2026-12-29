@@ -1,12 +1,21 @@
 import { inPixel, viereckDrehenUm, zielGroesse, type Drehung, type Pixel, type Viereck } from "./geometrie";
 import { leinwandFreigeben } from "./leinwand";
-import { seitenFinden } from "./seitenFinden";
+import { abstandVierecke, seitenFinden } from "./seitenFinden";
+import type { Zuschnitt } from "./verarbeitungKern";
 
 /** Das ganze Bild als Viereck. */
 export const GANZES_BILD: Viereck = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
 
 /** Eine aufgeschlagene Doppelseite ist breiter als hoch; darunter liegt sie im Foto auf der Seite. */
 const DOPPELSEITE_MIN = 0.85;
+
+/** So weit neben der Bildmitte liegt im Querformat keine ganze Doppelseite mehr, sondern eine einzelne Seite. */
+const NEBEN_DER_MITTE = 0.12;
+
+/** So weit können die Ecken zweier Rahmen auseinander liegen, die zwei Geräte im selben Foto gefunden haben. */
+const DERSELBE_RAHMEN = 0.06;
+/** So genau stimmt dabei die Mitte eines Randes überein. */
+const DERSELBE_RAND = 0.02;
 
 /** Auf diese Kantenlänge verkleinert wird das Buch gesucht, wie in der Vorschau der Kamera. */
 const SUCHKANTE = 800;
@@ -74,6 +83,46 @@ function verkleinert(bmp: ImageBitmap, grad: Drehung): Pixel {
 }
 
 /**
+ * Ist auf einem quer aufgenommenen Foto nur eine der beiden Seiten gefunden?
+ *
+ * Ihr Rahmen ist hochkant wie der eines liegenden Buches, sitzt aber neben
+ * der Bildmitte. Gedreht und geteilt würde aus der einen Seite zwei halbe.
+ */
+export function nurEineSeite(viereck: Viereck, breite: number, hoehe: number): boolean {
+  if (breite <= hoehe || !liegtAufDerSeite(viereck, breite, hoehe)) return false;
+  return Math.abs(viereck.reduce((s, p) => s + p.x, 0) / 4 - 0.5) > NEBEN_DER_MITTE;
+}
+
+/** Was in einem Foto gefunden wurde, mit dem, was zum Vergleich mit einem früheren Zuschnitt nötig ist. */
+export interface BuchFund extends BuchLage {
+  /** Das Foto ist breiter als hoch. */
+  querformat: boolean;
+  /** Der engere Rahmen ohne die farbigen Abbildungen am Rand, wenn der Rahmen um sie erweitert ist. */
+  vorher?: Viereck;
+}
+
+async function suchen(foto: Blob, doppel: boolean): Promise<BuchFund> {
+  const bmp = await createImageBitmap(foto);
+  try {
+    const klein = verkleinert(bmp, 0);
+    let vorher: Viereck | undefined;
+    const viereck = seitenFinden(klein, { doppel, erweitert: (v) => { vorher = v; } });
+    const aufrecht: BuchFund = { viereck: viereck ?? GANZES_BILD, drehung: 0, querformat: klein.breite > klein.hoehe, vorher };
+    if (!doppel || !liegtAufDerSeite(aufrecht.viereck, klein.breite, klein.hoehe)) return aufrecht;
+    if (nurEineSeite(aufrecht.viereck, klein.breite, klein.hoehe)) return { ...aufrecht, viereck: GANZES_BILD };
+    const kamera = exifDrehung(new DataView(await foto.slice(0, 65536).arrayBuffer()));
+    const drehung: Drehung = kamera === 90 ? 270 : 90;
+    const gedreht = verkleinert(bmp, drehung);
+    const neu = seitenFinden(gedreht, { doppel });
+    const liegend = { drehung, querformat: aufrecht.querformat };
+    if (neu && !liegtAufDerSeite(neu, gedreht.breite, gedreht.hoehe)) return { ...liegend, viereck: neu };
+    return viereck ? { ...liegend, viereck: viereckDrehenUm(viereck, drehung) } : aufrecht;
+  } finally {
+    bmp.close();
+  }
+}
+
+/**
  * Das Buch in einem Foto suchen und erkennen, ob es auf der Seite liegt.
  *
  * Hält man das Handy flach über das Buch, rät es beim Speichern, wo oben
@@ -86,23 +135,38 @@ function verkleinert(bmp: ImageBitmap, grad: Drehung): Pixel {
  * @returns Ohne erkannten Rand das ganze Bild.
  */
 export async function buchImFoto(foto: Blob, doppel: boolean): Promise<BuchLage> {
-  try {
-    const bmp = await createImageBitmap(foto);
-    try {
-      const klein = verkleinert(bmp, 0);
-      const viereck = seitenFinden(klein, { doppel });
-      const aufrecht: BuchLage = { viereck: viereck ?? GANZES_BILD, drehung: 0 };
-      if (!doppel || !liegtAufDerSeite(aufrecht.viereck, klein.breite, klein.hoehe)) return aufrecht;
-      const kamera = exifDrehung(new DataView(await foto.slice(0, 65536).arrayBuffer()));
-      const drehung: Drehung = kamera === 90 ? 270 : 90;
-      const gedreht = verkleinert(bmp, drehung);
-      const neu = seitenFinden(gedreht, { doppel });
-      if (neu && !liegtAufDerSeite(neu, gedreht.breite, gedreht.hoehe)) return { viereck: neu, drehung };
-      return viereck ? { viereck: viereckDrehenUm(viereck, drehung), drehung } : aufrecht;
-    } finally {
-      bmp.close();
-    }
-  } catch {
-    return { viereck: GANZES_BILD, drehung: 0 };
-  }
+  const { viereck, drehung } = await suchen(foto, doppel).catch((): BuchLage => ({ viereck: GANZES_BILD, drehung: 0 }));
+  return { viereck, drehung };
+}
+
+/**
+ * Gilt für eine Doppelseite, die schon zugeschnitten ist, jetzt ein anderer Zuschnitt?
+ *
+ * Ein Rahmen, der nicht vom Scanner stammt, ist von Hand gezogen und bleibt.
+ *
+ * @param gerichtet Die Seiten sind nach dem Zuschneiden noch einmal gedreht worden.
+ */
+export function zuschnittVeraltet(alt: Zuschnitt, gerichtet: boolean, fund: BuchFund): boolean {
+  // Im Querformat hochkant geteilt: Da war nur eine der beiden Seiten gefunden.
+  if (fund.querformat && fund.drehung === 0 && (alt.drehung === 90 || alt.drehung === 270)) return true;
+  if (fund.drehung !== 0) return alt.drehung === 0 && !gerichtet;
+  if (!fund.vorher) return false;
+  const vorher = viereckDrehenUm(fund.vorher, alt.drehung), neu = viereckDrehenUm(fund.viereck, alt.drehung);
+  if (abstandVierecke(vorher, alt.viereck) >= DERSELBE_RAHMEN) return false;
+  const versatz = (a: Viereck, b: Viereck, i: number) => {
+    const j = (i + 1) % 4;
+    return Math.hypot(a[i].x + a[j].x - b[i].x - b[j].x, a[i].y + a[j].y - b[i].y - b[j].y) / 2;
+  };
+  return [0, 1, 2, 3].some((i) => versatz(vorher, neu, i) > DERSELBE_RAND && versatz(vorher, alt.viereck, i) < DERSELBE_RAND);
+}
+
+/**
+ * Sucht das Buch einer schon zugeschnittenen Doppelseite noch einmal.
+ *
+ * @param gerichtet Siehe `zuschnittVeraltet`.
+ * @returns Die neue Lage, oder `null`, wenn der Zuschnitt bleiben soll.
+ */
+export async function neuAusschneiden(foto: Blob, alt: Zuschnitt, gerichtet: boolean): Promise<BuchLage | null> {
+  const fund = await suchen(foto, true).catch(() => null);
+  return fund && zuschnittVeraltet(alt, gerichtet, fund) ? { viereck: fund.viereck, drehung: fund.drehung } : null;
 }

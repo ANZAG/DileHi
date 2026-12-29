@@ -27,7 +27,7 @@ import { MASS_SEITEN } from "@/lib/scan/titelei";
 import { abschliessen, seitenInReihenfolge, type Schritt } from "@/lib/scan/abschluss";
 import { buchTitel } from "@/lib/scan/buchPdf";
 import { STANDARD_VIERECK } from "@/lib/scan/geometrie";
-import { buchImFoto, GANZES_BILD } from "@/lib/scan/buchImFoto";
+import { buchImFoto, GANZES_BILD, neuAusschneiden } from "@/lib/scan/buchImFoto";
 import { aufnahmeStreichen } from "@/lib/scan/zusammenfuehren";
 import { jpegDrehen, vorschauBild } from "@/lib/scan/leinwand";
 import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
@@ -899,20 +899,19 @@ const Scannen = () => {
   /**
    * Eine Aufnahme mit dem neuesten Stand der Bildverarbeitung neu rechnen.
    * Die Seiten behalten ihre Kennung und ihren gelesenen Text (siehe
-   * `seitenAuffrischen`); fehlt das Foto, bleibt alles, wie es ist. Ein Foto,
-   * auf dem das Buch auf der Seite liegt, wurde falsch geteilt: Seine Seiten
-   * werden ersetzt.
+   * `seitenAuffrischen`); fehlt das Foto, bleibt alles, wie es ist. War das
+   * Buch in einem übernommenen Foto falsch gefunden, werden die Seiten ersetzt.
    */
   const auffrischen = async (aufnahmeId: string) => {
     const alt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
     if (!alt) return;
     const roh = await rohLaden(alt.rohId).catch(() => undefined);
-    if (roh && alt.dateien && !alt.ausgerichtet && alt.zuschnitt.doppelseite && alt.zuschnitt.drehung === 0) {
-      const lage = await buchImFoto(roh, true);
-      if (lage.drehung !== 0) {
+    if (roh && alt.dateien && alt.zuschnitt.doppelseite) {
+      const lage = await neuAusschneiden(roh, alt.zuschnitt, !!alt.ausgerichtet);
+      if (lage) {
         // Der neue Stand gilt schon jetzt: Misslingt es, käme die Aufnahme sonst endlos wieder dran.
         aendern((s) => ({ ...s, aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, stand: VERARBEITUNG_STAND } : a)) }));
-        return aufnahmeNeu(aufnahmeId, { ...alt.zuschnitt, ...lage }, {}, true);
+        return aufnahmeNeu(aufnahmeId, { ...alt.zuschnitt, ...lage }, { ausgerichtet: false }, true);
       }
     }
     const neu = roh ? await seitenMachen(roh, alt.zuschnitt).catch(() => []) : [];

@@ -1,4 +1,5 @@
 import type { Pixel, Viereck } from "./geometrie";
+import { raenderErweitern } from "./buchRand";
 import { hellerTisch } from "./hellerTisch";
 import { flaechen, maskeAus, rastern, schrumpfen, viereckAusFeldern, wachsen, type Flaeche, type Raster } from "./raster";
 
@@ -53,6 +54,34 @@ function otsu(werte: Uint8Array): number {
   return schwelle;
 }
 
+/** So weit (von 255) liegt ein Farbwert neben der Unterlage, wenn dort etwas anderes liegt als sie. */
+const DEUTLICH_ANDERS = 36;
+
+/** Die häufigsten Farben am Bildrand, bis sie seine Hälfte ausmachen: der Tisch, ohne Hand, Ärmel und Einband. */
+function hauptfarben(faecher: number[], zaehler: Uint32Array, gesamt: number): number[] {
+  const aus: number[] = [];
+  let summe = 0;
+  for (const f of [...faecher].sort((a, b) => zaehler[b] - zaehler[a])) {
+    if (summe >= gesamt / 2) break;
+    aus.push(f);
+    summe += zaehler[f];
+  }
+  return aus;
+}
+
+/** Farbfächer samt ihren Nachbarn: Licht und Schatten verschieben die Farbe etwas. */
+function mitNachbarfarben(faecher: number[]): Uint8Array {
+  const aus = new Uint8Array(4096);
+  for (const f of faecher) {
+    const r = f >> 8, g = (f >> 4) & 15, b = f & 15;
+    for (let dr = -1; dr <= 1; dr++) for (let dg = -1; dg <= 1; dg++) for (let db = -1; db <= 1; db++) {
+      const rr = r + dr, gg = g + dg, bb = b + db;
+      if (rr >= 0 && gg >= 0 && bb >= 0 && rr < 16 && gg < 16 && bb < 16) aus[(rr << 8) | (gg << 4) | bb] = 1;
+    }
+  }
+  return aus;
+}
+
 /** Liegen zwei Flächen nebeneinander wie zwei Seiten am Bund? */
 function nachbarn(a: Flaeche, b: Flaeche, luecke: number): boolean {
   const ueberX = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
@@ -71,6 +100,8 @@ export interface FindenOptionen {
   protokoll?: (text: string) => void;
   /** Zum Nachvollziehen: die Fläche, die als Buch gilt (Raster w × h). */
   flaeche?: (maske: Uint8Array, w: number, h: number) => void;
+  /** Der Rahmen, bevor er um farbige Abbildungen am Rand erweitert wurde; nur gemeldet, wenn das geschah. */
+  erweitert?: (vorher: Viereck) => void;
 }
 
 /** Das Viereck um das Buch, in Anteilen 0…1 – oder null, wenn nichts Sicheres zu finden ist. */
@@ -126,27 +157,19 @@ function aufDunklemGrund({ w, h, farbe: mittel }: Raster, o: FindenOptionen): Vi
     zaehler[fach(y * w + x)]++;
     randZahl++;
   }
-  const unterlage = new Uint8Array(4096);
   // Ein Farbfach zählt erst ab 2 % des Randes: Ein kleiner Gegenstand am
   // Bildrand in der Farbe des Buches machte sonst das Buch zur Unterlage.
   const mindest = Math.max(2, randZahl * 0.02);
-  for (let f = 0; f < 4096; f++) {
-    if (zaehler[f] < mindest) continue;
-    // Benachbarte Farbfächer zählen mit: Licht und Schatten verschieben die Farbe etwas.
-    const r = f >> 8, g = (f >> 4) & 15, b = f & 15;
-    for (let dr = -1; dr <= 1; dr++) for (let dg = -1; dg <= 1; dg++) for (let db = -1; db <= 1; db++) {
-      const rr = r + dr, gg = g + dg, bb = b + db;
-      if (rr >= 0 && gg >= 0 && bb >= 0 && rr < 16 && gg < 16 && bb < 16) unterlage[(rr << 8) | (gg << 4) | bb] = 1;
-    }
-  }
+  const amRand = Array.from(zaehler.keys()).filter((f) => zaehler[f] >= mindest);
+  const unterlage = mitNachbarfarben(amRand);
   /**
    * Der Gegenstand in der Bildmitte: alles, was nicht die Farbe der
    * Unterlage hat und zusammenhängt. Findet auch, was kein helles Papier
    * ist – einen farbigen Einband, eine Seite im Schatten.
    */
-  const gegenstand = (): number[] | null => {
+  const gegenstand = (grund = unterlage): number[] | null => {
     let g: Uint8Array = new Uint8Array(w * h);
-    for (let k = 0; k < g.length; k++) g[k] = unterlage[fach(k)] ? 0 : 1;
+    for (let k = 0; k < g.length; k++) g[k] = grund[fach(k)] ? 0 : 1;
     for (let i = 0; i < 2; i++) g = wachsen(g, w, h);
     for (let i = 0; i < 2; i++) g = schrumpfen(g, w, h);
     for (let i = 0; i < 3; i++) g = schrumpfen(g, w, h);
@@ -305,12 +328,26 @@ function aufDunklemGrund({ w, h, farbe: mittel }: Raster, o: FindenOptionen): Vi
   // mitten im Buch. Was sich von der Unterlage abhebt und die Papierfläche
   // enthält, ist das ganze Buch. Es gilt, wenn es nicht viel grösser ist als
   // zwei Seiten (sonst hängt etwas anderes daran).
+  const ganzesBuch = (gefunden: Viereck): Viereck => {
+    const tisch = hauptfarben(amRand, zaehler, randZahl);
+    const alles = gegenstand(mitNachbarfarben(tisch));
+    const rahmen = alles && viereckAusFeldern(alles, w, h, "Alles auf dem Tisch", p, true);
+    if (!rahmen) return gefunden;
+    // Die Unterlage selbst wird zum Rand hin heller oder dunkler. Für den
+    // Streifen zählt deshalb nur, was sich deutlich von ihr abhebt.
+    const grund = [8, 4, 0].map((s) => tisch.reduce((sum, f) => sum + ((f >> s) & 15) * 16 + 8, 0) / tisch.length);
+    const belegt = new Uint8Array(w * h);
+    for (const k of alles) belegt[k] = grund.some((v, i) => Math.abs(farbe[k * 3 + i] - v) > DEUTLICH_ANDERS) ? 1 : 0;
+    const erweitert = raenderErweitern(gefunden, rahmen, (x, y) => belegt[Math.min(h - 1, Math.floor(y * h)) * w + Math.min(w - 1, Math.floor(x * w))] === 1);
+    if (erweitert !== gefunden) o.erweitert?.(gefunden);
+    return erweitert;
+  };
   const ding = gegenstand();
   if (ding && ding.length >= punkte.length && ding.length <= Math.max(punkte.length * 3, w * h * 0.04)) {
     const buchGanz = viereckAusFeldern(ding, w, h, "Gegenstand", p);
-    if (buchGanz) { o.flaeche?.(maskeAus(ding, w * h), w, h); return buchGanz; }
+    if (buchGanz) { o.flaeche?.(maskeAus(ding, w * h), w, h); return ganzesBuch(buchGanz); }
   }
-  return papier;
+  return papier && ganzesBuch(papier);
 }
 
 /**

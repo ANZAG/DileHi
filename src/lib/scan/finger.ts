@@ -1,4 +1,4 @@
-import { farbAnteil, farbstich } from "./aufbereitung";
+import { farbAnteil, farbstich, type Papier } from "./aufbereitung";
 import type { Pixel } from "./geometrie";
 
 /**
@@ -238,8 +238,41 @@ function papierAmFinger(hell: (k: number) => number, maske: Uint8Array, gw: numb
   return { papier: aus, schrift };
 }
 
-/** Entfernt Finger am Seitenrand; ändert das Bild (RGBA) selbst. */
-export function fingerEntfernen(bild: Pixel): FingerErgebnis {
+/** So farblos (höchster minus niedrigster Kanal) ist der weisse Rand einer farbigen Bildseite höchstens. */
+const RAND_FARBLOS = 24;
+/** Anteil der Felder rings um einen Fleck, die weisses Papier sein müssen. */
+const RAND_WEISS = 0.7;
+
+/**
+ * Liegt ein Fleck auf weissem Papier? Auf einem farbigen Bild sehen gemalte
+ * Haut und ockerfarbener Boden aus wie Finger, aber ringsum ist dort Bild.
+ *
+ * @param glied   Felder des Flecks.
+ * @param farbe   Farbe je Feld ohne den Stich des Lichts, je 3 Werte.
+ * @param abstand So viele Felder neben dem Fleck wird geschaut.
+ */
+function aufWeissemPapier(glied: number[], farbe: Float32Array, gw: number, gh: number, abstand: number, hell: number): boolean {
+  const fleck = new Uint8Array(gw * gh);
+  for (const k of glied) fleck[k] = 1;
+  const nah = wachsen(fleck, gw, gh, abstand), weit = wachsen(nah, gw, gh, abstand);
+  let weiss = 0, alle = 0;
+  for (let k = 0; k < weit.length; k++) {
+    if (!weit[k] || nah[k]) continue;
+    alle++;
+    const r = farbe[k * 3], g = farbe[k * 3 + 1], b = farbe[k * 3 + 2];
+    if (Math.max(r, g, b) - Math.min(r, g, b) <= RAND_FARBLOS && g >= hell * 0.5) weiss++;
+  }
+  return alle > 0 && weiss >= alle * RAND_WEISS;
+}
+
+/**
+ * Entfernt Finger am Seitenrand; ändert das Bild (RGBA) selbst.
+ *
+ * @param weiss Bei einem farbigen Blatt das weisse Papier der Nachbarseite
+ *              (siehe `farbigesBlatt`): Dann gilt als Finger nur, was auf
+ *              dem weissen Rand um das Bild liegt.
+ */
+export function fingerEntfernen(bild: Pixel, weiss?: Papier): FingerErgebnis {
   const { breite: w, hoehe: h, daten: d } = bild;
   const schritt = Math.max(1, Math.round(Math.max(w, h) / RASTER));
   const gw = Math.ceil(w / schritt);
@@ -268,10 +301,10 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   // Farbstich des Lichts abziehen: Papier wird farblos, ein Finger bleibt rot.
   // Zudem muss ein Finger deutlich röter sein als die Seite; ist die Seite
   // innen selbst weithin hautfarben (Einband), bleibt alles, wie es ist.
-  const stich = farbstich(bild);
+  const stich: (x: number, y: number) => [number, number] = weiss ? () => [weiss.rot, weiss.blau] : farbstich(bild);
   // Viel Farbe auf der Seite (Einband, ganzseitige Tafel): Dort ist ein
   // Stück Haut am Rand von der Abbildung nicht zu unterscheiden.
-  if (farbAnteil(bild, stich) > BILD_ANTEIL) return { anteil: 0 };
+  if (!weiss && farbAnteil(bild, stich) > BILD_ANTEIL) return { anteil: 0 };
   const ohneStich = new Float32Array(gw * gh * 3);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const k = y * gw + x;
@@ -285,10 +318,10 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   for (let y = randY; y < gh - randY; y += 2) for (let x = randX; x < gw - randX; x += 2) innen.push(cr(y * gw + x));
   innen.sort((p, q) => p - q);
   const seitenCr = innen[innen.length >> 1] ?? 128;
-  const grenze = Math.max(HAUT_CR, seitenCr + 8);
+  const grenze = weiss ? HAUT_CR : Math.max(HAUT_CR, seitenCr + 8);
   let innenHaut = 0;
   for (const v of innen) if (v >= grenze) innenHaut++;
-  if (innen.length && innenHaut > innen.length * 0.2) return { anteil: 0 };
+  if (!weiss && innen.length && innenHaut > innen.length * 0.2) return { anteil: 0 };
 
   // Haut …
   const haut = new Uint8Array(gw * gh);
@@ -316,6 +349,7 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
       }
     }
     if (x1 - x0 + 1 > gw * 0.4 || y1 - y0 + 1 > gh * 0.4) return;
+    if (weiss && !aufWeissemPapier(glied, ohneStich, gw, gh, Math.max(3, Math.round(gw / 110)), weiss.hell)) return;
     for (const k of glied) finger[k] = 1;
   };
   for (let x = 0; x < gw; x++) { stueck(x); stueck((gh - 1) * gw + x); }

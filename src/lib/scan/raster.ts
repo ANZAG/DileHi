@@ -107,7 +107,7 @@ export function maskeAus(punkte: number[], n: number): Uint8Array {
  * Fläche kein glaubhaftes Buch ist (winzig, riesig, an zwei Bildrändern,
  * zerfranst).
  */
-export function viereckAusFeldern(punkte: number[], w: number, h: number, name: string, p: (s: string) => void): Viereck | null {
+export function viereckAusFeldern(punkte: number[], w: number, h: number, name: string, p: (s: string) => void, fuelltDasBild = false): Viereck | null {
   let zahl = 0;
   // Ein Bildrand gilt als berührt, wenn die Fläche auf mindestens 15 %
   // seiner Länge an ihm liegt – eine einzelne Ecke oder ein Zipfel zählt nicht.
@@ -130,7 +130,7 @@ export function viereckAusFeldern(punkte: number[], w: number, h: number, name: 
   // Unterlage – dann lieber von Hand. An zwei Rändern darf das Buch liegen:
   // Wer das Bild mit dem Buch füllt, stösst leicht links und rechts an.
   p(`${name}: ${zahl} Felder, Anteil ${anteil.toFixed(2)}, Ränder ${[...raender].join("")}`);
-  if (anteil < 0.04 || anteil > 0.9 || raender.size >= 3) return null;
+  if (anteil < 0.04 || anteil > (fuelltDasBild ? 0.95 : 0.9) || raender.size > (fuelltDasBild ? 3 : 2)) return null;
 
   // Die Ecken: Schnittpunkte der vier Kanten. Jede Kante ist eine Gerade
   // durch den Rand der Fläche (links: der linke Rand jeder Zeile …), robust
