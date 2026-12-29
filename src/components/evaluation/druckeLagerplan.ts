@@ -1,13 +1,15 @@
 import { maskiereHtml } from "@/lib/html.mjs";
 import type { Umriss } from "./lagerflaeche";
+import type { TentItem } from "./lagerzelte";
 
 const meter = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
 
 /** Öffnet den Lagerplan aus `quelle` in einem Druckfenster, A4 quer. */
-export function druckeLagerplan(quelle: HTMLElement | null, umriss: Umriss, weg: number, titel?: string) {
+export function druckeLagerplan(quelle: HTMLElement | null, umriss: Umriss, weg: number, zelte: TentItem[], titel?: string) {
   const plan = quelle?.querySelector("[data-druckplan]");
   if (!plan) return;
   const name = `Lagerplan${titel ? `, ${maskiereHtml(titel)}` : ""}`;
+  const legende = zelte.some((z) => z.category !== "member") ? " Gelb: Zelte der Teilnehmer, weiß: Zelte des Vereins." : "";
   const html = `<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -25,7 +27,7 @@ export function druckeLagerplan(quelle: HTMLElement | null, umriss: Umriss, weg:
 </head>
 <body>
   <h1>${name}</h1>
-  <p>${meter(umriss.breite)} × ${meter(umriss.tiefe)} m, ${umriss.flaeche.toFixed(0)} m² von Seil zu Seil. Weg zwischen den Zelten: ${meter(weg)} m. Gelb: Zelte der Mitglieder, weiß: Zelte des Vereins.</p>
+  <p>${meter(umriss.breite)} × ${meter(umriss.tiefe)} m, ${umriss.flaeche.toFixed(0)} m² von Seil zu Seil. Weg zwischen den Zelten: ${meter(weg)} m.${legende}</p>
   ${plan.innerHTML}
 </body>
 </html>`;

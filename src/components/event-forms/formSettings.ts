@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ausJson } from "@/lib/json";
 import { speichereFormularEinstellungen, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import type { Json } from "@/integrations/supabase/types";
+import type { EigenesZelt } from "@/components/evaluation/lagerzelte";
 
 /**
  * Einziger Schreibweg für event_forms.settings.
@@ -62,6 +63,8 @@ export interface FormSettings {
   spacing_m?: number;
   club_tents?: string[];
   pool_tent_ids?: string[];
+  /** Zelte, die nur bei dieser Veranstaltung stehen, etwa die einer befreundeten Gruppe. */
+  own_tents?: EigenesZelt[];
   kitchen_lead?: string;
   event_lead_id?: string;
   program_items?: { point: string; person: string }[];

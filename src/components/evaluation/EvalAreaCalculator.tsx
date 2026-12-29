@@ -1,13 +1,10 @@
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Maximize2, Minus, Plus, Printer, RefreshCw, Tent, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Gruppentitel, Label } from "@/components/ui/label";
-import { Checkbox } from "@/components/ui/checkbox";
-import { CLUB_TENTS } from "@/lib/formularfelder";
 import { druckeLagerplan } from "./druckeLagerplan";
-import { passtAuf, standflaeche, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
-import { vereinszelt, type TentItem } from "./lagerzelte";
+import { passtAuf, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
+import type { TentItem } from "./lagerzelte";
 import TentVisualizer from "./TentVisualizer";
 import Wiesenmass from "./Wiesenmass";
 import { hinweiseZumPlan, useLagerplan } from "./useLagerplan";
@@ -17,8 +14,6 @@ interface Props {
   /** Weg zwischen zwei Zelten in Metern. */
   spacing: number;
   setSpacing: (v: number) => void;
-  selectedClubTents: string[];
-  setSelectedClubTents: (v: string[]) => void;
   saveSettings: (patch: Record<string, unknown>) => void;
   zelte: TentItem[];
   ohneGroesse: string[];
@@ -29,12 +24,16 @@ interface Props {
   eventTitle?: string;
   mapImagePath?: string | null;
   mapScale?: number | null;
+  /** Steht statt des Plans, solange er leer ist. */
+  leer: string;
+  /** Woher die Zelte kommen: steht neben der Fläche. */
+  children: ReactNode;
 }
 
-/** Flächenrechner und verschiebbarer Lagerplan in der Auswertung einer Veranstaltung. */
+/** Flächenrechner und verschiebbarer Lagerplan, in der Auswertung einer Veranstaltung und im freien Zeltplaner. */
 export default function EvalAreaCalculator({
-  spacing, setSpacing, selectedClubTents, setSelectedClubTents, saveSettings,
-  zelte, ohneGroesse, standorte, wiese, aenderbar, eventTitle, mapImagePath, mapScale,
+  spacing, setSpacing, saveSettings,
+  zelte, ohneGroesse, standorte, wiese, aenderbar, eventTitle, mapImagePath, mapScale, leer, children,
 }: Props) {
   const blatt = useRef<HTMLDivElement>(null);
   const [gross, setGross] = useState(false);
@@ -70,12 +69,12 @@ export default function EvalAreaCalculator({
 
       {zelte.length === 0 && !plan.bild ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-          Noch keine Zelte. Sie kommen mit den Anmeldungen dazu oder über die Auswahl darunter.
+          {leer}
         </p>
       ) : (
         <>
           <div className="flex flex-wrap items-center gap-2 mb-2">
-            <Button variant="outline" size="sm" className="min-h-11" onClick={() => druckeLagerplan(blatt.current, plan.umriss, spacing, eventTitle)}>
+            <Button variant="outline" size="sm" className="min-h-11" onClick={() => druckeLagerplan(blatt.current, plan.umriss, spacing, zelte, eventTitle)}>
               <Printer size={16} className="mr-1.5" /> Drucken
             </Button>
             {aenderbar && plan.vonHand && (
@@ -127,25 +126,7 @@ export default function EvalAreaCalculator({
         </div>
 
         <div>
-          <Gruppentitel className="text-sm mb-1 block">Gemeinschaftszelte einplanen</Gruppentitel>
-          {CLUB_TENTS.map((ct) => (
-            <div key={ct.id} className="flex items-center gap-2">
-              <Checkbox
-                id={`gemeinschaftszelt-${ct.id}`}
-                checked={selectedClubTents.includes(ct.id)}
-                disabled={!aenderbar}
-                onCheckedChange={(checked) => {
-                  const next = checked ? [...selectedClubTents, ct.id] : selectedClubTents.filter((id) => id !== ct.id);
-                  setSelectedClubTents(next);
-                  saveSettings({ club_tents: next });
-                }}
-              />
-              <Label htmlFor={`gemeinschaftszelt-${ct.id}`} className="flex-1 cursor-pointer py-3 text-sm font-normal">
-                {ct.label}
-                <span className="text-muted-foreground ml-1">({standflaeche(vereinszelt(ct.id)!).toFixed(0)} m²)</span>
-              </Label>
-            </div>
-          ))}
+          {children}
         </div>
       </div>
 

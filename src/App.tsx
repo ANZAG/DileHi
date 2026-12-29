@@ -61,6 +61,7 @@ const BibliothekQuelle     = lazyPage(() => import("./pages/intern/bibliothek/Re
 const BibliothekTafel      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekTafel })));
 const BibliothekSeite      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekSeite })));
 const Beschluesse          = lazyPage(() => import("./pages/intern/Beschluesse"));
+const Zeltplaner           = lazyPage(() => import("./pages/intern/Zeltplaner"));
 const Auslagen             = lazyPage(() => import("./pages/intern/Auslagen"));
 const Zuwendungen          = lazyPage(() => import("./pages/intern/Zuwendungen"));
 // Formular und Anmeldungen liegen auf einer Seite mit zwei Reitern. Beide
@@ -188,6 +189,7 @@ const App = () => (
                 <Route path="/intern/bibliothek/:darstellung/pruefliste" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekPruefliste /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/bibliothek/:darstellung" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekDarstellung /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/beschluesse" element={<ModuleRoute k="resolutions"><ProtectedRoute><Beschluesse /></ProtectedRoute></ModuleRoute>} />
+                <Route path="/intern/zeltplaner" element={<ModuleRoute k="camp_logistics"><ProtectedRoute><Zeltplaner /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/auslagen" element={<ModuleRoute k="expense_claims"><ProtectedRoute><Auslagen /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/zuwendungen" element={<ModuleRoute k="donation_receipts"><ProtectedRoute><Zuwendungen /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/veranstaltungen/:eventId/formular" element={<ModuleRoute k="event_forms"><ProtectedRoute><EventFormPage initialTab="formular" /></ProtectedRoute></ModuleRoute>} />
