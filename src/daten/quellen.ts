@@ -66,6 +66,8 @@ export const quellenSchluessel = {
   seitenAuftraege: () => ["quellen", "seiten-auftraege"] as const,
   /** Seiten, die der Server nach dem Lesen zum Nachfotografieren vorschlägt. */
   nachfotografieren: () => ["quellen", "nachfotografieren"] as const,
+  /** Kleinere Fassungen grosser Bücher. */
+  lesefassungen: () => ["quellen", "lesefassungen"] as const,
 };
 
 export async function ladeOrdner(epoch: string): Promise<Quellenordner[]> {
@@ -290,6 +292,31 @@ export async function verwerfeNachfotografieren(sourceId: string): Promise<void>
   const { error } = await supabase.from("source_page_checks").delete().eq("source_id", sourceId);
   if (error) throw error;
 }
+
+/** Eine kleinere Fassung neben dem Original, gebaut vom Server (Tabelle source_reading_copies). */
+export interface Lesefassung {
+  /** Grösse in Byte. */
+  groesse: number;
+  /** Grösse des Originals, aus dem sie entstand. */
+  vonGroesse: number;
+}
+
+/** Alle Lesefassungen: Kennung der Quelle → Fassung. */
+export async function ladeLesefassungen(): Promise<Map<string, Lesefassung>> {
+  const { data, error } = await supabase.from("source_reading_copies")
+    .select("source_id, file_size, of_size").not("item_id", "is", null);
+  if (error) throw error;
+  return new Map((data ?? []).map((z) => [z.source_id, { groesse: z.file_size ?? 0, vonGroesse: z.of_size }]));
+}
+
+/** Die Lesefassung einer Quelle, solange sie zum Original passt; nach einem Seitentausch gilt sie nicht mehr. */
+export const gueltigeLesefassung = (
+  quelle: { id: string; file_size?: number | null },
+  alle: Map<string, Lesefassung>
+): Lesefassung | null => {
+  const z = alle.get(quelle.id);
+  return z && z.groesse > 0 && z.vonGroesse === quelle.file_size ? z : null;
+};
 
 /** Sucht im Text aller Quellen, höchstens 60 Fundstellen. */
 export async function sucheImText(begriff: string): Promise<TextTreffer[]> {

@@ -33,10 +33,13 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    gilt das als unsicher. Bei einer Doppelseite
    gehört die Fläche jenseits des Bundes dazu; liegt die zweite Seite im
    Schatten, wird gleich gross daneben mit milderer Schwelle nachgesehen.
-   Das klappt auf einer dunklen oder farbigen Unterlage
-   (Karton, Holz, Tuch); auf einem weissen Tisch verschwimmt das Papier mit
-   dem Tisch – dann steht „Kein Buch erkannt", und das Viereck wird von Hand
-   gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
+   Am sichersten klappt das auf einer dunklen oder farbigen Unterlage
+   (Karton, Holz, Tuch). Auf einem hellen Tisch sind Papier und Tisch fast
+   gleich hell; dort rechnet der Scanner aus dem Bildrand, wie der leere
+   Tisch in diesem Licht aussähe, und nimmt, was davon abweicht
+   (`lib/scan/hellerTisch.ts`). Dafür muss ringsum etwas leerer Tisch zu
+   sehen sein. Steht „Kein Buch erkannt" da, hilft mehr Abstand oder ein dunkles
+   Tuch darunter, sonst wird das Viereck von Hand gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
    Das Viereck gilt für alle Seiten, solange Kamera und Buch stehen bleiben;
    den Bund setzt man bei einer Doppelseite einmal.
 
@@ -84,6 +87,21 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    - oder **von selbst nach dem Umblättern**: Bewegung im Bild, dann einen
      Moment Ruhe, dann ein Foto mit kurzem Ton.
 
+   **Echte Fotos (Versuch, nur am Handy).** Von selbst nimmt die Kamera ein
+   Bild aus dem laufenden Video. Unter „…“ lässt sich *Echte Fotos statt
+   Videobilder* einschalten (gemerkt je Gerät): Dann löst der Browser wie die
+   Kamera-App ein Foto aus (`lib/scan/fotokamera.ts`, `ImageCapture`; Android
+   mit Chrome, iPhone ab iOS 18.4), höchstens rund 12 Megapixel. Bis es da
+   ist, steht „Stillhalten …“ im Bild; Haken und Ton kommen erst danach.
+   Foto und Video zeigen nicht immer denselben Ausschnitt. Der Scanner
+   vergleicht deshalb beide Bilder und überträgt den Rahmen
+   (`lib/scan/fotolage.ts`). Das Videobild gilt weiter, wenn die Kamera
+   ablehnt oder fünf Sekunden lang nicht antwortet, wenn die Bilder nicht
+   zusammenpassen oder wenn das Foto gröber ist als das Video. Unter „…“ steht,
+   woraus die letzte Aufnahme entstand. Reisst das Fotografieren die Seite mit
+   (ein Fehler mancher Safari-Fassungen), schaltet sich der Versuch beim
+   nächsten Öffnen ab.
+
    Jede Aufnahme wird gerade gezogen, in Graustufen mit gestrecktem Kontrast
    gebracht und am Bund in zwei Seiten geteilt. *Farbig* behält die Farben,
    für Bildtafeln.
@@ -127,8 +145,14 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 
 3. **Bilder übernehmen** nimmt fertige Seiten in dieselbe Reihe auf: Fotos
    aus der Kamera-App des Handys (volle Auflösung) oder die Seiten aus der
-   Software eines Buchscanners (etwa CZUR). Sortiert nach Dateinamen; geteilt
-   wird nur, wenn *Doppelseite* eingeschaltet ist.
+   Software eines Buchscanners (etwa CZUR), gern ein ganzes Buch auf einmal,
+   sortiert nach Dateinamen. Bei mehreren Bildern fragt die Seite zuerst, ob
+   *Eine Seite* oder ein *Aufgeschlagenes Buch* darauf ist; die Einstellung
+   der Kamera bleibt davon unberührt. Während der Übernahme stehen Stand,
+   Restzeit und *Anhalten* da, am Ende die unscharfen Seiten mit Vorschau und
+   die Bilder, die nicht zu lesen waren. Nach drei Fehlern in Folge hält sie
+   an. Bricht etwas ab, wählt man dieselben Bilder noch einmal aus: Was schon
+   im Buch ist (`dateien` an der Aufnahme, Name und Grösse), bleibt weg.
 
    Bei *Bilder übernehmen* gilt die Einstellung *Glätten* (Fotos aus der
    Kamera-App sind ja gewölbt); beim Beobachten eines Ordners wird nicht
@@ -148,13 +172,16 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 4. **Prüfen.** Unter der Kamera stehen die Seiten in ihrer Reihenfolge, mit
    der Sicherheit der Texterkennung.
 
-   **Kopfstehende Seiten** erkennt schon die Aufbereitung, ohne Texterkennung:
+   **Kopfstehende Seiten** fallen schon der Aufbereitung auf:
    In jeder Zeile ragen mehr Buchstaben nach oben aus der Mittellänge (b d h
    k l, Grossbuchstaben) als nach unten (g p q y). Steht eine Aufnahme
    danach deutlich auf dem Kopf (alle messbaren Seiten, im Mittel unter
-   −0,15; Bildseiten zählen nicht), wird sie sofort gedreht neu verarbeitet –
-   bei einer Doppelseite stimmt so auch die Reihenfolge der Hälften. An 74
-   Seiten eines echten Scans gab es keinen Fehlalarm. Als zweite Stufe gilt
+   −0,15; Bildseiten zählen nicht), liest die Texterkennung sie zur
+   Bestätigung aufrecht und gedreht (`kopfstandBestaetigen`): Auf
+   verwackelten Seiten und solchen mit wenigen Zeilen irrt sich die Messung,
+   und ein falsches Drehen nähme alle folgenden Aufnahmen mit. Liest sie
+   sich gedreht deutlich besser, wird sie gedreht neu verarbeitet –
+   bei einer Doppelseite stimmt so auch die Reihenfolge der Hälften. Als zweite Stufe gilt
    weiter die Texterkennung: Liest die Erkennung eine
    Seite mit Text schlecht (unter 45 %), liest sie sie auch auf dem Kopf und
    notfalls quer. Ist eine Richtung deutlich besser (mindestens 15 Punkte und
@@ -191,7 +218,7 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    ist, liest die Texterkennung gleich nach der Aufnahme an zwei Streifen der
    Seite (ein bis drei Sekunden). Kommt der Hinweis erst nach der nächsten
    Aufnahme, nennt er die Seitenzahlen. Karten, Abbildungen und Einbände
-   gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe, und
+   gelten nicht als Textseiten: Bei ihnen zählt die Bildschärfe, und
    gewarnt wird nur bei grober Unschärfe.
 
 5. **Fertig – an den Server geben.** Das PDF baut der Server, nicht das
@@ -315,6 +342,16 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Weissabgleich (`farbAnteil`). Text- und Tabellenseiten liegen bei 0,0 bis
   0,1 %, auch vergilbte und mit getönten Tabellenzeilen; ab 0,3 % bleibt
   die Seite farbig, eine kleine Tafel auf dem Rückumschlag hat 3,8 %.
+- **Text oder Bild?** Deutliche Zeilen über die ganze Seite (`textLage`,
+  ab 2) heissen Text. Gewölbte Seiten, zwei ungleiche Spalten oder Tabellen
+  erreichen das nicht; dann zählt `zeilenAnteil` (`textzeilen.ts`), in wie
+  vielen bedruckten Feldern (80 × 180 Punkte bei 800 Breite) sich Zeilen in
+  gleichem Abstand wiederholen. Gemessen an 113 Seiten aus zehn Büchern:
+  Textseiten 0,67–1, Karten, Fotos und Zeichnungen 0–0,34, dazwischen
+  Seiten mit Text und grossen Abbildungen. Ab 0,6 ist es eine Textseite;
+  unter 0,3 eine Bildseite, wenn schon ein Teil als Abbildung erkannt ist.
+  Zeilen ohne dunkle Tinte (unter 0,4 %) sind keine leere Seite, sondern so
+  stark verwackelt, dass die Schrift grau verschwimmt: Sie gilt als unscharf.
 - **Abbildungen auf grauen Textseiten** (Fotos, Porträts, Stiche): Die
   Textseite wird auf Schwarz und Weiss getrimmt; in den erkannten
   Bildrechtecken gilt stattdessen die schonende Aufbereitung der Bildseiten,
@@ -489,8 +526,10 @@ bis er einer Quelle zugeordnet ist.
 Dabei prüft der Server jede Seite: Lesbarkeit wie in der App (Mittel der
 Sicherheit über Wörter aus mindestens drei Zeichen), je Seitenhälfte, die
 schlechtere zählt; unter 45 ist sie unscharf. Findet er auf einer Seite mit
-deutlichen Zeilen und viel Tinte kaum Wörter, ebenfalls. Liest sich eine
-Seite nur kopfüber, steht sie auf dem Kopf. Diese Seiten kommen in
+deutlichen Zeilen und viel Tinte kaum Wörter oder nur wenige unsichere
+Bruchstücke, ebenfalls. Liest sich eine
+Seite nur kopfüber, dreht der Server sie im PDF selbst um (`/Rotate`, das
+Bild bleibt, wie es ist) und legt den Text passend darauf. Die unscharfen Seiten kommen in
 `source_page_checks`, und die Quelle zeigt sie: „Neu fotografieren: S. 257,
 362 unscharf“ mit *Jetzt fotografieren* (öffnet den Scanner zum Ersetzen
 dieser Seiten, wie unten) und *Ausblenden* (etwa bei einem Fehlalarm auf
@@ -573,7 +612,11 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   diese waagrecht liegen – Tesseract liest Quertext auch ungedreht, dann
   aber Buchstabe für Buchstabe senkrecht (Stein S. 27). Eine Zeichnung mit
   senkrechten Messern (Schleswig S. 30) bleibt so aufrecht, eine im Buch
-  quer gedruckte Tafel mit senkrechter Unterschrift (S. 29) wird gedreht. Der
+  quer gedruckte Tafel mit senkrechter Unterschrift (S. 29) wird gedreht.
+  Bevor eine Seite als unscharf gilt, wird sie auch um 90° und 270° gedreht
+  gelesen: Quer gedruckte Tabellen lesen sich aufrecht wie verwackelt.
+  Liest sie sich quer klar, bekommt sie eine quer liegende Textebene, die
+  Seite selbst bleibt, wie sie im Buch steht. Der
   erste Probelauf hatte alles neu gebaut: IR87 wurde von 15 auf 208 MB,
   Knötel von 31 auf 190 MB grösser – ersetzt wurde zum Glück nichts.
 - **probe (Stufe 2 zum Ansehen):** Für reine Scans (jede Seite ein grosses
@@ -639,6 +682,28 @@ Am Stein-Buch (12 Seiten): alle als Scans erkannt und neu gelesen, 2948
 Wörter, S. 14 vollständig, die quer liegende S. 27 aufrecht; ein am
 Rechner erstelltes PDF behält seinen Text, ohne gelesen zu werden.
 
+## Kleine Fassung fürs Handy
+
+Ein Buch mit 700 Seiten hat rund 500 MB; am Handy lädt das schlecht. Der Lauf
+„Quellen nachbearbeiten“ legt deshalb zu jedem PDF ab 40 MB eine kleinere
+Fassung daneben (`Quellensammlung/Lesefassungen`, Tabelle
+`source_reading_copies`). **Das Original bleibt unverändert.**
+
+- Nur die Bilder werden kleiner gerechnet (`lesefassung.ts`: längste Seite
+  1600 Punkte, JPEG 60). Textebene, Drehung, Seitenzahlen und Angaben
+  bleiben. Vor dem Hochladen prüft das Skript, dass Seitenzahl und Text
+  gleich sind.
+- Eigene Scans kommen so auf etwa ein Fünftel. Wird die Datei nicht
+  mindestens 40 % kleiner (Schwarzweiss-Scans sind es meist nicht), gibt es
+  keine; auch das ist vermerkt, damit der Lauf es nicht jedes Mal versucht.
+- `of_size` ist die Grösse des Originals. Sind Seiten ersetzt oder ist die
+  Datei sonst neu, passt sie nicht mehr: Die App nimmt das Original, und der
+  nächste Lauf baut die kleine Fassung neu.
+- Im Lauf alle Viertelstunde höchstens drei; alle auf einmal mit dem Modus
+  **lesefassungen**. Ein Fehler steht in `error`, neuer Versuch nach 7 Tagen.
+- Ghostscript wäre einfacher, zerstört aber unsere Textebene (die Suche im
+  PDF findet danach nichts mehr).
+
 ## Seiten neu fotografieren
 
 Ist eine Seite einer Quelle schlecht (unscharf, Finger, abgeschnitten),
@@ -691,7 +756,13 @@ Text mit.
 
 Jede Aufnahme liegt sofort im Browser (IndexedDB), bis das Buch an den
 Server gegeben ist. Ein Absturz, ein gesperrtes Handy oder ein geschlossener Reiter kosten
-also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Scheitert
+also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Der Scanner
+bittet den Browser, diesen Speicher nicht von sich aus zu leeren. Nimmt er
+nichts mehr an oder scheitert die Verarbeitung, steht das auch über dem
+Kamerabild. Solange die Kamera im Vollbild läuft, bleibt der Bildschirm an;
+nach einem Anruf oder einer anderen App öffnet sie sich von selbst wieder.
+Stürzt die Bildverarbeitung ab, beginnt sie neu und rechnet die Aufnahme
+noch einmal. Scheitert
 das Hochladen auf halbem Weg, merkt sich die Seite, was schon geschafft ist,
 und lädt beim zweiten Versuch nicht noch einmal hoch.
 
@@ -711,8 +782,8 @@ Büchern lieber in Bänden scannen.
 Jede Aufnahme geht zusätzlich gleich nach SharePoint, in den Ordner
 `Scanner/<Kennung>`: das Originalfoto (`<rohId>.jpg`), die fertigen Seiten
 (`<bildId>.jpg`), der gelesene Text (`t-<seitenId>.json`) und zuletzt der
-Stand der Sitzung (`sitzung.json`). Das läuft im Hintergrund, eine Datei
-nach der anderen; ohne Netz versucht es die Sicherung alle 30 Sekunden
+Stand der Sitzung (`sitzung.json`). Das läuft im Hintergrund, drei Dateien
+zugleich; ohne Netz versucht es die Sicherung alle 30 Sekunden
 wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
 über mobile Daten, wenn kein WLAN da ist.
 
@@ -723,8 +794,27 @@ wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
   die Seiten und der Text; die Originalfotos erst, wenn eine Seite neu
   zugeschnitten wird. Fehlt eine Seite hier (das andere Gerät lud sie beim
   Fortsetzen noch hoch), holen Vorschau und Texterkennung sie nach.
-- Ging es mit dem Buch auf einem anderen Gerät weiter, bietet der Scanner
-  an, diesen Stand zu holen.
+- **Handy und Rechner zugleich:** Beide können am selben Buch arbeiten. Vor
+  jedem Sichern des Standes und solange die Seite offen ist jede Minute sieht
+  das Gerät nach, ob der Eintrag in `scan_projects` noch sein eigener ist
+  (`updated_at`). Ist er es nicht, holt es den Stand des anderen und führt
+  beide zusammen (`zusammenfuehren.ts`), verglichen mit dem letzten
+  gemeinsamen Stand:
+  - Neue Aufnahmen beider Geräte bleiben; haben beide hinten angehängt,
+    stehen die schon gesicherten zuerst.
+  - Weg ist nur, was jemand gelöscht oder ersetzt hat (`geloescht` in der
+    Sitzung). Fehlt eine Aufnahme aus einem anderen Grund, kommt sie zurück.
+  - Je Aufnahme und je Angabe gilt, wer sie geändert hat. Haben es beide, geht
+    ein Zuschnitt von Hand dem neu Gerechneten vor.
+  - Den Eintrag ändert ein Gerät nur, wenn noch der Zeitpunkt darin steht, den
+    es gelesen hat. Sichern beide im selben Augenblick, führt das zweite noch
+    einmal zusammen.
+- Ist das Buch fertig oder auf dem anderen Gerät verworfen, sagt die Seite es
+  und bietet an, die Seiten hier zu entfernen oder neu zu sichern.
+- Beim Holen bleibt der bisherige Stand liegen, bis der neue vollständig da
+  ist; bricht das Netz ab, ist nichts verloren.
+- Die Bewegung des Rahmens in der Kamera (Zuschnitt der nächsten Aufnahme)
+  allein lädt nichts hoch.
 - Hat der Server das PDF gebaut und eingetragen oder wird das Buch
   verworfen, verschwinden Ordner und Eintrag. Ein abgegebenes Buch steht
   bis dahin unter *Angefangene Bücher* mit „Der Server macht das PDF“. Der
@@ -761,7 +851,8 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/scanFinger.test.ts`, `src/test/scanRand.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
 `src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
-`src/test/scanSicherung.test.ts`.
+`src/test/scanSicherung.test.ts`, `src/test/scanZusammenfuehren.test.ts`,
+`src/test/scanVerarbeitung.test.ts`, `src/test/lesefassung.test.ts`.
 
 ## Später
 

@@ -1,6 +1,6 @@
 import {
   PDFArray, PDFDict, PDFDocument, PDFName, PDFNumber, PDFRef, PDFStream, PDFString, StandardFonts, TextRenderingMode, beginText, endText,
-  concatTransformationMatrix, popGraphicsState, pushGraphicsState, setCharacterSqueeze, setFontAndSize, setTextMatrix, setTextRenderingMode,
+  concatTransformationMatrix, degrees, popGraphicsState, pushGraphicsState, setCharacterSqueeze, setFontAndSize, setTextMatrix, setTextRenderingMode,
   showText, type PDFFont,
 } from "pdf-lib";
 import fontkit from "@pdf-lib/fontkit";
@@ -234,10 +234,18 @@ function textEbene(font: PDFFont, schluessel: PDFName, zeichen: Set<number> | nu
 export interface TextFuerSeite {
   /** Seite, ab 1. */
   seite: number;
-  /** Wörter in Bildpunkten des gerenderten Bildes (CropBox, ohne Drehung). */
+  /** Wörter in Bildpunkten des gelesenen Bildes; bei `kopf` und `quer` des gedrehten. */
   woerter: Wort[];
   bildBreite: number;
   bildHoehe: number;
+  /** Die Seite steht im PDF auf dem Kopf und wird umgedreht. */
+  kopf?: boolean;
+  /**
+   * So weit wurde das Bild zum Lesen im Uhrzeigersinn gedreht (quer
+   * gedruckte Tabelle). Die Seite bleibt, wie sie im Buch steht; nur die
+   * Textebene liegt quer.
+   */
+  quer?: 90 | 270;
 }
 
 /**
@@ -251,7 +259,7 @@ export async function textEbeneEinfuegen(
   seiten: TextFuerSeite[],
   schrift: Uint8Array,
   angaben: Partial<Omit<PdfAngaben, "schrift" | "dpi" | "format">> = {}
-): Promise<{ bytes: Uint8Array; gesetzt: number; gedreht: number; entfernt: number }> {
+): Promise<{ bytes: Uint8Array; gesetzt: number; gedreht: number; entfernt: number; umgedreht: number }> {
   const pdf = await PDFDocument.load(original, { updateMetadata: false });
   // Angaben und Zählung nur ergänzen oder reparieren, gute bleiben.
   angabenVervollstaendigen(pdf, angaben);
@@ -259,12 +267,15 @@ export async function textEbeneEinfuegen(
   const font = await pdf.embedFont(schrift, { subset: true });
   const zeichen = new Set(font.getCharacterSet());
   const alle = pdf.getPages();
-  let gesetzt = 0, gedreht = 0, entfernt = 0;
+  let gesetzt = 0, gedreht = 0, entfernt = 0, umgedreht = 0;
   for (const t of seiten) {
     const page = alle[t.seite - 1];
     if (!page || !t.woerter.length) continue;
-    const drehung = ((page.getRotation().angle % 360) + 360) % 360;
-    if (drehung % 90 !== 0) { gedreht++; continue; }
+    const bisher = ((page.getRotation().angle % 360) + 360) % 360;
+    if (bisher % 90 !== 0) { gedreht++; continue; }
+    // Nur die Anzeige dreht sich; das Bild bleibt, wie es ist, und verliert nichts.
+    const drehung = (bisher + (t.kopf ? 180 : t.quer ?? 0)) % 360;
+    if (t.kopf) { page.setRotation(degrees(drehung)); umgedreht++; }
     // Nie zwei Textebenen: eine alte (schlechte) Erkennung kommt weg.
     if (alteTextebeneEntfernen(pdf, page)) entfernt++;
     // Die Wörter liegen auf dem Bild, wie der Leser die Seite zeigt (mit
@@ -285,12 +296,12 @@ export async function textEbeneEinfuegen(
       ...textEbene(font, schluessel, zeichen, { jpeg: new Uint8Array(), breite: t.bildBreite, hoehe: t.bildHoehe, woerter: t.woerter }, l),
       popGraphicsState(),
     );
-    if (drehung) gedreht++;
+    if (bisher) gedreht++;
     gesetzt++;
   }
   pdf.setCreator("DileHi Quellensammlung (Textebene ergänzt)");
   verwaisteEntfernen(pdf);
-  return { bytes: await pdf.save(), gesetzt, gedreht, entfernt };
+  return { bytes: await pdf.save(), gesetzt, gedreht, entfernt, umgedreht };
 }
 
 /** Eine einheitliche Seitengrösse: Median der hochkanten Seiten. */

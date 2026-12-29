@@ -96,20 +96,29 @@ export function attachFile(sourceId: string, driveItemId: string) {
   return invokeFunction("sharepoint-files", { body: { action: "attach", sourceId, driveItemId } });
 }
 
-/** Adresse zum Ansehen oder Herunterladen. Gilt nur Minuten. */
-export function downloadUrl(sourceId: string) {
+/**
+ * Adresse zum Ansehen oder Herunterladen. Gilt nur Minuten.
+ *
+ * @param lesefassung Die kleinere Fassung fürs Handy; gibt es keine passende,
+ *                    kommt das Original.
+ */
+export function downloadUrl(sourceId: string, lesefassung = false) {
   return invokeFunction<{ url: string; name: string; mimeType: string | null; size: number | null }>(
     "sharepoint-files",
-    { body: { action: "download-url", sourceId } }
+    { body: { action: "download-url", sourceId, lesefassung } }
   );
 }
 
 /**
  * Adresse einer Vorschau zum Einbetten. Blättert seitenweise, deshalb auch für
  * grosse Scans – die Download-Adresse müsste erst die ganze Datei laden.
+ *
+ * @param lesefassung Wie bei `downloadUrl`.
  */
-export function previewUrl(sourceId: string) {
-  return invokeFunction<{ url: string }>("sharepoint-files", { body: { action: "preview-url", sourceId } });
+export function previewUrl(sourceId: string, lesefassung = false) {
+  return invokeFunction<{ url: string }>("sharepoint-files", {
+    body: { action: "preview-url", sourceId, lesefassung },
+  });
 }
 
 /** Quelle löschen; eine Datei in SharePoint geht in den Papierkorb der Website. */

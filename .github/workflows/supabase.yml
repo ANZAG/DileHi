@@ -271,18 +271,22 @@ jobs:
             www.*) andere="https://${host#www.}" ;;
             *) andere="https://www.$host" ;;
           esac
+          # Die Mindestlänge steht für die Anzeige auch in src/lib/passwort.ts.
+          # Der Abgleich mit bekannten geleakten Passwörtern
+          # (password_hibp_enabled) fehlt, weil ihn erst der Pro-Tarif kann.
+          #
           # Der OAuth-Server ist die Anmeldung für den Claude-Zugang
           # (Funktion mcp). Claude meldet sich als neuer Client selbst an;
           # zustimmen muss danach trotzdem ein Mitglied mit seinem Konto.
           jq -n --arg a "$adresse" --arg b "$andere" \
-            '{site_url: $a, uri_allow_list: ([$a + "/**", $a, $b + "/**", $b] | join(",")), disable_signup: true,
+            '{site_url: $a, uri_allow_list: ([$a + "/**", $a, $b + "/**", $b] | join(",")), disable_signup: true, password_min_length: 8,
               oauth_server_enabled: true, oauth_server_allow_dynamic_registration: true,
               oauth_server_authorization_path: "/oauth/zustimmung"}' > /tmp/auth.json
           curl -sS -f -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
             -H "Authorization: Bearer $TOKEN" \
             -H "Content-Type: application/json" \
             --data @/tmp/auth.json \
-            | jq '{site_url, uri_allow_list, disable_signup, oauth_server_enabled, oauth_server_authorization_path}'
+            | jq '{site_url, uri_allow_list, disable_signup, password_min_length, oauth_server_enabled, oauth_server_authorization_path}'
 
       # Auch das, was NICHT gelaufen ist, gehört in die Zusammenfassung. Der
       # Schritt „Anmeldung einstellen" überspringt sich still, wenn die

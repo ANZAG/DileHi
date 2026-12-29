@@ -219,9 +219,9 @@ describe("Schneller Start", () => {
     const eigene = mitVorab(vorlage, { bilder, seite: seitenStand(seite) });
     const aus = seitenDokument(eigene, { seite, marke, menue, bilder });
     expect(aus).toContain('<link rel="preload" as="image" href="https://abc.supabase.co/storage/v1/object/public/gallery/site/hero%20startseite.webp" fetchpriority="high" />');
-    expect(aus).toMatch(/window\.__VORAB=\{.*"seite":\{"slug":"verein"/);
+    expect(aus).toMatch(/id="vorab">\{.*"seite":\{"slug":"verein"/);
     // Vor dem Programm, sonst wäre er beim Start noch nicht da.
-    expect(aus.indexOf("window.__VORAB")).toBeLessThan(aus.indexOf('<script type="module"'));
+    expect(aus.indexOf('id="vorab"')).toBeLessThan(aus.indexOf('<script type="module"'));
   });
 
   it("nimmt das Kopfbild als Bild für geteilte Links, sonst das des Vereins", () => {

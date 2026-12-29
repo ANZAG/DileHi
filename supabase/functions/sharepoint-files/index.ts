@@ -1,11 +1,12 @@
 import { type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import {
-  createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, listUnsorted,
+  createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, lesefassungLoeschen, listUnsorted,
   missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, SCANNER, scanDateien, scanHochladeAdresse,
   scanOrdnerLoeschen, SICHERUNGEN, uploadBytes, type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { corsHeaders } from "../_shared/http.ts";
+import { lesefassungGilt } from "../_shared/lesefassung.ts";
 
 /**
  * Die Dateien der Quellensammlung in SharePoint.
@@ -32,6 +33,8 @@ import { corsHeaders } from "../_shared/http.ts";
  *   attach          Eine hochgeladene Datei an eine bestehende Quelle hängen.
  *   download-url    Adresse zum Ansehen oder Herunterladen.
  *   preview-url     Vorschau zum Einbetten, blättert seitenweise.
+ *                   Beide nehmen mit `lesefassung: true` die kleinere Fassung
+ *                   fürs Handy, solange sie zum Original passt.
  *   delete          Quelle löschen, die Datei geht in den Papierkorb der Website.
  *   move            Eine Datei aus dem Supabase-Speicher nach SharePoint tragen.
  *   inbox           Was im Eingangskorb liegt und noch zu keiner Quelle gehört.
@@ -103,6 +106,16 @@ Deno.serve(async (req) => {
       const { data } = await asUser.from("scan_projects").select("id").eq("id", projekt).maybeSingle();
       if (!data) throw new Refusal("Dieses Buch gibt es nicht (mehr).", 404);
       return projekt;
+    };
+    // Mit dem Schlüssel des Aufrufers: Sieht er die Quelle nicht, bekommt er
+    // auch keine Datei.
+    const dateiDerQuelle = async (): Promise<string> => {
+      const id = String(body.sourceId ?? "");
+      const { data: source } = await asUser.from("sources").select("drive_item_id, file_size").eq("id", id).maybeSingle();
+      if (!source?.drive_item_id) throw new Refusal("Diese Quelle hat keine Datei in SharePoint.", 404);
+      if (body.lesefassung !== true) return source.drive_item_id;
+      const { data: klein } = await asUser.from("source_reading_copies").select("item_id, of_size").eq("source_id", id).maybeSingle();
+      return lesefassungGilt(klein, source.file_size) ?? source.drive_item_id;
     };
     const scanNamen = (max: number): string[] => {
       const namen = Array.isArray(body.namen) ? body.namen.map(String) : [];
@@ -189,23 +202,16 @@ Deno.serve(async (req) => {
       }
 
       case "download-url": {
-        // Lesen mit dem Schlüssel des Aufrufers: Sieht er die Quelle nicht,
-        // bekommt er auch keine Datei.
-        const { data: source } = await asUser.from("sources")
-          .select("drive_item_id").eq("id", String(body.sourceId ?? "")).maybeSingle();
-        if (!source?.drive_item_id) throw new Refusal("Diese Quelle hat keine Datei in SharePoint.", 404);
-        const item = await fileInFolder(await target(), source.drive_item_id);
+        const itemId = await dateiDerQuelle();
+        const item = await fileInFolder(await target(), itemId);
         const downloadUrl = item["@microsoft.graph.downloadUrl"];
         if (!downloadUrl) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
         return json(200, { url: downloadUrl, name: item.name, mimeType: item.file?.mimeType ?? null, size: item.size ?? null });
       }
 
       case "preview-url": {
-        // Wie beim Herunterladen: Wer die Quelle nicht sieht, bekommt nichts.
-        const { data: source } = await asUser.from("sources")
-          .select("drive_item_id").eq("id", String(body.sourceId ?? "")).maybeSingle();
-        if (!source?.drive_item_id) throw new Refusal("Diese Quelle hat keine Datei in SharePoint.", 404);
-        return json(200, { url: await previewUrl(await target(), source.drive_item_id) });
+        const itemId = await dateiDerQuelle();
+        return json(200, { url: await previewUrl(await target(), itemId) });
       }
 
       case "delete": {
@@ -213,12 +219,16 @@ Deno.serve(async (req) => {
         const { data: source } = await asUser.from("sources")
           .select("drive_item_id, file_path").eq("id", sourceId).maybeSingle();
         if (!source) throw new Refusal("Diese Quelle gibt es nicht.", 404);
+        // Vor dem Löschen: Der Eintrag verschwindet mit der Quelle.
+        const { data: klein } = await admin.from("source_reading_copies").select("item_id").eq("source_id", sourceId).maybeSingle();
         // Die Datenbank entscheidet, ob gelöscht werden darf – erst danach die Datei.
         const { data: deleted, error } = await asUser.from("sources").delete().eq("id", sourceId).select("id");
         if (error) throw new Error(error.message);
         if (!deleted || deleted.length === 0) throw new Refusal("Löschen darf nur, wer die Quelle angelegt hat.");
         if (source.drive_item_id) {
-          await deleteFile(await target(), source.drive_item_id);
+          const t = await target();
+          await deleteFile(t, source.drive_item_id);
+          if (klein?.item_id) await lesefassungLoeschen(t, klein.item_id);
         } else if (source.file_path) {
           await admin.storage.from("internal-files").remove([source.file_path]);
         }

@@ -1,9 +1,9 @@
-import { SCHAERFE_GRENZE_BILD, type Befund } from "./aufbereitung";
+import { LEER_TINTE, SCHAERFE_GRENZE_BILD, TEXTSEITE_ZEILEN, type Befund } from "./aufbereitung";
 
 /**
  * Prüfung je Seite gleich nach der Aufnahme: gut, leer oder „prüfen“, weil
  * sie unscharf ist. Auf Textseiten entscheidet die Lesbarkeit der zwei
- * gelesenen Streifen (`schaerfeLesen`), auf Bildseiten (Tafeln, Karten) die
+ * gelesenen Streifen (`schaerfeLesen`), auf allen anderen (Tafeln, Karten) die
  * Schärfe des Bildes an den schärfsten Stellen (Bildunterschrift, Konturen).
  *
  * Gründe aus dem gelesenen Text der ganzen Seite gibt es hier nicht: Den
@@ -19,9 +19,6 @@ export interface Pruefung {
   textseite: boolean;
 }
 
-/** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
-const TEXTSEITE = 2;
-
 /**
  * Wörter je Anteil Tinte, unter denen eine Seite als schlecht gelesen gilt.
  * Eine volle Textseite liefert etwa 1700–2400 Wörter je Anteil Tinte,
@@ -34,16 +31,19 @@ export function seitePruefen(befund: Befund): Pruefung {
   if (befund.leer) return { art: "leer", gruende: [], textseite: false };
   // Eine Bildseite (Einband, Tafel, Foto) ist keine Textseite, auch wenn ihr
   // Titel in Zeilen steht.
-  const textseite = !befund.dunkel && !befund.bildseite && befund.zeilen >= TEXTSEITE;
+  const textseite = !befund.dunkel && !befund.bildseite && (befund.textzeilen ?? befund.zeilen >= TEXTSEITE_ZEILEN);
   let unscharf = false;
   if (!befund.dunkel && (befund.schaerfeFelder ?? 99) >= 20) {
+    // Zeilen ohne Tinte: Die Schrift ist zu Grau verwischt, da findet auch
+    // die Texterkennung nichts mehr, woran sie es merken könnte.
+    const verwischt = textseite && befund.tinte < LEER_TINTE;
     // Aufnahmen ohne `schaerfeBild` haben für Bildseiten keinen brauchbaren
     // Wert. Textseiten ohne Lesbarkeit (sehr alte Aufnahmen) bekommen keine
     // Warnung: Die Bildschärfe allein übersah dort die meisten verwackelten
     // Seiten und schlug bei kleiner Schrift falsch an.
-    unscharf = befund.bildseite === true
+    unscharf = !textseite || verwischt
       ? befund.schaerfeBild !== undefined && befund.schaerfeBild < SCHAERFE_GRENZE_BILD
-      : textseite && befund.lesbarkeit != null && befund.lesbarkeit < LESBAR_GRENZE;
+      : befund.lesbarkeit != null && befund.lesbarkeit < LESBAR_GRENZE;
   }
   return unscharf ? { art: "pruefen", gruende: ["unscharf"], textseite } : { art: "gut", gruende: [], textseite };
 }
@@ -106,17 +106,29 @@ export function streifenLesbarkeit(aufrecht: (number | null)[], quer: (number | 
   return wert;
 }
 
+/** So viele Wörter braucht es, damit ihre Sicherheit auch auf einer kurzen Seite etwas sagt. */
+const KURZ_WOERTER = 4;
+
+/** Wie `lesbarkeit`, aber schon ab wenigen Wörtern. */
+export function sicherheitKurz(woerter: { text: string; sicherheit: number }[]): number | null {
+  const werte = woerter.filter(zaehltFuerLesbarkeit).map((w) => w.sicherheit);
+  return werte.length < KURZ_WOERTER ? null : werte.reduce((a, b) => a + b, 0) / werte.length;
+}
+
 /**
  * Lesbarkeit, wenn die Erkennung auf der ganzen Seite kaum Wörter fand
  * (`lesbarkeit` ist dann `null`): Steht viel Tinte auf der Seite, ist sie
- * so verwackelt, dass nichts mehr zu lesen ist – sonst ist es eine kurze
- * Seite (Widmung, Kapitelende), über die sich nichts sagen lässt.
+ * so verwackelt, dass nichts mehr zu lesen ist. Auch die wenigen Wörter
+ * verraten es: Eine kurze Seite (Widmung, Kapitelende) liest sich sicher,
+ * aus verwackeltem Text kommen nur unsichere Bruchstücke.
  *
- * @param woerter Gefundene Wörter (`zaehltFuerLesbarkeit`) auf der ganzen Seite.
+ * @param woerter Gefundene Wörter auf der ganzen Seite.
  * @param tinte   Anteil der Tinte (Befund).
  */
-export function lesbarkeitOhneText(woerter: number, tinte: number): number | null {
-  return woerter < tinte * WOERTER_JE_TINTE ? 0 : null;
+export function lesbarkeitOhneText(woerter: { text: string; sicherheit: number }[], tinte: number): number | null {
+  if (woerter.filter(zaehltFuerLesbarkeit).length < tinte * WOERTER_JE_TINTE) return 0;
+  const sicherheit = sicherheitKurz(woerter);
+  return sicherheit !== null && sicherheit < LESBAR_GRENZE ? sicherheit : null;
 }
 
 /** Prüfung einer Seite; null bei Seiten ohne Befund (nur Bilder von aussen, sehr alte Aufnahmen). */
