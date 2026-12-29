@@ -16,6 +16,7 @@ const KANN = [
   "Ankündigungen auf die Pinnwand stellen, wenn du das darfst",
   "Abstimmungen als Entwurf anlegen, wenn du das darfst (abstimmen und starten nicht)",
   "Seiten der Website lesen und als Entwurf ändern, wenn du das darfst",
+  "In der Wissensbibliothek nachschlagen und eigene Themen als Entwurf schreiben (fremde ändert sie nicht)",
 ];
 
 /**
