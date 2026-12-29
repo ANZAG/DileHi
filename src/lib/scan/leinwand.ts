@@ -45,6 +45,22 @@ export async function vorschauBild(bild: Blob): Promise<Blob> {
   }
 }
 
+/** Ein Seitenbild um 90° oder 270° im Uhrzeigersinn drehen, als JPEG. */
+export async function jpegDrehen(bild: Blob, grad: 90 | 270): Promise<Blob> {
+  const bmp = await createImageBitmap(bild);
+  const c = document.createElement("canvas");
+  c.width = bmp.height;
+  c.height = bmp.width;
+  const ctx = c.getContext("2d")!;
+  ctx.translate(c.width / 2, c.height / 2);
+  ctx.rotate((grad * Math.PI) / 180);
+  ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  bmp.close();
+  const neu = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/jpeg", 0.85));
+  leinwandFreigeben(c);
+  return neu;
+}
+
 /** Ein Bild als kleines Graubild, die lange Seite `kante` Punkte. */
 export function graubild(bild: CanvasImageSource, breite: number, hoehe: number, kante: number): Graubild {
   const f = Math.min(1, kante / Math.max(breite, hoehe));

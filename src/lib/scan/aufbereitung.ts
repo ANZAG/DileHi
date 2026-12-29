@@ -1,5 +1,5 @@
 import type { Pixel } from "./geometrie";
-import { textOderBild } from "./textzeilen";
+import { FELDER_MIN, textOderBild, zeilenAnteil } from "./textzeilen";
 import { luekenFuellen } from "./finger";
 
 /**
@@ -88,6 +88,9 @@ function verkleinern(bild: Pixel, zielBreite: number, dunkelstes = false): { g: 
   return { g, w, h };
 }
 
+/** So weit (logarithmisch) weicht die Farbe des Papiers im Schatten oder Lampenlicht höchstens von der Mitte der Seite ab. */
+const STICH_SPANNE = 0.15;
+
 /**
  * Der Farbstich des Lichts über die Seite: Im Schatten oder im warmen Licht
  * einer Lampe ist Papier bräunlich, daneben im Tageslicht weiss – auf
@@ -137,7 +140,11 @@ export function farbstich(bild: Pixel): (x: number, y: number) => [number, numbe
   const anpassen = (werte: Float32Array): number[] => {
     let nimm = new Uint8Array(gw * gh);
     let zahl = 0, summe = 0;
-    for (let k = 0; k < nimm.length; k++) if (hell[k] >= papierHell * 0.4) { nimm[k] = 1; zahl++; summe += werte[k]; }
+    // Gleich zu Beginn ohne deutlich andere Farben: Zwei Finger in einer Ecke
+    // zögen die Fläche sonst zu sich und gälten danach selbst als farblos.
+    const sortierteWerte = werte.filter((_, k) => hell[k] >= papierHell * 0.4).sort();
+    const mitte = sortierteWerte[sortierteWerte.length >> 1] ?? 0;
+    for (let k = 0; k < nimm.length; k++) if (hell[k] >= papierHell * 0.4 && Math.abs(werte[k] - mitte) <= STICH_SPANNE) { nimm[k] = 1; zahl++; summe += werte[k]; }
     // Zu wenig Papier für eine Fläche: ein Stich für die ganze Seite.
     let c: number[] = [zahl ? summe / zahl : 0, ...new Array(M - 1).fill(0)];
     if (zahl < 60) return c;
@@ -389,6 +396,81 @@ function bildRechteckeFuellen(
   return rechtecke;
 }
 
+/** So tief ragen Unterlage, Buchschnitt und Schatten vom Seitenrand herein (Anteil der kürzeren Seite). */
+const RANDSTUECK_TIEFE = 0.1;
+/** Eine Linie (Kante der Blätter darunter) ist im Mittel höchstens so dick und mindestens so lang, in Feldern. */
+const LINIE_DICKE = 2.5;
+const LINIE_LAENGE = 8;
+/** So viele Felder einer Abbildung sind mindestens sicher; ein Schatten hat nur vereinzelte. */
+const ABBILDUNG_SICHER = 0.03;
+
+/** Was ein Feld für die Suche nach Abbildungen ist. */
+const PAPIERFELD = 0, NUR_DUNKEL = 1, BILDFELD = 2;
+
+/** Alles, was von `start` aus über Felder mit mindestens dem Wert `ab` zusammenhängt (8er-Nachbarschaft). */
+function zusammenhang(marke: Uint8Array, gesehen: Uint8Array, gw: number, gh: number, start: number, ab: number): number[] {
+  const felder = [start];
+  gesehen[start] = 1;
+  for (let i = 0; i < felder.length; i++) {
+    const x = felder[i] % gw, y = (felder[i] / gw) | 0;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(gh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(gw - 1, x + 1); xx++) {
+      const n = yy * gw + xx;
+      if (marke[n] >= ab && !gesehen[n]) { gesehen[n] = 1; felder.push(n); }
+    }
+  }
+  return felder;
+}
+
+/**
+ * Trennt Abbildungen von Schatten. Ein Feld, das nur dunkler ist als
+ * erwartet, zählt, wo es an sichere Bildfelder grenzt (Himmel eines Fotos).
+ * Für sich allein ist es ein Schatten – der Hand, am Bund, neben einem
+ * Finger – und stünde als grauer Kasten auf der Textseite. Ebenso, wenn das
+ * Sichere daneben gar kein Bild ist:
+ *   - Unterlage und Buchschnitt, dunkle Stücke in einem schmalen Band am
+ *     Seitenrand; eine Abbildung bis an den Rand reicht tiefer hinein;
+ *   - die Kante der Blätter darunter, eine lange dünne Linie.
+ * Was an den Seitenrand stösst, braucht zudem einen Kern von 3 × 3
+ * Bildfeldern: Dort liegen die Schatten.
+ *
+ * @param marke Je Feld PAPIERFELD, NUR_DUNKEL oder BILDFELD.
+ * @returns 1 für jedes Feld einer Abbildung.
+ */
+function abbildungsFelder(marke: Uint8Array, gw: number, gh: number): Uint8Array {
+  const amRand = (k: number, breit: number) => {
+    const x = k % gw, y = (k / gw) | 0;
+    return Math.min(x, y, gw - 1 - x, gh - 1 - y) < breit;
+  };
+  const tief = Math.ceil(Math.min(gw, gh) * RANDSTUECK_TIEFE);
+  const rein = marke.slice();
+  let gesehen = new Uint8Array(marke.length);
+  for (let start = 0; start < marke.length; start++) {
+    if (marke[start] !== BILDFELD || gesehen[start]) continue;
+    const stueck = zusammenhang(marke, gesehen, gw, gh, start, BILDFELD);
+    const xs = stueck.map((k) => k % gw), ys = stueck.map((k) => (k / gw) | 0);
+    const laenge = Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) + 1;
+    const linie = laenge >= LINIE_LAENGE && stueck.length <= laenge * LINIE_DICKE;
+    const randstueck = stueck.some((k) => amRand(k, 1)) && stueck.every((k) => amRand(k, tief));
+    if (linie || randstueck) for (const k of stueck) rein[k] = PAPIERFELD;
+  }
+  const kern = (k: number) => {
+    if (amRand(k, 1)) return false;
+    for (const n of [k - gw - 1, k - gw, k - gw + 1, k - 1, k, k + 1, k + gw - 1, k + gw, k + gw + 1]) if (rein[n] !== BILDFELD) return false;
+    return true;
+  };
+  const aus = new Uint8Array(marke.length);
+  gesehen = new Uint8Array(marke.length);
+  for (let start = 0; start < marke.length; start++) {
+    if (rein[start] !== BILDFELD || gesehen[start]) continue;
+    const flaeche = zusammenhang(rein, gesehen, gw, gh, start, NUR_DUNKEL);
+    const sicher = flaeche.filter((k) => rein[k] === BILDFELD);
+    if (sicher.length < flaeche.length * ABBILDUNG_SICHER) continue;
+    if (flaeche.some((k) => amRand(k, 1)) && !sicher.some(kern)) continue;
+    for (const k of flaeche) aus[k] = 1;
+  }
+  return aus;
+}
+
 function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   const { breite: w, hoehe: h, daten: d } = bild;
   const feld = Math.max(8, Math.round(Math.max(w, h) / 90));
@@ -513,32 +595,17 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
       spalteSchatten[x] = Math.min(1, werte[werte.length >> 1]);
     }
   }
-  const roh01 = new Uint8Array(gw * gh);
-  const sicher: number[] = [];
+  const marke = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const k = y * gw + x;
     // Schrift im Schatten am Bund ist auch dunkler als die Fläche (sie folgt
     // dem Schatten nicht), aber sie hat Tinte: Sie bleibt Papier und Schrift.
     const schriftImSchatten = spalteSchatten[x] < 0.97 && tinte[k] >= 0.03;
     const zuDunkel = sollHell && !schriftImSchatten ? p90[k] < sollHell((x + 0.5) * feld, (y + 0.5) * feld) * spalteSchatten[x] * 0.88 : false;
-    if (bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4) { roh01[k] = 2; sicher.push(k); }
-    else if (zuDunkel) roh01[k] = 1;
+    if (bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4) marke[k] = BILDFELD;
+    else if (zuDunkel) marke[k] = NUR_DUNKEL;
   }
-  // Nur zu dunkel, sonst nichts von einer Abbildung: Das zählt nur, wo es an
-  // eine sichere Abbildung grenzt (Himmel eines Fotos). Für sich allein ist
-  // es ein Schatten im Rand (Ecke am Bund, Daumen) und bliebe als grauer
-  // Fleck stehen.
-  while (sicher.length) {
-    const k = sicher.pop()!;
-    const x = k % gw, y = (k - x) / gw;
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
-      const xx = x + dx, yy = y + dy;
-      if (xx < 0 || yy < 0 || xx >= gw || yy >= gh) continue;
-      const n = yy * gw + xx;
-      if (roh01[n] === 1) { roh01[n] = 2; sicher.push(n); }
-    }
-  }
-  for (let k = 0; k < roh01.length; k++) roh01[k] = roh01[k] === 2 ? 1 : 0;
+  const roh01 = abbildungsFelder(marke, gw, gh);
   // Nur, wo mehrere beisammenliegen: Ein einzelnes Feld ist eher eine fette
   // Überschrift oder unscharfe Schrift als eine Abbildung.
   const bildFeld = new Uint8Array(gw * gh);
@@ -1202,8 +1269,10 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
   // Auch ohne entfernten Schnitt: Viele freistehende Striche übereinander,
   // zusammen über ein Fünftel der Seite lang, sind die Kante des Buchblocks.
   for (const u of uebrig) {
-    if (entfernt.some((e) => e.seite === u.seite && u.a <= e.b && u.b >= e.a)) { weg.push(...u.glied); continue; }
+    // Dicht neben einem Nachbarn steht nur ein Buchstabe, auch wenn die Seite
+    // knapp am Falz beschnitten ist.
     if (!u.allein) continue;
+    if (entfernt.some((e) => e.seite === u.seite && u.a <= e.b && u.b >= e.a)) { weg.push(...u.glied); continue; }
     const reihe = uebrig.filter((v) => v.allein && v.seite === u.seite && v.a <= u.b && v.b >= u.a);
     const laenge = u.seite < 2 ? gh : gw;
     const bedeckt = new Uint8Array(laenge);
@@ -1230,6 +1299,142 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
     zahl++;
   }
   return zahl / (w * h);
+}
+
+/** So tief wird am Rand nach Schatten gesucht (Anteil der kürzeren Seite). */
+const SCHATTEN_TIEFE = 0.12;
+/** So breit ist ein Schattenstreifen mindestens; darunter ist es eine gedruckte Linie. */
+const SCHATTEN_BREITE = 0.007;
+/** Ein Streifen läuft auf dieser Länge (Anteil der Seitenlänge) fast ohne Lücke; Schrift hat Lücken zwischen den Zeilen. */
+const STREIFEN_FENSTER = 0.06;
+const STREIFEN_DICHT = 0.9;
+/** Schwarzes, das senkrecht länger ist (Anteil der Seitenhöhe), ist kein Buchstabe, sondern der dunkle Kern einer Falte. */
+const BUCHSTABE_HOCH = 0.025;
+/** Eine graue Linie ohne Schwarz ist ab dieser Länge (Anteil der Seitenhöhe) die Kante eines Blattes. */
+const KANTE_LANG = 0.4;
+/** So tief (Anteil der kürzeren Seite) darf ein Fleck reichen, in dem gar nichts Schwarzes ist. */
+const FLECK_TIEFE = 0.2;
+/** So nah am Bildrand (in Zellen) gilt etwas als am Rand: Nach dem Glätten bleibt dort oft ein weisser Keil. */
+const RAND_SPALT = 4;
+
+/**
+ * Graue Schatten am Rand einer Textseite weissen: die Falte am Bund mit dem
+ * Streifen der Nachbarseite und Reste neben einem Finger. `randSaeubern`
+ * sieht nur fast Schwarzes; ein Schatten läuft weich aus. Entfernt wird
+ *   - ein Streifen, der links oder rechts ohne Lücke entlangläuft, auch wenn
+ *     zwischen ihm und dem Bildrand noch Papier liegt (oben und unten sähe
+ *     eine Textzeile genauso aus);
+ *   - eine lange graue Linie dort: die Kante der Nachbarseite;
+ *   - ein weicher Fleck ohne schwarze Striche, der den Bildrand berührt und
+ *     nicht weit hineinreicht.
+ * Reicht das Graue über das Randband hinaus, ist es eine Abbildung.
+ *
+ * @param bild   Die aufbereitete Seite mit weissem Papier.
+ * @param schutz Rechtecke der Abbildungen in Bildpunkten.
+ * @param bildseite Der Rand einer Abbildung sieht aus wie ein Streifen, und
+ *   `schutz` trifft sie nicht genau: Es gehen nur Streifen weg, die am
+ *   Bildrand liegen und an leeres Papier grenzen.
+ */
+export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildseite = false): void {
+  const { breite: w, hoehe: h, daten: d } = bild;
+  const zelle = Math.max(1, Math.round(Math.max(w, h) / 500));
+  const gw = Math.ceil(w / zelle), gh = Math.ceil(h / zelle);
+  const grau = new Uint8Array(gw * gh), schwarz = new Uint8Array(gw * gh);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const i = (y * w + x) * 4, k = ((y / zelle) | 0) * gw + ((x / zelle) | 0);
+    const l = (d[i] * 77 + d[i + 1] * 150 + d[i + 2] * 29) >> 8;
+    if (l < 240) grau[k] = 1;
+    if (l < 80) schwarz[k] = 1;
+  }
+  const kurz = Math.min(gw, gh);
+  const tief = Math.round(kurz * SCHATTEN_TIEFE), breit = Math.max(3, Math.round(kurz * SCHATTEN_BREITE));
+  for (const r of schutz) {
+    if (Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 <= 2 * tief * zelle) continue;
+    for (let y = Math.max(0, (r.y0 / zelle) | 0); y <= Math.min(gh - 1, (r.y1 / zelle) | 0); y++) grau.fill(0, y * gw + Math.max(0, (r.x0 / zelle) | 0), y * gw + Math.min(gw, ((r.x1 / zelle) | 0) + 1));
+  }
+  const strich = schwarz.slice();
+  for (let x = 0; x < gw; x++) for (let y = 0; y < gh; y++) {
+    const oben = y;
+    while (y < gh && schwarz[y * gw + x]) y++;
+    if (y - oben > gh * BUCHSTABE_HOCH) for (let yy = oben; yy < y; yy++) strich[yy * gw + x] = 0;
+  }
+  const weg = new Uint8Array(gw * gh);
+
+  const streifen = (zelleAn: (i: number, tiefe: number) => number) => {
+    const von = new Int32Array(gh).fill(-1), bis = new Int32Array(gh), schrift = new Int32Array(gh);
+    for (let i = 0; i < gh; i++) {
+      let t = 0;
+      while (t < tief && !grau[zelleAn(i, t)]) t++;
+      if (t === tief) continue;
+      von[i] = t;
+      schrift[i] = tief;
+      while (t < tief && (grau[zelleAn(i, t)] || (t + 1 < tief && grau[zelleAn(i, t + 1)]))) {
+        if (strich[zelleAn(i, t)] && schrift[i] === tief) schrift[i] = t;
+        t++;
+      }
+      bis[i] = t;
+    }
+    const kante = new Uint8Array(gh);
+    for (let i = 0; i < gh; i++) {
+      const start = i;
+      while (i < gh && von[i] >= 0 && schrift[i] === tief && bis[i] < tief && (i === start || Math.abs(von[i] - von[i - 1]) <= 2)) i++;
+      if (i - start >= gh * KANTE_LANG) kante.fill(1, start, i);
+    }
+    const papierDahinter = (j: number) => {
+      for (let t = bis[j]; t < bis[j] + 2 * breit; t++) if (grau[zelleAn(j, t)]) return false;
+      return true;
+    };
+    const halb = Math.max(3, Math.round((gh * STREIFEN_FENSTER) / 2));
+    const falte: number[] = [];
+    for (let i = 0; i < gh; i++) for (let t = Math.max(0, von[i]); t < bis[i]; t++) if (schwarz[zelleAn(i, t)] && !strich[zelleAn(i, t)]) { falte.push(i); break; }
+    const falteNahe = (i: number) => falte.some((j) => Math.abs(j - i) <= 4 * halb);
+    for (let i = 0; i < gh; i++) {
+      if (von[i] < 0) continue;
+      const nachbarn: number[] = [];
+      let n = 0;
+      for (let j = Math.max(0, i - halb); j <= Math.min(gh - 1, i + halb); j++, n++) if (von[j] >= 0) nachbarn.push(j);
+      if (nachbarn.length < n * STREIFEN_DICHT) continue;
+      if (bildseite && nachbarn.filter((j) => von[j] <= RAND_SPALT && papierDahinter(j)).length < nachbarn.length * STREIFEN_DICHT) continue;
+      // Eng gesetzte Zeilen sehen aus wie ein Streifen, und ein Schatten kann
+      // bis an die Schrift reichen: Vor schwarzen Strichen ist Schluss. Nur wo
+      // fast jede Zeile schwarz ist oder eine Falte hinter sich leeres Papier
+      // hat, gehört das Schwarze zum Streifen selbst.
+      const mitStrich = nachbarn.filter((j) => schrift[j] < tief);
+      const schwarzerStreifen = mitStrich.length >= nachbarn.length * STREIFEN_DICHT
+        || (falteNahe(i) && mitStrich.filter(papierDahinter).length >= mitStrich.length * STREIFEN_DICHT);
+      const schluss = (j: number) => (schwarzerStreifen ? bis[j] : Math.max(von[j], Math.min(bis[j], schrift[j] - 1)));
+      const enden = nachbarn.map(schluss).sort((x, y) => x - y);
+      const dicken = nachbarn.map((j) => schluss(j) - von[j]).sort((x, y) => x - y);
+      const ende = enden[enden.length >> 1];
+      // Eine Textzeile, die bis an den Schatten reicht, bleibt: Ihre
+      // Nachbarn zeigen, wo er endet.
+      if (ende >= tief || (dicken[dicken.length >> 1] < breit && !kante[i])) continue;
+      for (let t = von[i]; t < Math.min(schluss(i), ende + 1); t++) weg[zelleAn(i, t)] = 1;
+    }
+  };
+  streifen((i, t) => i * gw + t);
+  streifen((i, t) => i * gw + gw - 1 - t);
+
+  const gesehen = new Uint8Array(gw * gh);
+  const fleck = (start: number) => {
+    if (!grau[start] || gesehen[start]) return;
+    const glied = zusammenhang(grau, gesehen, gw, gh, start, 1);
+    const xs = glied.map((k) => k % gw), ys = glied.map((k) => (k / gw) | 0);
+    const striche = glied.reduce((n, k) => n + strich[k], 0);
+    const bisTief = glied.some((k) => schwarz[k]) ? tief : Math.round(kurz * FLECK_TIEFE);
+    const inBand = xs.every((x) => x < bisTief) || xs.every((x) => x >= gw - bisTief) || ys.every((y) => y < bisTief) || ys.every((y) => y >= gh - bisTief);
+    if (inBand && striche <= glied.length * 0.05) for (const k of glied) weg[k] = 1;
+  };
+  for (let t = 0; t < RAND_SPALT; t++) {
+    for (let x = 0; x < gw; x++) { fleck(t * gw + x); fleck((gh - 1 - t) * gw + x); }
+    for (let y = 0; y < gh; y++) { fleck(y * gw + t); fleck(y * gw + gw - 1 - t); }
+  }
+
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    if (!weg[((y / zelle) | 0) * gw + ((x / zelle) | 0)]) continue;
+    const i = (y * w + x) * 4;
+    d[i] = d[i + 1] = d[i + 2] = 255;
+  }
 }
 
 /**
@@ -1362,6 +1567,25 @@ export const LEER_TINTE = 0.004;
 /** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
 export const TEXTSEITE_ZEILEN = 2;
 
+/** So viel der gedrehten Seite steht mindestens in Zeilen, damit sie gedreht bleibt … */
+const QUER_ZEILEN = 0.6;
+/** … und so viel mehr als auf der ungedrehten. */
+const QUER_VORSPRUNG = 0.1;
+
+/**
+ * Laufen die Zeilen wirklich senkrecht? Das Profil der ganzen Seite (`textLage`)
+ * schlägt auch bei senkrechten Linien aus: Türme und Gerüste einer
+ * Zeichnung, die Spalten einer aufrechten Tabelle. Textzeilen kehren in
+ * gleichem Abstand wieder, solche Linien nicht.
+ *
+ * Gemessen: quer gedruckter Text gedreht 0,76–1, ungedreht 0,05–0,73;
+ * Zeichnungen und Tabellen gedreht 0,03–0,54, meist weniger als ungedreht.
+ */
+function stehtQuer(probe: Pixel, gedreht: Pixel): boolean {
+  const { anteil, felder } = zeilenAnteil(gedreht);
+  return felder >= FELDER_MIN && anteil >= QUER_ZEILEN && anteil > zeilenAnteil(probe).anteil + QUER_VORSPRUNG;
+}
+
 /**
  * Alles zusammen: Lage prüfen (quer → drehen, schräg → gerade), Beleuchtung
  * ausgleichen, Befund erheben. Gibt das fertige Bild zurück.
@@ -1386,11 +1610,14 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
     const verlaesslich = nurText.zeilen >= 2 && nurText.tinte >= 0.01;
     lage = verlaesslich ? { ...lage, schraeg: nurText.schraeg, quer: nurText.quer } : { ...lage, quer: false };
   }
-  if (lage.quer && o.nichtVierteln) lage = { ...lage, quer: false, schraeg: 0 };
+  const gedreht = lage.quer && !o.nichtVierteln ? vierteldrehen(probe) : null;
+  const querText = gedreht !== null && stehtQuer(probe, gedreht);
+  // Die Schräglage ist dann an den senkrechten Linien gemessen und gilt nicht.
+  if (lage.quer && !querText) lage = { ...lage, quer: false, schraeg: 0 };
   let fertig = probe;
-  if (lage.quer) {
+  if (gedreht && querText) {
     bild = vierteldrehen(bild);
-    fertig = vierteldrehen(probe);
+    fertig = gedreht;
     lage = { ...textLage(fertig), quer: true };
     // Die Rechtecke der Abbildungen gehören zur ungedrehten Seite.
     abbildungen = [];
@@ -1425,7 +1652,10 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Nicht auf einer Seite, die fast ganz Bild ist (Einband): Dort gibt es
   // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse; es gäbe
   // helle Flecken in den Ecken.
-  if (!dunkel && bildAnteil <= 0.6) randSaeubern(bild, 0.06, abbildungen);
+  if (!dunkel && bildAnteil <= 0.6) {
+    randSaeubern(bild, 0.06, abbildungen);
+    randSchattenWeissen(bild, abbildungen, bildseite);
+  }
   const sm = schaerfeMessen(bild);
   const aufrecht = bildseite ? null : textAufrecht(bild);
   return {

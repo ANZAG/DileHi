@@ -1,5 +1,8 @@
 import type { ScanSeite } from "./speicher";
 
+/** Ist die Seite breiter als hoch? */
+export const liegtQuer = (s: Pick<ScanSeite, "breite" | "hoehe">) => s.breite > s.hoehe;
+
 /** Was beim Neurechnen einer Aufnahme mit ihren Seiten geschieht. */
 export interface Auffrischung {
   /** Die Seiten der Aufnahme danach. */
@@ -12,22 +15,22 @@ export interface Auffrischung {
 
 /**
  * Setzt neu gerechnete Bilder in die bisherigen Seiten einer Aufnahme. Die
- * Seiten behalten ihre Kennung und damit ihren gelesenen Text. Eine Seite,
- * die danach anders liegt (von Hand gedreht: Hoch- und Querformat
- * vertauscht), bleibt, wie sie war; ebenso alle, wenn die Zahl der Seiten
- * nicht mehr stimmt.
+ * Seiten behalten ihre Kennung und damit ihren gelesenen Text. Eine von Hand
+ * gedrehte Seite, die danach anders läge, bleibt, wie sie war; ebenso alle,
+ * wenn die Zahl der Seiten nicht mehr stimmt. Lag die Seite so, wie die
+ * Aufbereitung sie selbst gedreht hatte, gilt die neue Lage.
  *
  * @param alt Die bisherigen Seiten.
  * @param neu Die neu gerechneten Seiten in derselben Reihenfolge.
  */
 export function seitenAuffrischen(alt: ScanSeite[], neu: ScanSeite[]): Auffrischung {
   if (alt.length !== neu.length) return { seiten: alt, getauscht: [], verworfen: neu };
-  const quer = (s: ScanSeite) => s.breite > s.hoehe;
+  const vonHandGedreht = (s: ScanSeite) => liegtQuer(s) !== (s.befund?.quer === true);
   const getauscht: Auffrischung["getauscht"] = [];
   const verworfen: ScanSeite[] = [];
   const seiten = alt.map((a, i) => {
     const n = neu[i];
-    if (quer(a) !== quer(n)) {
+    if (liegtQuer(a) !== liegtQuer(n) && vonHandGedreht(a)) {
       verworfen.push(n);
       return a;
     }

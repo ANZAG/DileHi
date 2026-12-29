@@ -72,7 +72,7 @@ const TEXTSEITE_AB = 0.6;
 /** Darunter ist keine Textseite, auch wenn die ganze Seite Zeilen zu haben scheint (Reihen von Bildern). */
 const KEIN_TEXT_BIS = 0.3;
 /** Weniger bedruckte Felder sagen nichts (Titel, Widmung). */
-const FELDER_MIN = 12;
+export const FELDER_MIN = 12;
 
 /** Was die Textzeilen über die Seite sagen; `null`, wenn sie es offen lassen. */
 export function textOderBild(bild: Pixel): "text" | "bild" | null {

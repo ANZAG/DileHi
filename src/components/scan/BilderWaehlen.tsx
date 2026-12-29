@@ -50,7 +50,7 @@ export function BilderWaehlen({ onBilder, disabled }: Props) {
       </label>
       {iphone && (
         <p className="basis-full order-last text-xs text-muted-foreground">
-          Wähle bei „Bilder übernehmen“ höchstens 30 Bilder auf einmal und tippe nur einmal auf den Haken. Es dauert dann etwas, bis sich die Auswahl schliesst. Die nächsten Bilder kommen von selbst an die richtige Stelle.
+          Bei vielen Bildern dauert es nach dem blauen Haken einige Minuten, bis sich die Auswahl schliesst. Tippe nur einmal und lass das Handy so lange an. Du kannst auch in mehreren Runden auswählen, die Bilder kommen von selbst an die richtige Stelle.
         </p>
       )}
       {nichtsDa && (

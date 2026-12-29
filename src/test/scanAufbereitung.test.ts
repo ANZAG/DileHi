@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, randSaeubern, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
+import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, randSaeubern, randSchattenWeissen, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
 import { lesbarkeit, lesbarkeitOhneText, pruefungFuer, seitePruefen, streifenLesbarkeit } from "@/lib/scan/pruefung";
 import type { Pixel } from "@/lib/scan/geometrie";
 
@@ -182,13 +182,15 @@ describe("Lesbarkeit", () => {
 
   it("volle Seite ohne lesbare Wörter ist unscharf, kurze Seite sagt nichts", () => {
     const kurz = (zahl: number, sicherheit: number) => Array.from({ length: zahl }, () => w("Wiesbaden", sicherheit));
-    expect(lesbarkeitOhneText(kurz(13, 80), 0.07)).toBe(0);
-    expect(lesbarkeitOhneText(kurz(12, 80), 0.008)).toBeNull();
-    expect(lesbarkeitOhneText(kurz(3, 20), 0.001)).toBeNull();
+    expect(lesbarkeitOhneText(kurz(13, 80), 0.07, 3000)).toBe(0);
+    expect(lesbarkeitOhneText(kurz(12, 80), 0.008, 3000)).toBeNull();
+    expect(lesbarkeitOhneText(kurz(3, 20), 0.001, 3000)).toBeNull();
+    // Eine gestochen scharfe Zeichnung, in der die Erkennung nichts findet.
+    expect(lesbarkeitOhneText([], 0.09, 6500)).toBeNull();
   });
 
   it("wenige unsichere Bruchstücke heissen unscharf, auch bei wenig Tinte", () => {
-    expect(lesbarkeitOhneText(Array.from({ length: 9 }, () => w("Wiesbaden", 22)), 0.01)).toBe(22);
+    expect(lesbarkeitOhneText(Array.from({ length: 9 }, () => w("Wiesbaden", 22)), 0.01, 3000)).toBe(22);
   });
 
     it("der schlechtere Streifen zählt; quer klar heisst Tabelle", () => {
@@ -461,5 +463,69 @@ describe("Aufbereitung: Vollbild und Buchschnitt", () => {
     expect(hell(b, 10, 400)).toBeLessThan(100);
     expect(hell(b, 10, 100)).toBeGreaterThan(200);
     expect(hell(b, 592, 400)).toBeGreaterThan(200);
+  });
+});
+
+describe("Schatten am Rand", () => {
+  type Flaeche = [x0: number, y0: number, x1: number, y1: number, wert: number];
+  const weisseSeite = (...flaechen: Flaeche[]): Pixel => {
+    const breite = 1000, hoehe = 1500, daten = new Uint8ClampedArray(breite * hoehe * 4).fill(255);
+    for (const [x0, y0, x1, y1, v] of flaechen) for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) daten.fill(v, (y * breite + x) * 4, (y * breite + x) * 4 + 3);
+    return { breite, hoehe, daten };
+  };
+  /** Zeilen aus Buchstaben von 12 Punkten Breite, dicht untereinander. */
+  const text = (links: number): Flaeche[] => {
+    const aus: Flaeche[] = [];
+    for (let y = 100; y < 1400; y += 26) for (let x = links; x < 900; x += 16) aus.push([x, y, x + 11, y + 20, 30]);
+    return aus;
+  };
+  const schwarze = (b: Pixel) => { let n = 0; for (let i = 0; i < b.daten.length; i += 4) if (b.daten[i] < 80) n++; return n; };
+
+  it("weisst die Falte am Bund, auch mit dunklem Kern und Papier dahinter", () => {
+    const b = weisseSeite([940, 0, 985, 1500, 170], [955, 200, 965, 1300, 40], ...text(200));
+    const vorher = schwarze(weisseSeite(...text(200)));
+    randSchattenWeissen(b);
+    for (const y of [20, 750, 1480]) for (const x of [945, 960, 980]) expect(hell(b, x, y)).toBe(255);
+    expect(schwarze(b)).toBe(vorher);
+  });
+
+  it("weisst die lange graue Kante der Nachbarseite", () => {
+    const b = weisseSeite([960, 0, 966, 1500, 160], ...text(200));
+    randSchattenWeissen(b);
+    expect(hell(b, 963, 750)).toBe(255);
+  });
+
+  it("lässt eng gesetzte Zeilen stehen, die nah am Falz beginnen, auch mit Schatten davor", () => {
+    for (const schatten of [[], [[30, 0, 70, 1500, 180]]] as Flaeche[][]) {
+      const b = weisseSeite(...schatten, ...text(70));
+      const vorher = schwarze(b);
+      randSchattenWeissen(b);
+      expect(schwarze(b)).toBe(vorher);
+      if (schatten.length) expect(hell(b, 45, 750)).toBe(255);
+    }
+  });
+
+  it("weisst einen weichen Fleck am Rand, aber keine Seitenzahl daneben", () => {
+    const b = weisseSeite([0, 600, 90, 800, 190], [60, 1420, 75, 1445, 30]);
+    randSchattenWeissen(b);
+    expect(hell(b, 40, 700)).toBe(255);
+    expect(hell(b, 65, 1430)).toBe(30);
+  });
+
+  it("schneidet auf einer Bildseite nichts von der Abbildung ab", () => {
+    const b = weisseSeite([80, 100, 900, 1200, 150], [100, 400, 300, 800, 250], [985, 0, 1000, 1500, 120]);
+    randSchattenWeissen(b, [], true);
+    expect(hell(b, 85, 600)).toBe(150);
+    expect(hell(b, 992, 600)).toBe(255);
+  });
+
+  it("dreht eine Zeichnung mit vielen senkrechten Linien nicht um 90°", () => {
+    const b = weisseSeite(
+      ...[250, 420, 640, 860].map((x, i): Flaeche => [x, 150, x + 14, 1050 - (i % 4) * 90, 40]),
+      ...Array.from({ length: 4 }, (_, z) => Array.from({ length: 30 }, (_, x): Flaeche => [250 + x * 17, 1200 + z * 32, 261 + x * 17, 1218 + z * 32, 40])).flat(),
+    );
+    const { bild, befund } = seiteAufbereiten(b, { farbig: false });
+    expect(befund.quer).toBe(false);
+    expect(bild.breite).toBeLessThan(bild.hoehe);
   });
 });

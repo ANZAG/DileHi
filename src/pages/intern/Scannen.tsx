@@ -26,10 +26,10 @@ import { useTitelVorschlag, type TitelVorschlag } from "@/components/scan/useTit
 import { MASS_SEITEN } from "@/lib/scan/titelei";
 import { abschliessen, seitenInReihenfolge, type Schritt } from "@/lib/scan/abschluss";
 import { buchTitel } from "@/lib/scan/buchPdf";
-import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
-import { seitenFinden } from "@/lib/scan/seitenFinden";
+import { STANDARD_VIERECK } from "@/lib/scan/geometrie";
+import { buchImFoto, GANZES_BILD } from "@/lib/scan/buchImFoto";
 import { aufnahmeStreichen } from "@/lib/scan/zusammenfuehren";
-import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
+import { jpegDrehen, vorschauBild } from "@/lib/scan/leinwand";
 import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
 import { bilderAuswaehlen, dateiKennung, einreihen, MAX_FEHLER_IN_FOLGE, mitgebrachteBilder, type Uebernahme } from "@/lib/scan/uebernahme";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
@@ -39,7 +39,7 @@ import {
 } from "@/lib/scan/speicher";
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
 import { VERARBEITUNG_STAND, zuschnittDrehen } from "@/lib/scan/verarbeitungKern";
-import { seitenAuffrischen } from "@/lib/scan/auffrischen";
+import { liegtQuer, seitenAuffrischen } from "@/lib/scan/auffrischen";
 import { stehtAufDemKopf } from "@/lib/scan/aufbereitung";
 import { doppelseitenFuer, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import { useToast } from "@/hooks/use-toast";
@@ -54,27 +54,6 @@ import { Rueckfrage } from "@/components/ui/rueckfrage";
 const STANDARD_ZUSCHNITT: Zuschnitt = {
   drehung: 0, viereck: STANDARD_VIERECK, doppelseite: true, bund: 0.5, farbig: false, finger: true, glaetten: true, randAuto: true,
 };
-const GANZES_BILD: Viereck = [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 1, y: 1 }, { x: 0, y: 1 }];
-
-/** Das Buch in einem Foto suchen (verkleinert, wie in der Vorschau der Kamera). */
-async function randImBild(bild: Blob, doppel: boolean): Promise<Viereck | null> {
-  try {
-    const bmp = await createImageBitmap(bild);
-    const f = Math.min(1, 800 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.max(1, Math.round(bmp.width * f));
-    c.height = Math.max(1, Math.round(bmp.height * f));
-    const ctx = c.getContext("2d", { willReadFrequently: true })!;
-    ctx.drawImage(bmp, 0, 0, c.width, c.height);
-    bmp.close();
-    const daten = ctx.getImageData(0, 0, c.width, c.height).data;
-    const v = seitenFinden({ breite: c.width, hoehe: c.height, daten }, { doppel });
-    leinwandFreigeben(c);
-    return v;
-  } catch {
-    return null;
-  }
-}
 /** So viele übernommene Bilder dürfen auf die Schärfeprüfung warten. */
 const PRUEFUNG_RUECKSTAND = 2;
 const ZUSCHNITT_MERKER = "scan-zuschnitt";
@@ -630,19 +609,21 @@ const Scannen = () => {
       const buchSchrift = s.schriftWahl && s.schriftWahl !== "auto" ? s.schriftWahl : s.schrift;
       // Je Bild: Ist die Seite inzwischen neu gemacht, gilt der Wert nicht für sie.
       const werte = new Map<string, number | null>();
+      const querGedruckt: { seite: Aufnahme["seiten"][number]; grad: 90 | 270 }[] = [];
       for (const seite of seiten) {
         if (!seite.befund || !seitePruefen(seite.befund).textseite) continue;
         const bild = await seiteLaden(seite.bildId);
         if (!bild) continue;
-        let wert = await schaerfeLesen(bild, buchSchrift ?? schaerfeSchrift.current, seite.befund.tinte);
+        let { wert, drehen } = await schaerfeLesen(bild, buchSchrift ?? schaerfeSchrift.current, seite.befund);
         // Noch keine Schrift fürs Buch: Eine Seite, die in Antiqua schlecht
         // liest, ist vielleicht Fraktur.
         if (!buchSchrift && wert !== null && wert < LESBAR_GRENZE) {
           const andere = schaerfeSchrift.current === "antiqua" ? "fraktur" : "antiqua";
-          const zweit = await schaerfeLesen(bild, andere, seite.befund.tinte);
-          if (zweit !== null && zweit > wert) { wert = zweit; schaerfeSchrift.current = andere; }
+          const zweit = await schaerfeLesen(bild, andere, seite.befund);
+          if (zweit.wert !== null && zweit.wert > wert) { ({ wert, drehen } = zweit); schaerfeSchrift.current = andere; }
         }
         werte.set(seite.bildId, wert);
+        if (drehen) querGedruckt.push({ seite, grad: drehen });
       }
       if (!werte.size) return;
       aendern((x) => ({
@@ -652,6 +633,7 @@ const Scannen = () => {
           seiten: y.seiten.map((z) => z.befund && werte.has(z.bildId) ? { ...z, befund: { ...z.befund, lesbarkeit: werte.get(z.bildId)! } } : z),
         }),
       }));
+      for (const { seite, grad } of querGedruckt) querSeiteDrehen(aufnahmeId, seite, grad);
       if (melden && [...werte.values()].some((w) => w !== null && w < LESBAR_GRENZE)) {
         const jetzt = sitzungRef.current?.aufnahmen ?? [];
         const letzte = jetzt[jetzt.length - 1]?.id === aufnahmeId;
@@ -763,7 +745,7 @@ const Scannen = () => {
     const zuschnitt: Zuschnitt = { ...z, drehung: 0, viereck: GANZES_BILD, glaetten: foto && z.glaetten };
     // Bei Fotos das Buch im Bild suchen und zuschneiden; findet sich nichts
     // Sicheres (etwa ein schon zugeschnittenes Bild), bleibt es ganz.
-    const vorher = foto ? async (x: Zuschnitt) => ({ ...x, viereck: (await randImBild(d, x.doppelseite)) ?? GANZES_BILD }) : undefined;
+    const vorher = foto ? async (x: Zuschnitt) => ({ ...x, ...(await buchImFoto(d, x.doppelseite)) }) : undefined;
     return { zuschnitt, vorher };
   };
 
@@ -882,8 +864,12 @@ const Scannen = () => {
     setZuschneiden({ aufnahmeId: id, roh, zuschnitt: a.zuschnitt });
   };
 
-  /** Eine Aufnahme mit anderem Zuschnitt neu verarbeiten; die alten Seiten gehen. */
-  const aufnahmeNeu = (aufnahmeId: string, z: Zuschnitt, extra: Partial<Aufnahme> = {}) => {
+  /**
+   * Eine Aufnahme mit anderem Zuschnitt neu verarbeiten; die alten Seiten gehen.
+   *
+   * @param kopfPruefen Die Lage ist geschätzt: umdrehen, falls die Seiten auf dem Kopf stehen.
+   */
+  const aufnahmeNeu = (aufnahmeId: string, zuschnitt: Zuschnitt, extra: Partial<Aufnahme> = {}, kopfPruefen = false) => {
     setInArbeit((n) => n + 1);
     kette.current = kette.current.then(async () => {
       try {
@@ -891,7 +877,8 @@ const Scannen = () => {
         if (!alt) return;
         const roh = await rohLaden(alt.rohId);
         if (!roh) throw new Error("Das ursprüngliche Bild fehlt im Zwischenspeicher.");
-        const seiten = await seitenMachen(roh, z);
+        const erste = { zuschnitt, seiten: await seitenMachen(roh, zuschnitt) };
+        const { zuschnitt: z, seiten } = kopfPruefen ? await aufrechtMachen(roh, zuschnitt, erste.seiten, false) : erste;
         aendern((s) => ({
           ...s,
           aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, ...extra, zuschnitt: z, seiten, stand: VERARBEITUNG_STAND } : a)),
@@ -910,12 +897,22 @@ const Scannen = () => {
   /**
    * Eine Aufnahme mit dem neuesten Stand der Bildverarbeitung neu rechnen.
    * Die Seiten behalten ihre Kennung und ihren gelesenen Text (siehe
-   * `seitenAuffrischen`); fehlt das Foto, bleibt alles, wie es ist.
+   * `seitenAuffrischen`); fehlt das Foto, bleibt alles, wie es ist. Ein Foto,
+   * auf dem das Buch auf der Seite liegt, wurde falsch geteilt: Seine Seiten
+   * werden ersetzt.
    */
   const auffrischen = async (aufnahmeId: string) => {
     const alt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
     if (!alt) return;
     const roh = await rohLaden(alt.rohId).catch(() => undefined);
+    if (roh && alt.dateien && !alt.ausgerichtet && alt.zuschnitt.doppelseite && alt.zuschnitt.drehung === 0) {
+      const lage = await buchImFoto(roh, true);
+      if (lage.drehung !== 0) {
+        // Der neue Stand gilt schon jetzt: Misslingt es, käme die Aufnahme sonst endlos wieder dran.
+        aendern((s) => ({ ...s, aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, stand: VERARBEITUNG_STAND } : a)) }));
+        return aufnahmeNeu(aufnahmeId, { ...alt.zuschnitt, ...lage }, {}, true);
+      }
+    }
     const neu = roh ? await seitenMachen(roh, alt.zuschnitt).catch(() => []) : [];
     const jetzt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
     // Unterdessen von Hand geändert (neu zugeschnitten, gedreht, gelöscht): Das gilt.
@@ -927,9 +924,10 @@ const Scannen = () => {
     }));
     if (r.getauscht.length) schaerfePruefen(aufnahmeId, r.getauscht.map((g) => ({ ...g.alt, bildId: g.neu.bildId, befund: g.neu.befund })), false);
     for (const { alt: a, neu: n } of r.getauscht) {
-      // Der Text gilt weiter: Zuschnitt und Lage der Seite sind dieselben.
+      // Der Text gilt weiter, solange die Seite gleich liegt.
       const text = await textLaden(a.id);
-      if (text && (!text.bildId || text.bildId === a.bildId)) await textSpeichern(a.id, { ...text, bildId: n.bildId });
+      if (liegtQuer(a) !== liegtQuer(n)) await textLoeschen(a.id);
+      else if (text && (!text.bildId || text.bildId === a.bildId)) await textSpeichern(a.id, { ...text, bildId: n.bildId });
       await dateiLoeschen(a.bildId);
     }
     for (const v of r.verworfen) await dateiLoeschen(v.bildId);
@@ -1012,17 +1010,7 @@ const Scannen = () => {
         if (!a || !seite) return;
         const bild = await seiteLaden(seite.bildId);
         if (!bild) throw new Error("Das Bild der Seite fehlt im Zwischenspeicher.");
-        const bmp = await createImageBitmap(bild);
-        const c = document.createElement("canvas");
-        c.width = bmp.height;
-        c.height = bmp.width;
-        const ctx = c.getContext("2d")!;
-        ctx.translate(c.width / 2, c.height / 2);
-        ctx.rotate(Math.PI / 2);
-        ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
-        bmp.close();
-        const neu = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/jpeg", 0.85));
-        leinwandFreigeben(c);
+        const neu = await jpegDrehen(bild, 90);
         const bildId = neueKennung();
         await dateiSpeichern(bildId, neu);
         void bilderMerken([[bildId, neu]]);
@@ -1039,6 +1027,42 @@ const Scannen = () => {
         await ocr.seiteNeu(seiteId);
       } catch (err) {
         setFehler(`Drehen ging nicht: ${err instanceof Error ? err.message : String(err)}`);
+      } finally {
+        setInArbeit((n) => n - 1);
+      }
+    });
+  };
+
+  /**
+   * Eine quer gedruckte Seite (Tabelle) aufrecht stellen, sobald die
+   * Schärfeprüfung sie so erkannt hat. Ist die Seite inzwischen neu gemacht
+   * oder von Hand gedreht, geschieht nichts.
+   */
+  const querSeiteDrehen = (aufnahmeId: string, seite: Aufnahme["seiten"][number], grad: 90 | 270) => {
+    setInArbeit((n) => n + 1);
+    kette.current = kette.current.then(async () => {
+      try {
+        const nochDa = sitzungRef.current?.aufnahmen.find((x) => x.id === aufnahmeId)?.seiten.some((x) => x.bildId === seite.bildId);
+        const bild = nochDa ? await seiteLaden(seite.bildId) : undefined;
+        if (!bild) return;
+        const neu = await jpegDrehen(bild, grad);
+        const bildId = neueKennung();
+        await dateiSpeichern(bildId, neu);
+        void bilderMerken([[bildId, neu]]);
+        aendern((s) => ({
+          ...s,
+          aufnahmen: s.aufnahmen.map((x) => (x.id !== aufnahmeId ? x : {
+            ...x,
+            seiten: x.seiten.map((y) => (y.bildId !== seite.bildId ? y : {
+              ...y, bildId, breite: y.hoehe, hoehe: y.breite, ...(y.befund ? { befund: { ...y.befund, quer: true } } : {}),
+            })),
+          })),
+        }));
+        await dateiLoeschen(seite.bildId);
+        bilderVergessen([seite.bildId]);
+        await ocr.seiteNeu(seite.id);
+      } catch {
+        // Die Seite bleibt, wie sie ist; von Hand lässt sie sich weiter drehen.
       } finally {
         setInArbeit((n) => n - 1);
       }
