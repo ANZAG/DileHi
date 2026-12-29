@@ -54,7 +54,7 @@ export default function SeitenEditor() {
   // zurückgeholte Fassung in den Editor.
   const [puckSchluessel, setPuckSchluessel] = useState(0);
   useEffect(() => {
-    if (page) setStand(page.draft_content ?? page.content ?? LEERE_SEITE);
+    if (page) setStand(page.entwurf ?? page.content ?? LEERE_SEITE);
   }, [page]);
 
   const entwurf = useMutation({

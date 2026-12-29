@@ -71,7 +71,7 @@ export default function UebersetzungsEditor() {
       return;
     }
     // Ohne Fassung ist das Deutsche der Ausgangspunkt.
-    setStand(fassung?.content ?? page.content ?? page.draft_content ?? LEERE_SEITE);
+    setStand(fassung?.content ?? page.content ?? page.entwurf ?? LEERE_SEITE);
     setTitel(fassung?.title ?? page.title);
     setSuchtitel(fassung?.seo_title ?? "");
     setBeschreibung(fassung?.seo_description ?? "");

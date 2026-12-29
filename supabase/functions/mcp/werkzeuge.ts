@@ -28,12 +28,13 @@ async function websiteAdresse(k: Anmeldung): Promise<string> {
 async function seiteNachAdresse(k: Anmeldung, slug: string) {
   const { data, error } = await k.alsNutzer
     .from("site_pages")
-    .select("id, slug, title, content, draft_content, is_published")
+    .select("id, slug, title, content, is_published, site_page_drafts(content)")
     .eq("slug", slug.replace(/^\/+/, ""))
     .maybeSingle();
   if (error) throw new Error(error.message);
   if (!data) throw new Error(`Eine Seite „${slug}“ gibt es nicht, oder du darfst sie nicht bearbeiten. „seiten_anzeigen“ listet alle.`);
-  return data;
+  const { site_page_drafts, ...seite } = data;
+  return { ...seite, entwurf: (site_page_drafts as unknown as { content: unknown } | null)?.content ?? null };
 }
 
 const termineAnzeigen: Werkzeug<Anmeldung> = {
@@ -175,8 +176,8 @@ const seiteLesen: Werkzeug<Anmeldung> = {
   annotations: { readOnlyHint: true },
   async ausfuehren(e, k) {
     const seite = await seiteNachAdresse(k, text(e, "adresse", 200));
-    const stand = seite.draft_content ?? seite.content ?? { content: [], root: {} };
-    const welcher = seite.draft_content ? "Entwurf" : "veröffentlichter Stand";
+    const stand = seite.entwurf ?? seite.content ?? { content: [], root: {} };
+    const welcher = seite.entwurf ? "Entwurf" : "veröffentlichter Stand";
     return `„${seite.title}“ (${seite.is_published ? "online" : "nicht veröffentlicht"}), ${welcher}:\n` +
       JSON.stringify(stand);
   },
@@ -204,17 +205,12 @@ const entwurfSpeichern: Werkzeug<Anmeldung> = {
     if (problem) throw new Error(problem);
 
     const darfAufbau = await hatEinesDerRechte(k.admin, k.user.id, ["site.layout_edit"]);
-    if (!darfAufbau && !gleicherAufbau(seite.draft_content ?? seite.content, e.inhalt)) {
+    if (!darfAufbau && !gleicherAufbau(seite.entwurf ?? seite.content, e.inhalt)) {
       throw new Error("Du darfst nur Texte ändern; Bausteine und ihre Reihenfolge müssen bleiben, wie sie sind.");
     }
 
-    const { data, error } = await k.alsNutzer
-      .from("site_pages")
-      .update({ draft_content: e.inhalt })
-      .eq("id", seite.id)
-      .select("id");
-    if (error) throw new Error(error.message);
-    if (!data?.length) throw new Error("Du darfst diese Seite nicht bearbeiten.");
+    const { error } = await k.alsNutzer.from("site_page_drafts").upsert({ page_id: seite.id, content: e.inhalt });
+    if (error) throw new Error(error.code === "42501" ? "Du darfst diese Seite nicht bearbeiten." : error.message);
     return `Als Entwurf gesichert. Ansehen und veröffentlichen: ${await websiteAdresse(k)}/intern/seiten/${seite.id}`;
   },
 };
