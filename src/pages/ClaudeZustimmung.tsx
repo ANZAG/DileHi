@@ -12,7 +12,7 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 /** Was der Claude-Zugang kann – dieselben Werkzeuge wie in supabase/functions/mcp/werkzeuge.ts. */
 const KANN = [
   "Termine ansehen und neue eintragen",
-  "Ankündigungen auf die Pinnwand stellen",
+  "Ankündigungen auf die Pinnwand stellen, wenn du das darfst",
   "Seiten der Website lesen und als Entwurf ändern, wenn du das darfst",
 ];
 

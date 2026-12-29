@@ -260,11 +260,22 @@ jobs:
             https://*) ;;
             *) echo "SITE_URL muss mit https:// beginnen, steht aber auf: $adresse"; exit 1 ;;
           esac
+          # Dieselbe Adresse mit und ohne „www.“: Leitet der Webserver von der
+          # einen auf die andere um, schickt der Browser die Herkunft der
+          # Zielseite mit. Der OAuth-Server lässt die Zustimmungsseite nur
+          # von erlaubten Herkünften zu und lehnt sonst mit „unauthorized
+          # request origin“ ab. Die Herkunft hat keinen Pfad, deshalb steht
+          # jede Adresse auch ohne „/**“ in der Liste.
+          host="${adresse#https://}"
+          case "$host" in
+            www.*) andere="https://${host#www.}" ;;
+            *) andere="https://www.$host" ;;
+          esac
           # Der OAuth-Server ist die Anmeldung für den Claude-Zugang
           # (Funktion mcp). Claude meldet sich als neuer Client selbst an;
           # zustimmen muss danach trotzdem ein Mitglied mit seinem Konto.
-          jq -n --arg a "$adresse" \
-            '{site_url: $a, uri_allow_list: ($a + "/**"), disable_signup: true,
+          jq -n --arg a "$adresse" --arg b "$andere" \
+            '{site_url: $a, uri_allow_list: ([$a + "/**", $a, $b + "/**", $b] | join(",")), disable_signup: true,
               oauth_server_enabled: true, oauth_server_allow_dynamic_registration: true,
               oauth_server_authorization_path: "/oauth/zustimmung"}' > /tmp/auth.json
           curl -sS -f -X PATCH "https://api.supabase.com/v1/projects/$REF/config/auth" \
