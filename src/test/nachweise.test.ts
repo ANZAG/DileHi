@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
-import { gueltigBisVorschlag, nachweisStand, standText } from "@/hooks/useNachweise";
+import { gueltigBisVorschlag, nachweisStand, standText } from "@/lib/nachweise";
 
 /**
  * Nachweise mit Ablaufdatum.

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
   benenneQuelleUm, gueltigeLesefassung, ladeLesefassungen, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
@@ -30,19 +29,13 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { Wischen } from "@/components/ui/wischen";
 import { folgeDownload, speichereAls } from "@/lib/herunterladen";
-
-const sanitizeFileName = (name: string) =>
-  name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
-const getFileExtension = (path: string) => {
-  const ext = path.split(".").pop()?.toLowerCase() || "";
-  return ext;
-};
+import { sichererName, endungVon } from "@/lib/dateiname";
+import { legeDateiMitEintragAb, ladeKurzadresse, ladeDatei } from "@/daten/ablage";
 
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
 
 const isPreviewable = (path: string) => {
-  const ext = getFileExtension(path);
+  const ext = endungVon(path);
   return ["pdf", ...IMAGE_EXTENSIONS].includes(ext);
 };
 
@@ -73,7 +66,7 @@ const SHAREPOINT_PREVIEW = [
 ];
 const kannVorschau = (s: SourceRow) =>
   s.drive_item_id
-    ? SHAREPOINT_PREVIEW.includes(getFileExtension(fileLabel(s)))
+    ? SHAREPOINT_PREVIEW.includes(endungVon(fileLabel(s)))
     : isPreviewable(fileLabel(s));
 
 const megabyte = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
@@ -318,7 +311,7 @@ const Sources = () => {
     let gelungen = 0;
     for (let i = 0; i < fileArray.length; i++) {
       const file = fileArray[i];
-      const safeName = sanitizeFileName(file.name);
+      const safeName = sichererName(file.name);
       const path = `sources/${activeEpoch}/${Date.now()}_${safeName}`;
       const progress = (anteil: number) =>
         setUploads((prev) =>
@@ -338,19 +331,15 @@ const Sources = () => {
           await registerSource({ driveItemId: item.id, title: customTitle, epoch: activeEpoch, folderId: currentFolderId });
         } else {
           progress(0.5);
-          const { error: uploadErr } = await supabase.storage
-            .from("internal-files")
-            .upload(path, file);
-          if (uploadErr) throw uploadErr;
-
-          await legeQuelleAn({
-            epoch: activeEpoch,
-            title: customTitle,
-            content: `Datei: ${file.name}`,
-            file_path: path,
-            folder_id: currentFolderId,
-            created_by: user!.id,
-          });
+          await legeDateiMitEintragAb("internal-files", path, file, () =>
+            legeQuelleAn({
+              epoch: activeEpoch,
+              title: customTitle,
+              content: `Datei: ${file.name}`,
+              file_path: path,
+              folder_id: currentFolderId,
+              created_by: user!.id,
+            }));
         }
         gelungen++;
 
@@ -388,13 +377,13 @@ const Sources = () => {
   const previewSourceFile = async (s: SourceRow, seite?: number) => {
     // Ersetzen ändert die Datei: wie Umbenennen nur für den, der sie angelegt hat.
     const darfErsetzen = s.created_by === user?.id || canManageStorage;
-    setTauschQuelle(s.drive_item_id && darfErsetzen && getFileExtension(fileLabel(s)) === "pdf" ? s.id : null);
+    setTauschQuelle(s.drive_item_id && darfErsetzen && endungVon(fileLabel(s)) === "pdf" ? s.id : null);
     setTauschEingabe(seite ? String(seite) : "");
     if (s.drive_item_id) {
       try {
         // Bilder direkt: Sie sind klein, und ein Bild zeigt der Browser auch
         // dann an, wenn SharePoint es eigentlich zum Speichern schickt.
-        if (IMAGE_EXTENSIONS.includes(getFileExtension(fileLabel(s)))) {
+        if (IMAGE_EXTENSIONS.includes(endungVon(fileLabel(s)))) {
           const d = await downloadUrl(s.id);
           setPreviewTitle(s.title);
           setPreviewIsImage(true);
@@ -416,14 +405,14 @@ const Sources = () => {
       }
       return;
     }
-    const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(s.file_path!, 300);
-    if (error || !data?.signedUrl) {
-      toast({ title: "Vorschau-Fehler", variant: "destructive" });
-      return;
+    try {
+      const adresse = await ladeKurzadresse("internal-files", s.file_path!);
+      setPreviewTitle(s.title);
+      setPreviewIsImage(IMAGE_EXTENSIONS.includes(endungVon(s.file_path!)));
+      setPreviewUrl(adresse);
+    } catch (err) {
+      toast({ title: "Keine Vorschau möglich", description: fehlermeldung(err), variant: "destructive" });
     }
-    setPreviewTitle(s.title);
-    setPreviewIsImage(IMAGE_EXTENSIONS.includes(getFileExtension(s.file_path!)));
-    setPreviewUrl(data.signedUrl);
   };
 
   const downloadSourceFile = async (s: SourceRow, lesefassung = false) => {
@@ -439,13 +428,11 @@ const Sources = () => {
       }
       return;
     }
-    const filePath = s.file_path!;
-    const { data, error } = await supabase.storage.from("internal-files").download(filePath);
-    if (error || !data) {
-      toast({ title: "Download-Fehler", variant: "destructive" });
-      return;
+    try {
+      speichereAls(await ladeDatei("internal-files", s.file_path!), title);
+    } catch (err) {
+      toast({ title: "Nicht heruntergeladen", description: fehlermeldung(err), variant: "destructive" });
     }
-    speichereAls(data, title);
   };
 
   // Eine Datei an eine Quelle hängen, deren Datei fehlt; Titel, Ordner und

@@ -1,3 +1,5 @@
+import { maskiereHtml } from "@/lib/html.mjs";
+
 /**
  * Sternchen-Betonung in sicheres HTML.
  *
@@ -7,19 +9,6 @@
  * Deshalb **erst maskieren, dann betonen**: Nach dem Maskieren gibt es keine
  * spitzen Klammern mehr, also entsteht nichts ausser unserem eigenen `<em>`.
  */
-
-const ERSETZUNGEN: Record<string, string> = {
-  "&": "&amp;",
-  "<": "&lt;",
-  ">": "&gt;",
-  '"': "&quot;",
-  "'": "&#39;",
-};
-
-/** Maskiert Text so, dass er als Inhalt und nicht als Auszeichnung gilt. */
-export function maskiereHtml(text: string): string {
-  return text.replace(/[&<>"']/g, (z) => ERSETZUNGEN[z]);
-}
 
 /**
  * Setzt `*so*` kursiv, alles andere bleibt Text.

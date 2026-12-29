@@ -6,12 +6,12 @@ import {
   type Auslage,
   type PauschalArt,
   type Pauschalzahlung,
-} from "@/hooks/useAuslagen";
+} from "@/lib/auslagen";
 
 /**
  * Datenzugriff für Auslagen und Pauschalen.
  *
- * Typen, Beschriftungen und das Rechnen stehen in `hooks/useAuslagen.ts`;
+ * Typen, Beschriftungen und das Rechnen stehen in `lib/auslagen.ts`;
  * hier steht, was mit der Datenbank spricht. Belege liegen im Speicher – das
  * Hoch- und Herunterladen bleibt bei der Seite.
  */

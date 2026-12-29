@@ -14,6 +14,15 @@ import { sanitizePostHtml } from "@/components/forum/sanitize";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { zeitpunktDe } from "@/lib/datum";
 
+/** Die ausgefüllten Felder einer Nachricht, je eine Zeile. */
+function Angaben({ felder }: { felder: { label: string; value: string }[] }) {
+  return felder.map((f, i) => (
+    <p key={i} className="text-sm">
+      <span className="font-medium">{f.label}:</span> {f.value}
+    </p>
+  ));
+}
+
 const ContactMessages = () => {
   const { hasPermission } = useAuth();
   const woerter = useWoerter();
@@ -124,22 +133,14 @@ const ContactMessages = () => {
 
                   {isStructured ? (
                     <div className="mt-2">
-                      {summaryFields.map((f, i) => (
-                        <p key={i} className="text-sm">
-                          <span className="font-medium">{f.label}:</span> {f.value}
-                        </p>
-                      ))}
+                      <Angaben felder={summaryFields} />
                       {detailFields.length > 0 && (
                         <Collapsible>
                           <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline mt-1">
                             Details anzeigen <ChevronDown size={12} />
                           </CollapsibleTrigger>
                           <CollapsibleContent className="mt-2 space-y-1">
-                            {detailFields.map((f, i) => (
-                              <p key={i} className="text-sm">
-                                <span className="font-medium">{f.label}:</span> {f.value}
-                              </p>
-                            ))}
+                            <Angaben felder={detailFields} />
                           </CollapsibleContent>
                         </Collapsible>
                       )}

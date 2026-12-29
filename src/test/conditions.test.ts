@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateVisibility, describeVisibility, getVisibility } from "@/components/event-forms/conditions";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 // Die Bedingungs-Engine entscheidet, welche Formularfelder ein Mitglied bei der
 // Anmeldung überhaupt zu sehen bekommt. Fehler hier fallen niemandem auf –

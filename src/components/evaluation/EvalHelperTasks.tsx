@@ -1,6 +1,6 @@
 import { Check, AlertTriangle, HandHelping } from "lucide-react";
 import { formatTaskWhen } from "@/components/event-forms/FormFieldRenderer";
-import type { HelperTask } from "@/components/event-forms/types";
+import type { HelperTask } from "@/lib/formularfelder";
 
 export interface HelperTaskResult extends HelperTask {
   count: number;

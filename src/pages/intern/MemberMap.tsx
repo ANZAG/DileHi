@@ -265,8 +265,6 @@ const MemberMap = () => {
     };
   }, [members, events, isLoading, hasData, navigate]);
 
-  // Aus drei verschachtelten Bedingungen zusammengesetzt stand hier
-  // „(1 Mitglieder“.
   const gezaehlt = [
     members.length > 0 ? `${members.length} ${members.length === 1 ? "Mitglied" : "Mitglieder"}` : null,
     events.length > 0 ? `${events.length} ${events.length === 1 ? "Veranstaltung" : "Veranstaltungen"}` : null,

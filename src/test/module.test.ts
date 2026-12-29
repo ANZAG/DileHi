@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { seedRows } from "./hilfe/buehne";
 import { describe, expect, it } from "vitest";
-import { moduleOn, onlyActive, type ModuleState } from "@/hooks/useModule";
+import { moduleOn, onlyActive, type ModuleState } from "@/lib/module";
 
 const APP_MODULES = await seedRows<{ key: string }>("app_modules");
 
@@ -87,7 +87,7 @@ describe("Verkabelung", () => {
     ...benutzt("src/pages/intern/Admin.tsx", /module: "(\w+)"/g),
     ...benutzt("src/App.tsx", /<ModuleRoute k="(\w+)">/g),
     ...benutzt("src/pages/intern/EventFormEvaluation.tsx", /moduleOn\(module, "(\w+)"\)/g),
-    ...benutzt("src/components/event-forms/types.ts", /module: "(\w+)"/g),
+    ...benutzt("src/lib/formularfelder.ts", /module: "(\w+)"/g),
   ]);
 
   it("kennt jedes benutzte Modul in der Datenbank", () => {

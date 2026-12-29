@@ -3,11 +3,8 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import {
   BildAnsicht, Rahmen, RechteAbzeichen, StatusAbzeichen, StufeAbzeichen, Text,
 } from "@/components/bibliothek/Bausteine";
-import {
-  useBilder, useDarstellungen, useKarte, useQuellen, useTafeln, useThemen, type Fundstelle, type Quelle, type Tafel,
-} from "@/hooks/useBibliothek";
-import type { Bild } from "@/hooks/useBibliothek";
-import { STATUS, themenDerKarte } from "@/lib/bibliothek";
+import { useBilder, useDarstellungen, useKarte, useQuellen, useTafeln, useThemen } from "@/hooks/useBibliothek";
+import { STATUS, themenDerKarte, type Fundstelle, type Quelle, type Tafel, type Bild } from "@/lib/bibliothek";
 import { CornerUpLeft } from "lucide-react";
 import { datumDe } from "@/lib/datum";
 

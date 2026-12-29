@@ -1,5 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
-import type { Election, ElectionResult } from "@/components/elections/types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
 
 /**

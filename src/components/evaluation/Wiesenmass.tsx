@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
 import { Input } from "@/components/ui/input";
 import type { Wiese } from "./lagerflaeche";
+import { zahlAus } from "@/lib/geld";
 
 const alsText = (n?: number) => (n ? String(n).replace(".", ",") : "");
 const alsZahl = (s: string) => {
-  const n = parseFloat(s.replace(",", "."));
+  const n = zahlAus(s);
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 

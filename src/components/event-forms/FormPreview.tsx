@@ -1,6 +1,6 @@
 import { useState } from "react";
 import FormFieldRenderer, { isFieldVisible } from "./FormFieldRenderer";
-import type { Antworten, FormField } from "./types";
+import type { Antworten, FormField } from "@/lib/formularfelder";
 import { Button } from "@/components/ui/button";
 import { RotateCcw, Eye } from "lucide-react";
 

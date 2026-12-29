@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Loader2, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
+import { BadgeCheck, Pencil, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,11 +10,12 @@ import { useToast } from "@/hooks/use-toast";
 import {
   aendereNachweis, legeNachweisAn, loescheNachweis, nachweisSchluessel, useMeineNachweise, useNachweisArten,
 } from "@/daten/nachweise";
-import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachweis } from "@/hooks/useNachweise";
+import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type Nachweis } from "@/lib/nachweise";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 interface Entwurf {
   id: string | null;
@@ -226,16 +227,12 @@ export default function MeineNachweise() {
               placeholder="z. B. Aussteller, Nummer des Scheins"
             />
           </div>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              onClick={() => speichern.mutate(entwurf)}
-              disabled={!entwurf.type_id || speichern.isPending}
-            >
-              {speichern.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Speichern
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setEntwurf(null)}>Abbrechen</Button>
-          </div>
+          <Formularfuss
+            bereit={!!entwurf.type_id}
+            laeuft={speichern.isPending}
+            onSpeichern={() => speichern.mutate(entwurf)}
+            onAbbrechen={() => setEntwurf(null)}
+          />
         </div>
       )}
     </div>

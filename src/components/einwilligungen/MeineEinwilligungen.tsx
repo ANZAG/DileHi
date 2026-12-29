@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckCircle2, CircleDashed, HeartPulse, Loader2, Plus, ShieldQuestion, Trash2, XCircle } from "lucide-react";
+import { CheckCircle2, CircleDashed, HeartPulse, Plus, ShieldQuestion, Trash2, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,10 +10,11 @@ import {
   einwilligungSchluessel, ladeGeburtsdatum, ladeMeineEinwilligungen, ladeMeineNotfallkontakte, legeNotfallkontaktAn,
   loescheNotfallkontakt, speichereEinwilligung, useEinwilligungsArten,
 } from "@/daten/einwilligungen";
-import { istMinderjaehrig } from "@/hooks/useEinwilligungen";
+import { istMinderjaehrig } from "@/lib/einwilligungen";
 import { Feld } from "@/components/ui/feld";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 /**
  * „Einwilligungen und Notfallkontakt“ im Profil.
@@ -209,15 +210,13 @@ export default function MeineEinwilligungen() {
                 <Input className="h-9" value={neuerKontakt.relation} onChange={(e) => setNeuerKontakt({ ...neuerKontakt, relation: e.target.value })} placeholder="z. B. Mutter" />
               </Feld>
             </div>
-            <div className="flex gap-2 sm:col-span-3">
-              <Button
-                size="sm"
-                onClick={() => kontaktSpeichern.mutate()}
-                disabled={!neuerKontakt.name.trim() || !neuerKontakt.phone.trim() || kontaktSpeichern.isPending}
-              >
-                {kontaktSpeichern.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Speichern
-              </Button>
-              <Button size="sm" variant="outline" onClick={() => setNeuerKontakt(null)}>Abbrechen</Button>
+            <div className="sm:col-span-3">
+              <Formularfuss
+                bereit={!!neuerKontakt.name.trim() && !!neuerKontakt.phone.trim()}
+                laeuft={kontaktSpeichern.isPending}
+                onSpeichern={() => kontaktSpeichern.mutate()}
+                onAbbrechen={() => setNeuerKontakt(null)}
+              />
             </div>
           </div>
         )}

@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Beitragsstufen from "@/components/beitraege/Beitragsstufen";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 import { Abschnitt, Feld } from "./teile";
-import { type Erscheinungsbild } from "./typen";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
 
 /** Wie Beiträge erhoben werden und welche Stufen es gibt. */
 

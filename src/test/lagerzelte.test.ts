@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { FormAnswer, FormField } from "@/components/event-forms/types";
+import type { FormAnswer, FormField } from "@/lib/formularfelder";
 import { sammleZelte, vereinszelt, type Profilzelt } from "@/components/evaluation/lagerzelte";
 
 const feld = { id: "zelt", type: "tent" } as FormField;

@@ -2,13 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Bell, Check } from "lucide-react";
-import { formatDistanceToNow, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { supabase } from "@/integrations/supabase/client";
 import {
   benachrichtigungSchluessel, ladeBenachrichtigungen, markiereGelesen, type Benachrichtigung,
 } from "@/daten/benachrichtigungen";
 import { useAuth } from "@/hooks/useAuth";
+import { vorWieLange } from "@/lib/datumsmuster";
 
 type Notification = Benachrichtigung;
 
@@ -138,7 +137,7 @@ export default function NotificationBell() {
                       <span className="block text-sm font-medium truncate">{n.title}</span>
                       {n.body && <span className="block text-xs text-muted-foreground truncate">{n.body}</span>}
                       <span className="block text-xs text-muted-foreground mt-0.5">
-                        {formatDistanceToNow(parseISO(n.created_at), { locale: de, addSuffix: true })}
+                        {vorWieLange(n.created_at)}
                       </span>
                     </span>
                   </span>

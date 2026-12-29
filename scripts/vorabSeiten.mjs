@@ -18,6 +18,7 @@ import {
   basisVon, kontaktSeite, pfadVon, seitenBeschreibung, seitenInhalt, seitenTitel,
   strukturierteDaten, titelbild, vereinsBeschreibung,
 } from "../src/lib/auffindbarkeit.mjs";
+import { maskiereHtml as html } from "../src/lib/html.mjs";
 import { srcsetVon } from "../src/lib/bildfassungen.mjs";
 import {
   SPRACHNAMEN, SPRACHRAUM, STANDARDSPRACHE, ZUSATZSPRACHEN, seitentexte, sprachPfad, sprachfassungen,
@@ -36,8 +37,6 @@ export const VORAB_ORDNER = "_vorab";
 export const APP_ADRESSEN = ["kontakt", "login", "einrichtung", "passwort-zuruecksetzen", "mitglied-werden"];
 /** Ganze Bereiche der Anwendung, samt allem darunter. */
 export const APP_BEREICHE = ["intern", "anmeldung", "oauth"];
-
-export const html = (t) => String(t ?? "").replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
 
 /** JSON, das in einem <script> stehen darf, ohne es zu beenden. */
 export const skriptJson = (wert) => JSON.stringify(wert)
@@ -580,8 +579,8 @@ export function apacheSeiten(slugs, { mit404 = true, sprachen = {} } = {}) {
     "  RewriteCond %{REQUEST_FILENAME} -d",
     "  RewriteRule ^ - [L]",
     "",
-    "  # Alles andere gibt es nicht. Vorher bekam jede erfundene Adresse die",
-    "  # Anwendung mit 200, und Suchmaschinen fuehrten sie als Seite (\"Soft 404\").",
+    "  # Alles andere gibt es nicht. Bekaeme jede erfundene Adresse die Anwendung",
+    "  # mit 200, fuehrten Suchmaschinen sie als Seite (\"Soft 404\").",
     "  # Die Fehlerseite ist trotzdem die Anwendung: Sie zeigt die Seite selbst an",
     "  # und meldet, dass es sie nicht gibt.",
     "  ErrorDocument 404 /404.html",

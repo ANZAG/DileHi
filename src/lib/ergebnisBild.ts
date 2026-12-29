@@ -1,4 +1,4 @@
-import type { Election, ElectionResult } from "@/components/elections/types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
 import { datumDe, heuteIso, zeitpunktDe } from "@/lib/datum";
 import { speichereAls } from "@/lib/herunterladen";
 

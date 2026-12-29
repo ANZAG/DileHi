@@ -1,8 +1,9 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { Package } from "lucide-react";
-import { moduleOn, useModule } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { inventarSchluessel, ladeAusleihenFuerVeranstaltung } from "@/daten/inventar";
+import { moduleOn } from "@/lib/module";
 
 
 /**

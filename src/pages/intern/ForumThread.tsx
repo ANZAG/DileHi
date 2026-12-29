@@ -1,4 +1,4 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -21,15 +21,7 @@ import ThreadModeration from "@/components/forum/ThreadModeration";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { nachMuster } from "@/lib/datumsmuster";
-
-// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
-// stehen schon da, während er kommt.
-const ForumEditorNachgeladen = lazy(() => import("@/components/forum/ForumEditor"));
-const ForumEditor = (props: ComponentProps<typeof ForumEditorNachgeladen>) => (
-  <Suspense fallback={<div className="h-24 rounded-md border bg-muted/30 animate-pulse" aria-busy="true" />}>
-    <ForumEditorNachgeladen {...props} />
-  </Suspense>
-);
+import { NichtDa } from "@/components/NichtDa";
 
 interface Member { id: string; display_name: string }
 const KEINE_MITGLIEDER: Member[] = [];
@@ -147,12 +139,7 @@ export default function ForumThread() {
   };
 
   if (!thread && !isLoading) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Dieses Thema gibt es nicht, oder es ist für dich nicht sichtbar.</p>
-        <Button variant="outline" className="mt-4" asChild><Link to="/intern/forum">Zum Forum</Link></Button>
-      </div>
-    );
+    return <NichtDa text="Dieses Thema gibt es nicht, oder es ist für dich nicht sichtbar." zurueck="/intern/forum" ziel="Zum Forum" />;
   }
 
   return (

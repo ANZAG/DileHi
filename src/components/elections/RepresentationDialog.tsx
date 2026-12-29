@@ -26,6 +26,10 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const frisch = () => {
+    queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
+    queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+  };
   const [showLog, setShowLog] = useState(false);
 
   const { data: members = [] } = useQuery({
@@ -51,8 +55,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
 
   const getName = (userId: string) =>
     profiles.find((p) => p.id === userId)?.display_name || "Unbekannt";
-
-  const getLogName = getName;
 
   const getRepresentedUsers = (userId: string) =>
     members.filter((m) => m.represented_by === userId);
@@ -81,8 +83,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+      frisch();
       toast({ variant: "erfolg", title: "Vertretung aktualisiert" });
     },
   });
@@ -109,8 +110,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+      frisch();
       toast({ variant: "erfolg", title: "Anwesenheit aktualisiert" });
     },
   });
@@ -153,7 +153,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                         </div>
                         <span className="text-xs text-muted-foreground whitespace-nowrap ml-3">
                           {zeitpunktDe(entry.changed_at)}
-                          <br />von {getLogName(entry.changed_by)}
+                          <br />von {getName(entry.changed_by)}
                         </span>
                       </div>
                     </div>

@@ -1,5 +1,6 @@
-import type { Tables } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 import { ausJson } from "@/lib/json";
+
 /** Eine Antwort, so wie sie als JSON in event_form_answers.value steht. */
 export type Antwortwert = unknown;
 /** Alle Antworten eines Formulars, nach Feld-Kennung. */
@@ -66,13 +67,6 @@ export interface FormField {
   options: string[];
   settings: FeldEinstellungen;
 }
-
-/** Eine Zeile aus `event_form_fields`; Auswahl und Einstellungen sind JSON-Spalten. */
-export const alsFormField = (z: Tables<"event_form_fields">): FormField => ({
-  ...z,
-  options: ausJson<string[]>(z.options),
-  settings: ausJson<FormField["settings"]>(z.settings),
-});
 
 export interface EventForm {
   id: string;
@@ -222,3 +216,15 @@ export const FIELD_TYPES = [
     example: "z.B. „Welche Zelte bringst du mit?“",
   },
 ] as const;
+
+/** Welche Feldtypen Antrag und Profil anbieten: alles, was nicht zu einer Veranstaltung gehört. */
+export const ALLGEMEINE_FELDTYPEN = [
+  "section", "text", "textarea", "number", "date", "select", "multi_select", "checkbox",
+];
+
+/** Gibt den JSON-Spalten einer Feldzeile die Form, die der Baukasten erwartet. */
+export const alsFeld = <T extends { options: Json; settings: Json }>(zeile: T) => ({
+  ...zeile,
+  options: Array.isArray(zeile.options) ? ausJson<string[]>(zeile.options) : [],
+  settings: ausJson<FormField["settings"] | null>(zeile.settings) ?? {},
+});

@@ -1,29 +1,14 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, Trash2, Lock } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { UmbenennenFeld } from "./UmbenennenFeld";
-import { Label } from "@/components/ui/label";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Lock } from "lucide-react";
+import { Namensliste } from "./Namensliste";
+import { Feld } from "@/components/ui/feld";
 import {
   aendereAblage, dokumentSchluessel, legeAblageAn, loescheAblage, zaehleDokumenteJeAblage,
 } from "@/daten/dokumente";
-import { useToast } from "@/hooks/use-toast";
 import { useWoerter } from "@/hooks/useBranding";
-import { useDokumentkategorien, type Dokumentkategorie } from "@/hooks/useDokumentkategorien";
-import { Feld } from "@/components/ui/feld";
-import { Rueckfrage } from "@/components/ui/rueckfrage";
-import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
-import { kurzname } from "@/lib/kurzname";
-
+import { useDokumentkategorien } from "@/hooks/useDokumentkategorien";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /**
  * Übersetzt die Fremdschlüssel-Meldung beim Löschen einer Ablage in einen
@@ -46,29 +31,56 @@ export function bremse(meldung: string, satzung: string): string {
   return meldung;
 }
 
-const STUFEN = [
+interface Stufe {
+  value: string;
+  /** Recht, das zum Hineinsehen nötig ist; `null` heißt: jedes Mitglied. */
+  recht: string | null;
+  label: string;
+  hinweis: string;
+}
+
+const STUFEN: Stufe[] = [
   {
     value: "alle",
-    recht: null as string | null,
+    recht: null,
     label: "Alle Mitglieder",
     hinweis: "Jedes Mitglied sieht und öffnet, was hier liegt.",
   },
   {
     value: "leitung",
-    recht: "profiles.view_all" as string | null,
+    recht: "profiles.view_all",
     label: "Nur die Leitung",
     hinweis: "Wer die Mitgliederdaten sehen darf, sieht auch diese Ablage.",
   },
   {
     value: "verwaltung",
-    recht: "documents.manage" as string | null,
+    recht: "documents.manage",
     label: "Nur die Dokumentenverwaltung",
     hinweis: "Nur, wer Dokumente hochlädt und löscht.",
   },
 ];
 
-function stufeVon(recht: string | null): string {
-  return STUFEN.find((s) => s.recht === recht)?.value ?? "verwaltung";
+const stufeVon = (recht: string | null) => STUFEN.find((s) => s.recht === recht)?.value ?? "verwaltung";
+const rechtFuer = (stufe: string) => STUFEN.find((s) => s.value === stufe)?.recht ?? null;
+
+const dokumente = (anzahl: number) => `${anzahl} Dokument${anzahl === 1 ? "" : "e"}`;
+
+function StufenAuswahl({ id, wert, onWahl, label }: {
+  /** Kennung vom umgebenden `Feld`. */
+  id?: string;
+  wert: string;
+  onWahl: (stufe: string) => void;
+  label?: string;
+}) {
+  return (
+    <Auswahl
+      wert={wert}
+      onWechsel={onWahl}
+      optionen={STUFEN.map((s) => ({ wert: s.value, label: s.label }))}
+      id={id} aria-label={label}
+      className="h-10"
+    />
+  );
 }
 
 /**
@@ -79,18 +91,10 @@ function stufeVon(recht: string | null): string {
  * in der Richtlinie nachziehen.
  */
 export default function DokumentkategorienAdmin() {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const woerter = useWoerter();
-  const [neuOffen, setNeuOffen] = useState(false);
-  const [neuLabel, setNeuLabel] = useState("");
   const [neuStufe, setNeuStufe] = useState("alle");
-  const [bearbeitet, setBearbeitet] = useState<string | null>(null);
-  const [entwurf, setEntwurf] = useState("");
-  const [loeschen, setLoeschen] = useState<string | null>(null);
-
-  const { data: kategorien = [], isLoading } = useDokumentkategorien();
-
+  const { data: ablagen = [], isLoading } = useDokumentkategorien();
   // Die Zahl warnt, bevor jemand eine Ablage löschen will, an der noch
   // Dokumente hängen.
   const { data: verwendung = {} } = useQuery({
@@ -98,204 +102,68 @@ export default function DokumentkategorienAdmin() {
     queryFn: zaehleDokumenteJeAblage,
   });
 
-  const frisch = () => {
-    // Ablagen, Zählung und die Dokumente selbst.
-    queryClient.invalidateQueries({ queryKey: dokumentSchluessel.alle });
-  };
-
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("document_categories", plaetze),
-    onSettled: frisch,
-    meta: { fehler: "Reihenfolge nicht gespeichert" },
-  });
-
-  const anlegen = useMutation({
-    mutationFn: async () => {
-      const key = kurzname(neuLabel);
-      if (!key) throw new Error("Bitte einen Namen eingeben.");
-      await legeAblageAn({
-        key,
-        label: neuLabel.trim(),
-        sort_order: naechsterPlatz(kategorien),
-        required_permission: STUFEN.find((s) => s.value === neuStufe)?.recht ?? null,
-      });
-    },
-    onSuccess: () => { setNeuOffen(false); setNeuLabel(""); setNeuStufe("alle"); frisch(); },
-    meta: { fehler: "Nicht angelegt" },
-  });
-
-  const umbenennen = useMutation({
-    mutationFn: ({ key, label }: { key: string; label: string }) => aendereAblage(key, { label }),
-    onSuccess: () => { setBearbeitet(null); frisch(); },
-    meta: { fehler: "Nicht geändert" },
-  });
+  // Ablagen, Zählung und die Dokumente selbst.
+  const frisch = () => queryClient.invalidateQueries({ queryKey: dokumentSchluessel.alle });
 
   const stufeSetzen = useMutation({
     mutationFn: ({ key, stufe }: { key: string; stufe: string }) =>
-      aendereAblage(key, { required_permission: STUFEN.find((s) => s.value === stufe)?.recht ?? null }),
+      aendereAblage(key, { required_permission: rechtFuer(stufe) }),
     onSuccess: frisch,
     meta: { fehler: "Nicht geändert" },
   });
 
-  const entfernen = useMutation({
-    mutationFn: loescheAblage,
-    onSuccess: frisch,
-    onError: (err: Error) =>
-      toast({
-        title: "Nicht gelöscht",
-        description: bremse(err.message, woerter.satzung),
-        variant: "destructive",
-      }),
-  });
-
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
+    <Namensliste
+      tabelle="document_categories"
+      eintraege={ablagen}
+      laedt={isLoading}
+      frisch={frisch}
+      titel={`Ablagen für ${woerter.dokumente}`}
+      erklaerung="Wonach die Dokumente sortiert sind – und wer hineinsehen darf."
+      einzahl="Ablage"
+      platzhalter="z. B. Versicherungen"
+      leer="Noch keine Ablage. Ohne mindestens eine lässt sich nichts hochladen."
+      onAnlegen={async (neu) => {
+        await legeAblageAn({ ...neu, required_permission: rechtFuer(neuStufe) });
+        setNeuStufe("alle");
+      }}
+      onUmbenennen={(key, label) => aendereAblage(key, { label })}
+      onLoeschen={loescheAblage}
+      // Beim Bearbeiten steht der gespeicherte Text da, mit Platzhalter: Wer
+      // „{satzung}“ sieht, versteht, warum die Ablage bei ihm anders heißt.
+      rohName={(k) => k.rohLabel}
+      zusatz={(k) => (
+        <>
+          {verwendung[k.key] ? dokumente(verwendung[k.key]) : "leer"}
+          {k.required_permission && (
+            <>
+              {" · "}
+              <Lock size={11} className="inline -mt-0.5" />{" "}
+              {STUFEN.find((s) => s.recht === k.required_permission)?.label}
+            </>
+          )}
+        </>
+      )}
+      steuerung={(k) => (
+        <span className="w-64 shrink-0">
+          <StufenAuswahl
+            label={`Wer sieht ${k.label}?`}
+            wert={stufeVon(k.required_permission)}
+            onWahl={(stufe) => stufeSetzen.mutate({ key: k.key, stufe })}
+          />
+        </span>
+      )}
+      neuFelder={
         <div>
-          <h2 className="font-serif text-lg font-semibold">Ablagen für {woerter.dokumente}</h2>
-          <p className="text-sm text-muted-foreground max-w-prose">
-            Wonach die Dokumente sortiert sind – und wer hineinsehen darf.
-          </p>
+          <Feld label="Wer sieht sie?" labelClassName="text-sm">
+            <StufenAuswahl wert={neuStufe} onWahl={setNeuStufe} />
+          </Feld>
+          <p className="mt-1 text-xs text-muted-foreground">{STUFEN.find((s) => s.value === neuStufe)?.hinweis}</p>
         </div>
-        {!neuOffen && (
-          <Button size="sm" onClick={() => setNeuOffen(true)}>
-            <Plus size={15} className="mr-1" /> Ablage anlegen
-          </Button>
-        )}
-      </div>
-
-      {neuOffen && (
-        <div className="rounded-lg border bg-card p-4 mb-4 space-y-3">
-          <div>
-            <Label htmlFor="ablage-name" className="text-sm">Name</Label>
-            <Input
-              id="ablage-name" value={neuLabel} autoFocus
-              onChange={(e) => setNeuLabel(e.target.value)}
-              onKeyDown={(e) => { if (e.key === "Enter" && neuLabel.trim()) anlegen.mutate(); }}
-              placeholder="z. B. Versicherungen"
-            />
-          </div>
-          <div>
-            <Feld label="Wer sieht sie?" labelClassName="text-sm">
-              <Select value={neuStufe} onValueChange={setNeuStufe}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {STUFEN.map((s) => (
-                    <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </Feld>
-            <p className="mt-1 text-xs text-muted-foreground">
-              {STUFEN.find((s) => s.value === neuStufe)?.hinweis}
-            </p>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button variant="ghost" onClick={() => setNeuOffen(false)}>Abbrechen</Button>
-            <Button disabled={!neuLabel.trim() || anlegen.isPending} onClick={() => anlegen.mutate()}>
-              Anlegen
-            </Button>
-          </div>
-        </div>
-      )}
-
-      {isLoading ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">Lade Ablagen …</p>
-      ) : kategorien.length === 0 ? (
-        <p className="py-8 text-center text-sm text-muted-foreground">
-          Noch keine Ablage. Ohne mindestens eine lässt sich nichts hochladen.
-        </p>
-      ) : (
-        <SortierbareListe
-          eintraege={kategorien}
-          schluessel={(k: Dokumentkategorie) => k.key}
-          onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
-          className="divide-y rounded-lg border bg-card overflow-hidden"
-        >
-          {(k: Dokumentkategorie, griff) => {
-            const anzahl = verwendung[k.key] ?? 0;
-            return (
-              <>
-                <div className="flex flex-wrap items-center gap-2 p-3">
-                  {griff}
-                  <span className="min-w-0 flex-1 basis-[calc(100%-2.25rem)] sm:basis-auto">
-                    {bearbeitet === k.key ? (
-                      <UmbenennenFeld
-                        wert={entwurf}
-                        setWert={setEntwurf}
-                        uebernehmen={() => umbenennen.mutate({ key: k.key, label: entwurf })}
-                        abbrechen={() => setBearbeitet(null)}
-                      />
-                    ) : (
-                      // Der Name war anklickbar, sah aber nicht danach aus.
-                      <button
-                        type="button"
-                        className="text-left hover:underline"
-                        title="Umbenennen"
-                        aria-label={`Ablage ${k.label} umbenennen`}
-                        // Beim Bearbeiten steht der gespeicherte Text da, mit
-                        // Platzhalter: Wer „{satzung}“ sieht, versteht, warum
-                        // die Ablage bei ihm anders heisst.
-                        onClick={() => { setBearbeitet(k.key); setEntwurf(k.rohLabel); }}
-                      >
-                        <span className="font-medium text-sm">{k.label}</span>
-                        <span className="block text-xs text-muted-foreground">
-                          {anzahl === 0 ? "leer" : `${anzahl} Dokument${anzahl === 1 ? "" : "e"}`}
-                          {k.required_permission && (
-                            <>
-                              {" · "}
-                              <Lock size={11} className="inline -mt-0.5" />{" "}
-                              {STUFEN.find((s) => s.recht === k.required_permission)?.label}
-              </>
-                          )}
-                        </span>
-                      </button>
-                    )}
-                  </span>
-
-                  <span className="w-64 shrink-0">
-                    <Select
-                      value={stufeVon(k.required_permission)}
-                      onValueChange={(stufe) => stufeSetzen.mutate({ key: k.key, stufe })}
-                    >
-                      <SelectTrigger aria-label={`Wer sieht ${k.label}?`}><SelectValue /></SelectTrigger>
-                      <SelectContent>
-                        {STUFEN.map((s) => (
-                          <SelectItem key={s.value} value={s.value}>{s.label}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </span>
-
-                  {/* Der Platz bleibt stehen, damit die Zeilen fluchten. */}
-                  <span className="w-10 shrink-0 flex justify-center">
-                    {bearbeitet !== k.key && (
-                      <Button
-                        variant="ghost" size="icon"
-                        aria-label={`Ablage ${k.label} löschen`}
-                        title={anzahl > 0 ? `Enthält noch ${anzahl} Dokument${anzahl === 1 ? "" : "e"}` : "Löschen"}
-                        disabled={anzahl > 0}
-                        aria-expanded={loeschen === k.key}
-                        onClick={() => setLoeschen(loeschen === k.key ? null : k.key)}
-                      >
-                        <Trash2 size={15} className="text-destructive" />
-                      </Button>
-                    )}
-                  </span>
-                </div>
-                {loeschen === k.key && (
-                  <Rueckfrage
-                    className="border-t p-3"
-                    frage={`Ablage „${k.label}“ löschen?`}
-                    onBestaetigen={() => { entfernen.mutate(k.key); setLoeschen(null); }}
-                    onAbbrechen={() => setLoeschen(null)}
-                  />
-                )}
-              </>
-            );
-          }}
-        </SortierbareListe>
-      )}
-    </div>
+      }
+      gesperrt={(k) => (verwendung[k.key] ? `Enthält noch ${dokumente(verwendung[k.key])}` : null)}
+      loeschfrage={(k) => ({ frage: `Ablage „${k.label}“ löschen?` })}
+      loeschfehler={(meldung) => bremse(meldung, woerter.satzung)}
+    />
   );
 }

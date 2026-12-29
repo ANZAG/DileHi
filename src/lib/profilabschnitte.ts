@@ -1,5 +1,5 @@
-import { moduleOn, type ModuleState } from "@/hooks/useModule";
-import type { Beitragsmodell } from "@/hooks/useBeitragsmodell";
+import { moduleOn, type ModuleState } from "@/lib/module";
+import type { Beitragsmodell } from "@/lib/beitragsstufen";
 
 /**
  * Was im Profil unter „Mitgliedschaft“ überhaupt zu entscheiden ist.

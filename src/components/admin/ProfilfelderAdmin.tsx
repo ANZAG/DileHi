@@ -1,32 +1,17 @@
-import { useEffect, useState } from "react";
+import { useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Eye, EyeOff, Loader2, Save, Plus } from "lucide-react";
+import { Eye, EyeOff, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
-import { mitgliedSchluessel, schalteProfilbereich, speichereProfilfelder } from "@/daten/mitglieder";
-import { useToast } from "@/hooks/use-toast";
-import FieldListEditor from "@/components/event-forms/FieldListEditor";
-import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
-import type { FormField } from "@/components/event-forms/types";
-import { useProfilfelder, PROFIL_FELDTYPEN, type Profilfeld } from "@/hooks/useProfilfelder";
+import { mitgliedSchluessel, schalteProfilbereich } from "@/daten/mitglieder";
+import { useProfilfelder, type Profilfeld } from "@/hooks/useProfilfelder";
 import { useAntragsfelder } from "@/hooks/useAntragsfelder";
-import { alsJson } from "@/lib/json";
-import { Rueckfrage } from "@/components/ui/rueckfrage";
-import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
-import { sitzungsmerker } from "@/lib/merker";
+import { Auswahl } from "@/components/ui/auswahl";
+import { neueFeldkennung } from "@/daten/felder";
+import { FeldBaukasten } from "@/components/admin/FeldBaukasten";
+import { useFeldEntwurf } from "@/hooks/useFeldEntwurf";
 
-/**
- * Ungespeicherte Felder überleben einen Reiterwechsel in der Verwaltung. Die
- * Reiter sind Knöpfe, keine Links, und bauen diese Ansicht ab – ohne den
- * Entwurf im Sitzungsspeicher wäre die Arbeit dann weg.
- */
-const ENTWURF = "ding.profilfelder.entwurf";
-
-const gemerkterEntwurf = () => sitzungsmerker.liesJson<Profilfeld[]>(ENTWURF);
-const entwurfMerken = (felder: Profilfeld[] | null) =>
-  sitzungsmerker.setze(ENTWURF, felder && JSON.stringify(felder));
+/** Eigene Felder stehen im Profil hinter den fertigen Bereichen. */
+const HINTER_DEN_BEREICHEN = 1000;
 
 /**
  * Was im Mitgliederprofil steht.
@@ -45,24 +30,18 @@ const entwurfMerken = (felder: Profilfeld[] | null) =>
  * Passwortwechsel wäre keins.
  */
 export default function ProfilfelderAdmin() {
-  const { toast } = useToast();
   const queryClient = useQueryClient();
-  const { data: gespeichert = [], isLoading } = useProfilfelder();
-
-  const bereiche = gespeichert.filter((f) => f.block_key);
-  const [wiederhergestellt] = useState(gemerkterEntwurf);
-  const [felder, setFelder] = useState<Profilfeld[]>(wiederhergestellt ?? []);
-  const [offen, setOffen] = useState<string | null>(null);
-  const [geaendert, setGeaendert] = useState(!!wiederhergestellt);
-  const [verwerfenFragen, setVerwerfenFragen] = useState(false);
-
-  useEffect(() => {
-    if (!geaendert) setFelder(gespeichert.filter((f) => !f.block_key));
-  }, [gespeichert, geaendert]);
-
-  useEffect(() => {
-    entwurfMerken(geaendert ? felder : null);
-  }, [felder, geaendert]);
+  const { data: gespeichert, isLoading } = useProfilfelder();
+  const { bereiche, eigene } = useMemo(() => ({
+    bereiche: (gespeichert ?? []).filter((f) => f.block_key),
+    eigene: (gespeichert ?? []).filter((f) => !f.block_key),
+  }), [gespeichert]);
+  const entwurf = useFeldEntwurf({
+    tabelle: "profile_fields",
+    schluessel: mitgliedSchluessel.profilfelder(),
+    gespeichert: eigene,
+    ab: HINTER_DEN_BEREICHEN,
+  });
 
   const bereichSchalten = useMutation({
     mutationFn: (feld: Profilfeld) => schalteProfilbereich(feld.id, !feld.is_active),
@@ -70,47 +49,16 @@ export default function ProfilfelderAdmin() {
     meta: { fehler: "Nicht geändert" },
   });
 
-  const speichern = useMutation({
-    mutationFn: async () => {
-      await speichereProfilfelder(
-        gespeichert.filter((f) => !f.block_key).map((f) => f.id),
-        felder.map((feld, i) => ({
-          id: feld.id,
-          type: feld.type,
-          label: feld.label,
-          description: feld.description,
-          required: feld.required,
-          // Nach den Bereichen einsortieren, damit „Weitere Angaben“ im Profil
-          // unter den fertigen Bloecken steht.
-          sort_order: 1000 + (i + 1) * 10,
-          options: feld.options ?? [],
-          settings: alsJson(feld.settings ?? {}),
-        })),
-      );
-    },
-    onSuccess: () => {
-      setGeaendert(false);
-      queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.profilfelder() });
-      toast({ variant: "erfolg", title: "Gespeichert" });
-    },
-    meta: { fehler: "Nicht gespeichert" },
-  });
-
   if (isLoading) {
     return <p className="py-8 text-center text-sm text-muted-foreground">Lade Profilfelder …</p>;
   }
-  if (gespeichert.length === 0) {
+  if (!gespeichert?.length) {
     return (
       <p className="py-8 text-center text-sm text-muted-foreground">
         Keine Profilfelder gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
       </p>
     );
   }
-
-  const aendern = (neue: FormField[]) => {
-    setFelder(neue as Profilfeld[]);
-    setGeaendert(true);
-  };
 
   return (
     <div className="space-y-8">
@@ -131,8 +79,6 @@ export default function ProfilfelderAdmin() {
                   <span className="block text-xs text-muted-foreground">{b.description}</span>
                 )}
               </span>
-              {/* „Abschalten“ als Name widersprach dem sichtbaren „sichtbar“;
-                  den Zustand trägt jetzt aria-pressed. */}
               <Button
                 variant="ghost" size="sm"
                 onClick={() => bereichSchalten.mutate(b)}
@@ -148,79 +94,25 @@ export default function ProfilfelderAdmin() {
         </ul>
       </div>
 
-      <div>
-        <div className="flex flex-wrap items-start justify-between gap-3 mb-3">
-          <div>
+      <FeldBaukasten
+        entwurf={entwurf}
+        abschnitt="Weitere Angaben"
+        leer="Noch keine eigenen Felder. Der Abschnitt „Weitere Angaben“ erscheint im Profil erst, wenn es welche gibt."
+        einleitung={
+          <>
             <h2 className="font-serif text-base font-semibold">Eigene Felder</h2>
             <p className="text-sm text-muted-foreground max-w-prose">
               Für Angaben, die nur ihr braucht, etwa T-Shirt-Größe oder Instrument; Mitglieder finden sie im Profil unter „Weitere Angaben“. Frag nur, was ihr wirklich braucht – jede Angabe müsst ihr auch schützen.
             </p>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            {geaendert && (
-              <span role="status" className="text-xs font-medium text-zustand-warnung">
-                Nicht gespeicherte Änderungen
-              </span>
-            )}
-            {geaendert && (
-              <Button
-                size="sm" variant="ghost"
-                aria-expanded={verwerfenFragen}
-                onClick={() => setVerwerfenFragen(!verwerfenFragen)}
-              >
-                Verwerfen
-              </Button>
-            )}
-            <Button
-              size="sm"
-              disabled={!geaendert || speichern.isPending}
-              onClick={() => speichern.mutate()}
-            >
-              {speichern.isPending
-                ? <Loader2 size={15} className="mr-1 animate-spin" />
-                : <Save size={15} className="mr-1" />}
-              Speichern
-            </Button>
-          </div>
-        </div>
-
-        {geaendert && verwerfenFragen && (
-          <Rueckfrage
-            className="mb-3 rounded-lg border bg-card p-3"
-            frage="Ungespeicherte Änderungen an den eigenen Feldern verwerfen?"
-            hinweis="Danach stehen wieder die gespeicherten Felder da."
-            bestaetigen="Ja, verwerfen"
-            onBestaetigen={() => {
-              setVerwerfenFragen(false);
-              setGeaendert(false);
-            }}
-            onAbbrechen={() => setVerwerfenFragen(false)}
+          </>
+        }
+        dazwischen={
+          <AusDemAntrag
+            vorhanden={entwurf.felder}
+            uebernehmen={(feld) => entwurf.aendern([...entwurf.felder, feld])}
           />
-        )}
-        <VerlassenSchutz
-          aktiv={geaendert}
-          hinweis="Der Entwurf bleibt in diesem Browserfenster erhalten, bis du ihn speicherst oder verwirfst – nach dem Schließen des Fensters nicht mehr."
-          className="mb-3 rounded-lg border bg-card p-3"
-        />
-
-        <AusDemAntrag
-          vorhanden={felder}
-          uebernehmen={(feld) => aendern([...felder, feld])}
-        />
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 mt-3">
-          <FieldListEditor
-            fields={felder}
-            onChange={aendern}
-            activeId={offen}
-            onActiveChange={setOffen}
-            nurTypen={PROFIL_FELDTYPEN}
-          />
-          <div className="lg:sticky lg:top-20 self-start w-full">
-            <Vorschau felder={felder} hervorgehoben={offen} />
-          </div>
-        </div>
-      </div>
+        }
+      />
     </div>
   );
 }
@@ -256,7 +148,7 @@ function AusDemAntrag({ vorhanden, uebernehmen }: {
       options: quelle.options,
       settings: quelle.settings,
       // Neue Kennung: Es ist ein eigenes Feld, keine Verknuepfung.
-      id: `neu-${crypto.randomUUID()}`,
+      id: neueFeldkennung(),
       block_key: null,
       module: null,
       is_active: true,
@@ -268,51 +160,16 @@ function AusDemAntrag({ vorhanden, uebernehmen }: {
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/30 p-3">
       <span className="text-sm text-muted-foreground">Aus dem Aufnahmeantrag übernehmen:</span>
-      <Select value={gewaehlt} onValueChange={setGewaehlt}>
-        <SelectTrigger className="h-8 w-56"><SelectValue placeholder="Frage wählen" /></SelectTrigger>
-        <SelectContent>
-          {moeglich.map((f) => (
-            <SelectItem key={f.id} value={f.id}>{f.label}</SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+      <Auswahl
+        wert={gewaehlt}
+        onWechsel={setGewaehlt}
+        optionen={moeglich.map((f) => ({ wert: f.id, label: f.label }))}
+        platzhalter="Frage wählen"
+        className="h-8 w-56"
+      />
       <Button size="sm" variant="outline" disabled={!gewaehlt} onClick={nehmen}>
         <Plus size={15} className="mr-1" /> Übernehmen
       </Button>
-    </div>
-  );
-}
-
-function Vorschau({ felder, hervorgehoben }: { felder: Profilfeld[]; hervorgehoben: string | null }) {
-  const [werte, setWerte] = useState<Record<string, unknown>>({});
-  if (felder.length === 0) {
-    return (
-      <div className="rounded-lg border bg-card p-4 text-sm text-muted-foreground">
-        Noch keine eigenen Felder. Der Abschnitt „Weitere Angaben“ erscheint im
-        Profil erst, wenn es welche gibt.
-      </div>
-    );
-  }
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-3">Vorschau</p>
-      {/* Nachbau der Profilseite, keine Überschrift dieser Seite: als <h2>
-          stünde sie in der Gliederung über den Abschnitten, die sie zeigt. */}
-      <p className="font-serif text-lg font-semibold mb-3">Weitere Angaben</p>
-      <div className="space-y-4">
-        {felder.map((feld) => (
-          <div
-            key={feld.id}
-            className={`rounded-md ${hervorgehoben === feld.id ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-card" : ""}`}
-          >
-            <FormFieldRenderer
-              field={feld}
-              value={werte[feld.id]}
-              onChange={(v) => setWerte({ ...werte, [feld.id]: v })}
-            />
-          </div>
-        ))}
-      </div>
     </div>
   );
 }

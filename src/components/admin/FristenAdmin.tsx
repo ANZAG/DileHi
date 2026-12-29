@@ -3,7 +3,6 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Loader2, Plus, Repeat, RotateCcw, Save, Sparkles, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   fristSchluessel, ladeBescheidangaben, ladeFristen, loescheFrist, setzeFristErledigt, speichereFrist,
   type Frist, type Fristkategorie,
@@ -14,6 +13,7 @@ import { datumDe, heuteIso, plusMonate, tageBis } from "@/lib/datum";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { Auswahl, ausTabelle } from "@/components/ui/auswahl";
 
 
 type Kategorie = Fristkategorie;
@@ -331,12 +331,11 @@ function FristFormular({ frist, rollen, pending, onSpeichern, onAbbrechen }: {
         </div>
         <div>
           <Feld label="Bereich" labelClassName="text-xs">
-            <Select value={f.category ?? "other"} onValueChange={(v) => setze({ category: v as Kategorie })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={f.category ?? "other"}
+              onWechsel={(v) => setze({ category: v as Kategorie })}
+              optionen={ausTabelle(KATEGORIE)}
+            />
           </Feld>
         </div>
         <div>
@@ -366,13 +365,14 @@ function FristFormular({ frist, rollen, pending, onSpeichern, onAbbrechen }: {
         </div>
         <div className="sm:col-span-2">
           <Feld label="Zuständig" labelClassName="text-xs">
-            <Select value={f.responsible_role ?? ALLE} onValueChange={(v) => setze({ responsible_role: v === ALLE ? null : v })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={ALLE}>Alle mit dem Recht „Fristen verwalten“</SelectItem>
-                {rollen.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={f.responsible_role ?? ALLE}
+              onWechsel={(v) => setze({ responsible_role: v === ALLE ? null : v })}
+              optionen={[
+                { wert: ALLE, label: "Alle mit dem Recht „Fristen verwalten“" },
+                ...rollen.map((r) => ({ wert: r.key, label: r.label })),
+              ]}
+            />
           </Feld>
         </div>
         <div className="sm:col-span-2">

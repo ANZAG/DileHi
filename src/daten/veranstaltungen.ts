@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { nochAktuellFilter } from "@/components/events/nochAktuell";
+import { nochAktuellFilter } from "@/lib/nochAktuell";
 import { supabase } from "@/integrations/supabase/client";
 import { alsJson } from "@/lib/json";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import { alsFormField, type FormAnswer, type FormField, type FormResponse } from "@/components/event-forms/types";
-import type { Attendee } from "@/components/events/types";
+import { alsFeld, type FormAnswer, type FormField, type FormResponse } from "@/lib/formularfelder";
 import type { AuftrittTermin } from "@/lib/auftritte.mjs";
+import type { Attendee } from "@/lib/termine";
 
 /**
  * Datenzugriff für Veranstaltungen und ihre Anmeldeformulare.
@@ -356,68 +356,7 @@ export async function ladeFelder(formId: string): Promise<FormField[]> {
     .eq("form_id", formId)
     .order("sort_order");
   if (error) throw error;
-  return data.map(alsFormField);
-}
-
-/** Neue Fragen tragen im Entwurf eine vorläufige Kennung, bis die Datenbank ihnen eine gibt. */
-const istNeu = (feld: Pick<FormField, "id">) => feld.id.startsWith("new-");
-
-/**
- * Was beim Speichern eines Entwurfs zu tun ist: Fragen, die im Entwurf fehlen,
- * werden gelöscht; neue angelegt; die übrigen geändert. Die Reihenfolge im
- * Entwurf wird zur `sort_order` – über neue und bestehende hinweg.
- */
-export function felderAbgleich(formId: string, gespeicherteIds: string[], entwurf: FormField[]) {
-  const behalten = entwurf.filter((f) => !istNeu(f)).map((f) => f.id);
-  const nummeriert = entwurf.map((f, i) => ({ f, i }));
-  return {
-    loeschen: gespeicherteIds.filter((id) => !behalten.includes(id)),
-    anlegen: nummeriert
-      .filter(({ f }) => istNeu(f))
-      .map(({ f, i }) => ({
-        form_id: formId,
-        type: f.type,
-        label: f.label,
-        description: f.description,
-        required: f.required,
-        sort_order: i,
-        options: f.options || [],
-        settings: alsJson(f.settings || {}),
-      })),
-    aendern: nummeriert
-      .filter(({ f }) => !istNeu(f))
-      .map(({ f, i }) => ({
-        id: f.id,
-        aenderung: {
-          label: f.label,
-          description: f.description,
-          required: f.required,
-          options: f.options || [],
-          settings: alsJson(f.settings || {}),
-          sort_order: i,
-        },
-      })),
-  };
-}
-
-export async function speichereFelder(formId: string, gespeicherteIds: string[], entwurf: FormField[]): Promise<void> {
-  const { loeschen, anlegen, aendern } = felderAbgleich(formId, gespeicherteIds, entwurf);
-
-  if (loeschen.length > 0) {
-    const { error } = await supabase.from("event_form_fields").delete().in("id", loeschen);
-    if (error) throw error;
-  }
-  if (anlegen.length > 0) {
-    const { error } = await supabase.from("event_form_fields").insert(anlegen);
-    if (error) throw error;
-  }
-  // Der Client wirft bei einem Fehler nicht – er steht in der Antwort und muss
-  // dort abgeholt werden.
-  const antworten = await Promise.all(
-    aendern.map(({ id, aenderung }) => supabase.from("event_form_fields").update(aenderung).eq("id", id)),
-  );
-  const fehler = antworten.find((a) => a.error)?.error;
-  if (fehler) throw fehler;
+  return data.map(alsFeld);
 }
 
 // ── Anmeldungen ─────────────────────────────────────────────────────────────

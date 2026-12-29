@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aggregateCatering, nenntAllergie, NO_DIET_ANSWER } from "@/components/evaluation/aggregateCatering";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 // Das ist die Zahl, nach der eingekauft wird. Ein Fehler darin faellt niemandem
 // auf, bevor das Essen ausgeht.

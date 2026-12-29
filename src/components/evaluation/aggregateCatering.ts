@@ -1,4 +1,4 @@
-import type { FormAnswer, FormField, FormResponse } from "@/components/event-forms/types";
+import type { FormAnswer, FormField, FormResponse } from "@/lib/formularfelder";
 import type { AllergyNote, CateringDay } from "./EvalCatering";
 
 /** Schlüssel für Antworten ohne Angabe der Ernährungsweise. */

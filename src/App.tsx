@@ -16,6 +16,7 @@ import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import InstallHint from "./components/InstallHint";
 import SprachWeiche from "./components/SprachWeiche";
 import { ZUSATZSPRACHEN, nurDeutsch, pfadOhneSprache } from "./lib/sprachen.mjs";
+import { Ladekreis } from "@/components/ui/ladekreis";
 
 // Alle übrigen Seiten werden erst beim Aufruf nachgeladen. Das hält vor allem
 // den Mitgliederbereich aus dem ersten Laden heraus – dort hängen Leaflet
@@ -92,12 +93,7 @@ const PageLoader = () => {
   }, []);
 
   if (!langsam) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <span className="sr-only">Seite wird geladen …</span>
-      </div>
-    );
+    return <Ladekreis className="min-h-screen" />;
   }
 
   return (

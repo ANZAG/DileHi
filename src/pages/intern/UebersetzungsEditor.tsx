@@ -20,6 +20,7 @@ import { invokeFunction } from "@/lib/functionError";
 import { SPRACHNAMEN, ZUSATZSPRACHEN, sprachPfad, type Zusatzsprache } from "@/lib/sprachen.mjs";
 import { pfadVon } from "@/lib/auffindbarkeit.mjs";
 import "@puckeditor/core/puck.css";
+import { NichtDa } from "@/components/NichtDa";
 
 /** Zurück zur Seitenliste – dort steht der Stand aller Sprachen. */
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -129,14 +130,7 @@ export default function UebersetzungsEditor() {
   }
 
   if (!page || !stand) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Diese Seite gibt es nicht.</p>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link to={ZURUECK}>Zur Verwaltung</Link>
-        </Button>
-      </div>
-    );
+    return <NichtDa text="Diese Seite gibt es nicht." zurueck={ZURUECK} ziel="Zur Verwaltung" />;
   }
 
   const zustand = sprachstand(fassung);

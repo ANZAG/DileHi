@@ -6,7 +6,7 @@ import OrganisationsformWahl from "../OrganisationsformWahl";
 import { FORMEN, form, type OrgForm } from "@/lib/organisationsform";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 import { Abschnitt, AufklappAbschnitt, Feld, BescheidHinweis } from "./teile";
-import { type Erscheinungsbild } from "./typen";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
 
 /** Wer der Verein ist: Organisationsform, Name und Anschrift, Gemeinnützigkeit. */
 

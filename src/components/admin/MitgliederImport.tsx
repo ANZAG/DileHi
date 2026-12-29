@@ -13,6 +13,7 @@ import {
   type Feld, type ImportStatus, type Pruefung,
 } from "@/lib/import";
 import { speichereAls } from "@/lib/herunterladen";
+import { Auswahl } from "@/components/ui/auswahl";
 
 type Ergebnis =
   | { email: string; status: "created"; userId: string; warning?: string }
@@ -300,12 +301,12 @@ export default function MitgliederImport({ rollen, standardRolle }: { rollen: { 
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <span className="text-xs font-medium">Rolle für alle neuen Mitglieder</span>
-                  <Select value={rolle} onValueChange={setRolle}>
-                    <SelectTrigger className="h-9 mt-1"><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      {rollen.map((r) => <SelectItem key={r.key} value={r.key}>{r.label}</SelectItem>)}
-                    </SelectContent>
-                  </Select>
+                  <Auswahl
+                    wert={rolle}
+                    onWechsel={setRolle}
+                    optionen={rollen.map((r) => ({ wert: r.key, label: r.label }))}
+                    className="mt-1"
+                  />
                 </div>
                 <label className="flex items-start gap-2 text-sm cursor-pointer">
                   <input type="checkbox" className="mt-1 h-4 w-4 accent-primary" checked={einladen} onChange={(e) => setEinladen(e.target.checked)} />

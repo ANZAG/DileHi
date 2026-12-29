@@ -7,6 +7,7 @@ import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import { entferneDateien } from "@/daten/ablage";
 
 interface PersonaRow {
   id: string;
@@ -61,8 +62,7 @@ export default function PersonaPublishAdmin() {
         }
       } else {
         publicPaths = [];
-        const old = persona.public_images ?? [];
-        if (old.length > 0) await supabase.storage.from("gallery").remove(old);
+        await entferneDateien("gallery", persona.public_images ?? []);
       }
 
       await setzeSteckbriefOeffentlich(persona.id, next, publicPaths);

@@ -1,11 +1,10 @@
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useMemo } from "react";
-import { aktiveNachName, useMitgliederverzeichnis } from "@/daten/mitglieder";
+import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { Hilfe } from "@/components/Hilfe";
 import { TERMIN_GRENZEN, zeichenAnzeige } from "./zeichengrenzen";
-import type { AuftrittAngaben } from "./types";
+import type { AuftrittAngaben } from "@/lib/termine";
+import { Auswahl } from "@/components/ui/auswahl";
 
 interface Props {
   title: string; setTitle: (v: string) => void;
@@ -62,7 +61,7 @@ export default function EventFormDialog({
   auftritt, setAuftritt,
 }: Props) {
   const { data: verzeichnis } = useMitgliederverzeichnis({ enabled: !!canChangeOrganizer && isEdit });
-  const members = useMemo(() => aktiveNachName(verzeichnis ?? []), [verzeichnis]);
+  const members = verzeichnis?.filter((m) => m.is_active) ?? [];
 
   return (
     <div className="space-y-4">
@@ -105,16 +104,13 @@ export default function EventFormDialog({
       {isEdit && canChangeOrganizer && setOrganizerId && organizerId && (
         <div>
           <label htmlFor="efd-organizer" className="text-sm font-medium">Organisator</label>
-          <Select value={organizerId} onValueChange={setOrganizerId}>
-            <SelectTrigger>
-              <SelectValue placeholder="Organisator wählen" />
-            </SelectTrigger>
-            <SelectContent>
-              {members.map((m) => (
-                <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Auswahl
+            wert={organizerId}
+            onWechsel={setOrganizerId}
+            optionen={members.map((m) => ({ wert: m.id, label: m.display_name }))}
+            platzhalter="Organisator wählen"
+            className="h-10"
+          />
         </div>
       )}
       <div className="flex items-center gap-4">

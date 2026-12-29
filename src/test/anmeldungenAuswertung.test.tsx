@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import EventFormEvaluation from "@/pages/intern/EventFormEvaluation";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 const felder = [
   { id: "f-allergie", label: "Allergien", type: "text", sort_order: 1, settings: {}, options: null },

@@ -1,3 +1,5 @@
+import { datumDe, heuteIso } from "@/lib/datum";
+
 /**
  * Inventar und Ausleihe: Typen, Beschriftungen und das Rechnen. Was mit der
  * Datenbank spricht, steht in `daten/inventar.ts`.
@@ -52,12 +54,6 @@ export const STATUS: Record<AusleihStatus, string> = {
   returned: "Zurück",
 };
 
-/** Heute als YYYY-MM-DD in Ortszeit. */
-export function heuteIso(heute = new Date()): string {
-  const zwei = (n: number) => String(n).padStart(2, "0");
-  return `${heute.getFullYear()}-${zwei(heute.getMonth() + 1)}-${zwei(heute.getDate())}`;
-}
-
 /**
  * Wie viele Stück eines Gegenstands in einem Zeitraum frei sind.
  *
@@ -91,9 +87,5 @@ export function istUeberfaellig(a: Pick<Ausleihe, "status" | "until_date">, heut
 }
 
 export function zeitraumText(a: Pick<Ausleihe, "from_date" | "until_date">): string {
-  const de = (iso: string) => {
-    const [j, m, t] = iso.split("-");
-    return `${t}.${m}.${j}`;
-  };
-  return a.from_date === a.until_date ? de(a.from_date) : `${de(a.from_date)} – ${de(a.until_date)}`;
+  return a.from_date === a.until_date ? datumDe(a.from_date) : `${datumDe(a.from_date)} – ${datumDe(a.until_date)}`;
 }

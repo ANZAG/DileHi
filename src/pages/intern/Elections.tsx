@@ -9,7 +9,7 @@ import ElectionCard from "@/components/elections/ElectionCard";
 import ErgebnisBildKnopf from "@/components/elections/ErgebnisBildKnopf";
 import { ergebnisVon } from "@/lib/ergebnisBild";
 import RepresentationDialog from "@/components/elections/RepresentationDialog";
-import type { Election } from "@/components/elections/types";
+import type { Election } from "@/lib/wahlen";
 import { SEITE } from "@/lib/layout";
 import { loescheAbstimmungen } from "@/daten/wahlen";
 import {

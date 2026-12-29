@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -29,6 +28,10 @@ import {
   useRollenkatalog,
   type Mitglied,
 } from "@/daten/mitglieder";
+import { sichererName } from "@/lib/dateiname";
+import { legeDateiMitEintragAb } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
 
 
 type MemberData = Mitglied;
@@ -80,6 +83,7 @@ function Statuspunkt({ aktiv }: { aktiv: boolean }) {
 const MemberRegistry = () => {
   const { user, hasPermission } = useAuth();
   const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const darfZusatzrollen = hasPermission("roles.manage");
   const queryClient = useQueryClient();
 
@@ -331,29 +335,17 @@ const MemberRegistry = () => {
   });
 
   const uploadMembershipFile = async (userId: string, file: File) => {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `membership/${userId}/${Date.now()}_${safeName}`;
-    const { error: uploadErr } = await supabase.storage.from("internal-files").upload(path, file);
-    if (uploadErr) {
-      toast({ title: "Upload-Fehler", description: uploadErr.message, variant: "destructive" });
-      return;
-    }
     if (!user) return;
+    const path = `membership/${userId}/${Date.now()}_${sichererName(file.name)}`;
     try {
-      await trageAntragsdateiEin({ user_id: userId, name: file.name, storage_path: path, uploaded_by: user.id });
-    } catch (insertErr) {
-      toast({ title: "Fehler", description: (insertErr as { message: string }).message, variant: "destructive" });
+      await legeDateiMitEintragAb("internal-files", path, file, () =>
+        trageAntragsdateiEin({ user_id: userId, name: file.name, storage_path: path, uploaded_by: user.id }));
+    } catch (err) {
+      toast({ title: "Nicht hochgeladen", description: fehlermeldung(err), variant: "destructive" });
       return;
     }
     queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.antragsdateien(userId) });
     toast({ variant: "erfolg", title: "Mitgliedsantrag hochgeladen" });
-  };
-
-  const downloadFile = async (storagePath: string) => {
-    const { data } = await supabase.storage.from("internal-files").createSignedUrl(storagePath, 300);
-    if (data?.signedUrl) {
-      window.open(data.signedUrl, "_blank");
-    }
   };
 
   const openMemberDetail = (m: MemberData) => {
@@ -690,7 +682,7 @@ const MemberRegistry = () => {
                     {membershipFiles.map((f) => (
                       <button
                         key={f.id}
-                        onClick={() => downloadFile(f.storage_path)}
+                        onClick={() => oeffneDatei("internal-files", f.storage_path)}
                         className="flex items-center gap-2 text-sm text-primary hover:underline"
                       >
                         <FileText size={14} /> {f.name}

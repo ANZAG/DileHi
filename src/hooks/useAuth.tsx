@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ladeIstAktiv, ladeRollenkatalog, ladeRollenVon } from "@/daten/mitglieder";
 import { ladeRechteDerRolle, ladeRechteVon } from "@/daten/rollen";
-import type { User, Session } from "@supabase/supabase-js";
+import type { AuthError, User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
   user: User | null;
@@ -25,7 +25,7 @@ interface AuthContextType {
    */
   permissionsLoaded: boolean;
   hasPermission: (permission: string) => boolean;
-  signIn: (email: string, password: string) => Promise<{ error: Error | null }>;
+  signIn: (email: string, password: string) => Promise<{ error: AuthError | null }>;
   signOut: () => Promise<void>;
   impersonatingRole: string | null;
   startImpersonation: (role: string) => void;
@@ -189,7 +189,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
 
   const signIn = async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });
-    return { error: error as Error | null };
+    return { error };
   };
 
   const signOut = async () => {

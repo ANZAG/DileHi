@@ -18,6 +18,7 @@ import {
   ladeSeite, LEERE_SEITE, veroeffentlicheSeite, sichereEntwurf, nimmSeiteZurueck,
 } from "@/daten/seiten";
 import "@puckeditor/core/puck.css";
+import { NichtDa } from "@/components/NichtDa";
 
 // Zurück zur Seitenliste der Verwaltung, nicht zu den Mitgliedern.
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -104,14 +105,7 @@ export default function SeitenEditor() {
   }
 
   if (!page) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Diese Seite gibt es nicht.</p>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link to={ZURUECK}>Zur Verwaltung</Link>
-        </Button>
-      </div>
-    );
+    return <NichtDa text="Diese Seite gibt es nicht." zurueck={ZURUECK} ziel="Zur Verwaltung" />;
   }
 
   return (

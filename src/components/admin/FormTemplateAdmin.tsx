@@ -11,9 +11,10 @@ import FieldListEditor from "@/components/event-forms/FieldListEditor";
 import FormPreview from "@/components/event-forms/FormPreview";
 import { fetchDefaultTemplate, saveDefaultTemplate } from "@/components/event-forms/templateStore";
 import { DEFAULT_TEMPLATE_FIELDS } from "@/components/event-forms/defaultTemplate";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 import { alsIso, heuteIso } from "@/lib/datum";
 import { Feld } from "@/components/ui/feld";
+import { neueFeldkennung } from "@/daten/felder";
 
 /** Pflegt die Standardvorlage für Veranstaltungsformulare (Verwaltung → Umfrage-Vorlage). */
 export default function FormTemplateAdmin() {
@@ -57,7 +58,7 @@ export default function FormTemplateAdmin() {
   const resetToBuiltIn = () => {
     setFields(
       DEFAULT_TEMPLATE_FIELDS.map((f, i) => ({
-        id: `new-${crypto.randomUUID()}`,
+        id: neueFeldkennung(),
         type: f.type,
         label: f.label,
         description: f.description ?? null,

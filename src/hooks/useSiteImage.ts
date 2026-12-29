@@ -1,10 +1,10 @@
 import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useRahmentexte } from "@/hooks/useSprache";
-import { supabase } from "@/integrations/supabase/client";
 import { ladeSeitenbilder, websiteSchluessel } from "@/daten/website";
 import { vorabzug } from "@/lib/vorabzug";
 import type { GespeichertesBild } from "@/components/SpeicherBild";
+import { galerieAdresse } from "@/daten/ablage";
 
 /**
  * Die Bilder der Seitenbausteine.
@@ -44,7 +44,7 @@ export function useSiteImages() {
       const map: Record<string, SiteImageData> = {};
       for (const img of data) {
         const src = img.storage_path
-          ? supabase.storage.from("gallery").getPublicUrl(img.storage_path).data.publicUrl
+          ? galerieAdresse(img.storage_path)
           : "";
         // Masse und Fassungen für srcset und den freigehaltenen Platz
         // (components/SpeicherBild.tsx).

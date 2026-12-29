@@ -13,16 +13,15 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Hilfe } from "@/components/Hilfe";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
 import { Feld } from "@/components/ui/feld";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { naechsterPlatz } from "@/daten/reihenfolge";
 import { kurzname } from "@/lib/kurzname";
+import { useReihenfolge } from "@/hooks/useReihenfolge";
+import { Sicherheitsfrage } from "@/components/ui/sicherheitsfrage";
+import { NeueZeile } from "@/components/admin/NeueZeile";
 
 type Role = RolleMitStand;
 
@@ -38,7 +37,6 @@ export default function RollenAdmin() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [neuOffen, setNeuOffen] = useState(false);
-  const [neuLabel, setNeuLabel] = useState("");
   const [nachfrage, setNachfrage] = useState<Role | null>(null);
 
   const { data: rollen = [], isLoading } = useQuery({
@@ -54,11 +52,7 @@ export default function RollenAdmin() {
     qc.invalidateQueries({ queryKey: mitgliedSchluessel.liste() });
   };
 
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("role_catalog", plaetze),
-    onSettled: erneuern,
-    meta: { fehler: "Reihenfolge nicht gespeichert" },
-  });
+  const sortieren = useReihenfolge("role_catalog", erneuern);
 
   const aendern = useMutation({
     mutationFn: ({ key, werte }: { key: string; werte: TablesUpdate<"role_catalog"> }) => aendereRolle(key, werte),
@@ -76,8 +70,7 @@ export default function RollenAdmin() {
   });
 
   const anlegen = useMutation({
-    mutationFn: async () => {
-      const label = neuLabel.trim();
+    mutationFn: async (label: string) => {
       // Der Schlüssel steht später in user_roles und soll dort lesbar sein.
       const key = kurzname(label, { trenner: "_", laenge: 30 });
       if (!key) throw new Error("Die Beschriftung ergibt keinen brauchbaren Schlüssel.");
@@ -85,7 +78,6 @@ export default function RollenAdmin() {
     },
     onSuccess: () => {
       setNeuOffen(false);
-      setNeuLabel("");
       erneuern();
       toast({
         variant: "erfolg",
@@ -134,28 +126,20 @@ export default function RollenAdmin() {
       </div>
 
       {neuOffen && (
-        <div className="flex flex-wrap items-center gap-2 mb-4 p-3 rounded-lg border bg-card">
-          <Input
-            autoFocus
-            value={neuLabel}
-            onChange={(e) => setNeuLabel(e.target.value)}
-            aria-label="Beschriftung der neuen Rolle"
-            placeholder="z. B. Zeugwart"
-            className="h-9 flex-1 min-w-40"
-          />
-          <Button size="sm" disabled={!neuLabel.trim() || anlegen.isPending} onClick={() => anlegen.mutate()}>
-            Anlegen
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setNeuOffen(false); setNeuLabel(""); }}>
-            Abbrechen
-          </Button>
-        </div>
+        <NeueZeile
+          label="Beschriftung der neuen Rolle"
+          platzhalter="z. B. Zeugwart"
+          laeuft={anlegen.isPending}
+          onAnlegen={(label) => anlegen.mutate(label)}
+          onAbbrechen={() => setNeuOffen(false)}
+          className="mb-4 p-3 rounded-lg border bg-card"
+        />
       )}
 
       <SortierbareListe
         eintraege={rollen}
         schluessel={(r) => r.key}
-        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        onReihenfolge={sortieren}
         className="space-y-3"
         zeileClassName="flex items-start gap-1 p-4 rounded-lg border bg-card"
       >
@@ -276,27 +260,18 @@ export default function RollenAdmin() {
         )}
       </SortierbareListe>
 
-      <AlertDialog open={!!nachfrage} onOpenChange={(o) => !o && setNachfrage(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>{nachfrage?.label} entfernen?</AlertDialogTitle>
-            <AlertDialogDescription>
-              {nachfrage && nachfrage.member_count > 0
-                ? `An dieser Rolle ${nachfrage.member_count === 1 ? "hängt noch 1 Mitglied" : `hängen noch ${nachfrage.member_count} Mitglieder`}. Vergib unter „Mitglieder“ erst eine andere Rolle, dann lässt sie sich entfernen.`
-                : "Die Rolle verschwindet samt ihren Berechtigungen. Niemand hat sie gerade, kein Mitglied ist betroffen."}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => nachfrage && loeschen.mutate(nachfrage.key)}
-              disabled={loeschen.isPending}
-            >
-              Entfernen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Sicherheitsfrage
+        offen={!!nachfrage}
+        onSchliessen={() => setNachfrage(null)}
+        titel={`${nachfrage?.label} entfernen?`}
+        bestaetigen="Entfernen"
+        beschaeftigt={loeschen.isPending}
+        onBestaetigen={() => nachfrage && loeschen.mutate(nachfrage.key)}
+      >
+        {nachfrage && nachfrage.member_count > 0
+          ? `An dieser Rolle ${nachfrage.member_count === 1 ? "hängt noch 1 Mitglied" : `hängen noch ${nachfrage.member_count} Mitglieder`}. Vergib unter „Mitglieder“ erst eine andere Rolle, dann lässt sie sich entfernen.`
+          : "Die Rolle verschwindet samt ihren Berechtigungen. Niemand hat sie gerade, kein Mitglied ist betroffen."}
+      </Sicherheitsfrage>
     </div>
   );
 }

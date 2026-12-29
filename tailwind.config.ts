@@ -16,8 +16,8 @@ export default {
     extend: {
       fontFamily: {
         // Ueber CSS-Variablen, damit die Schriftart aus den Vereinsdaten
-        // kommen kann. Die Vorgabe steht in index.css - faellt die Abfrage
-        // aus, sieht die Seite aus wie bisher.
+        // kommen kann. Die Vorgabe steht in index.css und gilt auch, wenn die
+        // Abfrage ausfaellt.
         serif: ["var(--schrift-ueberschrift)", "DM Serif Display", "serif"],
         sans: ["var(--schrift-text)", "Inter", "system-ui", "sans-serif"],
       },

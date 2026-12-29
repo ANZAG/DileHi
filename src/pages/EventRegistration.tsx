@@ -19,7 +19,7 @@ import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { Calendar, MapPin, ArrowLeft } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
 import SEO from "@/components/SEO";
-import { alsAntwort, type AnwesenheitsAntwort, type Antworten, type FormField } from "@/components/event-forms/types";
+import { alsAntwort, type AnwesenheitsAntwort, type Antworten, type FormField } from "@/lib/formularfelder";
 import { findFieldByRole } from "@/components/event-forms/fieldRoles";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { nachMuster } from "@/lib/datumsmuster";

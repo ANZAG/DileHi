@@ -3,8 +3,8 @@ import {
   auftritteAlsDaten, auftritteAusTerminen, auftritteDerSeite, auftritteEinsetzen, auftritteZusammenfuehren,
   jahreIn, veranstalterAdresse,
 } from "@/lib/auftritte.mjs";
-import { auftrittSpalten, KEIN_AUFTRITT } from "@/components/events/types";
 import { seitenInhalt } from "@/lib/auffindbarkeit.mjs";
+import { auftrittSpalten, KEIN_AUFTRITT } from "@/lib/termine";
 
 const verein = { org_name: "Beispielverein", website_url: "https://www.example.org" };
 

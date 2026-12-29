@@ -1,4 +1,4 @@
-import type { AnwesenheitsAntwort, Antworten, Antwortwert, FormField, ZeltAntwort } from "./types";
+import type { AnwesenheitsAntwort, Antworten, Antwortwert, FormField, ZeltAntwort } from "@/lib/formularfelder";
 
 /**
  * Bedingungs-Engine für Formularfelder.

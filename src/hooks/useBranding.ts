@@ -2,11 +2,11 @@ import { useEffect, useLayoutEffect } from "react";
 import { vorabzug } from "@/lib/vorabzug";
 import { useQuery } from "@tanstack/react-query";
 import { woerter, type Words } from "@/lib/organisationsform";
-import { supabase } from "@/integrations/supabase/client";
 import { einstellungSchluessel, ladeErscheinungsbild } from "@/daten/einstellungen";
 import { surfaceColors, hexToHsl, hslToTokens, isDark, readableInk } from "@/lib/farben";
 import { loadFonts, schriftStapel } from "@/lib/schriften";
 import { iconLinks } from "@/lib/zeichen";
+import { galerieAdresse } from "@/daten/ablage";
 
 export interface Branding {
   /** Verein, e. V. oder Interessengemeinschaft – bestimmt die Wortwahl. */
@@ -101,11 +101,7 @@ const VORGABE: Branding = {
   footer_legal_label: "Rechtliches",
 };
 
-function oeffentlicheAdresse(pfad: string | null): string | null {
-  if (!pfad) return null;
-  const { data } = supabase.storage.from("gallery").getPublicUrl(pfad);
-  return data.publicUrl;
-}
+const oeffentlicheAdresse = (pfad: string | null) => (pfad ? galerieAdresse(pfad) : null);
 
 /**
  * Vereinsname, Logo und Farben aus der Datenbank.

@@ -1,13 +1,16 @@
 import { useRef, useState } from "react";
-import { format, isSameMonth, isSameDay, isToday, parseISO, differenceInCalendarDays, addMonths, subMonths } from "date-fns";
+import {
+  format, isSameMonth, isSameDay, isToday, parseISO, differenceInCalendarDays, addMonths, subMonths,
+} from "date-fns";
 import { ChevronLeft, ChevronRight, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getHolidayName } from "@/lib/holidays";
-import type { Event, SpanSegment } from "./types";
+import type { SpanSegment } from "./types";
 import { WEEKDAYS } from "./types";
 import { terminBeschriftung } from "./kalenderBeschriftung";
 import { nachMuster } from "@/lib/datumsmuster";
+import type { Event } from "@/lib/termine";
 
 interface Props {
   currentMonth: Date;

@@ -1,5 +1,5 @@
 import { parseISO } from "date-fns";
-import type { Event } from "./types";
+import type { Event } from "@/lib/termine";
 
 export function heuteBeginn(jetzt = new Date()): Date {
   const d = new Date(jetzt);

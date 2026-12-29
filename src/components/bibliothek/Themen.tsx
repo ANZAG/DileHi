@@ -1,14 +1,17 @@
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { Check, CheckCheck, ChevronDown, ChevronRight, CircleDashed, ClipboardList, CornerDownRight, GitBranch, MinusCircle, UserRound } from "lucide-react";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Check, CheckCheck, ChevronDown, ChevronRight, CircleDashed, ClipboardList, CornerDownRight, GitBranch, MinusCircle,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { KartenLink, StufeAbzeichen, Text } from "@/components/bibliothek/Bausteine";
-import type { Darstellung, Tafel, Thema } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, LAGE, RAHMEN_STATUS, fuerRolle, nachGruppe, pfadZurEigenenEinheit, rahmenFuerRolle, rahmenStufe, themenBaum,
-  zaehlen, zeitraumJahre, type BaumKnoten, type EinleitungsAbsatz, type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum,
+  KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, LAGE, RAHMEN_STATUS, fuerRolle, nachGruppe, pfadZurEigenenEinheit,
+  rahmenFuerRolle, rahmenStufe, themenBaum, zaehlen, zeitraumJahre, type BaumKnoten, type EinleitungsAbsatz,
+  type RahmenStatus, type RahmenZeile, type Stufe, type ThemaImBaum, type Darstellung, type Tafel, type Thema,
 } from "@/lib/bibliothek";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /**
  * „Was sich in der Realität findet“, gezählt: Merkmal × Lage über alle Tafeln,
@@ -305,13 +308,16 @@ export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true, 
     <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
       <UserRound size={16} className="text-muted-foreground" aria-hidden />
       <span className="text-sm">Ich stelle dar:</span>
-      <Select value={rolle ?? KEINE} onValueChange={(v) => waehlen(v === KEINE ? null : v)}>
-        <SelectTrigger className="h-8 w-48" aria-label="Rolle wählen"><SelectValue /></SelectTrigger>
-        <SelectContent>
-          <SelectItem value={KEINE}>alle Rollen</SelectItem>
-          {darstellung.roles.map((r) => <SelectItem key={r.id} value={r.id}>{r.titel}</SelectItem>)}
-        </SelectContent>
-      </Select>
+      <Auswahl
+        wert={rolle ?? KEINE}
+        onWechsel={(v) => waehlen(v === KEINE ? null : v)}
+        optionen={[
+          { wert: KEINE, label: "alle Rollen" },
+          ...darstellung.roles.map((r) => ({ wert: r.id, label: r.titel })),
+        ]}
+        aria-label="Rolle wählen"
+        className="h-8 w-48"
+      />
       {mitPruefliste && (
         <Button asChild size="sm" className="h-8">
           <Link to={`/intern/bibliothek/${darstellung.id}/pruefliste`}>

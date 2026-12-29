@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { X, ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { useRahmentexte, useSprache } from "@/hooks/useSprache";
 import { ladeGalerieVon, websiteSchluessel } from "@/daten/website";
-import { supabase } from "@/integrations/supabase/client";
 import { useSiteImage } from "@/hooks/useSiteImage";
 import { SpeicherBild } from "@/components/SpeicherBild";
 import { useEinblenden } from "@/lib/einblenden";
@@ -15,6 +14,7 @@ import {
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
 import { fliesstextKlassen } from "./text";
 import { sicheresZiel } from "@/lib/linkziel";
+import { galerieAdresse } from "@/daten/ablage";
 
 /* Bilder: Einzelbild, zwei Spalten, Fotos mit Kasten oder Karte, Galerie, Logos. */
 
@@ -414,10 +414,9 @@ export function Galerie({
     queryFn: async () => {
       const data = await ladeGalerieVon(epoche);
       return data.map((img) => {
-        const { data: urlData } = supabase.storage.from("gallery").getPublicUrl(img.storage_path);
         return {
           id: img.id,
-          src: urlData.publicUrl,
+          src: galerieAdresse(img.storage_path),
           alt: img.alt_text || "",
           breite: img.breite,
           hoehe: img.hoehe,

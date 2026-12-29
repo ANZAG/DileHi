@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { BadgeCheck, Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { BadgeCheck, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
@@ -12,16 +12,15 @@ import {
   setzeNachweisGeprueft, useAlleNachweise, useNachweisArten,
 } from "@/daten/nachweise";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
-import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type NachweisArt } from "@/hooks/useNachweise";
+import { gueltigBisVorschlag, nachweisStand, STAND_FARBE, standText, type NachweisArt } from "@/lib/nachweise";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
-
-interface Mitglied {
-  id: string;
-  display_name: string;
-}
+import { naechsterPlatz } from "@/daten/reihenfolge";
+import { useReihenfolge } from "@/hooks/useReihenfolge";
+import { useEntwuerfe } from "@/hooks/useEntwuerfe";
+import { Auswahl, ausMitgliedern } from "@/components/ui/auswahl";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 /**
  * Nachweise in der Verwaltung: wer was hat, was bald abläuft, und welche
@@ -56,11 +55,7 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
   const qc = useQueryClient();
   const { data: arten = [] } = useNachweisArten();
   const { data: nachweise = [], isLoading } = useAlleNachweise(true);
-  const { data: verzeichnis } = useMitgliederverzeichnis();
-  const mitglieder: Mitglied[] = useMemo(
-    () => [...(verzeichnis ?? [])].sort((a, b) => a.display_name.localeCompare(b.display_name, "de")),
-    [verzeichnis],
-  );
+  const { data: mitglieder = [] } = useMitgliederverzeichnis();
 
   const [ansicht, setAnsicht] = useState<"aufmerksamkeit" | "alle">("aufmerksamkeit");
   const [suche, setSuche] = useState("");
@@ -153,12 +148,12 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 items-end rounded-lg border bg-muted/30 p-3">
           <div>
             <Feld label="Mitglied" labelClassName="text-xs">
-              <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
-                <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
-                <SelectContent>
-                  {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={neu.user_id}
+                onWechsel={(v) => setNeu({ ...neu, user_id: v })}
+                optionen={ausMitgliedern(mitglieder)}
+                platzhalter="Wer?"
+              />
             </Feld>
           </div>
           <div>
@@ -197,11 +192,14 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
               <Input type="date" className="h-9" value={neu.valid_until} onChange={(e) => setNeu({ ...neu, valid_until: e.target.value })} />
             </Feld>
           </div>
-          <div className="flex gap-2 sm:col-span-2 lg:col-span-4">
-            <Button size="sm" onClick={() => eintragen.mutate()} disabled={!neu.user_id || !neu.type_id || eintragen.isPending}>
-              {eintragen.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Eintragen
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setNeu(null)}>Abbrechen</Button>
+          <div className="sm:col-span-2 lg:col-span-4">
+            <Formularfuss
+              beschriftung="Eintragen"
+              bereit={!!neu.user_id && !!neu.type_id}
+              laeuft={eintragen.isPending}
+              onSpeichern={() => eintragen.mutate()}
+              onAbbrechen={() => setNeu(null)}
+            />
           </div>
         </div>
       )}
@@ -290,37 +288,15 @@ function Uebersicht({ darfVerwalten }: { darfVerwalten: boolean }) {
 
 /** Die Arten von Nachweisen, die dieser Verein führt. */
 function Arten() {
-  const { toast } = useToast();
   const qc = useQueryClient();
   const { data: arten = [], isLoading } = useNachweisArten();
-  const [aenderungen, setAenderungen] = useState<Record<string, Partial<NachweisArt>>>({});
   const [neuLabel, setNeuLabel] = useState("");
   const [loeschenId, setLoeschenId] = useState<string | null>(null);
 
-  const wert = <K extends keyof NachweisArt>(a: NachweisArt, feld: K): NachweisArt[K] =>
-    (aenderungen[a.id]?.[feld] as NachweisArt[K] | undefined) ?? a[feld];
-  const setze = (id: string, patch: Partial<NachweisArt>) =>
-    setAenderungen((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
+  const frisch = () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
+  const { geaendert, wert, setze, speichern, speichert } = useEntwuerfe<NachweisArt>(aendereNachweisArt, frisch);
 
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("certificate_types", plaetze),
-    onSettled: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() }),
-    meta: { fehler: "Reihenfolge nicht gespeichert" },
-  });
-
-  const speichern = useMutation({
-    mutationFn: (id: string) => aendereNachweisArt(id, aenderungen[id]),
-    onSuccess: (_, id) => {
-      setAenderungen((x) => {
-        const rest = { ...x };
-        delete rest[id];
-        return rest;
-      });
-      qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
-      toast({ variant: "erfolg", title: "Gespeichert" });
-    },
-    meta: { fehler: "Nicht gespeichert" },
-  });
+  const sortieren = useReihenfolge("certificate_types", frisch);
 
   const anlegen = useMutation({
     mutationFn: async () => {
@@ -328,14 +304,14 @@ function Arten() {
     },
     onSuccess: () => {
       setNeuLabel("");
-      qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() });
+      frisch();
     },
     meta: { fehler: "Nicht angelegt" },
   });
 
   const loeschen = useMutation({
     mutationFn: loescheNachweisArt,
-    onSuccess: () => qc.invalidateQueries({ queryKey: nachweisSchluessel.arten() }),
+    onSuccess: frisch,
     meta: { fehler: "Nicht gelöscht" },
   });
 
@@ -357,7 +333,7 @@ function Arten() {
           <SortierbareListe
             eintraege={arten}
             schluessel={(a) => a.id}
-            onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+            onReihenfolge={sortieren}
             className="space-y-2"
             zeileClassName="flex items-start gap-1 rounded-lg border p-3"
           >
@@ -408,8 +384,8 @@ function Arten() {
                       size="icon"
                       variant="ghost"
                       className="h-8 w-8"
-                      disabled={!aenderungen[a.id] || speichern.isPending}
-                      onClick={() => speichern.mutate(a.id)}
+                      disabled={!geaendert(a.id) || speichert}
+                      onClick={() => speichern(a.id)}
                       aria-label="Speichern"
                     >
                       <Save size={14} />

@@ -10,7 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { useKategorien } from "@/hooks/useKategorien";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Auswahl } from "@/components/ui/auswahl";
 
 const BESUCHERZAHLEN = ["bis 100", "100–500", "500–1000", "über 1000"];
 /**
@@ -130,14 +130,14 @@ export default function VeranstalterFelder() {
           <Input id="anfrage-ort" value={form.location} onChange={(e) => handleChange("location", e.target.value)} maxLength={200} />
         </Feld>
         <Feld id="anfrage-besucher" label={t.besucherzahl}>
-          <Auswahl
+          <WerteAuswahl
             id="anfrage-besucher" wert={form.visitors}
             setze={(v) => handleChange("visitors", v)}
             werte={BESUCHERZAHLEN}
           />
         </Feld>
         <Feld id="anfrage-zeit" label={t.zeitOderThema}>
-          <Auswahl
+          <WerteAuswahl
             id="anfrage-zeit" wert={form.epoch}
             setze={(v) => handleChange("epoch", v)}
             werte={epochen}
@@ -164,19 +164,19 @@ function Feld({ id, label, children }: { id: string; label: string; children: Re
   );
 }
 
-function Auswahl({ id, wert, setze, werte }: {
+function WerteAuswahl({ id, wert, setze, werte }: {
   id: string; wert: string; setze: (v: string) => void; werte: string[];
 }) {
   const { t } = useSprache();
   const beschriftung: Record<string, string> = t.auswahl;
   return (
-    <Select value={wert} onValueChange={setze}>
-      <SelectTrigger id={id}><SelectValue placeholder={t.bitteWaehlen} /></SelectTrigger>
-      <SelectContent>
-        {werte.map((w) => (
-          <SelectItem key={w} value={w}>{beschriftung[w] ?? w}</SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+    <Auswahl
+      wert={wert}
+      onWechsel={setze}
+      optionen={werte.map((w) => ({ wert: w, label: beschriftung[w] ?? w }))}
+      platzhalter={t.bitteWaehlen}
+      id={id}
+      className="h-10"
+    />
   );
 }

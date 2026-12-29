@@ -2,8 +2,9 @@ import { describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { addDays, isSameDay, isWithinInterval, parseISO, startOfDay, startOfMonth, startOfWeek } from "date-fns";
 import EventCalendar from "@/components/events/EventCalendar";
-import type { Event, SpanSegment } from "@/components/events/types";
+import type { SpanSegment } from "@/components/events/types";
 import { terminBeschriftung } from "@/components/events/kalenderBeschriftung";
+import type { Event } from "@/lib/termine";
 
 const termin = (id: string, title: string, start: string, end: string | null = null, is_public = false): Event => ({
   id, title, start_date: start, end_date: end, all_day: true, is_public,

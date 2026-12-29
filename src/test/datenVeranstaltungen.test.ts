@@ -1,13 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import {
-  felderAbgleich,
   ladeAnmeldungen,
   ladeTeilnahmen,
   ladeTermineFuerKarte,
   loescheFormular,
   schalteTeilnahme,
-  speichereFelder,
   speichereFormularEinstellungen,
   veranstaltungSchluessel,
   aendereAnmeldungMitAntworten,
@@ -15,8 +13,7 @@ import {
   ladeMeineAuswertungsTermine,
   sageZu,
 } from "@/daten/veranstaltungen";
-import { aktiveNachName } from "@/daten/mitglieder";
-import type { FormField } from "@/components/event-forms/types";
+import { ladeMitgliederverzeichnis } from "@/daten/mitglieder";
 import { datenbank, filterVon } from "./hilfe/nachbau";
 
 /**
@@ -57,15 +54,17 @@ describe("Die Schlüssel der Veranstaltungen", () => {
 });
 
 describe("Das Mitgliederverzeichnis", () => {
-  it("liefert für Auswahllisten nur Aktive, nach Namen", () => {
-    const verzeichnis = [
-      { id: "3", display_name: "Zora", is_active: true },
-      { id: "2", display_name: "Bert", is_active: false },
-      { id: "1", display_name: "Änne", is_active: true },
-    ];
-    expect(aktiveNachName(verzeichnis).map((m) => m.display_name)).toEqual(["Änne", "Zora"]);
-    // Der Zwischenspeicher wird geteilt – die Liste darin darf sich nicht ändern.
-    expect(verzeichnis.map((m) => m.id)).toEqual(["3", "2", "1"]);
+  it("kommt nach deutschem Alphabet, samt Ausgetretenen", async () => {
+    datenbank({
+      "rpc get_member_directory": {
+        data: [
+          { id: "3", display_name: "Zora", is_active: true },
+          { id: "2", display_name: "Bert", is_active: false },
+          { id: "1", display_name: "Änne", is_active: true },
+        ],
+      },
+    });
+    expect((await ladeMitgliederverzeichnis()).map((m) => m.display_name)).toEqual(["Änne", "Bert", "Zora"]);
   });
 });
 
@@ -129,41 +128,6 @@ describe("Zu- und Absagen", () => {
       "select profiles": { data: [{ id: "anna", display_name: "Anna" }] },
     });
     expect((await ladeTeilnahmen()).map((t) => t.profiles?.display_name)).toEqual(["Anna", "Mitglied"]);
-  });
-});
-
-describe("Fragen eines Formulars speichern", () => {
-  const feld = (id: string, label: string): FormField => ({
-    id,
-    type: "text",
-    label,
-    description: null,
-    required: false,
-    sort_order: 99,
-    options: [],
-    settings: {},
-  });
-
-  it("löscht, was im Entwurf fehlt, legt Neues an und nummeriert alles nach der Reihenfolge im Entwurf", () => {
-    const plan = felderAbgleich("form", ["a", "b", "c"], [feld("c", "Zelt"), feld("new-1", "Anreise"), feld("a", "Name")]);
-    expect(plan.loeschen).toEqual(["b"]);
-    expect(plan.anlegen).toEqual([expect.objectContaining({ form_id: "form", label: "Anreise", sort_order: 1 })]);
-    expect(plan.anlegen[0]).not.toHaveProperty("id");
-    expect(plan.aendern.map((a) => [a.id, a.aenderung.sort_order])).toEqual([["c", 0], ["a", 2]]);
-  });
-
-  it("meldet es, wenn eine der Änderungen scheitert", async () => {
-    // Die Änderungen laufen gleichzeitig; ihr Fehler wurde nie abgeholt.
-    datenbank({ "update event_form_fields": [{}, { error: { message: "verboten" } }] });
-    await expect(speichereFelder("form", ["a", "b"], [feld("a", "Name"), feld("b", "Zelt")])).rejects.toMatchObject({
-      message: "verboten",
-    });
-  });
-
-  it("fragt die Datenbank nicht, wo nichts zu tun ist", async () => {
-    const aufrufe = datenbank();
-    await speichereFelder("form", ["a"], [feld("a", "Name")]);
-    expect(aufrufe.map((a) => a.was)).toEqual(["update event_form_fields"]);
   });
 });
 

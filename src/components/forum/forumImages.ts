@@ -1,4 +1,4 @@
-import { supabase } from "@/integrations/supabase/client";
+import { ladeKurzadressen, legeDateiAb } from "@/daten/ablage";
 
 /**
  * Bucket für Bilder in Forenbeiträgen. Er ist bewusst nicht öffentlich – Fotos
@@ -12,9 +12,6 @@ export const FORUM_IMAGE_BUCKET = "forum-images";
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
-
-/** Eine Stunde – lang genug zum Lesen, kurz genug, dass ein kopierter Link nichts taugt. */
-const SIGNED_URL_SECONDS = 3600;
 
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
@@ -41,29 +38,11 @@ export async function uploadForumImage(
   // und man sieht später, wer was hochgeladen hat.
   const path = `${userId}/${crypto.randomUUID()}.${EXTENSIONS[file.type] ?? "bin"}`;
 
-  const { error } = await supabase.storage
-    .from(FORUM_IMAGE_BUCKET)
-    .upload(path, file, { cacheControl: "3600", upsert: false });
-  if (error) throw new Error(error.message);
+  await legeDateiAb(FORUM_IMAGE_BUCKET, path, file);
 
   const urls = await signForumImages([path]);
   return { path, url: urls[path] ?? "" };
 }
 
 /** Signierte Adressen für mehrere Bilder auf einmal – ein Aufruf pro Beitrag. */
-export async function signForumImages(paths: string[]): Promise<Record<string, string>> {
-  if (paths.length === 0) return {};
-
-  const { data, error } = await supabase.storage
-    .from(FORUM_IMAGE_BUCKET)
-    .createSignedUrls(paths, SIGNED_URL_SECONDS);
-  if (error) throw new Error(error.message);
-
-  const map: Record<string, string> = {};
-  for (const entry of data ?? []) {
-    // `path` fehlt in den Typen mancher Versionen, kommt aber zurück.
-    const p = (entry as { path?: string | null }).path;
-    if (p && entry.signedUrl) map[p] = entry.signedUrl;
-  }
-  return map;
-}
+export const signForumImages = (paths: string[]) => ladeKurzadressen(FORUM_IMAGE_BUCKET, paths);

@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
-import { nochAktuellFilter } from "@/components/events/nochAktuell";
+import { nochAktuellFilter } from "@/lib/nochAktuell";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import type { Ausleihe, AusleihStatus, Gegenstand, Zustand } from "@/hooks/useInventar";
+import type { Ausleihe, AusleihStatus, Gegenstand, Zustand } from "@/lib/inventar";
 
 /**
  * Datenzugriff für Inventar und Ausleihe.
  *
  * Typen, Beschriftungen und das Rechnen (was ist frei, was überfällig) stehen
- * in `hooks/useInventar.ts`.
+ * in `lib/inventar.ts`.
  */
 
 export type InventarTermin = { id: string; title: string; start_date: string; end_date: string | null };

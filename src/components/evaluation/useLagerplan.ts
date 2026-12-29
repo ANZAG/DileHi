@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import {
   findeEngstellen, standflaeche, stehenDrueber, stelleAuf, umrissDesLagers,
   type GespeicherterPlatz, type Wiese, type Zeltplatz,
 } from "./lagerflaeche";
 import type { TentItem } from "./lagerzelte";
+import { ladeKurzadresse } from "@/daten/ablage";
 
 /** Bild vom Platz im echten Maßstab; Breite und Tiefe in Metern. */
 export interface Platzbild extends Wiese {
@@ -26,13 +26,13 @@ function usePlatzbild(pfad?: string | null, massstab?: number | null): Platzbild
     if (!pfad) return;
     let abgebrochen = false;
     (async () => {
-      const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(pfad, 600);
-      if (error || !data?.signedUrl || abgebrochen) return;
+      const url = await ladeKurzadresse("internal-files", pfad).catch(() => null);
+      if (!url || abgebrochen) return;
       const img = new Image();
       img.onload = () => {
-        if (!abgebrochen) setBild({ url: data.signedUrl, breite: img.naturalWidth, hoehe: img.naturalHeight });
+        if (!abgebrochen) setBild({ url, breite: img.naturalWidth, hoehe: img.naturalHeight });
       };
-      img.src = data.signedUrl;
+      img.src = url;
     })();
     return () => { abgebrochen = true; };
   }, [pfad]);

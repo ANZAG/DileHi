@@ -1,6 +1,6 @@
 import { AUSGANGSSTAND } from "./hilfe/datenbank";
 import { describe, expect, it } from "vitest";
-import { beitragsTextSchluessel, type Beitragsmodell } from "@/hooks/useBeitragsmodell";
+import { beitragsTextSchluessel, type Beitragsmodell } from "@/lib/beitragsstufen";
 
 /**
  * Das Beitragsmodell entscheidet, welcher Satz in der Erklärung des

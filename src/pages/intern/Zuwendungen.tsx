@@ -6,7 +6,6 @@ import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import {
   ladeBestaetigungen, ladeMeineBestaetigungen, ladeOffeneZuwendungen, ladeSteuerangaben, legeZuwendungAn,
@@ -20,7 +19,10 @@ import { datumDe, heuteIso, tageBis } from "@/lib/datum";
 import { bescheidReichtBis, bestaetigungHtml, drucken, type Bestaetigung } from "@/lib/zuwendung";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
-import { euro } from "@/lib/geld";
+import { euro, aufCent, zahlAus } from "@/lib/geld";
+import { Auswahl, ausMitgliedern } from "@/components/ui/auswahl";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 
 interface Mitglied { id: string; display_name: string }
@@ -51,23 +53,16 @@ export default function Zuwendungen() {
         />
 
         {kasse && (
-          <div className="mb-6 flex flex-wrap gap-1 border-b">
-            {([
-              ["spenden", "Spenden erfassen"],
-              ["bestaetigungen", "Ausgestellte Bestätigungen"],
-              ["meine", "Meine Bestätigungen"],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setGewaehlt(id)}
-                aria-current={ansicht === id ? "true" : undefined}
-                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Bereichswahl
+            className="mb-6"
+            bereiche={[
+              { id: "spenden", label: "Spenden erfassen" },
+              { id: "bestaetigungen", label: "Ausgestellte Bestätigungen" },
+              { id: "meine", label: "Meine Bestätigungen" },
+            ]}
+            aktiv={ansicht}
+            onWechsel={setGewaehlt}
+          />
         )}
 
         {ansicht === "meine" && <MeineBestaetigungen />}
@@ -154,11 +149,7 @@ function Spenden() {
   const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const beitragsjahr = new Date().getFullYear() - 1;
 
-  const { data: verzeichnis } = useMitgliederverzeichnis();
-  const mitglieder: Mitglied[] = useMemo(
-    () => [...(verzeichnis ?? [])].sort((a, b) => a.display_name.localeCompare(b.display_name, "de")),
-    [verzeichnis],
-  );
+  const { data: mitglieder = [] } = useMitgliederverzeichnis();
 
   const { data: offen = [], isLoading } = useQuery({
     queryKey: zuwendungSchluessel.offen(),
@@ -320,7 +311,7 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
   const [verzicht, setVerzicht] = useState(false);
   const [notiz, setNotiz] = useState("");
   const aussen = wer === VON_AUSSEN;
-  const betragZahl = Number(betrag.replace(",", "."));
+  const betragZahl = zahlAus(betrag);
 
   const speichern = useMutation({
     mutationFn: () =>
@@ -329,7 +320,7 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
         donor_name: aussen ? name.trim() : null,
         donor_address: aussen ? anschrift.trim() : null,
         kind: art,
-        amount: Math.round(betragZahl * 100) / 100,
+        amount: aufCent(betragZahl),
         received_on: datum,
         waiver: verzicht,
         note: notiz.trim() || null,
@@ -341,20 +332,22 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
     meta: { fehler: "Nicht gespeichert" },
   });
 
-  const bereit = (aussen ? name.trim() && anschrift.trim() : !!wer) && betragZahl > 0 && !!datum;
+  const bereit = (aussen ? !!name.trim() && !!anschrift.trim() : !!wer) && betragZahl > 0 && !!datum;
 
   return (
     <div className="rounded-lg border bg-muted/30 p-4 space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <Feld label="Von wem?" labelClassName="text-xs">
-            <Select value={wer} onValueChange={setWer}>
-              <SelectTrigger className="h-9"><SelectValue placeholder="Mitglied wählen" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={VON_AUSSEN}>Jemand, der nicht Mitglied ist</SelectItem>
-                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={wer}
+              onWechsel={setWer}
+              optionen={[
+                { wert: VON_AUSSEN, label: "Jemand, der nicht Mitglied ist" },
+                ...ausMitgliedern(mitglieder),
+              ]}
+              platzhalter="Mitglied wählen"
+            />
           </Feld>
           {!aussen && wer && (
             <p className="text-xs text-muted-foreground mt-1">Name und Anschrift kommen beim Ausstellen aus dem Profil.</p>
@@ -387,13 +380,14 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
         {beitraegeAbziehbar && (
           <div>
             <Feld label="Art" labelClassName="text-xs">
-              <Select value={art} onValueChange={(v) => setArt(v as typeof art)}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="money">Geldzuwendung</SelectItem>
-                  <SelectItem value="membership_fee">Mitgliedsbeitrag</SelectItem>
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={art}
+                onWechsel={(v) => setArt(v as typeof art)}
+                optionen={[
+                  { wert: "money", label: "Geldzuwendung" },
+                  { wert: "membership_fee", label: "Mitgliedsbeitrag" },
+                ]}
+              />
             </Feld>
           </div>
         )}
@@ -413,10 +407,12 @@ function SpendeErfassen({ mitglieder, beitraegeAbziehbar, onFertig }: { mitglied
           </span>
         </label>
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => speichern.mutate()} disabled={!bereit || speichern.isPending}>Speichern</Button>
-        <Button size="sm" variant="outline" onClick={onFertig}>Abbrechen</Button>
-      </div>
+      <Formularfuss
+        bereit={bereit}
+        laeuft={speichern.isPending}
+        onSpeichern={() => speichern.mutate()}
+        onAbbrechen={onFertig}
+      />
     </div>
   );
 }
@@ -442,12 +438,13 @@ function Bestaetigungen() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-3">
-        <Select value={String(jahr)} onValueChange={(v) => setJahr(Number(v))}>
-          <SelectTrigger className="h-9 w-28" aria-label="Jahr"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {[0, 1, 2, 3, 4].map((d) => new Date().getFullYear() - d).map((j) => <SelectItem key={j} value={String(j)}>{j}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <Auswahl
+          wert={String(jahr)}
+          onWechsel={(v) => setJahr(Number(v))}
+          optionen={[0, 1, 2, 3, 4].map((d) => new Date().getFullYear() - d).map((j) => ({ wert: String(j), label: j }))}
+          aria-label="Jahr"
+          className="w-28"
+        />
         <p className="text-sm text-muted-foreground">
           {gueltig.length} gültig, zusammen {euro(gueltig.reduce((s, b) => s + Number(b.total), 0))}
         </p>

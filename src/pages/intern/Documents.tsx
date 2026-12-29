@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { dokumentSchluessel, ladeDokumente, legeDokumentAn, loescheDokument } from "@/daten/dokumente";
 import { useWoerter } from "@/hooks/useBranding";
 import { useAuth } from "@/hooks/useAuth";
@@ -17,24 +16,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -48,6 +29,12 @@ import { Feld } from "@/components/ui/feld";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { datumDe } from "@/lib/datum";
+import { Sicherheitsfrage } from "@/components/ui/sicherheitsfrage";
+import { endungVon } from "@/lib/dateiname";
+import { legeDateiMitEintragAb, entferneDateien } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /** Die Dokumente des Vereins; die Ablagen und wer sie sehen darf stehen in der Datenbank. */
 const Documents = () => {
@@ -57,6 +44,7 @@ const Documents = () => {
   const { data: alleKategorien = [] } = useDokumentkategorien();
   const CATEGORIES = sichtbare(alleKategorien, hasPermission);
   const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const qc = useQueryClient();
   const [uploading, setUploading] = useState(false);
   const [hochladenOffen, setHochladenOffen] = useState(false);
@@ -82,37 +70,26 @@ const Documents = () => {
     if (!file || !title.trim()) return;
 
     setUploading(true);
-    const ext = file.name.split(".").pop();
-    const path = `${crypto.randomUUID()}.${ext}`;
-
-    const { error: storageError } = await supabase.storage
-      .from("documents")
-      .upload(path, file);
-
-    if (storageError) {
-      toast({ title: "Upload fehlgeschlagen", variant: "destructive" });
-      setUploading(false);
-      return;
-    }
-
-    const error = await legeDokumentAn({
-      title: title.trim(),
-      category: gewaehlt,
-      storage_path: path,
-      file_name: file.name,
-      uploaded_by: user!.id,
-    }).then(() => null, (err: unknown) => err);
-
-    setUploading(false);
-    if (error) {
-      toast({ title: "Fehler beim Speichern", variant: "destructive" });
-    } else {
+    const path = `${crypto.randomUUID()}.${endungVon(file.name) || "bin"}`;
+    try {
+      await legeDateiMitEintragAb("documents", path, file, () =>
+        legeDokumentAn({
+          title: title.trim(),
+          category: gewaehlt,
+          storage_path: path,
+          file_name: file.name,
+          uploaded_by: user!.id,
+        }));
       toast({ variant: "erfolg", title: "Dokument hochgeladen" });
       setTitle("");
       setCategory("");
       setFile(null);
       setHochladenOffen(false);
       qc.invalidateQueries({ queryKey: dokumentSchluessel.alle });
+    } catch (err) {
+      toast({ title: "Nicht hochgeladen", description: fehlermeldung(err), variant: "destructive" });
+    } finally {
+      setUploading(false);
     }
   };
 
@@ -121,24 +98,13 @@ const Documents = () => {
     mutationFn: async (doc: { id: string; storage_path: string }) => {
       // Erst der Eintrag: Lehnt die Datenbank ab, ist die Datei noch da.
       await loescheDokument(doc.id);
-      await supabase.storage.from("documents").remove([doc.storage_path]);
+      await entferneDateien("documents", [doc.storage_path]);
     },
     onSuccess: (_, doc) => {
       toast({ variant: "erfolg", title: "Dokument gelöscht" });
       return wegklappen(doc.id, () => qc.invalidateQueries({ queryKey: dokumentSchluessel.alle }));
     },
   });
-
-  const handleOpen = async (storagePath: string) => {
-    const { data, error } = await supabase.storage
-      .from("documents")
-      .createSignedUrl(storagePath, 300);
-    if (error || !data?.signedUrl) {
-      toast({ title: "Fehler beim Öffnen", variant: "destructive" });
-      return;
-    }
-    window.open(data.signedUrl, "_blank");
-  };
 
   const grouped = CATEGORIES.map((cat) => ({
     ...cat,
@@ -168,14 +134,12 @@ const Documents = () => {
             </div>
             <div className="space-y-1">
               <Feld label="Kategorie">
-                <Select value={gewaehlt} onValueChange={setCategory}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {CATEGORIES.map((c) => (
-                      <SelectItem key={c.key} value={c.key}>{c.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Auswahl
+                  wert={gewaehlt}
+                  onWechsel={setCategory}
+                  optionen={CATEGORIES.map((c) => ({ wert: c.key, label: c.label }))}
+                  className="h-10"
+                />
               </Feld>
             </div>
           </div>
@@ -227,7 +191,7 @@ const Documents = () => {
                           {/* Der Titel oeffnet das Dokument, nicht nur ein
                               Symbol am Zeilenende. */}
                           <button
-                            onClick={() => handleOpen(doc.storage_path)}
+                            onClick={() => oeffneDatei("documents", doc.storage_path)}
                             aria-label={`„${doc.title}“ öffnen`}
                             className="flex items-center gap-3 min-w-0 flex-1 text-left rounded-sm ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 group/doc"
                           >
@@ -239,23 +203,18 @@ const Documents = () => {
                           </button>
                           <div className="flex items-center gap-1 shrink-0 pl-2">
                             {canManageDocs && (
-                              <AlertDialog>
-                                <AlertDialogTrigger asChild>
+                              <Sicherheitsfrage
+                                ausloeser={
                                   <Button variant="ghost" size="icon" aria-label={`„${doc.title}“ löschen`}>
                                     <Trash2 size={16} className="text-destructive" />
                                   </Button>
-                                </AlertDialogTrigger>
-                                <AlertDialogContent>
-                                  <AlertDialogHeader>
-                                    <AlertDialogTitle>Dokument löschen?</AlertDialogTitle>
-                                    <AlertDialogDescription>„{doc.title}“ wird unwiderruflich gelöscht.</AlertDialogDescription>
-                                  </AlertDialogHeader>
-                                  <AlertDialogFooter>
-                                    <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                                    <AlertDialogAction onClick={() => deleteMutation.mutate(doc)}>Löschen</AlertDialogAction>
-                                  </AlertDialogFooter>
-                                </AlertDialogContent>
-                              </AlertDialog>
+                                }
+                                titel="Dokument löschen?"
+                                bestaetigen="Löschen"
+                                onBestaetigen={() => deleteMutation.mutate(doc)}
+                              >
+                                „{doc.title}“ wird unwiderruflich gelöscht.
+                              </Sicherheitsfrage>
                             )}
                           </div>
                         </div>

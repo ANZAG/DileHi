@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { aufnahmeSchluessel, entscheideAntrag, ladeAntraege, type Antrag } from "@/daten/aufnahme";
 import { mitgliedSchluessel } from "@/daten/mitglieder";
@@ -13,6 +13,7 @@ import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useDefaultRole } from "@/hooks/useDefaultRole";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
 import { datumDe } from "@/lib/datum";
+import { cn } from "@/lib/utils";
 
 const statusBadge = (status: string) => {
   switch (status) {
@@ -40,6 +41,60 @@ const formatDate = (d: string | null) => (d ? datumDe(d) : "–");
 const intervalLabel = (v: string) =>
   v === "halbjaehrlich" ? "Halbjährlich" : "Jährlich";
 
+/** Aufklappbare Liste von Anträgen in einem Zustand. */
+function Antragsgruppe({ titel, symbol, antraege, anfangsOffen = false, gedaempft = false, onWahl }: {
+  titel: string;
+  symbol?: ReactNode;
+  antraege: Antrag[];
+  anfangsOffen?: boolean;
+  /** Erledigtes tritt zurück und steht unter einer Trennlinie. */
+  gedaempft?: boolean;
+  onWahl: (antrag: Antrag) => void;
+}) {
+  const [offen, setOffen] = useState(anfangsOffen);
+  const Pfeil = offen ? ChevronUp : ChevronDown;
+  return (
+    <div>
+      <button
+        type="button"
+        onClick={() => setOffen(!offen)}
+        aria-expanded={offen}
+        className={cn(
+          "mb-2 flex w-full items-center gap-2 py-1 text-left text-sm font-semibold",
+          gedaempft && "border-t pt-4 text-muted-foreground",
+        )}
+      >
+        {symbol}
+        {titel}
+        <Pfeil size={14} className="ml-auto" />
+      </button>
+      {offen && (
+        <div className="space-y-2">
+          {antraege.map((antrag) => (
+            <button
+              key={antrag.id}
+              type="button"
+              onClick={() => onWahl(antrag)}
+              className={cn("w-full rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary/50", gedaempft && "opacity-75")}
+            >
+              <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
+                <div className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{antrag.first_name} {antrag.last_name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{antrag.email}</span>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  {statusBadge(antrag.status)}
+                  <span className="text-xs text-muted-foreground">{formatDate(antrag.created_at)}</span>
+                </div>
+              </div>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 const MemberApplicationsAdmin = () => {
   // Welche Rolle ein angenommener Antrag bekommt, steht in den Einstellungen –
   // „mitglied“ gibt es in einer Installation mit eigenen Rollennamen womoeglich
@@ -52,8 +107,6 @@ const MemberApplicationsAdmin = () => {
   const [rejectNotes, setRejectNotes] = useState("");
   const [showReject, setShowReject] = useState(false);
   const [aufnehmenFragen, setAufnehmenFragen] = useState(false);
-  const [showPending, setShowPending] = useState(true);
-  const [showOther, setShowOther] = useState(false);
   const [offeneEinladung, setOffeneEinladung] = useState<
     { email: string; link: string; grund: string | null } | null
   >(null);
@@ -65,6 +118,12 @@ const MemberApplicationsAdmin = () => {
 
   const pending = applications.filter((a) => a.status === "pending");
   const processed = applications.filter((a) => a.status !== "pending");
+
+  const waehlen = (antrag: Antrag) => {
+    setSelected(antrag);
+    setShowReject(false);
+    setRejectNotes("");
+  };
 
   const approveMutation = useMutation({
     mutationFn: async (app: Antrag) => {
@@ -144,82 +203,28 @@ const MemberApplicationsAdmin = () => {
           Noch keine Anträge eingegangen. Sobald jemand das Formular „Mitglied werden“ abschickt, steht der Antrag hier.
         </div>
       ) : pending.length === 0 ? (
-        // Sind alle Anträge bearbeitet, stand hier sonst nur „Bearbeitet (2)“
-        // und kein Wort dazu, dass nichts mehr wartet.
+        // „Bearbeitet (2)“ allein sagt nicht, dass nichts mehr wartet.
         <div className="text-center py-10 text-sm text-muted-foreground">
           Zurzeit wartet kein Antrag auf Prüfung.
         </div>
       ) : null}
 
       {pending.length > 0 && (
-        <div>
-          <button
-            onClick={() => setShowPending((v) => !v)}
-            aria-expanded={showPending}
-            className="flex items-center gap-2 w-full text-left text-sm font-semibold mb-2 py-1"
-          >
-            <Clock size={14} className="text-zustand-warnung" />
-            Ausstehend ({pending.length})
-            {showPending ? <ChevronUp size={14} className="ml-auto" /> : <ChevronDown size={14} className="ml-auto" />}
-          </button>
-          {showPending && (
-            <div className="space-y-2">
-              {pending.map((app) => (
-                <button
-                  key={app.id}
-                  onClick={() => { setSelected(app); setShowReject(false); setRejectNotes(""); }}
-                  className="w-full text-left p-3 rounded-lg border bg-card hover:border-primary/50 transition-colors"
-                >
-                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                    <div className="min-w-0">
-                      <span className="text-sm font-medium block truncate">{app.first_name} {app.last_name}</span>
-                      <span className="text-xs text-muted-foreground block truncate">{app.email}</span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {statusBadge(app.status)}
-                      <span className="text-xs text-muted-foreground">{formatDate(app.created_at)}</span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Antragsgruppe
+          titel={`Ausstehend (${pending.length})`}
+          symbol={<Clock size={14} className="text-zustand-warnung" />}
+          antraege={pending}
+          anfangsOffen
+          onWahl={waehlen}
+        />
       )}
-
       {processed.length > 0 && (
-        <div>
-          <button
-            onClick={() => setShowOther((v) => !v)}
-            aria-expanded={showOther}
-            className="flex items-center gap-2 w-full text-left text-sm font-semibold text-muted-foreground mb-2 py-1 border-t pt-4"
-          >
-            Bearbeitet ({processed.length})
-            {showOther ? <ChevronUp size={14} className="ml-auto" /> : <ChevronDown size={14} className="ml-auto" />}
-          </button>
-          {showOther && (
-            <div className="space-y-2">
-              {processed.map((app) => (
-                <button
-                  key={app.id}
-                  onClick={() => { setSelected(app); setShowReject(false); setRejectNotes(""); }}
-                  className="w-full text-left p-3 rounded-lg border bg-card hover:border-primary/50 transition-colors opacity-75"
-                >
-                  <div className="flex flex-col gap-1.5 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
-                    <div className="min-w-0">
-                      <span className="text-sm font-medium block truncate">{app.first_name} {app.last_name}</span>
-                      <span className="text-xs text-muted-foreground block truncate">{app.email}</span>
-                    </div>
-                    <div className="flex items-center gap-2 shrink-0">
-                      {statusBadge(app.status)}
-                      <span className="text-xs text-muted-foreground">{formatDate(app.created_at)}</span>
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
+        <Antragsgruppe
+          titel={`Bearbeitet (${processed.length})`}
+          antraege={processed}
+          gedaempft
+          onWahl={waehlen}
+        />
       )}
 
       <Dialog

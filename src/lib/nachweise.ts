@@ -1,7 +1,5 @@
 import { datumDe, plusMonate, tageBis } from "@/lib/datum";
 
-export { datumDe, tageBis };
-
 /**
  * Nachweise mit Ablaufdatum: Erste Hilfe, Pulverschein, Befähigungsnachweis,
  * Anhänger-Führerschein, Schaukampf-Einweisung.

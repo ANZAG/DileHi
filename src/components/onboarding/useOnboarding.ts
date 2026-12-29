@@ -1,10 +1,11 @@
 import { useCallback, useMemo } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import {
   einfuehrungSchluessel, ladeAktiveSchritte, ladeErledigteAufgaben, ladeMerkzettel, merkeGesehen,
 } from "@/daten/einfuehrung";
+import { moduleOn } from "@/lib/module";
 
 /**
  * Die Einführung im Mitgliederbereich.

@@ -1,6 +1,6 @@
 import { format, isSameDay, parseISO } from "date-fns";
-import type { Event } from "./types";
 import { nachMuster } from "@/lib/datumsmuster";
+import type { Event } from "@/lib/termine";
 
 /**
  * Wann ein Termin ist, in einer Zeile – für die aufgeklappte Liste und den

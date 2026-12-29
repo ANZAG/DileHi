@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { ladeProfilfelder, mitgliedSchluessel } from "@/daten/mitglieder";
-import { ausJson } from "@/lib/json";
-import type { FormField } from "@/components/event-forms/types";
-import { moduleOn, type ModuleState } from "./useModule";
+import type { FormField } from "@/lib/formularfelder";
+import { moduleOn, type ModuleState } from "@/lib/module";
+import { alsFeld } from "@/lib/formularfelder";
 
 /**
  * Was im Mitgliederprofil steht.
@@ -25,21 +25,11 @@ export interface Profilfeld extends FormField {
   module: string | null;
 }
 
-/** Was der Baukasten im Profil anbieten darf. */
-export const PROFIL_FELDTYPEN = [
-  "section", "text", "textarea", "number", "date", "select", "multi_select", "checkbox",
-];
-
-
 export function useProfilfelder() {
   return useQuery({
     queryKey: mitgliedSchluessel.profilfelder(),
     queryFn: async (): Promise<Profilfeld[]> =>
-      (await ladeProfilfelder()).map((f) => ({
-        ...f,
-        options: Array.isArray(f.options) ? ausJson<string[]>(f.options) : [],
-        settings: ausJson<FormField["settings"] | null>(f.settings) ?? {},
-      })),
+      (await ladeProfilfelder()).map(alsFeld),
     staleTime: 5 * 60 * 1000,
   });
 }

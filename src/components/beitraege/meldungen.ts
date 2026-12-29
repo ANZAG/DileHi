@@ -1,22 +1,11 @@
-import type { BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
+import type { BeitragsstufeStatus, Ergebnis } from "@/lib/beitragsstufen";
+
 
 /**
  * Die Texte rund um das Entfernen einer Beitragsstufe – getrennt von der
  * Anzeige, damit sie sich prüfen lassen: Ob jemand versteht, warum eine Stufe
  * stehen bleibt, entscheidet sich an diesen Sätzen.
  */
-
-/** Was `remove_contribution_category` zurückgibt. */
-export interface Ergebnis {
-  ok: boolean;
-  reason?: "members" | "last" | "unknown";
-  action?: "deleted" | "retired" | "scheduled";
-  members?: number;
-  former_members?: number;
-  removed_from?: number;
-  deletable_from?: number;
-  last_data_year?: number;
-}
 
 /** Die Zahlen unter dem Namen: was an dieser Stufe hängt. */
 export function beschreibung(s: BeitragsstufeStatus): string {

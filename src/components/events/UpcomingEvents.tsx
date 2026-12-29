@@ -2,10 +2,11 @@ import { useEffect } from "react";
 import { ChevronDown, Users, Check, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Event, TerminAktionen } from "./types";
+import type { TerminAktionen } from "./types";
 import EventBody from "./EventBody";
-import { istNochAktuell } from "./nochAktuell";
+import { istNochAktuell } from "@/lib/nochAktuell";
 import { nachMuster } from "@/lib/datumsmuster";
+import type { Event } from "@/lib/termine";
 
 interface Props extends TerminAktionen {
   filteredEvents: Event[];

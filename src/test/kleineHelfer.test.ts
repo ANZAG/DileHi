@@ -2,9 +2,11 @@ import { describe, expect, it, vi } from "vitest";
 import { naechsterPlatz } from "@/daten/reihenfolge";
 import { alsDatum, datumDe, uhrzeitDe, zeitpunktDe } from "@/lib/datum";
 import { nachMuster } from "@/lib/datumsmuster";
-import { betragDe, euro } from "@/lib/geld";
+import { betragDe, euro, zahlAus } from "@/lib/geld";
 import { kurzname } from "@/lib/kurzname";
 import { merker } from "@/lib/merker";
+import { sichererName, endungVon } from "@/lib/dateiname";
+import { anmeldefehler } from "@/lib/anmeldefehler";
 
 describe("kurzname", () => {
   it("schreibt Umlaute aus und lässt Akzente fallen", () => {
@@ -62,4 +64,32 @@ describe("merker", () => {
     expect(merker.liesJson("x")).toBeNull();
     sperre.mockRestore();
   });
+});
+
+describe("Beträge aus Eingabefeldern", () => {
+  it.each([
+    ["12,50", 12.5], ["12.50", 12.5], ["1.234,50", 1234.5], ["1.234", 1234], ["0.125", 0.125], [" 7 ", 7],
+  ])("liest %s als %d", (eingabe, zahl) => expect(zahlAus(eingabe)).toBe(zahl));
+
+  it("liefert ohne Zahl keine Null, damit sich nichts Leeres speichern lässt", () => {
+    expect(zahlAus("")).toBeNaN();
+    expect(zahlAus("zwölf")).toBeNaN();
+  });
+});
+
+describe("Ein Dateiname für die Ablage", () => {
+  it("verliert Umlaute und Leerzeichen, behält aber die Endung", () => {
+    expect(sichererName("Beiträge für März (2).pdf")).toBe("Beitr_ge_f_r_M_rz_2_.pdf");
+    expect(endungVon("Foto.JPG")).toBe("jpg");
+    expect(endungVon("LIESMICH")).toBe("");
+  });
+});
+
+describe("Warum eine Anmeldung scheitert", () => {
+  it.each([
+    [{ message: "Invalid login credentials", status: 400 }, "falsch"],
+    [{ message: "User is banned", status: 400 }, "gesperrt"],
+    [{ message: "Request rate limit reached", status: 429 }, "zu_oft"],
+    [{ message: "Failed to fetch", name: "AuthRetryableFetchError", status: 0 }, "nicht_erreichbar"],
+  ])("ordnet %o ein", (fehler, art) => expect(anmeldefehler(fehler)).toBe(art));
 });

@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { beitragseinzugZeigen, mitgliedsartZeigen } from "@/lib/profilabschnitte";
-import type { ModuleState } from "@/hooks/useModule";
+import type { ModuleState } from "@/lib/module";
 
 /**
  * Das Profil und die abgeschalteten Bereiche.

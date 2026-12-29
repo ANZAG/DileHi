@@ -2,11 +2,10 @@ import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { FileText, Gavel, Loader2, Pencil, Plus, Save, Trash2, Vote } from "lucide-react";
+import { FileText, Gavel, Pencil, Plus, Vote } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   beschlussSchluessel, ladeBeschluesse, ladeBeschlussDokumente, loescheBeschluss, speichereBeschluss,
   type Ausgang, type Beschluss, type Gremium,
@@ -18,9 +17,10 @@ import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { datumDe, heuteIso } from "@/lib/datum";
 import { ergebnisVon, stimmen } from "@/lib/ergebnisBild";
-import type { Election, ElectionResult } from "@/components/elections/types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
 import { Feld } from "@/components/ui/feld";
-import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { Auswahl, ausTabelle } from "@/components/ui/auswahl";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 
 const GREMIUM: Record<Gremium, string> = {
@@ -111,8 +111,6 @@ export default function Beschluesse() {
           />
         )}
 
-        {/* Ohne einen einzigen Beschluss stand hier ein Suchfeld über dem Satz,
-            dass es noch keine gibt. */}
         {beschluesse.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 mb-4">
           <Input
@@ -134,13 +132,13 @@ export default function Beschluesse() {
             </button>
           ))}
           {jahre.length > 1 && (
-            <Select value={jahr ?? KEINE} onValueChange={(v) => setJahr(v === KEINE ? null : v)}>
-              <SelectTrigger className="h-9 w-32" aria-label="Jahr"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={KEINE}>Alle Jahre</SelectItem>
-                {jahre.map((j) => <SelectItem key={j} value={j}>{j}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={jahr ?? KEINE}
+              onWechsel={(v) => setJahr(v === KEINE ? null : v)}
+              optionen={[{ wert: KEINE, label: "Alle Jahre" }, ...jahre.map((j) => ({ wert: j, label: j }))]}
+              aria-label="Jahr"
+              className="w-32"
+            />
           )}
         </div>
         )}
@@ -251,7 +249,6 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [b, setB] = useState<Partial<Beschluss>>(beschluss);
-  const [loeschenFragen, setLoeschenFragen] = useState(false);
   const setze = (patch: Partial<Beschluss>) => setB((x) => ({ ...x, ...patch }));
 
   const speichern = useMutation({
@@ -305,12 +302,11 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
         </div>
         <div>
           <Feld label="Gremium" labelClassName="text-xs">
-            <Select value={b.body ?? "assembly"} onValueChange={(v) => setze({ body: v as Gremium })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(Object.keys(GREMIUM) as Gremium[]).map((g) => <SelectItem key={g} value={g}>{GREMIUM[g]}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={b.body ?? "assembly"}
+              onWechsel={(v) => setze({ body: v as Gremium })}
+              optionen={ausTabelle(GREMIUM)}
+            />
           </Feld>
         </div>
         <div>
@@ -330,13 +326,11 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
         </div>
         <div>
           <Feld label="Ausgang" labelClassName="text-xs">
-            <Select value={b.outcome ?? "adopted"} onValueChange={(v) => setze({ outcome: v as Ausgang })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="adopted">angenommen</SelectItem>
-                <SelectItem value="rejected">abgelehnt</SelectItem>
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={b.outcome ?? "adopted"}
+              onWechsel={(v) => setze({ outcome: v as Ausgang })}
+              optionen={[{ wert: "adopted", label: "angenommen" }, { wert: "rejected", label: "abgelehnt" }]}
+            />
           </Feld>
         </div>
         <div className="sm:col-span-2">
@@ -346,37 +340,38 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
         </div>
         <div>
           <Feld label="Sichtbar für" labelClassName="text-xs">
-            <Select value={b.visibility ?? "members"} onValueChange={(v) => setze({ visibility: v as "members" | "board" })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="members">alle Mitglieder</SelectItem>
-                <SelectItem value="board">nur den Vorstand</SelectItem>
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={b.visibility ?? "members"}
+              onWechsel={(v) => setze({ visibility: v as "members" | "board" })}
+              optionen={[
+                { wert: "members", label: "alle Mitglieder" },
+                { wert: "board", label: "nur den Vorstand" },
+              ]}
+            />
           </Feld>
         </div>
         <div>
           <Feld label="Protokoll" labelClassName="text-xs">
-            <Select value={b.document_id ?? KEINE} onValueChange={(v) => setze({ document_id: v === KEINE ? null : v })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={KEINE}>keins</SelectItem>
-                {dokumente.map((d) => <SelectItem key={d.id} value={d.id}>{d.title}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={b.document_id ?? KEINE}
+              onWechsel={(v) => setze({ document_id: v === KEINE ? null : v })}
+              optionen={[
+                { wert: KEINE, label: "keins" },
+                ...dokumente.map((d) => ({ wert: d.id, label: d.title })),
+              ]}
+            />
           </Feld>
         </div>
         <div>
           <Feld label="Aufgehoben durch" labelClassName="text-xs">
-            <Select value={b.superseded_by ?? KEINE} onValueChange={(v) => setze({ superseded_by: v === KEINE ? null : v })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={KEINE}>gilt</SelectItem>
-                {beschluesse.filter((x) => x.id !== b.id).map((x) => (
-                  <SelectItem key={x.id} value={x.id}>Nr. {x.number} – {x.title}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={b.superseded_by ?? KEINE}
+              onWechsel={(v) => setze({ superseded_by: v === KEINE ? null : v })}
+              optionen={[
+                { wert: KEINE, label: "gilt" },
+                ...beschluesse.filter((x) => x.id !== b.id).map((x) => ({ wert: x.id, label: `Nr. ${x.number} – ${x.title}` })),
+              ]}
+            />
           </Feld>
         </div>
         <div className="sm:col-span-3">
@@ -385,33 +380,18 @@ function Formular({ beschluss, beschluesse, dokumente, onFertig }: {
           </Feld>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => speichern.mutate()} disabled={!(b.title ?? "").trim() || !(b.text ?? "").trim() || !b.decided_on || speichern.isPending}>
-          {speichern.isPending ? <Loader2 size={14} className="mr-1 animate-spin" /> : <Save size={14} className="mr-1" />} Speichern
-        </Button>
-        <Button size="sm" variant="outline" onClick={onFertig}>Abbrechen</Button>
-        {b.id && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="ml-auto text-destructive"
-            aria-expanded={loeschenFragen}
-            onClick={() => setLoeschenFragen(!loeschenFragen)}
-          >
-            <Trash2 size={14} className="mr-1" /> Löschen
-          </Button>
-        )}
-      </div>
-      {b.id && loeschenFragen && (
-        <Rueckfrage
-          className="border-t pt-3"
-          frage={`Beschluss Nr. ${b.number} löschen?`}
-          hinweis="Besser: „aufgehoben durch“ setzen – dann bleibt nachvollziehbar, was galt."
-          beschaeftigt={loeschen.isPending}
-          onBestaetigen={() => { setLoeschenFragen(false); loeschen.mutate(); }}
-          onAbbrechen={() => setLoeschenFragen(false)}
-        />
-      )}
+      <Formularfuss
+        bereit={!!b.title?.trim() && !!b.text?.trim() && !!b.decided_on}
+        laeuft={speichern.isPending}
+        onSpeichern={() => speichern.mutate()}
+        onAbbrechen={onFertig}
+        loeschen={b.id ? {
+          frage: `Beschluss Nr. ${b.number} löschen?`,
+          hinweis: "Besser: „aufgehoben durch“ setzen – dann bleibt nachvollziehbar, was galt.",
+          laeuft: loeschen.isPending,
+          onLoeschen: () => loeschen.mutate(),
+        } : undefined}
+      />
     </section>
   );
 }

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesUpdate } from "@/integrations/supabase/types";
-import type { ModuleState } from "@/hooks/useModule";
+import type { ModuleState } from "@/lib/module";
 
 /**
  * Datenzugriff für die Einstellungen des Vereins (`app_settings`), soweit sie

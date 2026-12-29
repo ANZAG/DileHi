@@ -1,39 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { einstellungSchluessel, ladeModulstand } from "@/daten/einstellungen";
 
-/**
- * Welche Module diese Installation anbietet.
- *
- * Ein Modul ist ein Bereich, den ein Verein braucht oder nicht: Forum,
- * Abstimmungen, Beiträge, Lagerlogistik. Abgeschaltet verschwindet er samt
- * Menüpunkt, Kachel, Verwaltungsreiter und Profilbereich – die Daten bleiben.
- *
- * Ein Modul hinzufügen – genau vier Stellen, am Beispiel „Inventar“:
- *
- *   1. Migration: die Tabellen des Moduls, dazu eine Zeile in `app_modules`
- *      mit key, label, description, sort_order und – falls es auf einem
- *      anderen Modul aufbaut – `requires`.
- *   2. Route in App.tsx in <ModuleRoute k="inventar"> einwickeln.
- *   3. In den Listen, wo es auftauchen soll, `module: "inventar"` ergänzen:
- *      Dashboard-Kachel, Verwaltungsreiter. Gefiltert wird zentral.
- *   4. Für Felder in Formularen: `module` am Feldtyp in FIELD_TYPES.
- *
- * Kein `if` an irgendeiner weiteren Stelle. Wenn du eines schreiben musst,
- * fehlt hier ein Haken – dann gehört er hierher und nicht dorthin.
- */
-export interface ModuleState {
-  key: string;
-  label: string;
-  description: string | null;
-  kind: "core" | "addon";
-  requires: string | null;
-  sort_order: number;
-  /** Der Schalter selbst. */
-  enabled: boolean;
-  /** Das Ergebnis samt Abhängigkeiten – danach richtet sich die Anzeige. */
-  active: boolean;
-}
-
 export function useModule() {
   return useQuery({
     queryKey: einstellungSchluessel.module(),
@@ -44,23 +11,3 @@ export function useModule() {
   });
 }
 
-/**
- * Ist ein Modul nutzbar?
- *
- * Unbekannte Schlüssel gelten als eingeschaltet, wie in der Datenbank: Ein
- * Modul, das der Code schon kennt und die Datenbank noch nicht, soll nicht
- * stillschweigend fehlen. Solange die Liste lädt, ist ebenfalls alles an.
- */
-export function moduleOn(module: ModuleState[] | undefined, key?: string | null): boolean {
-  if (!key) return true;
-  if (!module || module.length === 0) return true;
-  return module.find((m) => m.key === key)?.active ?? true;
-}
-
-/** Filtert eine Liste, deren Einträge ein optionales `module` tragen. */
-export function onlyActive<T extends { module?: string | null }>(
-  eintraege: T[],
-  module: ModuleState[] | undefined
-): T[] {
-  return eintraege.filter((e) => moduleOn(module, e.module));
-}

@@ -4,7 +4,7 @@ import { Maximize2, Minus, Plus, Printer, RefreshCw, Tent, X } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CLUB_TENTS } from "@/components/event-forms/types";
+import { CLUB_TENTS } from "@/lib/formularfelder";
 import { druckeLagerplan } from "./druckeLagerplan";
 import { passtAuf, standflaeche, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
 import { vereinszelt, type TentItem } from "./lagerzelte";

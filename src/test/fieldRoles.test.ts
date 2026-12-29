@@ -7,7 +7,7 @@ import {
   rolesForFieldType,
 } from "@/components/event-forms/fieldRoles";
 import { DEFAULT_TEMPLATE_FIELDS } from "@/components/event-forms/defaultTemplate";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 // Kern dieser Tests: Die Auswertung darf nicht davon abhaengen, wie ein Feld
 // beschriftet ist. Ein Verein, der sein Feld "Auto" statt "Reise mit eigenem

@@ -2,11 +2,12 @@ import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GripVertical, Trash2, Copy, Plus, ChevronDown, ChevronUp } from "lucide-react";
-import { FIELD_TYPES, type FormField } from "./types";
+import { FIELD_TYPES, type FormField } from "@/lib/formularfelder";
 import { describeVisibility } from "./conditions";
 import FieldEditor from "./FieldEditor";
 import FieldTypePicker from "./FieldTypePicker";
 import { useState } from "react";
+import { neueFeldkennung } from "@/daten/felder";
 
 interface Props {
   fields: FormField[];
@@ -24,7 +25,7 @@ interface Props {
 
 export function makeField(type: string, sortOrder: number): FormField {
   return {
-    id: `new-${crypto.randomUUID()}`,
+    id: neueFeldkennung(),
     type,
     label: "",
     description: null,
@@ -63,7 +64,7 @@ export default function FieldListEditor({
     const index = fields.findIndex((f) => f.id === field.id);
     const copy: FormField = {
       ...field,
-      id: `new-${crypto.randomUUID()}`,
+      id: neueFeldkennung(),
       label: field.label ? `${field.label} (Kopie)` : "",
     };
     const next = [...fields];

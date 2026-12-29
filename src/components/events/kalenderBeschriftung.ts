@@ -1,6 +1,6 @@
 import { isSameDay, isSameYear, parseISO } from "date-fns";
-import type { Event } from "./types";
 import { nachMuster } from "@/lib/datumsmuster";
+import type { Event } from "@/lib/termine";
 
 /**
  * Vorgelesener Name eines Termins im Kalender: Titel und Datum.

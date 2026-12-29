@@ -1,19 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import type {
-  Bild,
-  Darstellung,
-  Fundstelle,
-  Karte,
-  Quelle,
-  Seite,
-  Tafel,
-  Thema,
-  Treffer,
-} from "@/hooks/useBibliothek";
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
 import type { Art } from "@/lib/bibliothekDateien";
 import { alsJson } from "@/lib/json";
+import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema, Treffer } from "@/lib/bibliothek";
 
 /**
  * Datenzugriff für die Wissensbibliothek.

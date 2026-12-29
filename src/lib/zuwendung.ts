@@ -2,6 +2,7 @@ import { datumDe, plusMonate } from "@/lib/datum";
 import type { Tables } from "@/integrations/supabase/types";
 import { ausJson } from "@/lib/json";
 import { euro } from "@/lib/geld";
+import { maskiereHtml } from "@/lib/html.mjs";
 
 /**
  * Zuwendungsbestätigung nach amtlichem Muster.
@@ -114,15 +115,7 @@ export function betragInWorten(betrag: number): string {
   return rest ? `${teil} und ${alsVorsilbe(zahlInWorten(rest))} Cent` : teil;
 }
 
-function esc(text: string | null | undefined): string {
-  return String(text ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}
-
-const zeilen = (text: string) => esc(text).replace(/\r?\n/g, "<br>");
+const zeilen = (text: string) => maskiereHtml(text).replace(/\r?\n/g, "<br>");
 const box = (an: boolean) => (an ? "&#9746;" : "&#9744;");
 const ART: Record<Position["kind"], string> = { money: "Geldzuwendung", membership_fee: "Mitgliedsbeitrag" };
 
@@ -130,7 +123,7 @@ const ART: Record<Position["kind"], string> = { money: "Geldzuwendung", membersh
 export function bestaetigungHtml(b: Bestaetigung): string {
   const s = b.snapshot;
   const sammel = b.kind === "collective";
-  const zweck = esc(s.purposes);
+  const zweck = maskiereHtml(s.purposes);
   const anschriftVerein = [s.org_street, [s.org_zip, s.org_city].filter(Boolean).join(" ")].filter(Boolean).join("\n");
   const erste = s.items[0];
   const letzte = s.items[s.items.length - 1];
@@ -138,17 +131,17 @@ export function bestaetigungHtml(b: Bestaetigung): string {
   const bescheid =
     s.notice_kind === "assessment_60a"
       ? `<p>${box(true)} Die Einhaltung der satzungsmäßigen Voraussetzungen nach den §§ 51, 59, 60 und 61 AO wurde vom
-         Finanzamt ${esc(s.tax_office)}, StNr. ${esc(s.tax_number)}, mit Bescheid vom ${datumDe(s.notice_date)} nach § 60a AO
+         Finanzamt ${maskiereHtml(s.tax_office)}, StNr. ${maskiereHtml(s.tax_number)}, mit Bescheid vom ${datumDe(s.notice_date)} nach § 60a AO
          gesondert festgestellt. Wir fördern nach unserer Satzung ${zweck}.</p>`
       : `<p>${box(true)} Wir sind wegen Förderung ${zweck} nach dem Freistellungsbescheid bzw. nach der Anlage zum
-         Körperschaftsteuerbescheid des Finanzamtes ${esc(s.tax_office)}, StNr. ${esc(s.tax_number)}, vom
-         ${datumDe(s.notice_date)} für den letzten Veranlagungszeitraum ${esc(s.notice_period)} nach § 5 Abs. 1 Nr. 9 des
+         Körperschaftsteuerbescheid des Finanzamtes ${maskiereHtml(s.tax_office)}, StNr. ${maskiereHtml(s.tax_number)}, vom
+         ${datumDe(s.notice_date)} für den letzten Veranlagungszeitraum ${maskiereHtml(s.notice_period)} nach § 5 Abs. 1 Nr. 9 des
          Körperschaftsteuergesetzes von der Körperschaftsteuer und nach § 3 Nr. 6 des Gewerbesteuergesetzes von der
          Gewerbesteuer befreit.</p>`;
 
   const anlage = sammel
     ? `<section class="anlage">
-        <h2>Anlage zur Sammelbestätigung Nr. ${esc(b.number)}</h2>
+        <h2>Anlage zur Sammelbestätigung Nr. ${maskiereHtml(b.number)}</h2>
         <table>
           <thead><tr><th>Datum der Zuwendung</th><th>Art der Zuwendung (Geldzuwendung/Mitgliedsbeitrag)</th>
           <th>Verzicht auf die Erstattung von Aufwendungen (ja/nein)</th><th class="betrag">Betrag</th></tr></thead>
@@ -162,7 +155,7 @@ export function bestaetigungHtml(b: Bestaetigung): string {
 
   return `<!doctype html>
 <html lang="de"><head><meta charset="utf-8">
-<title>Zuwendungsbestätigung ${esc(b.number)}</title>
+<title>Zuwendungsbestätigung ${maskiereHtml(b.number)}</title>
 <style>
   @page { size: A4; margin: 18mm 18mm 16mm; }
   * { box-sizing: border-box; }
@@ -187,18 +180,18 @@ export function bestaetigungHtml(b: Bestaetigung): string {
   .storniert { border: 2px solid #b00; color: #b00; padding: 2mm 3mm; margin-bottom: 4mm; font-weight: bold; }
 </style></head>
 <body>
-  ${b.cancelled_at ? `<div class="storniert">Zurückgenommen – ungültig. Grund: ${esc(b.cancel_reason)}</div>` : ""}
+  ${b.cancelled_at ? `<div class="storniert">Zurückgenommen – ungültig. Grund: ${maskiereHtml(b.cancel_reason)}</div>` : ""}
   <div class="kopf">
     <div><small>Aussteller (Bezeichnung und Anschrift der steuerbegünstigten Einrichtung)</small><br>
-      <strong>${esc(s.org_name)}</strong><br>${zeilen(anschriftVerein)}</div>
-    <div style="text-align:right">Nr. ${esc(b.number)}</div>
+      <strong>${maskiereHtml(s.org_name)}</strong><br>${zeilen(anschriftVerein)}</div>
+    <div style="text-align:right">Nr. ${maskiereHtml(b.number)}</div>
   </div>
 
   <h1>${sammel ? "Sammelbestätigung über Geldzuwendungen/Mitgliedsbeiträge" : "Bestätigung über Geldzuwendungen/Mitgliedsbeitrag"}</h1>
   <p class="unter">im Sinne des § 10b des Einkommensteuergesetzes an eine der in § 5 Abs. 1 Nr. 9 des
     Körperschaftsteuergesetzes bezeichneten Körperschaften, Personenvereinigungen oder Vermögensmassen</p>
 
-  <div class="feld"><small>Name und Anschrift des Zuwendenden:</small>${esc(b.donor_name)}<br>${zeilen(b.donor_address)}</div>
+  <div class="feld"><small>Name und Anschrift des Zuwendenden:</small>${maskiereHtml(b.donor_name)}<br>${zeilen(b.donor_address)}</div>
 
   <div class="reihe">
     <div class="feld"><small>${sammel ? "Gesamtbetrag der Zuwendung" : "Betrag der Zuwendung"} – in Ziffern –</small>${euro(b.total)}</div>
@@ -224,7 +217,7 @@ export function bestaetigungHtml(b: Bestaetigung): string {
     ? "<p>Es wird bestätigt, dass über die in der Gesamtsumme enthaltenen Zuwendungen keine weiteren Bestätigungen, weder formelle Zuwendungsbestätigungen noch Beitragsquittungen oder ähnliches ausgestellt wurden und werden.</p>"
     : ""}
 
-  <p style="margin-top:8mm">${esc(s.org_city)}, ${datumDe(b.issued_on)}</p>
+  <p style="margin-top:8mm">${maskiereHtml(s.org_city)}, ${datumDe(b.issued_on)}</p>
   <div class="unterschrift">(Ort, Datum und Unterschrift des Zuwendungsempfängers)</div>
 
   <div class="hinweis">
@@ -258,7 +251,7 @@ export function drucken(html: string): void {
     },
     { once: true }
   );
-  // Alle Angaben darin sind über esc() maskiert.
+  // Alle Angaben darin sind über maskiereHtml() maskiert.
   rahmen.srcdoc = html;
   document.body.appendChild(rahmen);
 }

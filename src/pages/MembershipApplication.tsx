@@ -10,11 +10,12 @@ import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { useBranding } from "@/hooks/useBranding";
 import { useAntragstexte, fuelleText } from "@/hooks/useAntragstexte";
-import { useBeitragsmodell, beitragsTextSchluessel } from "@/hooks/useBeitragsmodell";
+import { useBeitragsmodell } from "@/hooks/useBeitragsmodell";
 import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
 import FormFieldRenderer, { type Feldzweck } from "@/components/event-forms/FormFieldRenderer";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { betragDe, euro } from "@/lib/geld";
+import { beitragsTextSchluessel } from "@/lib/beitragsstufen";
 
 /**
  * Was der Browser in ein Kernfeld selbst eintragen darf. Wer sein Adressbuch
@@ -107,6 +108,32 @@ function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean
       </a>
       {teile.slice(1).join(marke)}
     </>
+  );
+}
+
+/** Eine Zustimmung, ohne die der Antrag nicht abgeht. */
+function Zustimmung({ feld, text, verlinken, gegeben, onWechsel }: {
+  /** Name, unter dem die Prüfung das Feld findet und anspringt. */
+  feld: string;
+  text: string;
+  /** Macht das Wort „Satzung“ im Text zum Link. */
+  verlinken: boolean;
+  gegeben: boolean;
+  onWechsel: (gegeben: boolean) => void;
+}) {
+  return (
+    <label data-feld={feld} className="flex items-start gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        aria-required="true"
+        checked={gegeben}
+        onChange={(e) => onWechsel(e.target.checked)}
+        className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
+      />
+      <span className="text-sm">
+        <MitSatzungslink text={text} verlinken={verlinken} /> *
+      </span>
+    </label>
   );
 }
 
@@ -434,31 +461,21 @@ const MembershipApplication = () => {
                 </div>
               )}
 
-              <label data-feld="satzung" className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  aria-required="true"
-                  checked={form.statutes_accepted}
-                  onChange={(e) => set("statutes_accepted", e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
-                />
-                <span className="text-sm">
-                  <MitSatzungslink text={zustimmungen[0] ?? ""} verlinken={statutes_link} /> *
-                </span>
-              </label>
+              <Zustimmung
+                feld="satzung"
+                text={zustimmungen[0] ?? ""}
+                verlinken={statutes_link}
+                gegeben={form.statutes_accepted}
+                onWechsel={(gegeben) => set("statutes_accepted", gegeben)}
+              />
 
-              <label data-feld="datenverarbeitung" className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  aria-required="true"
-                  checked={form.data_processing_accepted}
-                  onChange={(e) => set("data_processing_accepted", e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
-                />
-                <span className="text-sm">
-                  <MitSatzungslink text={zustimmungen[1] ?? ""} verlinken={statutes_link} /> *
-                </span>
-              </label>
+              <Zustimmung
+                feld="datenverarbeitung"
+                text={zustimmungen[1] ?? ""}
+                verlinken={statutes_link}
+                gegeben={form.data_processing_accepted}
+                onWechsel={(gegeben) => set("data_processing_accepted", gegeben)}
+              />
 
               {datenschutz && <p className="text-xs text-muted-foreground">{datenschutz}</p>}
 

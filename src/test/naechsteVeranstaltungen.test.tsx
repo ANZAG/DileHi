@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import UpcomingEvents from "@/components/events/UpcomingEvents";
-import type { Event, TerminAktionen } from "@/components/events/types";
+import type { TerminAktionen } from "@/components/events/types";
+import type { Event } from "@/lib/termine";
 
 // Diese Teile des aufgeklappten Termins laden eigene Daten; hier geht es nur
 // um die Zeile selbst.

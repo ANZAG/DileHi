@@ -1,4 +1,156 @@
 /**
+ * Daten der Wissensbibliothek. Alles kommt aus der Datenbank, nichts aus dem
+ * Build – sonst läge es ohne Anmeldung auf dem Webspace.
+ */
+
+export interface Darstellung {
+  id: string;
+  title: string;
+  epoch: string | null;
+  period: string | null;
+  levels: string[];
+  areas: Record<string, string>;
+  chapters: Kapitel[];
+  roles: Rolle[];
+  image: string | null;
+  body: string | null;
+  as_of: string | null;
+}
+
+export interface Kapitel {
+  nr: number;
+  titel: string;
+  status?: "bereit" | "entwurf" | "recherche" | "nicht-relevant";
+  text?: string;
+}
+
+export interface Rolle {
+  id: string;
+  titel: string;
+  text?: string;
+}
+
+export interface Thema {
+  id: string;
+  presentation_id: string;
+  title: string;
+  chapter: number;
+  parent_id: string | null;
+  sort_order: number;
+  grp: string | null;
+  keywords: string[];
+  roles: string[];
+  cards: string[];
+  plates: string[];
+  tree: BaumKnoten[] | null;
+  frame: RahmenZeile[] | null;
+  summary: string | null;
+  body: string | null;
+  as_of: string | null;
+  updated_at: string;
+}
+
+export interface Karte {
+  id: string;
+  presentation_id: string;
+  area: number;
+  statement: string;
+  grade: Stufe;
+  grade_note: string | null;
+  level: string | null;
+  valid_for: string | null;
+  keywords: string[];
+  topics: string[];
+  roles: string[];
+  status: KartenStatus;
+  as_of: string | null;
+  body: string | null;
+  updated_at: string;
+}
+
+export interface Fundstelle {
+  id: string;
+  card_id: string;
+  position: number;
+  source_id: string | null;
+  plate_id: string | null;
+  page: string | null;
+  pdf_page: number | null;
+  quote: string | null;
+  quote_note: string | null;
+  pointer_image: string | null;
+  page_image: string | null;
+}
+
+export interface Quelle {
+  id: string;
+  kind: string | null;
+  title: string;
+  place_publisher: string | null;
+  year: string | null;
+  note: string | null;
+  original: string | null;
+  level: string | null;
+  rights: string | null;
+  rights_status: Rechte;
+  evaluated: string | null;
+  title_page: string | null;
+  body: string | null;
+  collection_source_id: string | null;
+  public_source_id: string | null;
+}
+
+export interface Tafel {
+  id: string;
+  presentation_id: string;
+  title: string;
+  file: string | null;
+  object: string | null;
+  dating: string | null;
+  reproduction: string | null;
+  readable: string | null;
+  not_readable: string | null;
+  unit: string | null;
+  rights: string | null;
+  rights_status: Rechte;
+  year: number | null;
+  dating_origin: string | null;
+  situation: string | null;
+  shows: { thema: string; merkmal: string; anzahl?: number }[];
+  as_of: string | null;
+  body: string | null;
+}
+
+/** Ein Bild aus dem Ordner der Bibliothek in SharePoint. */
+export interface Bild {
+  path: string;
+  width: number | null;
+  height: number | null;
+}
+
+/** Wo der Browser ein Bild holt: die ganze Datei und eine Vorschau mit 800 px. */
+export interface BildAdresse {
+  full: string;
+  preview: string | null;
+}
+
+export interface Seite {
+  slug: string;
+  title: string;
+  body: string | null;
+  sort_order: number;
+  frequent: string[];
+}
+
+export interface Treffer {
+  kind: "topic" | "card" | "source" | "plate";
+  id: string;
+  presentation_id: string | null;
+  title: string;
+  summary: string | null;
+  rank: number;
+}
+/**
  * Wissensbibliothek: Begriffe, Beschriftungen und Regeln des Standards
  * (docs/wissensbibliothek-standard.md).
  *

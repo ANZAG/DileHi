@@ -3,13 +3,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { Play, Square, Pencil, CheckCircle2, Plus, Minus, ChevronDown, ChevronRight } from "lucide-react";
-import type { Election, ElectionResult } from "./types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
 import { Hilfe } from "@/components/Hilfe";
 import { ergebnisVon } from "@/lib/ergebnisBild";
 import ErgebnisBildKnopf from "./ErgebnisBildKnopf";
 import { Link } from "react-router-dom";
 import { Gavel } from "lucide-react";
-import { moduleOn, useModule } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { loescheAbstimmungen } from "@/daten/wahlen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,6 +27,7 @@ import {
   zaehleVerbrauchteStimmen,
 } from "@/daten/wahlen";
 import { zeitpunktDe } from "@/lib/datum";
+import { moduleOn } from "@/lib/module";
 
 interface Props {
   election: Election;

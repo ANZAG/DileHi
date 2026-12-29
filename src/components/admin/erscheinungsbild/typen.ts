@@ -1,5 +1,3 @@
-import type { useErscheinungsbild } from "./useErscheinungsbild";
-
 /** Eine Zeile app_settings, so wie diese Seite sie pflegt. */
 export interface Einstellungen {
   org_name: string;
@@ -46,10 +44,3 @@ export interface Einstellungen {
   bank_bic: string | null;
 }
 
-/** Was die Abschnitte von der Seite bekommen: Zustand, Entwurf und die Helfer dazu. */
-export type Erscheinungsbild = Omit<ReturnType<typeof useErscheinungsbild>, "entwurf"> & {
-  entwurf: Einstellungen;
-  setze: (patch: Partial<Einstellungen>) => void;
-  ungespeichert: boolean;
-  bildAdresse: (pfad: string | null) => string | null;
-};

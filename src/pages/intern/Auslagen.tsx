@@ -7,11 +7,10 @@ import {
   zaehleOffeneAuslagen, type AuslagenTermin,
 } from "@/daten/auslagen";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
-import { AlertTriangle, Check, FileImage, Loader2, Plus, Receipt, Trash2, Wallet, X } from "lucide-react";
+import { AlertTriangle, Check, FileImage, Plus, Receipt, Trash2, Wallet, X } from "lucide-react";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
@@ -19,12 +18,16 @@ import { datumDe, heuteIso } from "@/lib/datum";
 import {
   belegPfad, FREIBETRAG_VORGABE, KATEGORIE, PAUSCHALE, pauschaleStand, STATUS,
   type Auslage, type Kategorie, type PauschalArt,
-} from "@/hooks/useAuslagen";
-import { supabase } from "@/integrations/supabase/client";
+} from "@/lib/auslagen";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
-import { euro } from "@/lib/geld";
+import { euro, zahlAus, aufCent } from "@/lib/geld";
+import { legeDateiMitEintragAb, entferneDateien } from "@/daten/ablage";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
+import { Auswahl, ausMitgliedern, ausTabelle } from "@/components/ui/auswahl";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 type Termin = AuslagenTermin;
 
@@ -54,23 +57,16 @@ export default function Auslagen() {
         />
 
         {kasse && (
-          <div className="mb-6 flex flex-wrap gap-1 border-b">
-            {([
-              ["meine", "Meine Auslagen"],
-              ["pruefen", `Zu prüfen und zu erstatten${offen ? ` (${offen})` : ""}`],
-              ["pauschalen", "Pauschalen"],
-            ] as const).map(([id, label]) => (
-              <button
-                key={id}
-                type="button"
-                onClick={() => setAnsicht(id)}
-                aria-current={ansicht === id ? "true" : undefined}
-                className={`px-3 py-2 text-sm -mb-px border-b-2 ${ansicht === id ? "border-primary text-foreground font-semibold" : "border-transparent text-muted-foreground hover:text-foreground"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Bereichswahl
+            className="mb-6"
+            bereiche={[
+              { id: "meine", label: "Meine Auslagen" },
+              { id: "pruefen", label: `Zu prüfen und zu erstatten${offen ? ` (${offen})` : ""}` },
+              { id: "pauschalen", label: "Pauschalen" },
+            ]}
+            aktiv={ansicht}
+            onWechsel={setAnsicht}
+          />
         )}
 
         {ansicht === "meine" && <MeineAuslagen />}
@@ -88,26 +84,9 @@ function useTermine() {
   });
 }
 
-/** Das Verzeichnis aller Mitglieder, nach Namen sortiert – auch Ausgetretene haben Auslagen. */
-function useMitglieder() {
-  const { data } = useMitgliederverzeichnis();
-  const sortiert = useMemo(
-    () => [...(data ?? [])].sort((a, b) => a.display_name.localeCompare(b.display_name, "de")),
-    [data],
-  );
-  return { data: sortiert };
-}
-
-/** Beleg in einem neuen Tab öffnen – über eine Adresse, die nur kurz gilt. */
-async function belegOeffnen(pfad: string) {
-  const { data, error } = await supabase.storage.from("receipts").createSignedUrl(pfad, 120);
-  if (error || !data?.signedUrl) throw new Error(error?.message ?? "Der Beleg ließ sich nicht öffnen.");
-  window.open(data.signedUrl, "_blank", "noopener");
-}
-
 function MeineAuslagen() {
   const { user } = useAuth();
-  const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const qc = useQueryClient();
   const { data: termine = [] } = useTermine();
   const [formular, setFormular] = useState(false);
@@ -123,7 +102,7 @@ function MeineAuslagen() {
   const zurueckziehen = useMutation({
     mutationFn: async (a: Auslage) => {
       await loescheAuslage(a.id);
-      if (a.receipt_path) await supabase.storage.from("receipts").remove([a.receipt_path]);
+      if (a.receipt_path) await entferneDateien("receipts", [a.receipt_path]);
     },
     onSuccess: (_, a) => wegklappen(a.id, () => qc.invalidateQueries({ queryKey: auslagenSchluessel.alle })),
     meta: { fehler: "Nicht zurückgezogen" },
@@ -170,7 +149,7 @@ function MeineAuslagen() {
                   <span className={`text-xs px-2 py-0.5 rounded ${STATUS[a.status].farbe}`}>{STATUS[a.status].label}</span>
                   {a.receipt_path && (
                     <Button size="icon" variant="ghost" className="h-8 w-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
-                      onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
+                      onClick={() => oeffneDatei("receipts", a.receipt_path!)}>
                       <FileImage size={14} />
                     </Button>
                   )}
@@ -213,30 +192,22 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
   const [notiz, setNotiz] = useState("");
   const [beleg, setBeleg] = useState<File | null>(null);
 
-  const betragZahl = Number(betrag.replace(",", "."));
+  const betragZahl = zahlAus(betrag);
 
   const einreichen = useMutation({
     mutationFn: async () => {
-      // Scheitert die Auslage, wird der Beleg wieder entfernt – sonst läge ein
-      // Foto ohne Zweck im Speicher.
       const pfad = belegPfad(user!.id, beleg!.name);
-      const { error: hochladen } = await supabase.storage.from("receipts").upload(pfad, beleg!, { contentType: beleg!.type || undefined });
-      if (hochladen) throw new Error(`Beleg nicht hochgeladen: ${hochladen.message}`);
-      try {
-        await legeAuslageAn({
+      await legeDateiMitEintragAb("receipts", pfad, beleg!, () =>
+        legeAuslageAn({
           user_id: user!.id,
           title: titel.trim(),
           category: kategorie,
-          amount: Math.round(betragZahl * 100) / 100,
+          amount: aufCent(betragZahl),
           spent_on: datum,
           event_id: termin === KEINE ? null : termin,
           note: notiz.trim() || null,
           receipt_path: pfad,
-        });
-      } catch (fehler) {
-        await supabase.storage.from("receipts").remove([pfad]);
-        throw fehler;
-      }
+        }));
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: auslagenSchluessel.alle });
@@ -266,23 +237,23 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
         </div>
         <div>
           <Feld label="Art" labelClassName="text-xs">
-            <Select value={kategorie} onValueChange={(v) => setKategorie(v as Kategorie)}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(Object.keys(KATEGORIE) as Kategorie[]).map((k) => <SelectItem key={k} value={k}>{KATEGORIE[k]}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={kategorie}
+              onWechsel={(v) => setKategorie(v as Kategorie)}
+              optionen={ausTabelle(KATEGORIE)}
+            />
           </Feld>
         </div>
         <div>
           <Feld label="Für eine Veranstaltung (optional)" labelClassName="text-xs">
-            <Select value={termin} onValueChange={setTermin}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={KEINE}>keine</SelectItem>
-                {termine.map((t) => <SelectItem key={t.id} value={t.id}>{t.title} ({datumDe(t.start_date)})</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={termin}
+              onWechsel={setTermin}
+              optionen={[
+                { wert: KEINE, label: "keine" },
+                ...termine.map((t) => ({ wert: t.id, label: `${t.title} (${datumDe(t.start_date)})` })),
+              ]}
+            />
           </Feld>
         </div>
         <div className="sm:col-span-2">
@@ -304,23 +275,20 @@ function Einreichen({ termine, onFertig }: { termine: Termin[]; onFertig: () => 
           </Feld>
         </div>
       </div>
-      <div className="flex gap-2">
-        <Button
-          size="sm"
-          onClick={() => einreichen.mutate()}
-          disabled={!titel.trim() || !(betragZahl > 0) || !datum || !beleg || einreichen.isPending}
-        >
-          {einreichen.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Einreichen
-        </Button>
-        <Button size="sm" variant="outline" onClick={onFertig}>Abbrechen</Button>
-      </div>
+      <Formularfuss
+        beschriftung="Einreichen"
+        bereit={!!titel.trim() && betragZahl > 0 && !!datum && !!beleg}
+        laeuft={einreichen.isPending}
+        onSpeichern={() => einreichen.mutate()}
+        onAbbrechen={onFertig}
+      />
     </div>
   );
 }
 
 function Pruefen() {
   const qc = useQueryClient();
-  const { data: mitglieder = [] } = useMitglieder();
+  const { data: mitglieder = [] } = useMitgliederverzeichnis();
   const { data: termine = [] } = useTermine();
   const [ablehnenId, setAblehnenId] = useState<string | null>(null);
 
@@ -392,8 +360,7 @@ function Pruefen() {
       </section>
 
       <section className="space-y-2">
-        {/* „Zu erstatten (1, 8,00 €)“ las sich wie eine Aufzählung: das Komma
-            der Zahl und das Komma des Betrags sahen gleich aus. */}
+        {/* Kein Komma vor dem Betrag: „(1, 8,00 €)“ liest sich wie eine Aufzählung. */}
         <h2 className="font-medium">
           Zu erstatten ({zuErstatten.length})
           {zuErstatten.length > 0 && ` · zusammen ${euro(zuErstatten.reduce((s, a) => s + Number(a.amount), 0))}`}
@@ -435,7 +402,7 @@ function PruefZeile({ a, name, termin, knoepfe, darunter }: {
   /** Platz für eine Rückfrage zur ganzen Zeile, etwa den Ablehnungsgrund. */
   darunter?: React.ReactNode;
 }) {
-  const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   return (
     <li className="p-3 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
@@ -450,7 +417,7 @@ function PruefZeile({ a, name, termin, knoepfe, darunter }: {
       <div className="flex flex-wrap items-center gap-1 shrink-0">
         {a.receipt_path && (
           <Button size="sm" variant="ghost" className="h-8" aria-label={`Beleg zu „${a.title}“ ansehen`}
-            onClick={() => belegOeffnen(a.receipt_path!).catch((e: Error) => toast({ title: "Beleg", description: e.message, variant: "destructive" }))}>
+            onClick={() => oeffneDatei("receipts", a.receipt_path!)}>
             <FileImage size={14} className="mr-1" /> Beleg
           </Button>
         )}
@@ -463,7 +430,7 @@ function PruefZeile({ a, name, termin, knoepfe, darunter }: {
 
 function Pauschalen() {
   const qc = useQueryClient();
-  const { data: mitglieder = [] } = useMitglieder();
+  const { data: mitglieder = [] } = useMitgliederverzeichnis();
   const [jahr, setJahr] = useState(new Date().getFullYear());
   const [loeschenId, setLoeschenId] = useState<string | null>(null);
   const [neu, setNeu] = useState<{ user_id: string; kind: PauschalArt; amount: string; paid_on: string; note: string } | null>(null);
@@ -483,7 +450,7 @@ function Pauschalen() {
       legePauschalzahlungAn({
         user_id: neu!.user_id,
         kind: neu!.kind,
-        amount: Math.round(Number(neu!.amount.replace(",", ".")) * 100) / 100,
+        amount: aufCent(zahlAus(neu!.amount)),
         paid_on: neu!.paid_on,
         note: neu!.note.trim() || null,
       }),
@@ -506,7 +473,7 @@ function Pauschalen() {
   const vorschau = neu && neu.user_id
     ? pauschaleStand(zahlungen, neu.user_id, Number(neu.paid_on.slice(0, 4)), neu.kind, freibetrag[neu.kind])
     : null;
-  const wuerdeUeberschreiten = !!(vorschau && neu && vorschau.summe + (Number(neu.amount.replace(",", ".")) || 0) > freibetrag[neu.kind]);
+  const wuerdeUeberschreiten = !!(vorschau && neu && vorschau.summe + (zahlAus(neu.amount) || 0) > freibetrag[neu.kind]);
 
   return (
     <div className="space-y-4">
@@ -518,12 +485,13 @@ function Pauschalen() {
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Select value={String(jahr)} onValueChange={(v) => setJahr(Number(v))}>
-          <SelectTrigger className="h-9 w-28" aria-label="Jahr"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            {[0, 1, 2, 3].map((d) => new Date().getFullYear() - d).map((j) => <SelectItem key={j} value={String(j)}>{j}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <Auswahl
+          wert={String(jahr)}
+          onWechsel={(v) => setJahr(Number(v))}
+          optionen={[0, 1, 2, 3].map((d) => new Date().getFullYear() - d).map((j) => ({ wert: String(j), label: j }))}
+          aria-label="Jahr"
+          className="w-28"
+        />
         {!neu && (
           <Button size="sm" variant="outline" onClick={() => setNeu({ user_id: "", kind: "volunteer", amount: "", paid_on: heuteIso(), note: "" })}>
             <Plus size={14} className="mr-1" /> Auszahlung eintragen
@@ -536,22 +504,21 @@ function Pauschalen() {
           <div className="grid gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
               <Feld label="Mitglied" labelClassName="text-xs">
-                <Select value={neu.user_id} onValueChange={(v) => setNeu({ ...neu, user_id: v })}>
-                  <SelectTrigger className="h-9"><SelectValue placeholder="Wer?" /></SelectTrigger>
-                  <SelectContent>
-                    {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Auswahl
+                  wert={neu.user_id}
+                  onWechsel={(v) => setNeu({ ...neu, user_id: v })}
+                  optionen={ausMitgliedern(mitglieder)}
+                  platzhalter="Wer?"
+                />
               </Feld>
             </div>
             <div className="sm:col-span-2">
               <Feld label="Art" labelClassName="text-xs">
-                <Select value={neu.kind} onValueChange={(v) => setNeu({ ...neu, kind: v as PauschalArt })}>
-                  <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {(Object.keys(PAUSCHALE) as PauschalArt[]).map((k) => <SelectItem key={k} value={k}>{PAUSCHALE[k].label}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <Auswahl
+                  wert={neu.kind}
+                  onWechsel={(v) => setNeu({ ...neu, kind: v as PauschalArt })}
+                  optionen={ausTabelle(PAUSCHALE)}
+                />
               </Feld>
             </div>
             <div>
@@ -577,12 +544,13 @@ function Pauschalen() {
               {wuerdeUeberschreiten && " – mit dieser Zahlung wird der Freibetrag überschritten."}
             </p>
           )}
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => eintragen.mutate()} disabled={!neu.user_id || !(Number(neu.amount.replace(",", ".")) > 0) || !neu.paid_on || eintragen.isPending}>
-              Eintragen
-            </Button>
-            <Button size="sm" variant="outline" onClick={() => setNeu(null)}>Abbrechen</Button>
-          </div>
+          <Formularfuss
+            beschriftung="Eintragen"
+            bereit={!!neu.user_id && zahlAus(neu.amount) > 0 && !!neu.paid_on}
+            laeuft={eintragen.isPending}
+            onSpeichern={() => eintragen.mutate()}
+            onAbbrechen={() => setNeu(null)}
+          />
         </div>
       )}
 

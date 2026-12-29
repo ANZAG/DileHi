@@ -1,13 +1,13 @@
 import { REIHE, SPALTE, ZWEISPALTIG } from "@/lib/layout";
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, Save } from "lucide-react";
 import { useErscheinungsbild } from "./erscheinungsbild/useErscheinungsbild";
-import type { Erscheinungsbild } from "./erscheinungsbild/typen";
 import { Gemeinnuetzigkeit, Organisationsform, Verein } from "./erscheinungsbild/vereinsangaben";
 import { Aussehen } from "./erscheinungsbild/aussehen";
 import { Beitraege } from "./erscheinungsbild/beitraege";
 import { Dateiablage, Mailversand } from "./erscheinungsbild/versand";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
+import { galerieAdresse } from "@/daten/ablage";
 
 /**
  * Verwaltungsseite für Vereinsdaten und Erscheinungsbild.
@@ -40,7 +40,7 @@ export default function ErscheinungsbildAdmin({ teil = "erscheinungsbild" }: {
     // sich, dass die Aenderung nichts bewirkt.
     ungespeichert: JSON.stringify(entwurf) !== JSON.stringify(data),
     bildAdresse: (pfad) =>
-      pfad ? supabase.storage.from("gallery").getPublicUrl(pfad).data.publicUrl : null,
+      pfad ? galerieAdresse(pfad) : null,
   };
 
   return (

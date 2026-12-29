@@ -5,11 +5,10 @@ import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/components/bibliothek/Themen";
 import {
   useBibliotheksrechte, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
-  type Karte, type Thema,
 } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, offeneFragen, themenBaum,
-  type Abschnitt, type Stufe, type ThemaImBaum,
+  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, offeneFragen,
+  themenBaum, type Abschnitt, type Stufe, type ThemaImBaum, type Karte, type Thema,
 } from "@/lib/bibliothek";
 import { datumDe } from "@/lib/datum";
 

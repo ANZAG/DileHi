@@ -1,7 +1,8 @@
 import { ladeFormularvorlage, speichereFormularvorlage } from "@/daten/veranstaltungen";
 import { alsJson, ausJson } from "@/lib/json";
 import { DEFAULT_TEMPLATE_FIELDS } from "./defaultTemplate";
-import type { FormField } from "./types";
+import type { FormField } from "@/lib/formularfelder";
+import { neueFeldkennung } from "@/daten/felder";
 
 export const DEFAULT_TEMPLATE_SLUG = "default";
 
@@ -14,7 +15,7 @@ export interface TemplateData {
 
 function withIds(raw: Partial<FormField>[]): FormField[] {
   return (raw || []).map((f, i) => ({
-    id: f.id && typeof f.id === "string" ? f.id : `new-${crypto.randomUUID()}`,
+    id: f.id && typeof f.id === "string" ? f.id : neueFeldkennung(),
     type: f.type ?? "text",
     label: f.label ?? "",
     description: f.description ?? null,

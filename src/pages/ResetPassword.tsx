@@ -1,13 +1,13 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { EINBLENDEN } from "@/lib/einblenden";
 import { PASSWORT_LAENGE } from "@/lib/passwort";
-import { Lock, Loader2 } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import SEO from "@/components/SEO";
 import { useBranding } from "@/hooks/useBranding";
+import { Zugangskarte, Zugangsknopf, ZUGANGSFORMULAR, Zugangsmitte } from "@/components/Zugangskarte";
 
 const ResetPassword = () => {
   const [password, setPassword] = useState("");
@@ -22,44 +22,29 @@ const ResetPassword = () => {
   const { org_short_name } = useBranding();
   const kopf = <SEO title={`Neues Passwort setzen – ${org_short_name}`} noindex />;
 
+  const code = searchParams.get("token_hash");
+  const art = searchParams.get("type") === "invite" ? "invite" : "recovery";
+  const mitCode = !!code && ["invite", "recovery"].includes(searchParams.get("type") ?? "");
+
   useEffect(() => {
-    const verifyToken = async () => {
-      const tokenHash = searchParams.get("token_hash");
-      const type = searchParams.get("type");
-
-      if (tokenHash && (type === "recovery" || type === "invite")) {
-        // Einmalcode aus dem Link in der Mail prüfen.
-        const { error } = await supabase.auth.verifyOtp({
-          token_hash: tokenHash,
-          type: type === "invite" ? "invite" : "recovery",
-        });
-        if (!error) {
-          setIsRecovery(true);
-        } else {
-          console.error("Token verification failed:", error.message);
-        }
-        setVerifying(false);
-        return;
-      }
-
-      // Ältere Links tragen den Typ „recovery“ im URL-Hash.
-      const hash = window.location.hash;
-      if (hash.includes("type=recovery")) {
-        setIsRecovery(true);
-      }
-
-      const { data: { subscription } } = supabase.auth.onAuthStateChange((event) => {
-        if (event === "PASSWORD_RECOVERY") {
-          setIsRecovery(true);
-        }
-      });
-
+    if (!mitCode) {
+      // Ältere Links tragen den Typ im Teil hinter der Raute; die Anmeldung
+      // daraus meldet der Dienst als Ereignis.
+      if (window.location.hash.includes("type=recovery")) setIsRecovery(true);
       setVerifying(false);
+      const { data: { subscription } } = supabase.auth.onAuthStateChange((ereignis) => {
+        if (ereignis === "PASSWORD_RECOVERY") setIsRecovery(true);
+      });
       return () => subscription.unsubscribe();
-    };
-
-    verifyToken();
-  }, [searchParams]);
+    }
+    let abgebrochen = false;
+    supabase.auth.verifyOtp({ token_hash: code!, type: art }).then(({ error }) => {
+      if (abgebrochen) return;
+      setIsRecovery(!error);
+      setVerifying(false);
+    });
+    return () => { abgebrochen = true; };
+  }, [code, art, mitCode]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -84,19 +69,19 @@ const ResetPassword = () => {
 
   if (verifying) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <Zugangsmitte>
         {kopf}
         <div className="text-center space-y-3">
           <Loader2 size={32} className="mx-auto animate-spin text-primary" />
           <p className="text-sm text-muted-foreground">Link wird überprüft …</p>
         </div>
-      </div>
+      </Zugangsmitte>
     );
   }
 
   if (!isRecovery) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <Zugangsmitte>
         {kopf}
         <div className="text-center text-muted-foreground">
           <h1 className="text-base font-normal">Ungültiger oder abgelaufener Link.</h1>
@@ -104,34 +89,27 @@ const ResetPassword = () => {
             Zurück zur Anmeldung
           </button>
         </div>
-      </div>
+      </Zugangsmitte>
     );
   }
 
   if (success) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <Zugangsmitte>
         {kopf}
         <div className="text-center space-y-3">
           <Haken kreis size={48} className="mx-auto text-primary" />
           <h1 className="font-serif text-xl font-bold">Passwort geändert!</h1>
           <p className="text-sm text-muted-foreground">Du wirst weitergeleitet …</p>
         </div>
-      </div>
+      </Zugangsmitte>
     );
   }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
+    <Zugangskarte titel="Neues Passwort setzen">
       {kopf}
-      <div className={`${EINBLENDEN} w-full max-w-sm`}>
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
-            <Lock size={24} />
-          </div>
-          <h1 className="font-serif text-2xl font-bold">Neues Passwort setzen</h1>
-        </div>
-        <form onSubmit={handleSubmit} className="p-6 rounded-lg border bg-card space-y-4">
+        <form onSubmit={handleSubmit} className={ZUGANGSFORMULAR}>
           <div>
             <label htmlFor="reset-new-password" className="text-sm font-medium mb-1.5 block">Neues Passwort</label>
             <input
@@ -161,17 +139,9 @@ const ResetPassword = () => {
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-10 rounded-md bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {loading && <Loader2 size={16} className="animate-spin" />}
-            Passwort ändern
-          </button>
+          <Zugangsknopf laeuft={loading}>Passwort ändern</Zugangsknopf>
         </form>
-      </div>
-    </div>
+    </Zugangskarte>
   );
 };
 

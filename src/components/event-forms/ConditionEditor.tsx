@@ -3,7 +3,7 @@ import { Gruppentitel } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2 } from "lucide-react";
-import type { FormField } from "./types";
+import type { FormField } from "@/lib/formularfelder";
 import {
   type ConditionOp,
   type ConditionRule,
@@ -15,6 +15,7 @@ import {
   operatorsForType,
 } from "./conditions";
 import { Feld } from "@/components/ui/feld";
+import { Auswahl } from "@/components/ui/auswahl";
 
 interface Props {
   field: FormField;
@@ -58,13 +59,15 @@ export default function ConditionEditor({ field, allFields, onChange }: Props) {
       {rules.length > 1 && (
         <div className="flex items-center gap-2">
           <Feld label="Verknüpfung" labelClassName="text-xs">
-            <Select value={logic} onValueChange={(v) => update(rules, v as "and" | "or")}>
-              <SelectTrigger className="h-8 w-[180px]"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="and">Alle Bedingungen (UND)</SelectItem>
-                <SelectItem value="or">Mindestens eine (ODER)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={logic}
+              onWechsel={(v) => update(rules, v as "and" | "or")}
+              optionen={[
+                { wert: "and", label: "Alle Bedingungen (UND)" },
+                { wert: "or", label: "Mindestens eine (ODER)" },
+              ]}
+              className="h-8 w-[180px]"
+            />
           </Feld>
         </div>
       )}
@@ -105,25 +108,20 @@ export default function ConditionEditor({ field, allFields, onChange }: Props) {
             </Select>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Select value={rule.op} onValueChange={(v) => patchRule(index, { op: v as ConditionOp })}>
-                <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {ops.map((op) => (
-                    <SelectItem key={op} value={op}>{OPERATOR_LABELS[op]}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={rule.op}
+                onWechsel={(v) => patchRule(index, { op: v as ConditionOp })}
+                optionen={ops.map((op) => ({ wert: op, label: OPERATOR_LABELS[op] }))}
+              />
 
               {needsValue && (
                 target && ["select", "multi_select"].includes(target.type) && (target.options?.length ?? 0) > 0 ? (
-                  <Select value={rule.value || ""} onValueChange={(v) => patchRule(index, { value: v })}>
-                    <SelectTrigger className="h-9"><SelectValue placeholder="Wert wählen" /></SelectTrigger>
-                    <SelectContent>
-                      {(target.options || []).map((opt) => (
-                        <SelectItem key={opt} value={opt}>{opt}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Auswahl
+                    wert={rule.value || ""}
+                    onWechsel={(v) => patchRule(index, { value: v })}
+                    optionen={(target.options || []).map((opt) => ({ wert: opt, label: opt }))}
+                    platzhalter="Wert wählen"
+                  />
                 ) : (
                   <Input
                     className="h-9"

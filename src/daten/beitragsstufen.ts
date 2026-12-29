@@ -1,9 +1,9 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert } from "@/integrations/supabase/types";
-import type { Ergebnis } from "@/components/beitraege/meldungen";
-import type { Beitragseinstellungen, Beitragsmodell, Mitgliedsart } from "@/hooks/useBeitragsmodell";
-import type { Beitragsstufe, BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 import { ausJson } from "@/lib/json";
+import type {
+  Beitragsstufe, BeitragsstufeStatus, Beitragseinstellungen, Beitragsmodell, Mitgliedsart, Ergebnis,
+} from "@/lib/beitragsstufen";
 
 /**
  * Datenzugriff für die Beitragsstufen („Aktives Mitglied“, „Student“) und das

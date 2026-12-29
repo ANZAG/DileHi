@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, ShieldCheck } from "lucide-react";
-import { moduleOn, useModule } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { ladeTeilnehmerNachweise, nachweisSchluessel, type TeilnehmerNachweis } from "@/daten/nachweise";
+import { moduleOn } from "@/lib/module";
 
 
 type Zeile = TeilnehmerNachweis;

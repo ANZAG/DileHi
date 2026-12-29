@@ -11,7 +11,7 @@ import { einwilligungSchluessel, ladeFuersorge, ladeGeburtsdatum, speichereEinwi
 import { inventarSchluessel, ladeInventarTermine, speichereGegenstand } from "@/daten/inventar";
 import { legeNachweisArtAn, loescheNachweisArt, nachweisSchluessel, setzeNachweisGeprueft } from "@/daten/nachweise";
 import { ladeSteuerangaben, stelleBestaetigungAus, zuwendungSchluessel } from "@/daten/zuwendungen";
-import { FREIBETRAG_VORGABE } from "@/hooks/useAuslagen";
+import { FREIBETRAG_VORGABE } from "@/lib/auslagen";
 import { datenbank, filterVon } from "./hilfe/nachbau";
 
 /**

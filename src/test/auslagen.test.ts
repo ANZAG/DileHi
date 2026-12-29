@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
-import { belegPfad, pauschaleStand } from "@/hooks/useAuslagen";
+import { belegPfad, pauschaleStand } from "@/lib/auslagen";
 
 /**
  * Auslagen und Pauschalen.

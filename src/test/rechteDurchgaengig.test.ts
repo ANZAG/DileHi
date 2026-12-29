@@ -146,6 +146,25 @@ describe("Dateien und Ordner", () => {
   });
 });
 
+describe("Eigene Felder", () => {
+  it.each([
+    ["application_fields", false], ["profile_fields", false], ["event_form_fields", true],
+  ])("%s speichert der Vorstand in einem Zug, ein Mitglied gar nicht", async (tabelle, amFormular) => {
+    const zusatz = amFormular
+      ? { form_id: await eine("insert into public.event_forms (event_id, title, created_by) select id, 'Felder', $1 from public.events limit 1 returning id", [VORSTAND]) }
+      : {};
+    const zeile = (label: string) => ({ ...zusatz, id: "de7a1200-0000-4000-8000-0000000000f1", type: "text", label, sort_order: 10, required: false });
+    const spalten = Object.keys(zeile(""));
+    // So schreibt PostgREST ein Upsert: Beim Konflikt wird jede Spalte gesetzt, auch die Kennung.
+    const speichern = `insert into public.${tabelle} (${spalten}) values (${spalten.map((_, i) => `$${i + 1}`)})
+      on conflict (id) do update set ${spalten.map((s) => `${s} = excluded.${s}`)} returning label`;
+
+    await als(VORSTAND, speichern, Object.values(zeile("Größe")));
+    expect(await als(VORSTAND, speichern, Object.values(zeile("Schuhgröße")))).toEqual([{ label: "Schuhgröße" }]);
+    await expect(als(MITGLIED, speichern, Object.values(zeile("Fremd")))).rejects.toThrow(/row-level security/);
+  });
+});
+
 describe("Schnelle Regeln", () => {
   it("keine Regel fragt je Zeile neu, wer angemeldet ist", async () => {
     const { rows } = await db.query<{ regel: string }>(`

@@ -62,8 +62,7 @@ jobs:
       # ersten Einspielen an. In einem eben erst erstellten Projekt gibt es das
       # Schema noch gar nicht, und eine Abfrage darauf scheitert – nicht als
       # Randfall, sondern im Normalfall, beim ersten Knopfdruck eines neuen
-      # Vereins. Vorher stand an dieser Stelle statt des Stands eine
-      # Fehlermeldung mit Zeilennummer.
+      # Vereins.
       - name: Datenbank ansehen
         env:
           TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}

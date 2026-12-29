@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ladeLoeschprotokoll, ladeNamen, wahlSchluessel } from "@/daten/wahlen";
 import { FileText } from "lucide-react";
-import type { AuditLogEntry } from "@/components/elections/types";
+import type { AuditLogEntry } from "@/lib/wahlen";
 import { zeitpunktDe } from "@/lib/datum";
 
 /** Überschrift und Erklärung – auch dann, wenn noch nichts im Protokoll steht. */

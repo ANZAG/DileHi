@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 /** Antworten als Text – Tabelle der Auswertung und CSV-Export (antwortText.ts). */
 const feld = (type: string, settings: FormField["settings"] = {}): FormField => ({

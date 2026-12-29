@@ -4,8 +4,9 @@ import { LayoutGrid, List, Loader2 } from "lucide-react";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { Switch } from "@/components/ui/switch";
 import { einstellungSchluessel, schalteModul } from "@/daten/einstellungen";
-import { useModule, type ModuleState } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { useAnsicht, type Ansicht } from "@/hooks/useMerker";
+import type { ModuleState } from "@/lib/module";
 
 
 /**

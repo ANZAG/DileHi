@@ -18,7 +18,8 @@ import {
   forumSchluessel,
 } from "@/daten/forum";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { naechsterPlatz } from "@/daten/reihenfolge";
+import { useReihenfolge } from "@/hooks/useReihenfolge";
 
 const STATUS_LABEL: Record<CategoryStatus, string> = {
   vorgeschlagen: "Vorgeschlagen",
@@ -62,11 +63,7 @@ export default function ForumCategoriesAdmin() {
     queryClient.invalidateQueries({ queryKey: forumSchluessel.rubrikRechte() });
   };
 
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("forum_categories", plaetze),
-    onSettled: invalidate,
-    meta: { fehler: "Reihenfolge nicht gespeichert" },
-  });
+  const sortieren = useReihenfolge("forum_categories", invalidate);
 
   const save = useMutation({
     mutationFn: (c: Partial<ForumCategory> & { id?: string }) => speichereRubrik(c),
@@ -107,7 +104,7 @@ export default function ForumCategoriesAdmin() {
       <SortierbareListe
         eintraege={categories}
         schluessel={(c) => c.id}
-        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        onReihenfolge={sortieren}
         className="space-y-5"
         zeileClassName="rounded-lg border"
       >

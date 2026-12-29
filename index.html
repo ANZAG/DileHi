@@ -6,20 +6,15 @@
     <!--
       Was hier steht, sieht man, bevor die Anwendung geladen ist: im
       Browserreiter, in der Vorschau eines geteilten Links, beim ersten
-      Besuch einer Suchmaschine. Bis zum Probelauf stand hier DileHi — Name,
-      Beschreibung, Bild, Adresse. Eine fremde Installation trug damit im
-      Reiter den Namen eines fremden Vereins.
-
-      Danach stand hier „Vereinsprogramm" — neutral, aber der Name von
-      nichts. Eine frische Installation sieht im Reiter jetzt den Namen des
-      Programms, das sie gerade aufsetzt: DING. Den richtigen Titel setzt die
-      Anwendung, sobald sie läuft: aus den Vereinsdaten, je Seite
-      (src/components/SEO.tsx). Ab dann steht hier nichts mehr von DING.
+      Besuch einer Suchmaschine. Es steht der Name des Programms da und nicht
+      der eines Vereins, sonst trüge eine fremde Installation im Reiter einen
+      falschen Namen. Den richtigen Titel setzt die Anwendung, sobald sie
+      läuft: aus den Vereinsdaten, je Seite (src/components/SEO.tsx).
 
       data-rh an den Kopfzeilen: So hält react-helmet sie für seine eigenen
-      und ersetzt sie nach dem Laden. Ohne das stand jede Beschreibung
+      und ersetzt sie nach dem Laden. Ohne das stünde jede Beschreibung
       zweimal im Kopf – diese hier und die der Seite –, und welche gilt,
-      entschied die Suchmaschine.
+      entschiede die Suchmaschine.
     -->
     <title>DING</title>
     <meta name="description" content="Mitgliederbereich und Website eines Vereins." data-rh="true" />

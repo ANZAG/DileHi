@@ -13,19 +13,12 @@ import { Badge } from "@/components/ui/badge";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import {
   Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle,
 } from "@/components/ui/dialog";
-import { useBeitragsstufenStatus, stufenFuerJahr } from "@/hooks/useBeitragsstufen";
+import { useBeitragsstufenStatus } from "@/hooks/useBeitragsstufen";
 import { SEITE } from "@/lib/layout";
 import {
   beitragsZeile,
@@ -42,6 +35,8 @@ import {
 import { datumDe, heuteIso, alsDatum } from "@/lib/datum";
 import { euro } from "@/lib/geld";
 import { useAnsicht, type Ansicht } from "@/hooks/useMerker";
+import { stufenFuerJahr } from "@/lib/beitragsstufen";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /** Kontodaten aus den Vereinsangaben – nur für Mitglieder lesbar. */
 function useVereinskonto() {
@@ -307,14 +302,13 @@ const Contributions = () => {
           aktion={
             <>
               <AnsichtSchalter ansicht={ansicht} setzeAnsicht={setzeAnsicht} />
-              <Select value={selectedYear} onValueChange={setSelectedYear}>
-                <SelectTrigger className="w-24" aria-label="Beitragsjahr"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {YEARS.map((y) => (
-                    <SelectItem key={y} value={String(y)}>{y}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={selectedYear}
+                onWechsel={setSelectedYear}
+                optionen={YEARS.map((y) => ({ wert: String(y), label: y }))}
+                aria-label="Beitragsjahr"
+                className="h-10 w-24"
+              />
             </>
           }
         />

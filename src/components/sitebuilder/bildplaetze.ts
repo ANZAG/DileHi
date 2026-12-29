@@ -1,3 +1,4 @@
+import { maskiereHtml } from "@/lib/html.mjs";
 /**
  * Löst Bildplätze `<img data-bild="…">` in gespeichertem Fliesstext auf: Ist
  * ein Bild hinterlegt, bekommt das <img> seine Adresse, sonst einen
@@ -35,14 +36,11 @@ export function bildplaetzeAufloesen(
 export function platzhalterBild(breite: number, hoehe: number, text: string): string {
   const b = breite || 300;
   const h = hoehe || Math.round(b * 2 / 3);
-  const sicher = text.replace(/[&<>"']/g, (z) => (
-    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } as Record<string, string>
-  )[z]);
   const groesse = Math.max(9, Math.min(13, Math.round(b / 12)));
   const svg =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${b}" height="${h}" viewBox="0 0 ${b} ${h}">` +
     `<rect x="0.5" y="0.5" width="${b - 1}" height="${h - 1}" fill="#f3ebe1" stroke="#b9ad9e" stroke-dasharray="4 3"/>` +
     `<text x="50%" y="50%" text-anchor="middle" dominant-baseline="middle" font-family="Arial, sans-serif" ` +
-    `font-size="${groesse}" fill="#7d7266">${sicher}</text></svg>`;
+    `font-size="${groesse}" fill="#7d7266">${maskiereHtml(text)}</text></svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
 }

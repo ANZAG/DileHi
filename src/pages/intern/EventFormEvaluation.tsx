@@ -16,7 +16,10 @@ import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup, FileText } from "lucide-react";
+import {
+  ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup,
+  FileText,
+} from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { readFormSettings, useFormSettings } from "@/components/event-forms/formSettings";
 import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fieldRoles";
@@ -32,10 +35,10 @@ import {
   type HelperTask,
   type ZeltAntwort, type AnwesenheitsAntwort,
   alsAntwort
-} from "@/components/event-forms/types";
+} from "@/lib/formularfelder";
 import { sammleZelte } from "@/components/evaluation/lagerzelte";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
@@ -46,6 +49,7 @@ import { Feld } from "@/components/ui/feld";
 import { Kennzahlenreihe, OffenePunkte, type CoverageItem } from "@/components/evaluation/AnmeldungsUebersicht";
 import { Reiterleiste, Reitertafel, type Reiter } from "@/components/ui/reiter";
 import { speichereAls } from "@/lib/herunterladen";
+import { moduleOn } from "@/lib/module";
 
 interface ProgramItem {
   point: string;

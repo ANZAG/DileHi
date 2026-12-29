@@ -1,4 +1,4 @@
-import { format, isValid, parseISO } from "date-fns";
+import { format, formatDistanceToNow, isValid, parseISO } from "date-fns";
 import { de } from "date-fns/locale";
 
 /**
@@ -12,3 +12,6 @@ export function nachMuster(wert: string | Date, muster: string): string {
   const tag = typeof wert === "string" ? parseISO(wert) : wert;
   return isValid(tag) ? format(tag, muster, { locale: de }) : String(wert);
 }
+
+/** Wie lange ein Zeitpunkt her ist: „vor 3 Tagen“. */
+export const vorWieLange = (iso: string): string => formatDistanceToNow(parseISO(iso), { locale: de, addSuffix: true });

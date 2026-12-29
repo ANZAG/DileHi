@@ -9,10 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { ArrowLeft, Plus, Trash2, Copy, FileText, Save, RotateCcw } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 import FieldListEditor from "@/components/event-forms/FieldListEditor";
 import FormPreview from "@/components/event-forms/FormPreview";
 import { fetchDefaultTemplate } from "@/components/event-forms/templateStore";
@@ -22,13 +21,14 @@ import {
   aendereFormular,
   legeFormularAn,
   loescheFormular,
-  speichereFelder,
   useFormular,
   useFormularFelder,
   useVeranstaltung,
   veranstaltungSchluessel,
 } from "@/daten/veranstaltungen";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
+import { Sicherheitsfrage } from "@/components/ui/sicherheitsfrage";
+import { neueFeldkennung, speichereFelder } from "@/daten/felder";
 
 // Stabile Referenz – siehe Kommentar am Entwurfs-Effekt.
 const EMPTY_FIELDS: FormField[] = [];
@@ -75,7 +75,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
     setDraft(
       template.fields.map((f, i) => ({
         ...f,
-        id: `new-${crypto.randomUUID()}`,
+        id: neueFeldkennung(),
         sort_order: i,
       }))
     );
@@ -87,7 +87,7 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
   const saveFields = useMutation({
     mutationFn: async () => {
       if (!form) return;
-      await speichereFelder(form.id, fields.map((f) => f.id), draft);
+      await speichereFelder("event_form_fields", fields.map((f) => f.id), draft, { zusatz: { form_id: form.id } });
     },
     onSuccess: () => {
       setDirty(false);
@@ -144,33 +144,8 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
 
   if (!eventId) return null;
 
-  // Eingebettet als Reiter in EventFormPage kommen Rahmen und Kopfzeile von dort.
-  const Shell = ({ children }: { children: React.ReactNode }) =>
-    embedded ? (
-      <>{children}</>
-    ) : (
-      <div className={SEITE}>
-        <div className={EINBLENDEN_SEITE}>
-          <div className="flex items-center gap-3 mb-6">
-            <Button variant="ghost" size="icon" onClick={handleBack} aria-label="Zurück"><ArrowLeft size={20} /></Button>
-            <div className="flex-1 min-w-0">
-              <SeitenTitel tour="anmeldeformular">Anmeldeformular</SeitenTitel>
-              {event && <p className="text-sm text-muted-foreground truncate">{event.title}</p>}
-            </div>
-          </div>
-
-          <NeuHier
-            tour="anmeldeformular"
-            text="Zum ersten Mal ein Formular gebaut? Zwei Minuten, dann weisst du, worauf es ankommt."
-          />
-
-          {children}
-        </div>
-      </div>
-    );
-
-  return (
-    <Shell>
+  const inhalt = (
+    <>
 
         {!formLoading && !form && (
           <div className="text-center py-12 border-2 border-dashed rounded-lg">
@@ -308,34 +283,49 @@ export default function EventFormBuilder({ embedded = false }: { embedded?: bool
 
         {form && isVorstand && (
           <div className="mt-8 border-t pt-4">
-            <AlertDialog>
-              <AlertDialogTrigger asChild>
+            <Sicherheitsfrage
+              ausloeser={
                 <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive hover:bg-destructive/10">
                   <Trash2 size={14} className="mr-1" /> Formular löschen
                 </Button>
-              </AlertDialogTrigger>
-              <AlertDialogContent>
-                <AlertDialogHeader>
-                  <AlertDialogTitle>Formular löschen?</AlertDialogTitle>
-                  <AlertDialogDescription>
-                    Alle Felder und alle bereits eingegangenen Anmeldungen werden
-                    unwiderruflich gelöscht. Das lässt sich nicht rückgängig machen.
-                  </AlertDialogDescription>
-                </AlertDialogHeader>
-                <AlertDialogFooter>
-                  <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={() => deleteForm.mutate()}
-                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  >
-                    Endgültig löschen
-                  </AlertDialogAction>
-                </AlertDialogFooter>
-              </AlertDialogContent>
-            </AlertDialog>
+              }
+              titel="Formular löschen?"
+              onBestaetigen={() => deleteForm.mutate()}
+            >
+              Alle Felder und alle bereits eingegangenen Anmeldungen werden unwiderruflich gelöscht. Das lässt sich
+              nicht rückgängig machen.
+            </Sicherheitsfrage>
           </div>
         )}
 
-    </Shell>
+    </>
+  );
+
+  // Eingebettet als Reiter in EventFormPage kommen Rahmen und Kopfzeile von dort.
+  return embedded ? inhalt : <Seitenrahmen veranstaltung={event?.title} onZurueck={handleBack}>{inhalt}</Seitenrahmen>;
+}
+
+function Seitenrahmen({ veranstaltung, onZurueck, children }: {
+  veranstaltung?: string;
+  onZurueck: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={SEITE}>
+      <div className={EINBLENDEN_SEITE}>
+        <div className="flex items-center gap-3 mb-6">
+          <Button variant="ghost" size="icon" onClick={onZurueck} aria-label="Zurück"><ArrowLeft size={20} /></Button>
+          <div className="flex-1 min-w-0">
+            <SeitenTitel tour="anmeldeformular">Anmeldeformular</SeitenTitel>
+            {veranstaltung && <p className="text-sm text-muted-foreground truncate">{veranstaltung}</p>}
+          </div>
+        </div>
+        <NeuHier
+          tour="anmeldeformular"
+          text="Zum ersten Mal ein Formular gebaut? Zwei Minuten, dann weißt du, worauf es ankommt."
+        />
+        {children}
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dateiname, ergebnisVon, stimmen as stimmenText, type Ergebnisbild } from "@/lib/ergebnisBild";
-import type { Election, ElectionResult } from "@/components/elections/types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
 
 /**
  * Das Ergebnis einer Abstimmung als Bild fürs Protokoll.

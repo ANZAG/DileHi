@@ -1,7 +1,7 @@
 import {
   TENT_TYPES, alsAntwort,
   type AnwesenheitsAntwort, type Antwortwert, type FormField, type HelperTask, type ZeltAntwort, type ZeltEintrag,
-} from "./types";
+} from "@/lib/formularfelder";
 import { nachMuster } from "@/lib/datumsmuster";
 
 /**

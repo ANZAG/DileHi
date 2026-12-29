@@ -1,10 +1,11 @@
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { FIELD_TYPES } from "./types";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { FIELD_TYPES } from "@/lib/formularfelder";
+import { useModule } from "@/hooks/useModule";
 import {
   Heading, Type, AlignLeft, Hash, List, CheckSquare, ToggleLeft, Calendar,
   CalendarDays, Tent, type LucideIcon,
 } from "lucide-react";
+import { moduleOn } from "@/lib/module";
 
 const ICONS: Record<string, LucideIcon> = {
   Heading, Type, AlignLeft, Hash, List, CheckSquare, ToggleLeft, Calendar,

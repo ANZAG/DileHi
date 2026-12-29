@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
 
 /**
  * Zeilen zum Ankreuzen.

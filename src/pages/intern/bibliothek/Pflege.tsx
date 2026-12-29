@@ -11,12 +11,12 @@ import { useToast } from "@/hooks/use-toast";
 import { Rahmen, StatusAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen,
-  useVerweise, type Bild,
+  useVerweise,
 } from "@/hooks/useBibliothek";
 import {
   ENTWURFSORDNER, REIHENFOLGE, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
 } from "@/lib/bibliothekDateien";
-import { kartenZahl, themenDerKarte } from "@/lib/bibliothek";
+import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
 import {

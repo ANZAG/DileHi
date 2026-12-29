@@ -5,16 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
-import { useToast } from "@/hooks/use-toast";
 import { datumDe } from "@/lib/datum";
 import {
   aendereEinwilligungsArt, einwilligungSchluessel, ladeAktiveMitGeburtsdatum, ladeAlleEinwilligungen,
   ladeAlleNotfallkontakte, legeEinwilligungsArtAn, useEinwilligungsArten,
 } from "@/daten/einwilligungen";
-import { istMinderjaehrig, type EinwilligungsArt } from "@/hooks/useEinwilligungen";
+import { istMinderjaehrig, type EinwilligungsArt } from "@/lib/einwilligungen";
 import { Feld } from "@/components/ui/feld";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz, naechsterPlatz } from "@/daten/reihenfolge";
+import { naechsterPlatz } from "@/daten/reihenfolge";
+import { useReihenfolge } from "@/hooks/useReihenfolge";
+import { useEntwuerfe } from "@/hooks/useEntwuerfe";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 /**
  * Einwilligungen in der Verwaltung.
@@ -155,35 +157,13 @@ export default function EinwilligungenAdmin() {
 
 /** Welche Einwilligungen der Verein einholt. */
 function Arten({ arten }: { arten: EinwilligungsArt[] }) {
-  const { toast } = useToast();
   const qc = useQueryClient();
-  const [aenderungen, setAenderungen] = useState<Record<string, Partial<EinwilligungsArt>>>({});
   const [neu, setNeu] = useState<{ label: string; text: string } | null>(null);
 
-  const wert = <K extends keyof EinwilligungsArt>(a: EinwilligungsArt, feld: K): EinwilligungsArt[K] =>
-    (aenderungen[a.id]?.[feld] as EinwilligungsArt[K] | undefined) ?? a[feld];
-  const setze = (id: string, patch: Partial<EinwilligungsArt>) =>
-    setAenderungen((x) => ({ ...x, [id]: { ...x[id], ...patch } }));
+  const frisch = () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle });
+  const { geaendert, wert, setze, speichern, speichert } = useEntwuerfe<EinwilligungsArt>(aendereEinwilligungsArt, frisch);
 
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("consent_types", plaetze),
-    onSettled: () => qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle }),
-    meta: { fehler: "Reihenfolge nicht gespeichert" },
-  });
-
-  const speichern = useMutation({
-    mutationFn: (id: string) => aendereEinwilligungsArt(id, aenderungen[id]),
-    onSuccess: (_, id) => {
-      setAenderungen((x) => {
-        const rest = { ...x };
-        delete rest[id];
-        return rest;
-      });
-      qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle });
-      toast({ variant: "erfolg", title: "Gespeichert" });
-    },
-    meta: { fehler: "Nicht gespeichert" },
-  });
+  const sortieren = useReihenfolge("consent_types", frisch);
 
   const anlegen = useMutation({
     mutationFn: async () => {
@@ -191,7 +171,7 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
     },
     onSuccess: () => {
       setNeu(null);
-      qc.invalidateQueries({ queryKey: einwilligungSchluessel.alle });
+      frisch();
     },
     meta: { fehler: "Nicht angelegt" },
   });
@@ -216,7 +196,7 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
       <SortierbareListe
         eintraege={arten}
         schluessel={(a) => a.id}
-        onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+        onReihenfolge={sortieren}
         className="space-y-3"
         zeileClassName="flex items-start gap-1 rounded-lg border p-3"
       >
@@ -234,7 +214,7 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
                   <Switch checked={wert(a, "is_active")} onCheckedChange={(v) => setze(a.id, { is_active: v })} />
                   aktiv
                 </label>
-                <Button size="sm" variant="outline" disabled={!aenderungen[a.id] || speichern.isPending} onClick={() => speichern.mutate(a.id)}>
+                <Button size="sm" variant="outline" disabled={!geaendert(a.id) || speichert} onClick={() => speichern(a.id)}>
                   <Save size={14} className="mr-1" /> Speichern
                 </Button>
               </div>
@@ -263,10 +243,13 @@ function Arten({ arten }: { arten: EinwilligungsArt[] }) {
               <Textarea rows={3} value={neu.text} onChange={(e) => setNeu({ ...neu, text: e.target.value })} />
             </Feld>
           </div>
-          <div className="flex gap-2">
-            <Button size="sm" onClick={() => anlegen.mutate()} disabled={!neu.label.trim() || !neu.text.trim() || anlegen.isPending}>Anlegen</Button>
-            <Button size="sm" variant="outline" onClick={() => setNeu(null)}>Abbrechen</Button>
-          </div>
+          <Formularfuss
+            beschriftung="Anlegen"
+            bereit={!!neu.label.trim() && !!neu.text.trim()}
+            laeuft={anlegen.isPending}
+            onSpeichern={() => anlegen.mutate()}
+            onAbbrechen={() => setNeu(null)}
+          />
         </div>
       )}
     </section>
