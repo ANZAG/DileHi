@@ -234,12 +234,18 @@ function textEbene(font: PDFFont, schluessel: PDFName, zeichen: Set<number> | nu
 export interface TextFuerSeite {
   /** Seite, ab 1. */
   seite: number;
-  /** Wörter in Bildpunkten des gelesenen Bildes; bei `kopf` des umgedrehten. */
+  /** Wörter in Bildpunkten des gelesenen Bildes; bei `kopf` und `quer` des gedrehten. */
   woerter: Wort[];
   bildBreite: number;
   bildHoehe: number;
   /** Die Seite steht im PDF auf dem Kopf und wird umgedreht. */
   kopf?: boolean;
+  /**
+   * So weit wurde das Bild zum Lesen im Uhrzeigersinn gedreht (quer
+   * gedruckte Tabelle). Die Seite bleibt, wie sie im Buch steht; nur die
+   * Textebene liegt quer.
+   */
+  quer?: 90 | 270;
 }
 
 /**
@@ -268,7 +274,7 @@ export async function textEbeneEinfuegen(
     const bisher = ((page.getRotation().angle % 360) + 360) % 360;
     if (bisher % 90 !== 0) { gedreht++; continue; }
     // Nur die Anzeige dreht sich; das Bild bleibt, wie es ist, und verliert nichts.
-    const drehung = t.kopf ? (bisher + 180) % 360 : bisher;
+    const drehung = (bisher + (t.kopf ? 180 : t.quer ?? 0)) % 360;
     if (t.kopf) { page.setRotation(degrees(drehung)); umgedreht++; }
     // Nie zwei Textebenen: eine alte (schlechte) Erkennung kommt weg.
     if (alteTextebeneEntfernen(pdf, page)) entfernt++;

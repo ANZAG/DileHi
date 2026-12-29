@@ -1,9 +1,9 @@
-import { SCHAERFE_GRENZE_BILD, type Befund } from "./aufbereitung";
+import { LEER_TINTE, SCHAERFE_GRENZE_BILD, TEXTSEITE_ZEILEN, type Befund } from "./aufbereitung";
 
 /**
  * Prüfung je Seite gleich nach der Aufnahme: gut, leer oder „prüfen“, weil
  * sie unscharf ist. Auf Textseiten entscheidet die Lesbarkeit der zwei
- * gelesenen Streifen (`schaerfeLesen`), auf Bildseiten (Tafeln, Karten) die
+ * gelesenen Streifen (`schaerfeLesen`), auf allen anderen (Tafeln, Karten) die
  * Schärfe des Bildes an den schärfsten Stellen (Bildunterschrift, Konturen).
  *
  * Gründe aus dem gelesenen Text der ganzen Seite gibt es hier nicht: Den
@@ -19,9 +19,6 @@ export interface Pruefung {
   textseite: boolean;
 }
 
-/** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
-const TEXTSEITE = 2;
-
 /**
  * Wörter je Anteil Tinte, unter denen eine Seite als schlecht gelesen gilt.
  * Eine volle Textseite liefert etwa 1700–2400 Wörter je Anteil Tinte,
@@ -34,16 +31,19 @@ export function seitePruefen(befund: Befund): Pruefung {
   if (befund.leer) return { art: "leer", gruende: [], textseite: false };
   // Eine Bildseite (Einband, Tafel, Foto) ist keine Textseite, auch wenn ihr
   // Titel in Zeilen steht.
-  const textseite = !befund.dunkel && !befund.bildseite && befund.zeilen >= TEXTSEITE;
+  const textseite = !befund.dunkel && !befund.bildseite && (befund.textzeilen ?? befund.zeilen >= TEXTSEITE_ZEILEN);
   let unscharf = false;
   if (!befund.dunkel && (befund.schaerfeFelder ?? 99) >= 20) {
+    // Zeilen ohne Tinte: Die Schrift ist zu Grau verwischt, da findet auch
+    // die Texterkennung nichts mehr, woran sie es merken könnte.
+    const verwischt = textseite && befund.tinte < LEER_TINTE;
     // Aufnahmen ohne `schaerfeBild` haben für Bildseiten keinen brauchbaren
     // Wert. Textseiten ohne Lesbarkeit (sehr alte Aufnahmen) bekommen keine
     // Warnung: Die Bildschärfe allein übersah dort die meisten verwackelten
     // Seiten und schlug bei kleiner Schrift falsch an.
-    unscharf = befund.bildseite === true
+    unscharf = !textseite || verwischt
       ? befund.schaerfeBild !== undefined && befund.schaerfeBild < SCHAERFE_GRENZE_BILD
-      : textseite && befund.lesbarkeit != null && befund.lesbarkeit < LESBAR_GRENZE;
+      : befund.lesbarkeit != null && befund.lesbarkeit < LESBAR_GRENZE;
   }
   return unscharf ? { art: "pruefen", gruende: ["unscharf"], textseite } : { art: "gut", gruende: [], textseite };
 }

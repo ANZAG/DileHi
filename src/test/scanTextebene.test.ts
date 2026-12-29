@@ -119,6 +119,28 @@ describe("Aufräumen", () => {
 });
 
 describe("Gedrehte Seiten", () => {
+  for (const [quer, erwartet] of [[90, { x: [50, 80], y: [400, 550] }], [270, { x: [320, 350], y: [50, 200] }]] as const) {
+    it(`legt die Ebene einer um ${quer}° gedreht gelesenen Tabelle quer und lässt die Seite stehen`, async () => {
+      const doc = await PDFDocument.create();
+      doc.addPage([400, 600]);
+      const r = await textEbeneEinfuegen(await doc.save(), [{
+        seite: 1, bildBreite: 1200, bildHoehe: 800, quer,
+        woerter: [{ text: "Waffenrock", x0: 100, y0: 100, x1: 400, y1: 160 }],
+      }], new Uint8Array(readFileSync("ocr-modelle/NotoSans-Regular.ttf")));
+      expect(r).toMatchObject({ gesetzt: 1, umgedreht: 0 });
+      expect((await PDFDocument.load(r.bytes)).getPage(0).getRotation().angle).toBe(0);
+      const ordner = mkdtempSync(join(tmpdir(), "quer-"));
+      writeFileSync(join(ordner, "d.pdf"), r.bytes);
+      const html = execFileSync("pdftotext", ["-bbox", join(ordner, "d.pdf"), "-"]).toString("utf8");
+      const m = /xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">Waffenrock/.exec(html);
+      expect(m).not.toBeNull();
+      const [x0, y0, x1, y1] = m!.slice(1).map(Number);
+      expect(Math.abs((x0 + x1) / 2 - (erwartet.x[0] + erwartet.x[1]) / 2)).toBeLessThan(5);
+      expect(Math.abs(y0 - erwartet.y[0])).toBeLessThan(6);
+      expect(Math.abs(y1 - erwartet.y[1])).toBeLessThan(6);
+    });
+  }
+
   for (const [drehung, kopf] of [[0, false], [90, false], [180, false], [270, false], [0, true], [90, true], [180, true]] as const) {
     it(`setzt die Ebene auch bei /Rotate ${drehung}${kopf ? " auf dem Kopf" : ""} an die richtige Stelle`, async () => {
       const doc = await PDFDocument.create();
