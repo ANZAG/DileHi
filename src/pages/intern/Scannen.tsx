@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { Link, useSearchParams } from "react-router-dom";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useQueryClient } from "@tanstack/react-query";
@@ -15,7 +16,7 @@ import { useWachBleiben } from "@/components/scan/useWachBleiben";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchAbgeben, buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
-import { buchHolen, buchLoeschen, dateienHolen, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
+import { buchHolen, buchLoeschen, dateienHolen, rohHolen, Sicherung, type SicherungsStand, type Verbinden } from "@/lib/scan/sicherung";
 import { LESBAR_GRENZE, pruefungFuer, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
@@ -25,6 +26,7 @@ import { abschliessen, seitenInReihenfolge, type Schritt } from "@/lib/scan/absc
 import { buchTitel } from "@/lib/scan/buchPdf";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
+import { aufnahmeStreichen } from "@/lib/scan/zusammenfuehren";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
 import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
 import { bilderAuswaehlen, dateiKennung, MAX_FEHLER_IN_FOLGE, type Uebernahme } from "@/lib/scan/uebernahme";
@@ -74,6 +76,8 @@ async function randImBild(bild: Blob, doppel: boolean): Promise<Viereck | null> 
 /** So viele übernommene Bilder dürfen auf die Schärfeprüfung warten. */
 const PRUEFUNG_RUECKSTAND = 2;
 const ZUSCHNITT_MERKER = "scan-zuschnitt";
+/** So oft sieht der Scanner nach, ob ein anderes Gerät am selben Buch etwas gesichert hat. */
+const NACHSEHEN_MS = 60_000;
 
 /** Kamera und Buch stehen beim nächsten Mal meist wieder so – also merken. */
 function gemerkterZuschnitt(): Zuschnitt {
@@ -195,10 +199,39 @@ const Scannen = () => {
   const [sicherungsStand, setSicherungsStand] = useState<SicherungsStand | null>(null);
   const [buecher, setBuecher] = useState<OffenesBuch[]>([]);
   const [buchLaedt, setBuchLaedt] = useState<number | null>(null);
-  /** Auf einem anderen Gerät ging es mit diesem Buch weiter. */
-  const [anderswo, setAnderswo] = useState<OffenesBuch | null>(null);
 
   const aendern = useCallback((f: (s: Sitzung) => Sitzung) => setSitzung((s) => (s ? f(s) : s)), []);
+
+  /**
+   * Was ein anderes Gerät an diesem Buch gemacht hat, in die offene Sitzung
+   * übernehmen. Die Bilder dazu holt die Seitenliste, sobald man sie sieht.
+   */
+  const standVerbinden = (projekt: string): Verbinden => async (zusammen) => {
+    let vorher: Sitzung | null = null;
+    // Gleich ausgeführt, damit keine Aufnahme zwischen altem und neuem Stand verloren geht.
+    flushSync(() => setSitzung((s) => {
+      vorher = s;
+      return s?.projekt === projekt ? zusammen(s) : s;
+    }));
+    const danach = sitzungRef.current;
+    const davor = vorher as Sitzung | null;
+    if (!davor || danach?.projekt !== projekt) return null;
+    await sitzungSpeichern(danach);
+    const seiten = (s: Sitzung) => s.aufnahmen.flatMap((a) => a.seiten);
+    const bilderDavor = seiten(davor), bilderDanach = new Set(seiten(danach).map((x) => x.bildId)), idsDanach = new Set(seiten(danach).map((x) => x.id));
+    const ueberholt = bilderDavor.filter((x) => !bilderDanach.has(x.bildId));
+    const fotosDanach = new Set(danach.aufnahmen.map((a) => a.rohId));
+    for (const a of davor.aufnahmen) if (!fotosDanach.has(a.rohId)) await dateiLoeschen(a.rohId);
+    for (const x of ueberholt) {
+      await dateiLoeschen(x.bildId);
+      if (!idsDanach.has(x.id)) await textLoeschen(x.id);
+    }
+    if (ueberholt.length) bilderVergessen(ueberholt.map((x) => x.bildId));
+    const idsDavor = new Set(bilderDavor.map((x) => x.id));
+    const dazu = seiten(danach).filter((x) => !idsDavor.has(x.id)).length;
+    if (dazu > 0) toast({ title: `${dazu} ${dazu === 1 ? "Seite" : "Seiten"} vom anderen Gerät ${dazu === 1 ? "ist" : "sind"} dazugekommen` });
+    return danach;
+  };
 
   // Eine angefangene Sitzung wieder aufnehmen.
   useEffect(() => {
@@ -272,7 +305,7 @@ const Scannen = () => {
     }
     if (sicherung.current?.projekt !== sitzung.projekt) {
       sicherung.current?.beenden();
-      sicherung.current = new Sicherung(sitzung.projekt, geraet, setSicherungsStand);
+      sicherung.current = new Sicherung(sitzung.projekt, geraet, setSicherungsStand, standVerbinden(sitzung.projekt));
     }
     void sicherung.current.geaendert(sitzung);
   }, [sitzung, fileStorage]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -291,26 +324,21 @@ const Scannen = () => {
 
   useEffect(() => { if (sitzung && !leer) void speicherBehalten(); }, [leer]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Die Sicherung merkt, wenn es auf einem anderen Gerät weiterging.
-  const projektHier = sitzung?.projekt;
-  const gingWeiter = sicherungsStand?.anderswo === true;
+  // Arbeiten Handy und Rechner zugleich am Buch, kommen die Seiten des anderen
+  // von selbst dazu – auch wenn hier gerade nichts zu sichern ist.
   useEffect(() => {
-    if (!gingWeiter || !projektHier) { setAnderswo(null); return; }
-    let aktiv = true;
-    void offeneBuecher().catch(() => [] as OffenesBuch[]).then((alle) => {
-      const ohneNetz: OffenesBuch = { id: projektHier, titel: "", seiten: 0, geraet: null, geaendert: "", abgegeben: false, fehler: null };
-      if (aktiv) setAnderswo(alle.find((b) => b.id === projektHier) ?? ohneNetz);
-    });
-    return () => { aktiv = false; };
-  }, [gingWeiter, projektHier]);
+    const nachsehen = () => { if (document.visibilityState === "visible") sicherung.current?.nachsehen(); };
+    const takt = setInterval(nachsehen, NACHSEHEN_MS);
+    document.addEventListener("visibilitychange", nachsehen);
+    return () => { clearInterval(takt); document.removeEventListener("visibilitychange", nachsehen); };
+  }, []);
 
-  const hierWeitermachen = async () => {
-    try {
-      await sicherung.current?.hierWeiter();
-      setAnderswo(null);
-    } catch (err) {
-      setFehler(`Das ging gerade nicht: ${err instanceof Error ? err.message : String(err)}`);
-    }
+  /** Das Buch noch einmal sichern, obwohl es die alte Sicherung nicht mehr gibt. */
+  const neuSichern = () => {
+    sicherung.current?.beenden();
+    sicherung.current = null;
+    setSicherungsStand(null);
+    aendern((s) => ({ ...s, projekt: undefined }));
   };
 
   const buchFortsetzen = async (projekt: string) => {
@@ -321,7 +349,6 @@ const Scannen = () => {
       sicherung.current?.beenden();
       sicherung.current = null;
       setSicherungsStand(null);
-      setAnderswo(null);
       await sitzungSpeichern(geholt).catch(() => undefined);
       await verwaisteLoeschen(geholt);
       bilderVergessen([...bilder.keys()]);
@@ -650,7 +677,11 @@ const Scannen = () => {
           aendern((x) => ({ ...x, aufnahmen: [...x.aufnahmen, neu] }));
           return;
         }
-        aendern((x) => ({ ...x, aufnahmen: ersetzenIn(x.aufnahmen, ziel, neu)?.aufnahmen ?? x.aufnahmen }));
+        const weg = e.weg.aufnahme?.id;
+        aendern((x) => {
+          const danach = ersetzenIn(x.aufnahmen, ziel, neu)?.aufnahmen;
+          return danach ? { ...(weg ? aufnahmeStreichen(x, weg) : x), aufnahmen: danach } : x;
+        });
         setMarkiert(neu.id);
         schaerfePruefen(neu.id, neu.seiten);
         if (e.weg.aufnahme) await dateiLoeschen(e.weg.aufnahme.rohId);
@@ -805,7 +836,7 @@ const Scannen = () => {
   const aufnahmeLoeschen = (id: string) => {
     const a = sitzung?.aufnahmen.find((x) => x.id === id);
     if (!a) return;
-    aendern((s) => ({ ...s, aufnahmen: s.aufnahmen.filter((x) => x.id !== id) }));
+    aendern((s) => aufnahmeStreichen(s, id));
     void aufnahmeEntfernen(a);
   };
 
@@ -1094,7 +1125,7 @@ const Scannen = () => {
       }
       if (sicherung.current?.projekt !== projekt) {
         sicherung.current?.beenden();
-        sicherung.current = new Sicherung(projekt, geraet, setSicherungsStand);
+        sicherung.current = new Sicherung(projekt, geraet, setSicherungsStand, standVerbinden(projekt));
       }
       const sich = sicherung.current;
       await sich.geaendert({ ...s, projekt });
@@ -1167,21 +1198,13 @@ const Scannen = () => {
         <BuchFortsetzen buecher={buecher} onFortsetzen={(id) => void buchFortsetzen(id)} onNochmal={(id) => void nochmalAbgeben(id)} laedt={buchLaedt} />
       )}
 
-      {anderswo && (
+      {sicherungsStand?.weg && (
         <div className="mb-6 p-3 rounded-lg border border-primary/40 bg-primary/5 text-sm flex flex-wrap items-center gap-3">
-          <span className="flex-1">
-            Mit diesem Buch ging es auf einem anderen Gerät weiter{anderswo.seiten > 0 && ` (${anderswo.seiten} ${anderswo.seiten === 1 ? "Seite" : "Seiten"})`}.
-          </span>
-          {buchLaedt !== null ? (
-            <span><Loader2 className="inline animate-spin mr-2" size={14} />Wird geholt … {Math.round(buchLaedt * 100)} %</span>
-          ) : (
-            <>
-              <button type="button" onClick={() => void buchFortsetzen(anderswo.id)} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground">
-                Diesen Stand holen
-              </button>
-              <button type="button" onClick={() => void hierWeitermachen()} className="underline text-muted-foreground">Hier weitermachen</button>
-            </>
-          )}
+          <span className="flex-1">Dieses Buch ist schon fertig, oder du hast es auf einem anderen Gerät verworfen. Hier liegen seine Seiten noch.</span>
+          <button type="button" onClick={() => void neuAnfangen()} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground">
+            Hier entfernen
+          </button>
+          <button type="button" onClick={neuSichern} className="underline text-muted-foreground">Behalten und weitermachen</button>
         </div>
       )}
 
@@ -1251,11 +1274,11 @@ const Scannen = () => {
                 <span className="block text-xs text-muted-foreground">
                   {sicherungsStand.fehler
                     ? "Sicherung in SharePoint wartet auf Netz."
-                    : sicherungsStand.anderswo
-                      ? "Die Sicherung wartet: Wähle oben, welcher Stand gilt."
+                    : sicherungsStand.weg
+                      ? "Nicht mehr in SharePoint gesichert."
                     : sicherungsStand.offen > 0
                       ? `Wird in SharePoint gesichert … (${sicherungsStand.offen} offen)`
-                      : "In SharePoint gesichert – auch an einem anderen Gerät fortsetzbar."}
+                      : "In SharePoint gesichert. Du kannst auch auf einem anderen Gerät weitermachen."}
                 </span>
               )}
             </span>
@@ -1321,8 +1344,8 @@ const Scannen = () => {
             } : undefined}
             meldung={fehler
               ? { text: fehler, onSchliessen: () => setFehler(null) }
-              : anderswo
-                ? { text: "Mit diesem Buch ging es auf einem anderen Gerät weiter. Schliesse die Kamera und wähle, welcher Stand gilt." }
+              : sicherungsStand?.weg
+                ? { text: "Dieses Buch ist schon abgeschlossen. Schliesse die Kamera, dann siehst du mehr." }
                 : undefined}
             vollbild={vollbild}
             onVollbild={setVollbild}

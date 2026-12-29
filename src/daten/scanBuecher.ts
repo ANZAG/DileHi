@@ -69,12 +69,16 @@ export async function buchEintragen(titel: string, geraet: Geraet): Promise<stri
  * Den neuen Stand eines Buches eintragen.
  *
  * @param stand.zeit Zeitpunkt der Änderung (ISO); daran erkennt das Gerät seinen eigenen Eintrag wieder.
- * @returns Der neue Zeitpunkt der letzten Änderung, oder null, wenn es das Buch nicht mehr gibt.
+ * @param bisher     Der Zeitpunkt, der jetzt eingetragen ist. Steht dort inzwischen ein anderer, sicherte
+ *                   gleichzeitig ein zweites Gerät, und der Eintrag bleibt, wie er ist.
+ * @returns Der neue Zeitpunkt der letzten Änderung, oder null, wenn es das Buch so nicht mehr gibt.
  */
-export async function buchStandEintragen(projekt: string, stand: { titel: string; seiten: number; geraet: Geraet; zeit: string }): Promise<string | null> {
+export async function buchStandEintragen(
+  projekt: string, stand: { titel: string; seiten: number; geraet: Geraet; zeit: string }, bisher: string,
+): Promise<string | null> {
   const { data, error } = await supabase.from("scan_projects")
     .update({ pages: stand.seiten, title: stand.titel.slice(0, 300), device: stand.geraet, updated_at: stand.zeit })
-    .eq("id", projekt).select("updated_at").maybeSingle();
+    .eq("id", projekt).eq("updated_at", bisher).select("updated_at").maybeSingle();
   if (error) throw error;
   return data?.updated_at ?? null;
 }
