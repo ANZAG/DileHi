@@ -25,7 +25,7 @@ export function Schritt({ nummer, titel, children }: { nummer: number; titel: st
 }
 
 export function Liste({ children }: { children: React.ReactNode }) {
-  return <ul className="list-disc pl-5 space-y-1.5">{children}</ul>;
+  return <ul className="list-disc pl-5 space-y-1.5 break-words">{children}</ul>;
 }
 
 /** Ein Wert, den man unterwegs einträgt, damit spätere Texte fertig ausgefüllt sind. Wird nicht gespeichert. */

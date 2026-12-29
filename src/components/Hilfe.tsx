@@ -34,7 +34,7 @@ export function Hilfe({ k }: { k: string }) {
         <button
           type="button"
           aria-label={eintrag.title ? `Hilfe: ${einsetzen(eintrag.title, woerter)}` : "Hilfe"}
-          className="inline-flex align-middle text-muted-foreground hover:text-foreground transition-colors ml-1"
+          className="inline-flex align-middle [@media(pointer:coarse)]:after:h-11 [@media(pointer:coarse)]:after:w-11 text-muted-foreground hover:text-foreground transition-colors ml-1"
         >
           <HelpCircle size={14} />
         </button>

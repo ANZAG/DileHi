@@ -52,11 +52,15 @@ export function AufklappAbschnitt({ titel, stand, hinweis, children }: {
   );
 }
 
-export function Feld({ label, wert, setze }: { label: string; wert: string; setze: (v: string) => void }) {
+export function Feld({ label, wert, setze, tastatur }: {
+  label: string; wert: string; setze: (v: string) => void;
+  /** Bildschirmtastatur am Handy. */
+  tastatur?: "numeric" | "email";
+}) {
   return (
     <div>
       <Beschriftung label={label} labelClassName="text-sm">
-        <Input value={wert} onChange={(e) => setze(e.target.value)} />
+        <Input value={wert} inputMode={tastatur} onChange={(e) => setze(e.target.value)} />
       </Beschriftung>
     </div>
   );

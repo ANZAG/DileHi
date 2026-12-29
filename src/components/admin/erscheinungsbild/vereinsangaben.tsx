@@ -40,12 +40,12 @@ export function Verein({ e }: { e: Erscheinungsbild }) {
           <Feld label="Website" wert={entwurf.website_url ?? ""} setze={(v) => setze({ website_url: v })} />
           <Feld label="Straße" wert={entwurf.org_street ?? ""} setze={(v) => setze({ org_street: v })} />
           <div className="grid grid-cols-3 gap-2">
-            <Feld label="PLZ" wert={entwurf.org_zip ?? ""} setze={(v) => setze({ org_zip: v })} />
+            <Feld label="PLZ" tastatur="numeric" wert={entwurf.org_zip ?? ""} setze={(v) => setze({ org_zip: v })} />
             <div className="col-span-2">
               <Feld label="Ort" wert={entwurf.org_city ?? ""} setze={(v) => setze({ org_city: v })} />
             </div>
           </div>
-          <Feld label="E-Mail" wert={entwurf.org_email ?? ""} setze={(v) => setze({ org_email: v })} />
+          <Feld label="E-Mail" tastatur="email" wert={entwurf.org_email ?? ""} setze={(v) => setze({ org_email: v })} />
           <Feld label="Telefon" wert={entwurf.org_phone ?? ""} setze={(v) => setze({ org_phone: v })} />
         </div>
         {/* Ohne Eintrag baut die Seite einen Satz aus Name, Ort und Untertitel

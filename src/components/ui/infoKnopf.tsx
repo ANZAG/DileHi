@@ -19,7 +19,7 @@ export function InfoKnopf({ thema, children }: {
         <button
           type="button"
           aria-label={`Erklärung: ${thema}`}
-          className="inline-flex align-middle rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="inline-flex align-middle [@media(pointer:coarse)]:after:h-11 [@media(pointer:coarse)]:after:w-11 rounded-sm text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Info size={13} />
         </button>

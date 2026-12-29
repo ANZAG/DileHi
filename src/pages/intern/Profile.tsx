@@ -398,7 +398,7 @@ const Profile = () => {
                   <label htmlFor="profile-zip" className="text-sm font-medium mb-1.5 block">PLZ</label>
                   <Input
                     id="profile-zip"
-                    autoComplete="postal-code"
+                    autoComplete="postal-code" inputMode="numeric"
                     value={form.zip}
                     onChange={(e) => setField("zip", e.target.value)}
                   />

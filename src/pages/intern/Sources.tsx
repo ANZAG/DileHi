@@ -880,7 +880,7 @@ const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotogra
           <div className="flex items-center gap-2 min-w-0">
             {hasFile && <FileText size={14} className="text-primary shrink-0" />}
             {s.file_missing && <AlertTriangle size={14} className="text-amber-600 shrink-0" />}
-            <h3 className="font-semibold truncate">{s.title}</h3>
+            <h3 className="font-semibold break-words min-w-0 sm:truncate">{s.title}</h3>
             {s.created_by === user?.id && (
               <>
                 <button
