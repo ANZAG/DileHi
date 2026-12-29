@@ -286,7 +286,8 @@ export function passtAuf(umriss: Umriss, wiese: Wiese): { passt: boolean; satz: 
   const breite = umriss.breite - wiese.breite;
   const tiefe = umriss.tiefe - wiese.tiefe;
   const fehlt = [breite > TOLERANZ && `${meter(breite)} m in der Breite`, tiefe > TOLERANZ && `${meter(tiefe)} m in der Tiefe`].filter(Boolean);
+  const verb = fehlt.length === 1 && String(fehlt[0]).startsWith("1 m") ? "fehlt" : "fehlen";
   return fehlt.length > 0
-    ? { passt: false, satz: `Für ${groesse} fehlen ${fehlt.join(" und ")}.` }
+    ? { passt: false, satz: `Für ${groesse} ${verb} ${fehlt.join(" und ")}.` }
     : { passt: true, satz: `Das Lager passt auf ${groesse}.` };
 }
