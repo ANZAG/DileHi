@@ -6,7 +6,7 @@
  * die Startseite) – auf einer langsamen Leitung sekundenlang.
  *
  * `scripts/vorabzug.mjs` holt diese öffentlichen Angaben beim Bauen ab und
- * schreibt sie als `window.__VORAB` in die index.html. Die Anwendung beginnt
+ * schreibt sie als Daten (`#vorab`) in die index.html. Die Anwendung beginnt
  * damit und fragt im Hintergrund trotzdem nach; was sich seit dem Bauen
  * geändert hat, erscheint ohne Umweg über die Vorgaben.
  */
@@ -33,8 +33,23 @@ export interface Vorabzug {
   texte?: Record<string, Record<string, string>>;
 }
 
+let gelesen: { aus: Element; stand: Vorabzug | null } | undefined;
+
+/** Liest den Stand vom Bauen; `null`, wenn er fehlt oder unbrauchbar ist. */
 export function vorabzug(): Vorabzug | null {
-  if (typeof window === "undefined") return null;
-  const v = (window as unknown as { __VORAB?: unknown }).__VORAB;
-  return v && typeof v === "object" ? (v as Vorabzug) : null;
+  if (typeof document === "undefined") return null;
+  const element = document.getElementById("vorab");
+  if (!element) return null;
+  // Immer dasselbe Objekt, sonst hielte React jeden Aufruf für neue Daten.
+  if (gelesen?.aus !== element) gelesen = { aus: element, stand: lies(element.textContent) };
+  return gelesen.stand;
+}
+
+function lies(text: string | null): Vorabzug | null {
+  try {
+    const v: unknown = JSON.parse(text ?? "");
+    return v && typeof v === "object" ? (v as Vorabzug) : null;
+  } catch {
+    return null;
+  }
 }

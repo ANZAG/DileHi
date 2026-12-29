@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Input } from "@/components/ui/input";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
+import { PASSWORT_LAENGE } from "@/lib/passwort";
 import { SEITE } from "@/lib/layout";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { ClaudeVerbindung } from "@/components/konto/ClaudeVerbindung";
@@ -43,8 +44,8 @@ const Konto = () => {
       toast({ title: "Die beiden Passwörter stimmen nicht überein", variant: "destructive" });
       return;
     }
-    if (neuesPasswort && neuesPasswort.length < 6) {
-      toast({ title: "Das Passwort braucht mindestens 6 Zeichen", variant: "destructive" });
+    if (neuesPasswort && neuesPasswort.length < PASSWORT_LAENGE) {
+      toast({ title: `Das Passwort braucht mindestens ${PASSWORT_LAENGE} Zeichen`, variant: "destructive" });
       return;
     }
 
@@ -97,7 +98,7 @@ const Konto = () => {
           <div className="p-6 rounded-lg border bg-card space-y-4">
             <h2 className="font-serif text-lg font-semibold">Passwort</h2>
             <p id="passwort-hinweis" className="text-xs text-muted-foreground">
-              Mindestens 6 Zeichen. Leer lassen, wenn das bisherige bleiben soll.
+              Mindestens {PASSWORT_LAENGE} Zeichen. Leer lassen, wenn das bisherige bleiben soll.
             </p>
             <div>
               <label htmlFor="konto-neues-passwort" className="text-sm font-medium mb-1.5 block">Neues Passwort</label>

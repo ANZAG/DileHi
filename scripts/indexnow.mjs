@@ -48,7 +48,7 @@ export function schluesselVon(adresse) {
  */
 export function pruefsumme(dokument) {
   const lesbar = String(dokument ?? "")
-    .replace(/<script>window\.__VORAB=[\s\S]*?<\/script>/g, "")
+    .replace(/<script type="application\/json" id="vorab">[\s\S]*?<\/script>/g, "")
     .replace(/<link rel="modulepreload"[^>]*>/g, "")
     .replace(/\/assets\/[^"'\s)]+/g, "/assets/");
   return createHash("sha256").update(lesbar).digest("hex").slice(0, 16);

@@ -3,7 +3,7 @@
 // Sonst zeigt die Anwendung bis zur ersten Antwort die Vorgaben („Verein",
 // Orange, nur die Startseite im Menü) – auf einer langsamen Leitung
 // sekundenlang. Der Bau holt einmal ab, was die Seite ohnehin öffentlich
-// abfragt (public_branding und das Menü), und legt es als `window.__VORAB` vor
+// abfragt (public_branding und das Menü), und legt es als Daten vor
 // das Programm. Siehe src/lib/vorabzug.ts.
 //
 // Titel und Beschreibung der index.html bekommen den Namen des Vereins – das
