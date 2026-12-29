@@ -13,6 +13,7 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 const KANN = [
   "Termine ansehen und neue eintragen",
   "Ankündigungen auf die Pinnwand stellen, wenn du das darfst",
+  "Abstimmungen als Entwurf anlegen, wenn du das darfst (abstimmen und starten nicht)",
   "Seiten der Website lesen und als Entwurf ändern, wenn du das darfst",
 ];
 
