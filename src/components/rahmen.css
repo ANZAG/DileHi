@@ -43,8 +43,8 @@
 @media (min-width:768px){#inhalt>section.py-16:first-child:has(>img:first-child){padding-top:144px}}
 html{scroll-padding-top:96px}
 
-.schluss{position:relative;margin-top:clamp(64px,12vh,140px);height:max(84svh,680px);overflow:clip;clip-path:inset(0 round 44px 44px 0 0);font-size:17px}
-.schluss>img{position:absolute;inset:0;top:-6%;width:100%;max-width:none;height:112%;object-fit:cover;object-position:50% 40%}
+.schluss{position:relative;margin-top:clamp(64px,12vh,140px);height:max(100svh,720px);overflow:clip;clip-path:inset(0 round 44px 44px 0 0);font-size:17px}
+.schluss>img{position:absolute;inset:0;top:-17%;width:100%;max-width:none;height:128%;object-fit:cover;object-position:50% 40%}
 .schluss .glas{position:absolute;left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,28px);border-radius:36px;padding:clamp(24px,3vw,44px);display:grid;grid-template-columns:1.2fr 1fr;gap:26px 60px}
 /* Ohne hinterlegtes Foto ist die Fußzeile nur so hoch wie ihr Inhalt. */
 .schluss.schluss:not(:has(>img)){height:auto;clip-path:none;padding:clamp(12px,2vw,28px)}
@@ -57,16 +57,16 @@ html{scroll-padding-top:96px}
 .schluss nav{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:15px;color:#3a3936}
 .schluss nav a{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
 .schluss nav a:hover{text-decoration:underline}
-.schluss .claim{color:var(--leise);margin-left:12px;padding-left:14px;border-left:1px solid currentColor}
-.schluss.kurz{height:clamp(380px,48svh,480px)}
+.schluss .claim{color:var(--leise);margin-left:10px}
+.schluss.kurz{height:max(72svh,520px)}
 .schluss.kurz nav{margin:-12px 0}
 @media (max-width:760px){
   .schluss{height:max(100svh,860px);clip-path:none}
   .schluss>img{top:0;height:76%;object-position:62% 100%}
   .schluss .glas{grid-template-columns:minmax(0,1fr);border-radius:28px}
   .schluss nav a{margin:0 18px 0 0}
-  .schluss .claim{display:block;margin:0;padding:0;border:0}
-  .schluss.kurz{height:clamp(340px,44svh,420px)}
+  .schluss .claim{display:block;margin:0}
+  .schluss.kurz{height:max(66svh,480px)}
   .schluss.kurz>img{height:112%}
 }
 @media (prefers-reduced-motion:no-preference){
