@@ -6,13 +6,14 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useDateiablage } from "@/daten/einstellungen";
 import { ladeQuelleFuerVorschau, quellenSchluessel } from "@/daten/quellen";
 import { amHandy } from "@/lib/handy";
-import { Camera, CheckCircle2, FileUp, ImagePlus, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
+import { Camera, CheckCircle2, FileUp, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
 import { KameraAufnahme } from "@/components/scan/KameraAufnahme";
 import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { BilderUebernahme } from "@/components/scan/BilderUebernahme";
+import { BilderWaehlen } from "@/components/scan/BilderWaehlen";
 import { useWachBleiben } from "@/components/scan/useWachBleiben";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
@@ -30,7 +31,7 @@ import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { aufnahmeStreichen } from "@/lib/scan/zusammenfuehren";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
 import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
-import { bilderAuswaehlen, dateiKennung, MAX_FEHLER_IN_FOLGE, type Uebernahme } from "@/lib/scan/uebernahme";
+import { bilderAuswaehlen, dateiKennung, einreihen, MAX_FEHLER_IN_FOLGE, mitgebrachteBilder, type Uebernahme } from "@/lib/scan/uebernahme";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
 import {
   allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, speicherBehalten, textLaden, textLoeschen, textSpeichern, verwaisteLoeschen,
@@ -184,7 +185,7 @@ const Scannen = () => {
   /** Schrift, in der sich das Buch bei der Schärfeprüfung lesen liess, solange die Texterkennung keine bestimmt hat. */
   const schaerfeSchrift = useRef<Schrift>("antiqua");
   /** Ausgewählte Bilder, solange offen ist, ob eine oder zwei Seiten darauf sind. */
-  const [auswahl, setAuswahl] = useState<{ neu: File[]; schonDa: number } | null>(null);
+  const [auswahl, setAuswahl] = useState<{ neu: File[]; schonDa: number; zuBuchMit?: number } | null>(null);
   const [uebernahme, setUebernahme] = useState<Uebernahme | null>(null);
   const uebernahmeAnhalten = useRef(false);
   const speicherFehler = useRef(false);
@@ -257,6 +258,16 @@ const Scannen = () => {
   const tauschQuelle = params.get("ersetzen");
   const tauschSeiten = params.get("seiten");
   const geladen = sitzung !== null;
+
+  // In der Quellensammlung ausgewählte Bilder, die Seiten eines Buchs sind.
+  useEffect(() => {
+    if (!geladen) return;
+    const dateien = mitgebrachteBilder();
+    if (!dateien.length) return;
+    setVollbild(false);
+    setAuswahl({ ...bilderAuswaehlen(dateien, sitzungRef.current?.aufnahmen ?? []), zuBuchMit: sitzungRef.current?.aufnahmen.length });
+  }, [geladen]);
+
   useEffect(() => {
     if (!geladen || !tauschQuelle) return;
     let aktiv = true;
@@ -547,7 +558,7 @@ const Scannen = () => {
   };
 
   /**
-   * Eine Aufnahme hinten anfügen, sobald die vorherigen fertig sind.
+   * Eine Aufnahme anfügen (`einreihen`), sobald die vorherigen fertig sind.
    *
    * @param aus.vorher Den Zuschnitt erst in der Reihe bestimmen (Rand eines übernommenen Fotos).
    * @param aus.datei  Die übernommene Bilddatei; ohne sie kommt das Bild aus der Kamera.
@@ -583,7 +594,7 @@ const Scannen = () => {
           ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}),
           ...(datei ? { dateien: [dateiKennung(datei)] } : {}),
         };
-        aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
+        aendern((s) => ({ ...s, aufnahmen: einreihen(s.aufnahmen, aufnahme) }));
         // Textseiten prüft gleich die Texterkennung (schaerfePruefen); das Bild
         // allein entscheidet nur bei Bildseiten.
         if (melden && seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund).gruende.includes("unscharf"))) {
@@ -1353,12 +1364,7 @@ const Scannen = () => {
           )}
 
           <div className="flex flex-wrap items-center gap-2 text-sm">
-            {/* `hidden` nahm die Felder aus der Tabulatorreihenfolge: Mit der
-                Tastatur war kein Bild zu übernehmen. */}
-            <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-md border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${uebernimmt ? "opacity-50" : "hover:bg-muted cursor-pointer"}`}>
-              <ImagePlus size={16} /> Bilder übernehmen
-              <input type="file" accept="image/*" multiple disabled={uebernimmt} className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
-            </label>
+            <BilderWaehlen onBilder={bilderUebernehmen} disabled={uebernimmt} />
             <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
               <Smartphone size={16} /> Foto mit der Kamera-App
               <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
@@ -1378,7 +1384,7 @@ const Scannen = () => {
             </label>
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
-            „Bilder übernehmen“ nimmt ein ganzes Buch auf einmal auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
+            „Bilder übernehmen“ nimmt ein ganzes Buch auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
           </p>
 
           <BilderUebernahme

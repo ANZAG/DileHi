@@ -6,3 +6,7 @@ export function amHandy(): boolean {
     return false;
   }
 }
+
+/** iPhone oder iPad: Beide öffnen für Bilder ihre eigene Auswahl. Ein iPad gibt sich als Mac aus. */
+export const amIphone = (): boolean =>
+  /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);

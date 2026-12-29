@@ -154,6 +154,23 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    an. Bricht etwas ab, wählt man dieselben Bilder noch einmal aus: Was schon
    im Buch ist (`dateien` an der Aufnahme, Name und Grösse), bleibt weg.
 
+   Kommt ein Buch in mehreren Portionen, ordnet `einreihen` jedes Bild nach
+   seiner Nummer ein (`IMG_0123` vor `IMG_0200`); die Portionen dürfen in
+   beliebiger Folge kommen. Bilder ohne Nummer oder aus einer anderen Reihe
+   kommen hinten an.
+
+   **iPhone und iPad** bereiten nach dem Haken in der Bildauswahl erst alle
+   Bilder vor (umwandeln, notfalls aus iCloud laden) und zeigen dabei nichts
+   an. Jeder weitere Tipp auf den Haken beginnt von vorn, und scheitert ein
+   Bild, kommt keines an ([WebKit 325067](https://bugs.webkit.org/show_bug.cgi?id=325067)).
+   Die Seite kann das nicht ändern. Sie rät dort zu höchstens 30 Bildern auf
+   einmal und sagt Bescheid, wenn die Auswahl nach längerem Warten leer
+   zurückkommt (`BilderWaehlen`).
+
+   Wer die Bilder über *Quelle hinzufügen* auswählt, wird gefragt, ob es
+   Seiten eines Buchs sind. Dann gehen sie hierher, statt dass aus jedem Bild
+   eine eigene Quelle wird.
+
    Bei *Bilder übernehmen* gilt die Einstellung *Glätten* (Fotos aus der
    Kamera-App sind ja gewölbt); beim Beobachten eines Ordners wird nicht
    geglättet – die Software eines Buchscanners hat das schon getan.
@@ -693,7 +710,7 @@ Fassung daneben (`Quellensammlung/Lesefassungen`, Tabelle
   1600 Punkte, JPEG 60). Textebene, Drehung, Seitenzahlen und Angaben
   bleiben. Vor dem Hochladen prüft das Skript, dass Seitenzahl und Text
   gleich sind.
-- Eigene Scans kommen so auf etwa ein Fünftel. Wird die Datei nicht
+- Eigene Scans kommen so auf rund ein Drittel. Wird die Datei nicht
   mindestens 40 % kleiner (Schwarzweiss-Scans sind es meist nicht), gibt es
   keine; auch das ist vermerkt, damit der Lauf es nicht jedes Mal versucht.
 - `of_size` ist die Grösse des Originals. Sind Seiten ersetzt oder ist die
