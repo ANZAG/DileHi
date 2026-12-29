@@ -236,9 +236,14 @@ const abstimmungenAnzeigen: Werkzeug<Anmeldung> = {
       .order("created_at", { ascending: false });
     if (error) throw new Error(error.message);
     if (!data?.length) return "Es gibt keine offenen Abstimmungsthemen.";
+    // Entwürfe sehen nur Verwaltende, wie in der Oberfläche: Kandidaten einer
+    // Wahl sollen vor dem Freischalten nicht bekannt werden.
+    const verwaltet = await hatEinesDerRechte(k.admin, k.user.id, ["elections.manage"]);
     const stand: Record<string, string> = { draft: "Entwurf", active: "läuft", closed: "beendet" };
     return data.map((t) => {
-      const liste = (t.elections ?? []).map((a) => `  - ${a.title} (${stand[a.status] ?? a.status})`).join("\n");
+      const liste = (t.elections ?? [])
+        .filter((a: { status: string }) => verwaltet || a.status !== "draft")
+        .map((a) => `  - ${a.title} (${stand[a.status] ?? a.status})`).join("\n");
       return `- ${t.title}${liste ? `\n${liste}` : " (noch keine Abstimmung)"}`;
     }).join("\n");
   },
