@@ -2,6 +2,7 @@ import { buchStandEintragen, buchZuletzt, type Geraet } from "@/daten/scanBueche
 import { invokeFunction } from "@/lib/functionError";
 import { nebeneinander } from "@/lib/nebeneinander";
 import { beiNeuemText, dateiLaden, dateiSpeichern, merkerLaden, merkerLoeschen, merkerSpeichern, textLaden, textSpeichern, type GespeicherterText, type Sitzung } from "./speicher";
+import { zusammenfuehren } from "./zusammenfuehren";
 
 /**
  * Sicherung eines angefangenen Buches in SharePoint (Ordner `Scanner/<id>`).
@@ -15,8 +16,8 @@ import { beiNeuemText, dateiLaden, dateiSpeichern, merkerLaden, merkerLoeschen, 
  *
  * Den Stand der Sitzung schreibt ein Gerät nur, solange der Eintrag in
  * `scan_projects` noch der ist, den es selbst zuletzt geschrieben oder geholt
- * hat. Sonst ging es anderswo weiter, und ein Gerät mit altem Stand löschte
- * die neuen Seiten des anderen.
+ * hat. Sonst ging es anderswo weiter: Dann führt es beide Stände zusammen
+ * (`zusammenfuehren`) und schreibt erst danach.
  */
 
 /** Der Stand der Sitzung im Ordner des Buches. */
@@ -173,8 +174,24 @@ export interface SicherungsStand {
   offen: number;
   /** Gesetzt, solange das Hochladen scheitert. */
   fehler?: string;
-  /** Auf einem anderen Gerät ging es weiter: Der Stand wartet auf `hierWeiter`. */
-  anderswo?: boolean;
+  /** Das Buch ist fertig oder anderswo verworfen: In der Sicherung gibt es es nicht mehr. */
+  weg?: boolean;
+}
+
+/**
+ * Führt die offene Sitzung mit einem anderen Stand zusammen und speichert sie
+ * auf dem Gerät. Ergebnis ist die neue Sitzung, oder `null`, wenn inzwischen
+ * ein anderes Buch offen ist.
+ */
+export type Verbinden = (zusammen: (hier: Sitzung) => Sitzung) => Promise<Sitzung | null>;
+
+/** Der Stand der Sitzung, wie ihn zuletzt ein Gerät gesichert hat, oder `null`. */
+async function standHolen(projekt: string): Promise<Sitzung | null> {
+  const [datei] = await fernDateien(projekt, [SITZUNG]);
+  if (!datei) return null;
+  const sitzung = await (await abrufen(datei.url)).json() as Sitzung;
+  if (sitzung.version !== 1) throw new Error("Der gesicherte Stand ist unlesbar.");
+  return { ...sitzung, projekt };
 }
 
 /**
@@ -188,21 +205,22 @@ export class Sicherung {
   private sitzungNeu = false;
   private laeuft = false;
   private beendet = false;
-  private anderswo = false;
-  /** Der zuletzt gesicherte Stand (`inhaltVon`). */
+  /** Der letzte Stand, den dieses Gerät und die Sicherung gemeinsam hatten (`inhaltVon`). */
   private inhalt: string | undefined;
-  /** Seit dem Öffnen nachgesehen, ob es anderswo weiterging. */
+  /** Seit dem Öffnen oder `nachsehen` geprüft, ob es anderswo weiterging. */
   private nachgesehen = false;
   private pause: ReturnType<typeof setTimeout> | null = null;
   private fehler: string | undefined;
   private bereit: Promise<void>;
   private abmelden: () => void;
+  private weg = false;
   private wartende: { ok: () => void; fehler: (e: Error) => void }[] = [];
 
   constructor(
     readonly projekt: string,
     private readonly geraet: Geraet,
     private readonly melden: (s: SicherungsStand) => void,
+    private readonly verbinden: Verbinden,
     private readonly putImpl: typeof fetch = fetch,
   ) {
     this.bereit = (async () => {
@@ -239,26 +257,23 @@ export class Sicherung {
    * Wartet, bis alles oben ist, auch der Stand der Sitzung. Fehlt das Netz,
    * wartet es mit, bis die Sicherung wieder durchkommt.
    *
-   * @throws Wenn es auf einem anderen Gerät weiterging: Dann muss erst jemand
-   *         entscheiden, welcher Stand gilt.
+   * @throws Wenn es das Buch in der Sicherung nicht mehr gibt.
    */
   bisAllesOben(): Promise<void> {
+    if (this.weg) return Promise.reject(this.wegFehler());
     if (this.allesOben()) return Promise.resolve();
-    if (this.anderswo) return Promise.reject(this.anderswoFehler());
     return new Promise((ok, fehler) => this.wartende.push({ ok, fehler }));
   }
 
-  /** Der Stand dieses Geräts gilt, auch wenn es anderswo weiterging. */
-  async hierWeiter(): Promise<void> {
-    const dort = await buchZuletzt(this.projekt);
-    if (dort) await merkerSpeichern(standSchluessel(this.projekt), dort);
-    this.anderswo = false;
-    this.sitzungNeu = this.sitzung !== null;
+  /** Nachsehen, ob ein anderes Gerät inzwischen etwas gesichert hat. */
+  nachsehen(): void {
+    if (!this.sitzung || this.laeuft) return;
+    this.nachgesehen = false;
     this.starten();
   }
 
-  private anderswoFehler() {
-    return new Error("Mit diesem Buch ging es auf einem anderen Gerät weiter. Wähle oben, welcher Stand gilt");
+  private wegFehler() {
+    return new Error("Dieses Buch gibt es in der Sicherung nicht mehr");
   }
 
   private allesOben() {
@@ -289,24 +304,24 @@ export class Sicherung {
   }
 
   private stand() {
-    this.melden({ offen: this.offen.size + (this.sitzungNeu ? 1 : 0), fehler: this.fehler, ...(this.anderswo ? { anderswo: true } : {}) });
+    this.melden({ offen: this.offen.size + (this.sitzungNeu ? 1 : 0), fehler: this.fehler, ...(this.weg ? { weg: true } : {}) });
   }
 
   private starten() {
     this.stand();
-    if (this.laeuft || this.pause || this.beendet) return;
+    if (this.laeuft || this.pause || this.beendet || this.weg) return;
     this.laeuft = true;
     void this.lauf().finally(() => {
       this.laeuft = false;
       if (this.beendet) return;
-      if (!this.allesOben() && !this.anderswo) {
+      if (!this.allesOben() && !this.weg) {
         // Zwischen dem letzten Blick des Laufs und hier kam Neues dazu.
         if (!this.pause) this.starten();
         return;
       }
       const wartende = this.wartende;
       this.wartende = [];
-      for (const w of wartende) if (this.anderswo) w.fehler(this.anderswoFehler()); else w.ok();
+      for (const w of wartende) if (this.weg) w.fehler(this.wegFehler()); else w.ok();
     });
   }
 
@@ -328,12 +343,19 @@ export class Sicherung {
         this.stand();
       }
       // Den Stand erst, wenn alle Dateien oben sind, auf die er verweist.
-      if (!this.beendet && !this.anderswo && this.sitzung && (this.sitzungNeu || !this.nachgesehen)) {
-        this.anderswo = await anderswoWeiter(this.projekt, await buchZuletzt(this.projekt));
+      if (!this.beendet && this.sitzung && (this.sitzungNeu || !this.nachgesehen)) {
+        const dort = await buchZuletzt(this.projekt);
+        if (!dort) {
+          this.weg = true;
+          return this.stand();
+        }
+        if (await anderswoWeiter(this.projekt, dort)) await this.standVerbinden(dort);
         this.nachgesehen = true;
-        if (!this.anderswo && this.sitzungNeu) await this.sitzungSichern(this.sitzung);
+        // Beim Zusammenführen kamen Dateien dazu, die noch vor dem Stand hochmüssen.
+        if (this.beendet) return;
+        if (this.sitzungNeu && !this.offen.size) await this.sitzungSichern(this.sitzung, dort);
         // Während des Hochladens kam Neues dazu.
-        if (!this.anderswo && (this.offen.size || this.sitzungNeu)) return this.lauf();
+        if (this.offen.size || this.sitzungNeu) return this.lauf();
       }
       this.fehler = undefined;
       this.stand();
@@ -345,7 +367,40 @@ export class Sicherung {
     }
   }
 
-  private async sitzungSichern(s: Sitzung): Promise<void> {
+  /**
+   * Den Stand des anderen Geräts mit dem von hier zusammenführen.
+   *
+   * @param zeit `updated_at`, gelesen vor dem Stand: Sichert das andere Gerät
+   *             währenddessen weiter, fällt es beim nächsten Mal auf.
+   */
+  private async standVerbinden(zeit: string): Promise<void> {
+    const dort = await standHolen(this.projekt);
+    if (dort) {
+      // Dessen Dateien sind schon oben, sonst gäbe es den Stand nicht.
+      for (const a of dort.aufnahmen) for (const id of [a.rohId, ...a.seiten.map((s) => s.bildId)]) {
+        this.erledigt.add(dateiName(id));
+        this.offen.delete(dateiName(id));
+      }
+      const basis = this.inhalt ? JSON.parse(this.inhalt) as Sitzung : undefined;
+      const vorher = this.sitzung;
+      const zusammen = await this.verbinden((hier) => zusammenfuehren(basis, hier, dort));
+      if (!zusammen || this.beendet) return;
+      // Kam unterdessen schon ein neuerer Stand über `geaendert`, gilt der.
+      if (this.sitzung === vorher) this.sitzung = zusammen;
+      this.inhalt = inhaltVon(dort);
+      this.sitzungNeu = inhaltVon(this.sitzung!) !== this.inhalt;
+      // Erst nachdem die Sitzung auf dem Gerät gespeichert ist: Bricht es
+      // vorher ab, wird mit derselben Grundlage noch einmal zusammengeführt.
+      await merkerSpeichern(erledigtSchluessel(this.projekt), [...this.erledigt]);
+      await merkerSpeichern(inhaltSchluessel(this.projekt), this.inhalt);
+    } else {
+      this.sitzungNeu = true;
+    }
+    await merkerSpeichern(standSchluessel(this.projekt), zeit);
+    await merkerLoeschen(versuchSchluessel(this.projekt));
+  }
+
+  private async sitzungSichern(s: Sitzung, bisher: string): Promise<void> {
     this.sitzungNeu = false;
     const inhalt = inhaltVon(s);
     await this.hochladen([[SITZUNG, new Blob([JSON.stringify(s)], { type: "application/json" })]]);
@@ -353,8 +408,13 @@ export class Sicherung {
     const titel = s.angaben?.titel || s.weiche?.titel || "";
     const versuch = new Date().toISOString();
     await merkerSpeichern(versuchSchluessel(this.projekt), versuch);
-    const zuletzt = await buchStandEintragen(this.projekt, { titel, seiten, geraet: this.geraet, zeit: versuch });
-    if (zuletzt) await merkerSpeichern(standSchluessel(this.projekt), zuletzt);
+    const zuletzt = await buchStandEintragen(this.projekt, { titel, seiten, geraet: this.geraet, zeit: versuch }, bisher);
+    if (!zuletzt) {
+      // Ein zweites Gerät hat im selben Augenblick gesichert: noch einmal, dann mit dessen Stand.
+      this.sitzungNeu = true;
+      return;
+    }
+    await merkerSpeichern(standSchluessel(this.projekt), zuletzt);
     this.inhalt = inhalt;
     await merkerSpeichern(inhaltSchluessel(this.projekt), inhalt);
   }
@@ -363,10 +423,12 @@ export class Sicherung {
     const { urls } = await invokeFunction<{ urls: Record<string, string> }>("sharepoint-files", {
       body: { action: "scan-hochladen", projekt: this.projekt, namen: dateien.map(([n]) => n) },
     });
+    // Als Methode aufgerufen lehnt der Browser `fetch` ab („Illegal invocation“).
+    const { putImpl } = this;
     await nebeneinander(dateien, HOCH_ZUGLEICH, async ([name, blob]) => {
       // In einem Stück: Graph nimmt bis 60 MiB je Stück, ein Foto ist weit kleiner.
       // Keine Anmeldung an diese Adresse, Graph lehnt sie dort ab.
-      const r = await this.putImpl(urls[name], {
+      const r = await putImpl(urls[name], {
         method: "PUT",
         headers: { "Content-Range": `bytes 0-${blob.size - 1}/${blob.size}` },
         body: blob,

@@ -772,11 +772,23 @@ wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
   die Seiten und der Text; die Originalfotos erst, wenn eine Seite neu
   zugeschnitten wird. Fehlt eine Seite hier (das andere Gerät lud sie beim
   Fortsetzen noch hoch), holen Vorschau und Texterkennung sie nach.
-- Vor jedem Sichern des Standes sieht das Gerät nach, ob der Eintrag in
-  `scan_projects` noch sein eigener ist (`updated_at`). Ging es auf einem
-  anderen Gerät weiter, schreibt es den Stand nicht, sondern fragt: „Diesen
-  Stand holen“ oder „Hier weitermachen“. Neue Fotos gehen trotzdem hoch.
-  Der gewählte Stand gilt ganz, die beiden werden nicht zusammengeführt.
+- **Handy und Rechner zugleich:** Beide können am selben Buch arbeiten. Vor
+  jedem Sichern des Standes und solange die Seite offen ist jede Minute sieht
+  das Gerät nach, ob der Eintrag in `scan_projects` noch sein eigener ist
+  (`updated_at`). Ist er es nicht, holt es den Stand des anderen und führt
+  beide zusammen (`zusammenfuehren.ts`), verglichen mit dem letzten
+  gemeinsamen Stand:
+  - Neue Aufnahmen beider Geräte bleiben; haben beide hinten angehängt,
+    stehen die schon gesicherten zuerst.
+  - Weg ist nur, was jemand gelöscht oder ersetzt hat (`geloescht` in der
+    Sitzung). Fehlt eine Aufnahme aus einem anderen Grund, kommt sie zurück.
+  - Je Aufnahme und je Angabe gilt, wer sie geändert hat. Haben es beide, geht
+    ein Zuschnitt von Hand dem neu Gerechneten vor.
+  - Den Eintrag ändert ein Gerät nur, wenn noch der Zeitpunkt darin steht, den
+    es gelesen hat. Sichern beide im selben Augenblick, führt das zweite noch
+    einmal zusammen.
+- Ist das Buch fertig oder auf dem anderen Gerät verworfen, sagt die Seite es
+  und bietet an, die Seiten hier zu entfernen oder neu zu sichern.
 - Beim Holen bleibt der bisherige Stand liegen, bis der neue vollständig da
   ist; bricht das Netz ab, ist nichts verloren.
 - Die Bewegung des Rahmens in der Kamera (Zuschnitt der nächsten Aufnahme)
@@ -817,7 +829,8 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/scanFinger.test.ts`, `src/test/scanRand.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
 `src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
-`src/test/scanSicherung.test.ts`, `src/test/scanVerarbeitung.test.ts`.
+`src/test/scanSicherung.test.ts`, `src/test/scanZusammenfuehren.test.ts`,
+`src/test/scanVerarbeitung.test.ts`.
 
 ## Später
 

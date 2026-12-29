@@ -53,6 +53,8 @@ export interface Sitzung {
   /** Was die Erkennung für dieses Buch gewählt hat, sobald die erste Seite gelesen ist. */
   schrift: Schrift | null;
   aufnahmen: Aufnahme[];
+  /** Kennungen gelöschter und ersetzter Aufnahmen – damit ein zweites Gerät sie nicht zurückbringt. */
+  geloescht?: string[];
   /** Wie weit das Hochladen gekommen ist – für einen zweiten Versuch. */
   abschluss?: AbschlussStand;
   /** Freiwillige Angaben fürs PDF und den Text-Export. */
