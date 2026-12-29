@@ -66,11 +66,13 @@ async function fernDateien(projekt: string, namen?: string[]): Promise<FernDatei
   return dateien;
 }
 
-async function herunterladen(url: string): Promise<Blob> {
+async function abrufen(url: string): Promise<Response> {
   const r = await fetch(url);
   if (!r.ok) throw new Error(`SharePoint hat die Datei nicht geliefert (${r.status}).`);
-  return r.blob();
+  return r;
 }
+
+const herunterladen = async (url: string): Promise<Blob> => (await abrufen(url)).blob();
 
 /**
  * Das Foto einer Aufnahme vom Server holen, wenn es auf diesem Gerät fehlt
@@ -139,7 +141,7 @@ export async function buchHolen(projekt: string, fortschritt: (anteil: number) =
   const dateien = new Map((await fernDateien(projekt)).map((d) => [d.name, d]));
   const stand = dateien.get(SITZUNG);
   if (!stand) throw new Error("Von diesem Buch ist noch kein Stand gesichert.");
-  const sitzung = JSON.parse(await (await herunterladen(stand.url)).text()) as Sitzung;
+  const sitzung = await (await abrufen(stand.url)).json() as Sitzung;
   if (sitzung.version !== 1) throw new Error("Der gesicherte Stand ist unlesbar.");
 
   const seiten = sitzung.aufnahmen.flatMap((a) => a.seiten);
@@ -152,7 +154,7 @@ export async function buchHolen(projekt: string, fortschritt: (anteil: number) =
     if (bild) erledigt.add(bild.name);
     const text = dateien.get(textName(s.id));
     if (text) {
-      await textSpeichern(s.id, JSON.parse(await (await herunterladen(text.url)).text()) as GespeicherterText);
+      await textSpeichern(s.id, await (await abrufen(text.url)).json() as GespeicherterText);
       erledigt.add(text.name);
     }
     fortschritt(++fertig / seiten.length);
