@@ -60,7 +60,7 @@ describe("Rechte an Datenbankfunktionen, so wie sie in der Datenbank stehen", ()
 
   it("die Server-Funktionen auch nicht für Angemeldete", async () => {
     const angemeldet = await ausfuehrbar("authenticated");
-    for (const f of ["pending_digests", "push_targets_for_thread", "push_mark_failure", "backup_manifest", "backup_schema_ddl"]) {
+    for (const f of ["pending_digests", "push_targets_for_thread", "push_mark_failure", "backup_manifest", "backup_schema_ddl", "mcp_schluessel"]) {
       expect(angemeldet, f).not.toContain(f);
     }
   });
