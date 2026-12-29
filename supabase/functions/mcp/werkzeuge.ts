@@ -1,6 +1,7 @@
 import type { Anmeldung } from "../_shared/authz.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
 import type { Werkzeug } from "./protokoll.ts";
+import { BIBLIOTHEK } from "./bibliothek.ts";
 import {
   alsBerlinerZeit, berlinerDatum, berlinerZeit, gleicherAufbau, pruefeSeitendaten, text, textOderNichts,
 } from "./eingaben.ts";
@@ -338,5 +339,5 @@ const abstimmungAnlegen: Werkzeug<Anmeldung> = {
 
 export const WERKZEUGE = [
   termineAnzeigen, terminAnlegen, ankuendigungSchreiben, abstimmungenAnzeigen, abstimmungAnlegen,
-  seitenAnzeigen, seiteLesen, entwurfSpeichern,
+  seitenAnzeigen, seiteLesen, entwurfSpeichern, ...BIBLIOTHEK,
 ];
