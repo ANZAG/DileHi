@@ -1,4 +1,4 @@
-import { layoutCamp, DEFAULT_LAYOUT_PROFILE, type LayoutProfile } from "./campLayout";
+import { layoutCamp, type LayoutProfile } from "./campLayout";
 import type { TentItem } from "./lagerzelte";
 
 /**
@@ -43,6 +43,12 @@ export interface Umriss {
   breite: number;
   tiefe: number;
   flaeche: number;
+}
+
+/** Wo ein Zelt des Vereins im Standardaufbau steht. */
+export interface Standardplatz {
+  zelt: TentItem;
+  platz: Zeltplatz;
 }
 
 export interface Engstelle {
@@ -127,8 +133,15 @@ export function abstandZwischen(a: TentItem, pa: Zeltplatz, b: TentItem, pb: Zel
   return Math.min(...ea.map((p) => zuVieleck(p, eb)), ...eb.map((p) => zuVieleck(p, ea)));
 }
 
+interface Kasten {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
 /** Achsengerechtes Rechteck um ein gedrehtes Zelt. */
-function kasten(z: TentItem, p: Zeltplatz) {
+function kasten(z: TentItem, p: Zeltplatz): Kasten {
   if (z.shape === "circle") {
     return { x: p.cx - z.w / 2, y: p.cy - z.w / 2, w: z.w, h: z.w };
   }
@@ -138,9 +151,7 @@ function kasten(z: TentItem, p: Zeltplatz) {
   return { x, y, w: Math.max(...e.map((q) => q.x)) - x, h: Math.max(...e.map((q) => q.y)) - y };
 }
 
-/** Kleinstes Rechteck um alle Zelte, von Seil zu Seil: So viel Wiese braucht das Lager. */
-export function umrissDesLagers(zelte: TentItem[], plaetze: Record<string, Zeltplatz>): Umriss {
-  const k = zelte.filter((z) => plaetze[z.id]).map((z) => kasten(z, plaetze[z.id]));
+function umrissVon(k: Kasten[]): Umriss {
   if (k.length === 0) return { minX: 0, minY: 0, breite: 0, tiefe: 0, flaeche: 0 };
   const minX = Math.min(...k.map((r) => r.x));
   const minY = Math.min(...k.map((r) => r.y));
@@ -149,15 +160,28 @@ export function umrissDesLagers(zelte: TentItem[], plaetze: Record<string, Zeltp
   return { minX, minY, breite, tiefe, flaeche: breite * tiefe };
 }
 
-/** Zeltpaare, zwischen denen der gewünschte Weg fehlt, engste zuerst. */
-export function findeEngstellen(zelte: TentItem[], plaetze: Record<string, Zeltplatz>, weg: number): Engstelle[] {
+/** Kleinstes Rechteck um alle Zelte, von Seil zu Seil: So viel Wiese braucht das Lager. */
+export const umrissDesLagers = (zelte: TentItem[], plaetze: Record<string, Zeltplatz>): Umriss =>
+  umrissVon(zelte.filter((z) => plaetze[z.id]).map((z) => kasten(z, plaetze[z.id])));
+
+/**
+ * Zeltpaare, zwischen denen der gewünschte Weg fehlt, engste zuerst. Was im
+ * Standardaufbau enger steht, soll so stehen und fehlt nicht.
+ */
+export function findeEngstellen(
+  zelte: TentItem[], plaetze: Record<string, Zeltplatz>, weg: number, standard: Standardplatz[] = [],
+): Engstelle[] {
+  const gewollt = Object.fromEntries(standard.map((s) => [s.zelt.id, s.platz]));
   const funde: Engstelle[] = [];
   zelte.forEach((a, i) => {
     for (const b of zelte.slice(i + 1)) {
       if (!plaetze[a.id] || !plaetze[b.id]) continue;
       const abstand = abstandZwischen(a, plaetze[a.id], b, plaetze[b.id]);
-      // Bei Weg 0 dürfen Zelte Seil an Seil stehen, aber nicht ineinander.
-      if (weg > 0 ? abstand < weg - TOLERANZ : ueberdecken(a, plaetze[a.id], b, plaetze[b.id])) funde.push({ a, b, abstand });
+      const noetig = gewollt[a.id] && gewollt[b.id]
+        ? Math.min(weg, abstandZwischen(a, gewollt[a.id], b, gewollt[b.id]))
+        : weg;
+      // Ohne Weg dürfen Zelte Seil an Seil stehen, aber nicht ineinander.
+      if (noetig > 0 ? abstand < noetig - TOLERANZ : ueberdecken(a, plaetze[a.id], b, plaetze[b.id])) funde.push({ a, b, abstand });
     }
   });
   return funde.sort((x, y) => x.abstand - y.abstand);
@@ -181,23 +205,88 @@ export function stehenDrueber(zelte: TentItem[], plaetze: Record<string, Zeltpla
 /** Seitenverhältnisse, die beim Anordnen durchprobiert werden – vom hohen bis zum breiten Platz. */
 const VERHAELTNISSE = [0.6, 0.75, 0.9, 1.05, 1.2, 4 / 3, 1.5, 1.75, 2];
 
+/** Wie viele Meter das Lager über die Wiese hinausragt, beide Richtungen zusammen. */
+const ueberstand = (umriss: Umriss, wiese: Wiese) =>
+  Math.max(0, umriss.breite - wiese.breite) + Math.max(0, umriss.tiefe - wiese.tiefe);
+
+const verschiebe = (plaetze: Record<string, Zeltplatz>, dx: number, dy: number): Record<string, Zeltplatz> =>
+  Object.fromEntries(Object.entries(plaetze).map(([id, p]) => [id, { ...p, cx: p.cx + dx, cy: p.cy + dy }]));
+
+/** Rückt das Lager in die Mitte der Wiese; ohne Wiese beginnt es bei 0/0. */
+function rueckeZurecht(zelte: TentItem[], plaetze: Record<string, Zeltplatz>, wiese?: Wiese): Record<string, Zeltplatz> {
+  const umriss = umrissDesLagers(zelte, plaetze);
+  return verschiebe(
+    plaetze,
+    (wiese ? Math.max(0, (wiese.breite - umriss.breite) / 2) : 0) - umriss.minX,
+    (wiese ? Math.max(0, (wiese.tiefe - umriss.tiefe) / 2) : 0) - umriss.minY
+  );
+}
+
 /**
- * Stellt die Zelte mit dem gewünschten Weg dazwischen auf und nimmt von
- * mehreren Aufstellungen die, die am wenigsten Wiese braucht.
+ * Stellt die Zelte auf: die des Vereins so, wie der Standardaufbau es vorsieht,
+ * alle weiteren in die Lücken und ringsum.
  *
- * @param wiese Vorhandener Platz: Aufstellungen, die hineinpassen, gehen vor,
- *              und das Lager steht mittig darin.
+ * Passt das nicht auf die Wiese, wird der ganze Aufbau gedreht; hilft auch das
+ * nicht, geht Platz vor Ordnung.
+ *
+ * @param wiese Vorhandener Platz; das Lager steht mittig darin.
  * @returns Standorte nach Zelt-ID; ohne `wiese` beginnt das Lager bei 0/0.
  */
-export function ordneLager(zelte: TentItem[], weg: number, wiese?: Wiese): Record<string, Zeltplatz> {
+export function ordneLager(
+  zelte: TentItem[], weg: number, wiese?: Wiese, standard: Standardplatz[] = [],
+): Record<string, Zeltplatz> {
   if (zelte.length === 0) return {};
-  const profile: LayoutProfile[] = VERHAELTNISSE.map((aspect) => ({ ...DEFAULT_LAYOUT_PROFILE, aspect }));
-  if (wiese) {
-    const aufWiese = { ...DEFAULT_LAYOUT_PROFILE, fieldWidth: wiese.breite + weg };
-    // Auf einer engen Wiese geht Platz vor Ordnung: Zuletzt darf jedes Zelt überall stehen.
-    profile.push(aufWiese, { ...aufWiese, zones: {} });
+  const nachStandard = ordneNachStandard(zelte, weg, standard, wiese);
+  if (nachStandard && (!wiese || ueberstand(umrissDesLagers(zelte, nachStandard), wiese) <= TOLERANZ)) return nachStandard;
+  const frei = ordneFrei(zelte, weg, wiese);
+  if (!nachStandard || !wiese) return frei;
+  const engerAls = (a: Record<string, Zeltplatz>, b: Record<string, Zeltplatz>) =>
+    ueberstand(umrissDesLagers(zelte, a), wiese) < ueberstand(umrissDesLagers(zelte, b), wiese) - TOLERANZ;
+  return engerAls(frei, nachStandard) ? frei : nachStandard;
+}
+
+/** @returns `null`, wenn keines der Zelte im Standardaufbau vorkommt. */
+function ordneNachStandard(
+  zelte: TentItem[], weg: number, standard: Standardplatz[], wiese?: Wiese
+): Record<string, Zeltplatz> | null {
+  const dabei = zelte.filter((z) => standard.some((s) => s.zelt.id === z.id));
+  if (dabei.length === 0) return null;
+  const alle = standard.map((s) => s.zelt);
+  const weitere = zelte.filter((z) => !dabei.includes(z)).sort((a, b) => b.w * b.h - a.w * a.h);
+
+  let beste: { plaetze: Record<string, Zeltplatz>; zuViel: number } | null = null;
+  for (const drehung of wiese ? [0, 90, 180, 270] : [0]) {
+    // Auch die Plätze fehlender Zelte gehören zum Aufbau: Dort kommen andere hin.
+    const aufbau = rueckeZurecht(alle, Object.fromEntries(standard.map((s) => [s.zelt.id, dreheUmNull(s.platz, drehung)])), wiese);
+    const frei = alle.filter((z) => !zelte.some((x) => x.id === z.id)).map((z) => kasten(z, aufbau[z.id]));
+    const plaetze = Object.fromEntries(dabei.map((z) => [z.id, aufbau[z.id]]));
+    for (const z of weitere) {
+      plaetze[z.id] = naechsteLuecke(z, zelte.filter((s) => plaetze[s.id]), plaetze, weg, wiese, frei);
+    }
+    const zuViel = wiese ? ueberstand(umrissDesLagers(zelte, plaetze), wiese) : 0;
+    if (!beste || zuViel < beste.zuViel - TOLERANZ) beste = { plaetze, zuViel };
+    if (zuViel <= TOLERANZ) break;
   }
-  let beste: { plaetze: Record<string, Zeltplatz>; umriss: Umriss; note: number } | null = null;
+  return rueckeZurecht(zelte, beste!.plaetze, wiese);
+}
+
+function dreheUmNull(p: Zeltplatz, grad: number): Zeltplatz {
+  const bogen = (grad * Math.PI) / 180;
+  return {
+    cx: p.cx * Math.cos(bogen) - p.cy * Math.sin(bogen),
+    cy: p.cx * Math.sin(bogen) + p.cy * Math.cos(bogen),
+    winkel: (p.winkel + grad) % 360,
+  };
+}
+
+/** Nimmt von mehreren Aufstellungen die, die am wenigsten Wiese braucht. */
+function ordneFrei(zelte: TentItem[], weg: number, wiese?: Wiese): Record<string, Zeltplatz> {
+  const profile: LayoutProfile[] = VERHAELTNISSE.map((aspect) => ({ aspect }));
+  if (wiese) {
+    const aufWiese = { aspect: 1, fieldWidth: wiese.breite + weg };
+    profile.push(aufWiese, { ...aufWiese, amRand: true });
+  }
+  let beste: { plaetze: Record<string, Zeltplatz>; note: number } | null = null;
 
   for (const profil of profile) {
     // Je ein halber Weg ringsum: Zwischen zwei Nachbarn ergibt das genau einen.
@@ -209,20 +298,11 @@ export function ordneLager(zelte: TentItem[], weg: number, wiese?: Wiese): Recor
     const umriss = umrissDesLagers(zelte, plaetze);
     const lang = Math.max(umriss.breite, umriss.tiefe) / Math.max(0.1, Math.min(umriss.breite, umriss.tiefe));
     let note = umriss.flaeche * (1 + Math.max(0, lang - 2) * 0.2);
-    if (wiese) {
-      const zuViel = Math.max(0, umriss.breite - wiese.breite) + Math.max(0, umriss.tiefe - wiese.tiefe);
-      note += zuViel * 10_000;
-      if (profil.zones.kitchen === undefined) note *= 1.5;
-    }
-    if (!beste || note < beste.note - TOLERANZ) beste = { plaetze, umriss, note };
+    if (wiese) note += ueberstand(umriss, wiese) * 10_000;
+    if (profil.amRand) note *= 1.5;
+    if (!beste || note < beste.note - TOLERANZ) beste = { plaetze, note };
   }
-
-  const { plaetze, umriss } = beste!;
-  const dx = (wiese ? Math.max(0, (wiese.breite - umriss.breite) / 2) : 0) - umriss.minX;
-  const dy = (wiese ? Math.max(0, (wiese.tiefe - umriss.tiefe) / 2) : 0) - umriss.minY;
-  return Object.fromEntries(
-    Object.entries(plaetze).map(([id, p]) => [id, { ...p, cx: p.cx + dx, cy: p.cy + dy }])
-  );
+  return rueckeZurecht(zelte, beste!.plaetze, wiese);
 }
 
 /**
@@ -236,7 +316,8 @@ export function stelleAuf(
   zelte: TentItem[],
   gespeichert: Record<string, GespeicherterPlatz> | null | undefined,
   weg: number,
-  wiese?: Wiese
+  wiese?: Wiese,
+  standard: Standardplatz[] = []
 ): Record<string, Zeltplatz> {
   const plaetze: Record<string, Zeltplatz> = {};
   const neu: TentItem[] = [];
@@ -245,7 +326,7 @@ export function stelleAuf(
     if (platz) plaetze[z.id] = platz;
     else neu.push(z);
   }
-  if (neu.length === zelte.length) return ordneLager(zelte, weg, wiese);
+  if (neu.length === zelte.length) return ordneLager(zelte, weg, wiese, standard);
 
   for (const z of [...neu].sort((a, b) => b.w * b.h - a.w * a.h)) {
     plaetze[z.id] = naechsteLuecke(z, zelte.filter((s) => plaetze[s.id]), plaetze, weg, wiese);
@@ -253,14 +334,25 @@ export function stelleAuf(
   return plaetze;
 }
 
+/**
+ * Der freie Platz, der dem Lager am nächsten liegt.
+ *
+ * @param frei Plätze, die zum Lager zählen, obwohl dort niemand steht.
+ */
 function naechsteLuecke(
-  z: TentItem, stehende: TentItem[], plaetze: Record<string, Zeltplatz>, weg: number, wiese?: Wiese
+  z: TentItem, stehende: TentItem[], plaetze: Record<string, Zeltplatz>, weg: number, wiese?: Wiese, frei: Kasten[] = []
 ): Zeltplatz {
-  const u = umrissDesLagers(stehende, plaetze);
-  const mitte = { x: u.minX + u.breite / 2, y: u.minY + u.tiefe / 2 };
   const kaesten = stehende.map((s) => kasten(s, plaetze[s.id]));
-  const xs = kaesten.flatMap((k) => [k.x, k.x + k.w + weg, k.x - weg - z.w]);
-  const ys = kaesten.flatMap((k) => [k.y, k.y + k.h + weg, k.y - weg - z.h]);
+  const u = umrissVon([...kaesten, ...frei]);
+  const mitte = { x: u.minX + u.breite / 2, y: u.minY + u.tiefe / 2 };
+  const xs = [
+    ...kaesten.flatMap((k) => [k.x, k.x + k.w + weg, k.x - weg - z.w]),
+    ...frei.flatMap((k) => [k.x, k.x + (k.w - z.w) / 2, k.x + k.w - z.w]),
+  ];
+  const ys = [
+    ...kaesten.flatMap((k) => [k.y, k.y + k.h + weg, k.y - weg - z.h]),
+    ...frei.flatMap((k) => [k.y, k.y + (k.h - z.h) / 2, k.y + k.h - z.h]),
+  ];
   let beste: { platz: Zeltplatz; note: number } | null = null;
   for (const x of xs) {
     for (const y of ys) {

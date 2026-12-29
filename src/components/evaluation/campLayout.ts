@@ -1,7 +1,6 @@
 /** Ein Rechteck, das einen Platz bekommen soll; `x` und `y` setzt die Anordnung. */
 export interface Stellflaeche {
   id: string;
-  category: string;
   w: number;
   h: number;
   x: number;
@@ -9,45 +8,21 @@ export interface Stellflaeche {
 }
 
 /**
- * Anordnung des Lagers.
+ * Anordnung eines Lagers, für das es keinen Standardaufbau gibt: das größte
+ * Zelt vorne, alle anderen ringsum.
  *
- * Kein Packproblem, sondern ein Zonenproblem: Die Küche gehört nach links, die
- * Versorgung darunter, das Gruppenzelt vorne in die Mitte des Platzes, die
- * Schlafzelte drumherum. Das direkt umzusetzen braucht keine Suche über alle
- * Breiten – die kostet schon bei 20 Zelten Millionen Rechenschritte, und die
- * Anordnung läuft synchron im Render bei jeder Änderung.
+ * Bewusst keine Suche über alle Anordnungen: Die kostet schon bei 20 Zelten
+ * Millionen Rechenschritte, und die Aufstellung läuft synchron im Render bei
+ * jeder Änderung.
  */
-
-/** Wo eine Zeltart im Lager steht. */
-export type ZonePlacement =
-  | "left-front"    // linke Kante, vorne beginnend (Küche)
-  | "left-follow"   // linke Kante, unter der vorherigen Zone (Versorgung)
-  | "center-front"  // waagerecht mittig, vorne am Weg (Gruppenzelt)
-  | "around";       // ringsum, so nah wie möglich an der Mitte
-
 export interface LayoutProfile {
-  /** Kategorie → Platzierung. Kategorien ohne Eintrag werden wie "around" behandelt. */
-  zones: Record<string, ZonePlacement>;
   /** Verhältnis Breite zu Höhe des angestrebten Platzes. */
   aspect: number;
   /** Feste Breite des Platzes in Metern; geht vor `aspect`. */
   fieldWidth?: number;
+  /** Stellt auch das größte Zelt an den linken Rand; das spart auf einer engen Wiese Platz. */
+  amRand?: boolean;
 }
-
-/**
- * Voreinstellung nach der Aufstellung des Vereins. Die Kategorien heißen
- * bewusst allgemein und nicht nach einzelnen Zelten, damit ein anderes Profil
- * sie übernehmen kann.
- */
-export const DEFAULT_LAYOUT_PROFILE: LayoutProfile = {
-  zones: {
-    kitchen: "left-front",
-    supply: "left-follow",
-    group_tent: "center-front",
-    member: "around",
-  },
-  aspect: 4 / 3,
-};
 
 interface Rect { x: number; y: number; w: number; h: number }
 
@@ -64,59 +39,24 @@ const uniqueSorted = (values: number[]) => {
 };
 
 /** Verteilt die Zelte auf dem Platz; verändert dabei die x/y-Werte der übergebenen Objekte. */
-export function layoutCamp(
-  items: Stellflaeche[],
-  profile: LayoutProfile = DEFAULT_LAYOUT_PROFILE
-): void {
+export function layoutCamp(items: Stellflaeche[], profile: LayoutProfile): void {
   if (items.length === 0) return;
-
-  const placementOf = (item: Stellflaeche): ZonePlacement =>
-    profile.zones[item.category] ?? "around";
-
-  const leftFront = items.filter((i) => placementOf(i) === "left-front");
-  const leftFollow = items.filter((i) => placementOf(i) === "left-follow");
-  const centerFront = items.filter((i) => placementOf(i) === "center-front");
-  // Große Zelte zuerst: Sie finden später schlechter einen Platz.
-  const around = items
-    .filter((i) => placementOf(i) === "around")
-    .sort((a, b) => b.w * b.h - a.w * a.h);
 
   // Zelte stehen nie lückenlos; der Zuschlag bildet die Wege dazwischen ab.
   const totalArea = items.reduce((sum, t) => sum + t.w * t.h, 0) * 1.25;
   const widest = Math.max(...items.map((t) => t.w));
   const fieldWidth = Math.max(profile.fieldWidth ?? Math.sqrt(totalArea * profile.aspect), widest);
 
-  const placed: Rect[] = [];
+  // Große Zelte zuerst: Sie finden später schlechter einen Platz.
+  const [erstes, ...uebrige] = [...items].sort((a, b) => b.w * b.h - a.w * a.h);
+  erstes.x = profile.amRand ? 0 : (fieldWidth - erstes.w) / 2;
+  erstes.y = 0;
+  const placed: Rect[] = [erstes];
+  const anchor = profile.amRand
+    ? { x: fieldWidth / 2, y: 0 }
+    : { x: fieldWidth / 2, y: erstes.h / 2 };
 
-  let leftY = 0;
-  let leftW = 0;
-  for (const item of [...leftFront, ...leftFollow]) {
-    item.x = 0;
-    item.y = leftY;
-    leftY += item.h;
-    leftW = Math.max(leftW, item.w);
-    placed.push({ x: item.x, y: item.y, w: item.w, h: item.h });
-  }
-
-  // Nur die X-Achse wird zentriert. In der Y-Achse steht das Gruppenzelt vorne,
-  // damit es vom Weg aus erreichbar ist.
-  for (const item of centerFront) {
-    const centered = (fieldWidth - item.w) / 2;
-    // Nicht in die Küchenspalte hineinragen.
-    item.x = Math.max(centered, leftW);
-    item.y = 0;
-    placed.push({ x: item.x, y: item.y, w: item.w, h: item.h });
-  }
-
-  if (around.length === 0) return;
-
-  // Alles Übrige so nah wie möglich am Gruppenzelt, ersatzweise an der Mitte
-  // des Platzes.
-  const anchor = centerFront[0]
-    ? { x: centerFront[0].x + centerFront[0].w / 2, y: centerFront[0].y + centerFront[0].h / 2 }
-    : { x: fieldWidth / 2, y: 0 };
-
-  for (const item of around) {
+  for (const item of uebrige) {
     // Mögliche Ecken: Kanten aller bereits gesetzten Zelte plus der Rand.
     const xs = uniqueSorted([0, ...placed.flatMap((r) => [r.x, r.x + r.w])]);
     const ys = uniqueSorted([0, ...placed.flatMap((r) => [r.y, r.y + r.h])]);
@@ -140,15 +80,9 @@ export function layoutCamp(
       }
     }
 
-    if (!best) {
-      // Kann eigentlich nicht eintreten – die Kandidatenliste enthält immer
-      // eine Stelle unterhalb von allem. Sicherheitshalber unten anhängen.
-      const maxY = Math.max(0, ...placed.map((r) => r.y + r.h));
-      best = { x: 0, y: maxY, score: 0 };
-    }
-
-    item.x = best.x;
-    item.y = best.y;
-    placed.push({ x: item.x, y: item.y, w: item.w, h: item.h });
+    // Unterhalb von allem ist immer frei; diese Ecke steht in der Kandidatenliste.
+    item.x = best!.x;
+    item.y = best!.y;
+    placed.push(item);
   }
 }

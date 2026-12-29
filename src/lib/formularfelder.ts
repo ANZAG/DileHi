@@ -126,13 +126,6 @@ export const TENT_TYPES = [
   { value: "a_tent", label: "A-Tent", shape: "rect" as const, guyRope: 0, dimLabel: "Länge × Breite (m)" },
 ] as const;
 
-export const CLUB_TENTS = [
-  { id: "kuechenzelt", label: "Küchenzelt", width: 3, length: 6, guyRope: 1, shape: "rect" as const },
-  { id: "versorgung_klein", label: "Versorgungszelt klein", diameter: 5, guyRope: 0, shape: "circle" as const },
-  { id: "versorgung_gross", label: "Versorgungszelt groß", width: 4, length: 6, guyRope: 0, shape: "rect" as const },
-  { id: "scheune", label: "Scheune", width: 8, length: 8, guyRope: 1.5, shape: "rect" as const },
-];
-
 export const FIELD_TYPES = [
   {
     value: "section",

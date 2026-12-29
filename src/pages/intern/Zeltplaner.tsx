@@ -5,20 +5,24 @@ import EigeneZelte from "@/components/evaluation/EigeneZelte";
 import Gemeinschaftszelte from "@/components/evaluation/Gemeinschaftszelte";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
 import Platzbildwahl from "@/components/evaluation/Platzbildwahl";
-import { LEERER_PLAN, hatInhalt, liesPlan, merkePlan, type FreierPlan } from "@/components/evaluation/freierPlan";
+import { LEERER_PLAN, hatInhalt, liesPlan, merkePlan, mitZelt, ohneZelt, type FreierPlan } from "@/components/evaluation/freierPlan";
 import { sammleZelte } from "@/components/evaluation/lagerzelte";
 import { alsPlandatei, ausPlandatei } from "@/components/evaluation/plandatei";
 import { ablageAufDemGeraet, bildVomGeraet, merkeBild } from "@/components/evaluation/platzbild";
+import { standardaufbau } from "@/components/evaluation/standardplaetze";
 import { Button } from "@/components/ui/button";
 import { Feld } from "@/components/ui/feld";
 import { Input } from "@/components/ui/input";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { useVereinszelte, type Vereinszelt } from "@/daten/vereinszelte";
 import { useToast } from "@/hooks/use-toast";
 import { sichererName } from "@/lib/dateiname";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { speichereAls } from "@/lib/herunterladen";
 import { SEITE } from "@/lib/layout";
+
+const KEINE: Vereinszelt[] = [];
 
 type Ersatz = ReturnType<typeof ausPlandatei>;
 
@@ -37,9 +41,11 @@ export default function Zeltplaner() {
   const aendere = (teil: Partial<FreierPlan>) => setPlan((alt) => ({ ...alt, ...teil }));
   useEffect(() => merkePlan(plan), [plan]);
 
+  const { data: vereinszelte = KEINE } = useVereinszelte();
+  const standard = useMemo(() => standardaufbau(vereinszelte), [vereinszelte]);
   const { zelte } = useMemo(
-    () => sammleZelte({ responses: [], profilzelte: [], poolIds: [], vereinszelte: plan.club_tents, eigene: plan.zelte }),
-    [plan.club_tents, plan.zelte]
+    () => sammleZelte({ responses: [], profilzelte: [], poolIds: [], vereinszelte, vereinszeltIds: plan.club_tents, eigene: plan.zelte }),
+    [vereinszelte, plan.club_tents, plan.zelte]
   );
 
   const melde = (title: string, err: unknown) => toast({ title, description: fehlermeldung(err), variant: "destructive" });
@@ -116,6 +122,7 @@ export default function Zeltplaner() {
           setSpacing={(spacing_m) => aendere({ spacing_m })}
           saveSettings={aendere}
           zelte={zelte}
+          standard={standard}
           ohneGroesse={[]}
           standorte={plan.tent_positions}
           wiese={plan.wiese}
@@ -127,7 +134,11 @@ export default function Zeltplaner() {
           leer="Noch keine Zelte. Trag unten das erste ein oder kreuze eines vom Verein an."
         >
           <div className="mb-6">
-            <EigeneZelte zelte={plan.zelte} onWechsel={(neu) => aendere({ zelte: neu })} />
+            <EigeneZelte
+              zelte={plan.zelte}
+              onEintragen={(zelt) => aendere({ zelte: mitZelt(plan.zelte, zelt) })}
+              onHerausnehmen={(id) => aendere({ zelte: ohneZelt(plan.zelte, id) })}
+            />
           </div>
           <Gemeinschaftszelte gewaehlt={plan.club_tents} aenderbar onWechsel={(club_tents) => aendere({ club_tents })} />
         </EvalAreaCalculator>

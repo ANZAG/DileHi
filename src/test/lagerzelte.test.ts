@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
+import type { Vereinszelt } from "@/daten/vereinszelte";
 import type { FormAnswer, FormField } from "@/lib/formularfelder";
-import { mitArt, zeltAus } from "@/components/evaluation/freierPlan";
+import { eingabeAus, mitArt, zeltAus } from "@/components/evaluation/freierPlan";
 import { sammleZelte, vereinszelt, type Profilzelt } from "@/components/evaluation/lagerzelte";
+import { alsStandardaufbau, standardaufbau } from "@/components/evaluation/standardplaetze";
 
 const feld = { id: "zelt", type: "tent" } as FormField;
 const anmeldung = (id: string, name: string, value: unknown) =>
@@ -9,7 +11,7 @@ const anmeldung = (id: string, name: string, value: unknown) =>
 const profil = (rest: Partial<Profilzelt> = {}): Profilzelt =>
   ({ id: "p1", name: "Rundzelt", tent_type: "speichenrad", shape: "circle", diameter: 4, guy_rope: 1.5, ...rest });
 const sammle = (responses: ReturnType<typeof anmeldung>[], rest: Partial<Parameters<typeof sammleZelte>[0]> = {}) =>
-  sammleZelte({ responses, tentField: feld, profilzelte: [], poolIds: [], vereinszelte: [], ...rest });
+  sammleZelte({ responses, tentField: feld, profilzelte: [], poolIds: [], vereinszelte: [], vereinszeltIds: [], ...rest });
 
 describe("sammleZelte", () => {
   it("nimmt die Seillänge aus dem Profil, sonst die der Zeltart", () => {
@@ -47,9 +49,27 @@ describe("sammleZelte", () => {
   });
 });
 
-it("vereinszelt rechnet die Seile auf beiden Seiten dazu", () => {
-  expect(vereinszelt("scheune")).toMatchObject({ w: 11, h: 11, category: "group_tent" });
-  expect(vereinszelt("gibt-es-nicht")).toBeNull();
+describe("Zelte des Vereins", () => {
+  const scheune: Vereinszelt = {
+    id: "scheune", name: "Scheune", shape: "rect", diameter: null, length: 8, width: 8, guy_rope: 1.5,
+    place: { cx: 11.5, cy: 5.5, angle: 90 }, retired: false, created_at: "",
+  };
+
+  it("bekommen die Seile auf beiden Seiten dazu", () => {
+    expect(vereinszelt(scheune)).toMatchObject({ id: "club-scheune", w: 11, h: 11, category: "club" });
+  });
+
+  it("kommen nur mit, wenn sie ausgewählt sind – auch ausgemusterte in älteren Plänen", () => {
+    const vereinszelte = [{ ...scheune, retired: true }, { ...scheune, id: "kueche" }];
+    expect(sammle([], { vereinszelte, vereinszeltIds: ["scheune", "fremd"] }).zelte.map((z) => z.id)).toEqual(["club-scheune"]);
+  });
+
+  it("bilden ohne ausgemusterte und nie aufgestellte den Standardaufbau", () => {
+    const zelte = [scheune, { ...scheune, id: "alt", retired: true }, { ...scheune, id: "neu", place: null }];
+    expect(standardaufbau(zelte)).toMatchObject([{ zelt: { id: "club-scheune" }, platz: { cx: 11.5, cy: 5.5, winkel: 90 } }]);
+    expect(alsStandardaufbau([scheune], { "club-scheune": { cx: 1, cy: 2, angle: 5 }, "eigen-x": { cx: 0, cy: 0 } }))
+      .toEqual({ scheune: { cx: 1, cy: 2, angle: 5 } });
+  });
 });
 
 describe("Von Hand eingetragene Zelte", () => {
@@ -65,6 +85,12 @@ describe("Von Hand eingetragene Zelte", () => {
     expect(eckig.laenge).toBe("4,5");
     expect(zeltAus(eckig, "g1", 1)).toBeNull();
     expect(zeltAus({ ...eckig, breite: "3" }, "g1", 1)).toMatchObject({ length: 4.5, width: 3, guyRope: 0.5 });
+  });
+
+  it("kommen zum Ändern so ins Formular zurück, wie sie eingetippt wurden", () => {
+    const eckig = { ...mitArt(eingabe, "a_tent"), name: "Gast", breite: "2,5" };
+    expect(eingabeAus(zeltAus(eckig, "g1", 1)!)).toEqual(eckig);
+    expect(eingabeAus({ id: "x", name: "Alt", shape: "circle", diameter: 5, guyRope: 1 })).toEqual({ ...eingabe, name: "Alt", laenge: "5" });
   });
 
   it("bekommen ohne Namen Art und Nummer", () => {

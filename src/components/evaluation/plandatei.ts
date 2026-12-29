@@ -1,6 +1,6 @@
 import { LEERER_PLAN, type FreierPlan } from "./freierPlan";
 import type { GespeicherterPlatz } from "./lagerflaeche";
-import { vereinszelt, type EigenesZelt } from "./lagerzelte";
+import type { EigenesZelt } from "./lagerzelte";
 
 /**
  * Ein freier Zeltplan als Datei, zum Aufheben und Weitergeben. Das Bild vom
@@ -45,10 +45,11 @@ const alsLaenge = (wert: unknown) => {
 };
 
 function zeltAus(wert: unknown): EigenesZelt[] {
-  const { id, name, shape, guyRope, diameter, length, width } = alsObjekt(wert);
+  const { id, name, art, shape, guyRope, diameter, length, width } = alsObjekt(wert);
   if (typeof id !== "string" || typeof name !== "string") return [];
   return [{
     id, name,
+    art: typeof art === "string" ? art : undefined,
     shape: shape === "circle" ? "circle" : "rect",
     guyRope: alsLaenge(guyRope) ?? 0,
     diameter: alsLaenge(diameter), length: alsLaenge(length), width: alsLaenge(width),
@@ -88,7 +89,7 @@ export function ausPlandatei(text: string): { plan: FreierPlan; bild: File | nul
       ...LEERER_PLAN,
       titel: typeof plan.titel === "string" ? plan.titel : "",
       zelte: Array.isArray(plan.zelte) ? plan.zelte.flatMap(zeltAus) : [],
-      club_tents: Array.isArray(plan.club_tents) ? plan.club_tents.filter((id) => typeof id === "string" && vereinszelt(id)) : [],
+      club_tents: Array.isArray(plan.club_tents) ? plan.club_tents.filter((id) => typeof id === "string") : [],
       spacing_m: Math.max(0, alsZahl(plan.spacing_m) ?? LEERER_PLAN.spacing_m),
       wiese: breite && tiefe ? { breite, tiefe } : null,
       tent_positions: standorteAus(plan.tent_positions),

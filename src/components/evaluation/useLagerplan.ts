@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   findeEngstellen, standflaeche, stehenDrueber, stelleAuf, umrissDesLagers,
-  type GespeicherterPlatz, type Wiese, type Zeltplatz,
+  type GespeicherterPlatz, type Standardplatz, type Wiese, type Zeltplatz,
 } from "./lagerflaeche";
 import type { TentItem } from "./lagerzelte";
 import type { Bildadresse } from "./platzbild";
@@ -19,11 +19,11 @@ const alsStandorte = (plaetze: Record<string, Zeltplatz>): Standorte =>
   );
 
 /** Das Bild vom Platz samt Größe in Metern; ohne Maßstab bleibt es weg, weil es sonst eine falsche Größe zeigte. */
-function usePlatzbild(adresse: Bildadresse, pfad?: string | null, massstab?: number | null): Platzbild | undefined {
+function usePlatzbild(adresse?: Bildadresse, pfad?: string | null, massstab?: number | null): Platzbild | undefined {
   const [bild, setBild] = useState<{ url: string; breite: number; hoehe: number } | undefined>();
   useEffect(() => {
     setBild(undefined);
-    if (!pfad) return;
+    if (!pfad || !adresse) return;
     let abgebrochen = false;
     (async () => {
       const url = await adresse(pfad).catch(() => null);
@@ -47,14 +47,16 @@ function usePlatzbild(adresse: Bildadresse, pfad?: string | null, massstab?: num
  * Zahlen gehören zum Plan, wie er gerade zu sehen ist – auch nach dem Verschieben.
  */
 export function useLagerplan({
-  zelte, gespeichert, weg, wiese, bildadresse, bildPfad, massstab, speichere,
+  zelte, standard, gespeichert, weg, wiese, bildadresse, bildPfad, massstab, speichere,
 }: {
   zelte: TentItem[];
+  /** Wie die Zelte des Vereins üblicherweise stehen. */
+  standard: Standardplatz[];
   gespeichert?: Standorte | null;
   /** Gewünschter Weg zwischen zwei Zelten in Metern. */
   weg: number;
   wiese?: Wiese | null;
-  bildadresse: Bildadresse;
+  bildadresse?: Bildadresse;
   bildPfad?: string | null;
   massstab?: number | null;
   speichere: (standorte: Standorte | null) => void;
@@ -66,7 +68,7 @@ export function useLagerplan({
   const bild = usePlatzbild(bildadresse, bildPfad, massstab);
   const platz = bild ?? wiese ?? undefined;
 
-  const plaetze = useMemo(() => stelleAuf(zelte, standorte, weg, platz), [zelte, standorte, weg, platz]);
+  const plaetze = useMemo(() => stelleAuf(zelte, standorte, weg, platz, standard), [zelte, standorte, weg, platz, standard]);
 
   return useMemo(() => {
     const uebernimm = (neu: Standorte | null) => {
@@ -78,7 +80,7 @@ export function useLagerplan({
       bild,
       umriss: umrissDesLagers(zelte, plaetze),
       zeltflaeche: zelte.reduce((summe, z) => summe + standflaeche(z), 0),
-      engstellen: findeEngstellen(zelte, plaetze, weg),
+      engstellen: findeEngstellen(zelte, plaetze, weg, standard),
       daneben: platz ? stehenDrueber(zelte, plaetze, platz) : [],
       /** Ein Zelt versetzen; die übrigen bleiben dabei dort, wo sie zu sehen sind. */
       versetze: (id: string, ziel: Zeltplatz) => uebernimm(alsStandorte({ ...plaetze, [id]: ziel })),
@@ -88,7 +90,7 @@ export function useLagerplan({
       vonHand: !!standorte && Object.keys(standorte).length > 0,
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zelte, plaetze, weg, platz, bild, standorte]);
+  }, [zelte, plaetze, weg, platz, bild, standorte, standard]);
 }
 
 const meter = (n: number) => `${(Math.round(n * 10) / 10).toString().replace(".", ",")} m`;

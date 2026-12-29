@@ -10,6 +10,7 @@ import {
   veranstaltungSchluessel,
 } from "@/daten/veranstaltungen";
 import { ladeAlleZelte, mitgliedSchluessel, useMitgliederverzeichnis } from "@/daten/mitglieder";
+import { useVereinszelte, type Vereinszelt } from "@/daten/vereinszelte";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Gruppentitel, Label } from "@/components/ui/label";
@@ -36,7 +37,9 @@ import {
   type ZeltAntwort, type AnwesenheitsAntwort,
   alsAntwort
 } from "@/lib/formularfelder";
+import { mitZelt, ohneZelt } from "@/components/evaluation/freierPlan";
 import { sammleZelte, type EigenesZelt } from "@/components/evaluation/lagerzelte";
+import { standardaufbau } from "@/components/evaluation/standardplaetze";
 import Platzbildwahl from "@/components/evaluation/Platzbildwahl";
 import { ablageBeimVerein, adresseBeimVerein } from "@/components/evaluation/platzbild";
 import { useModule } from "@/hooks/useModule";
@@ -58,6 +61,8 @@ interface ProgramItem {
   point: string;
   person: string;
 }
+
+const KEINE_VEREINSZELTE: Vereinszelt[] = [];
 
 /** Die Reiter der Anmeldungsseite. */
 export type Ansicht = "uebersicht" | "teilnehmende" | "versorgung" | "formular";
@@ -158,7 +163,12 @@ export default function EventFormEvaluation({
   const platzbildablage = useMemo(() => (eventId && formId ? ablageBeimVerein(eventId, formId) : null), [eventId, formId]);
 
   const doSaveSettings = (patch: Record<string, unknown>) => saveSettings.mutate(patch);
-
+  const speichereEigene = (zelte: EigenesZelt[]) => {
+    setEigeneZelte(zelte);
+    doSaveSettings({ own_tents: zelte });
+  };
+  const { data: vereinszelte = KEINE_VEREINSZELTE } = useVereinszelte();
+  const standard = useMemo(() => standardaufbau(vereinszelte), [vereinszelte]);
 
   const getAnswer = (response: FormResponse & { answers: FormAnswer[] }, fieldId: string) => {
     const answer = response.answers?.find((a) => a.field_id === fieldId);
@@ -185,7 +195,7 @@ export default function EventFormEvaluation({
 
 
     const { zelte: tentItems, ohneGroesse, angemeldet: zeltzahl, schlafplaetze: totalCapacity } = sammleZelte({
-      responses, tentField, profilzelte: allMemberTents, poolIds: poolTentIds, vereinszelte: selectedClubTents,
+      responses, tentField, profilzelte: allMemberTents, poolIds: poolTentIds, vereinszelte, vereinszeltIds: selectedClubTents,
       eigene: eigeneZelte,
     });
     const dayCount: Record<string, number> = {};
@@ -287,7 +297,7 @@ export default function EventFormEvaluation({
       dietOptions: dietField?.options ?? [],
       hasDiet: !!dietField,
       hasTransportFields, hasKitchenFields, ohneGroesse, zeltzahl, totalCapacity, dayCount, carsCount, totalSeats, trailerCount, canTowCount, kitchenHelpers, shoppers, tentItems, helperResults };
-  }, [responses, fields, selectedClubTents, poolTentIds, eigeneZelte, allMemberTents]);
+  }, [responses, fields, vereinszelte, selectedClubTents, poolTentIds, eigeneZelte, allMemberTents]);
 
   const exportCSV = () => {
     const dataFields = fields.filter((f) => f.type !== "section");
@@ -566,6 +576,7 @@ export default function EventFormEvaluation({
         setSpacing={setSpacing}
         saveSettings={doSaveSettings}
         zelte={summary.tentItems}
+        standard={standard}
         ohneGroesse={summary.ohneGroesse}
         standorte={readFormSettings(form).tent_positions}
         wiese={readFormSettings(form).wiese}
@@ -581,7 +592,8 @@ export default function EventFormEvaluation({
             <EigeneZelte
               zelte={eigeneZelte}
               hinweis="Nur für diese Veranstaltung, etwa für eine befreundete Gruppe."
-              onWechsel={(zelte) => { setEigeneZelte(zelte); doSaveSettings({ own_tents: zelte }); }}
+              onEintragen={(zelt) => speichereEigene(mitZelt(eigeneZelte, zelt))}
+              onHerausnehmen={(id) => speichereEigene(ohneZelt(eigeneZelte, id))}
             />
           </div>
         )}

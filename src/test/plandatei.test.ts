@@ -47,6 +47,6 @@ describe("Zeltplan als Datei", () => {
       bild: "https://example.org/bild.png",
     }));
     expect(bild).toBeNull();
-    expect(plan).toEqual({ ...LEERER_PLAN, zelte: [{ id: "b", name: "B", shape: "rect", guyRope: 0 }] });
+    expect(plan).toEqual({ ...LEERER_PLAN, club_tents: ["gibtsnicht"], zelte: [{ id: "b", name: "B", shape: "rect", guyRope: 0 }] });
   });
 });
