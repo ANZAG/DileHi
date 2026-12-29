@@ -519,6 +519,31 @@ describe("Schatten am Rand", () => {
     expect(hell(b, 992, 600)).toBe(255);
   });
 
+  it("lässt die schräge Linie einer Zeichnung nah am Rand stehen, auch neben einem Schatten", () => {
+    const linie = Array.from({ length: 1200 }, (_, i): Flaeche => [50 + Math.round(i / 40), 150 + i, 54 + Math.round(i / 40), 151 + i, 30]);
+    const b = weisseSeite(...linie, [970, 0, 1000, 1500, 170]);
+    const vorher = schwarze(b);
+    randSchattenWeissen(b);
+    expect(schwarze(b)).toBe(vorher);
+    expect(hell(b, 985, 750)).toBe(255);
+  });
+
+  it("dreht eine Seite nicht nach den Säulen in einer Abbildung", () => {
+    const b = weisseSeite(...[60, 80, 100, 890, 910, 930, 950].map((x): Flaeche => [x, 100, x + 4, 1350, 40]));
+    let z = 7;
+    const zufall = () => { z = (z * 1103515245 + 12345) & 0x7fffffff; return z / 0x7fffffff; };
+    const steine = Array.from({ length: 20 * 40 }, () => zufall() > 0.25);
+    for (let y = 150; y < 1100; y++) for (let x = 150; x < 850; x++) {
+      const saeule = Math.floor((x - 134) / 36), hoch = y + saeule * 31;
+      const stein = (x - 134) % 36 < 16 && hoch % 60 < 50 && steine[saeule * 40 + Math.floor(hoch / 60)];
+      const v = stein ? 30 : 120 + 30 * Math.sin(x / 90 + y / 140) + (zufall() - 0.5) * 30;
+      b.daten.fill(v, (y * 1000 + x) * 4, (y * 1000 + x) * 4 + 3);
+    }
+    const { bild, befund } = seiteAufbereiten(b, { farbig: false });
+    expect(befund.quer).toBe(false);
+    expect(bild.breite).toBeLessThan(bild.hoehe);
+  });
+
   it("dreht eine Zeichnung mit vielen senkrechten Linien nicht um 90°", () => {
     const b = weisseSeite(
       ...[250, 420, 640, 860].map((x, i): Flaeche => [x, 150, x + 14, 1050 - (i % 4) * 90, 40]),

@@ -45,16 +45,33 @@ export async function vorschauBild(bild: Blob): Promise<Blob> {
   }
 }
 
-/** Ein Seitenbild um 90° oder 270° im Uhrzeigersinn drehen, als JPEG. */
-export async function jpegDrehen(bild: Blob, grad: 90 | 270): Promise<Blob> {
-  const bmp = await createImageBitmap(bild);
+/**
+ * Ein Bild gedreht auf eine neue Leinwand zeichnen, die Ecken weiss.
+ *
+ * @param grad   Im Uhrzeigersinn. Die Leinwand hat das Format der nächsten Vierteldrehung.
+ * @param kante  Höchstens so viele Punkte an der langen Seite.
+ */
+export function gedrehtZeichnen(bild: ImageBitmap, grad: number, kante = Infinity): HTMLCanvasElement {
+  const f = Math.min(1, kante / Math.max(bild.width, bild.height));
+  const quer = Math.round(grad / 90) % 2 !== 0;
   const c = document.createElement("canvas");
-  c.width = bmp.height;
-  c.height = bmp.width;
+  c.width = Math.round((quer ? bild.height : bild.width) * f);
+  c.height = Math.round((quer ? bild.width : bild.height) * f);
   const ctx = c.getContext("2d")!;
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, c.width, c.height);
+  ctx.imageSmoothingQuality = "high";
   ctx.translate(c.width / 2, c.height / 2);
   ctx.rotate((grad * Math.PI) / 180);
-  ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  ctx.scale(f, f);
+  ctx.drawImage(bild, -bild.width / 2, -bild.height / 2);
+  return c;
+}
+
+/** Ein Seitenbild im Uhrzeigersinn drehen, als JPEG (siehe `gedrehtZeichnen`). */
+export async function jpegDrehen(bild: Blob, grad: number): Promise<Blob> {
+  const bmp = await createImageBitmap(bild);
+  const c = gedrehtZeichnen(bmp, grad);
   bmp.close();
   const neu = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/jpeg", 0.85));
   leinwandFreigeben(c);
