@@ -30,8 +30,7 @@ export default function Benutzermenue() {
           aria-label={t.benutzermenue}
           className="inline-flex h-9 w-9 items-center justify-center rounded-md text-muted-foreground hover:bg-muted hover:text-foreground"
         >
-          {/* Die Figur füllt ihr Bildfeld weniger aus als die Glocke daneben (20 px); so sind beide gleich hoch. */}
-          <UserRound size={22} strokeWidth={1.8} aria-hidden="true" />
+          <UserRound size={18} aria-hidden="true" />
         </button>
       </PopoverTrigger>
       <PopoverContent align="end" className="w-64 p-1">
