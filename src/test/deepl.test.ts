@@ -86,12 +86,12 @@ describe("DeepL", () => {
     const quelle = readFileSync("supabase/functions/translate-page/index.ts", "utf-8");
     // Recht über dieselbe Datenbankfunktion wie die Policies – geprüft im
     // gemeinsamen Helfer (supabase/functions/_shared/authz.ts).
-    expect(quelle).toContain("darf = hatEinesDerRechte");
+    expect(quelle).toContain("hatEinesDerRechte(admin, user.id");
     expect(readFileSync("supabase/functions/_shared/authz.ts", "utf-8")).toContain('rpc("has_permission"');
     const schluessel = quelle.indexOf('Deno.env.get("DEEPL_API_KEY")');
-    expect(quelle.indexOf("await anmeldung(req)")).toBeGreaterThan(0);
-    expect(quelle.indexOf("await anmeldung(req)")).toBeLessThan(schluessel);
-    expect(quelle.indexOf("await darf(")).toBeLessThan(schluessel);
+    expect(quelle.indexOf("await angemeldet(req)")).toBeGreaterThan(0);
+    expect(quelle.indexOf("await angemeldet(req)")).toBeLessThan(schluessel);
+    expect(quelle.indexOf("await hatEinesDerRechte(")).toBeLessThan(schluessel);
     expect(quelle).toContain("is_machine: true");
   });
 });

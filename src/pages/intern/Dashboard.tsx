@@ -11,9 +11,10 @@ import {
 import BirthdayBanner from "@/components/birthday-banner/BirthdayBanner";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
-import { useModule, onlyActive, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { SEITE } from "@/lib/layout";
 import { DasIstNeu } from "@/components/intern/DasIstNeu";
+import { onlyActive, moduleOn } from "@/lib/module";
 
 // `module` ordnet eine Kachel ihrem Modul zu; gefiltert wird unten an einer Stelle.
 const baseCards = [

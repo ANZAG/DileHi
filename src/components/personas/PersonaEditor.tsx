@@ -1,5 +1,4 @@
 import { useState, useRef } from "react";
-import { supabase } from "@/integrations/supabase/client";
 import {
   aendereSteckbrief, darstellungSchluessel, ladeMeineSteckbriefe, legeSteckbriefAn, loescheSteckbrief,
 } from "@/daten/darstellungen";
@@ -10,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Plus, Trash2, ImagePlus, Loader2, Pencil, X, ScrollText } from "lucide-react";
 import { MAX_PERSONA_IMAGES, type MemberPersona } from "./constants";
 import { useKategorien } from "@/hooks/useKategorien";
@@ -18,6 +16,10 @@ import { Hilfe } from "@/components/Hilfe";
 import { useSignedImages } from "./useSignedImages";
 import { Feld } from "@/components/ui/feld";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
+import { endungVon } from "@/lib/dateiname";
+import { legeDateiAb, entferneDateien } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+import { Auswahl } from "@/components/ui/auswahl";
 
 interface DraftState {
   id: string | null;
@@ -68,13 +70,14 @@ const PersonaEditor = () => {
       return;
     }
     setUploading(true);
-    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
-    const path = `personas/${user.id}/${crypto.randomUUID()}.${ext}`;
-    const { error } = await supabase.storage.from("internal-files").upload(path, file);
-    setUploading(false);
-    if (error) {
-      toast({ title: "Upload fehlgeschlagen", description: error.message, variant: "destructive" });
+    const path = `personas/${user.id}/${crypto.randomUUID()}.${endungVon(file.name) || "jpg"}`;
+    try {
+      await legeDateiAb("internal-files", path, file);
+    } catch (err) {
+      toast({ title: "Nicht hochgeladen", description: fehlermeldung(err), variant: "destructive" });
       return;
+    } finally {
+      setUploading(false);
     }
     setDraft({ ...draft, images: [...draft.images, path] });
   };
@@ -82,7 +85,7 @@ const PersonaEditor = () => {
   const removeImage = async (path: string) => {
     if (!draft) return;
     setDraft({ ...draft, images: draft.images.filter((p) => p !== path) });
-    await supabase.storage.from("internal-files").remove([path]);
+    await entferneDateien("internal-files", [path]);
   };
 
   const saveDraft = async () => {
@@ -104,7 +107,7 @@ const PersonaEditor = () => {
       if (draft.id) await aendereSteckbrief(draft.id, payload);
       else await legeSteckbriefAn({ ...payload, sort_order: personas.length });
     } catch (err) {
-      toast({ title: "Fehler", description: (err as Error).message, variant: "destructive" });
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
       return;
     } finally {
       setSaving(false);
@@ -118,12 +121,10 @@ const PersonaEditor = () => {
     try {
       await loescheSteckbrief(persona.id);
     } catch (err) {
-      toast({ title: "Fehler", description: (err as Error).message, variant: "destructive" });
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
       return;
     }
-    if (persona.images.length > 0) {
-      await supabase.storage.from("internal-files").remove(persona.images);
-    }
+    await entferneDateien("internal-files", persona.images);
     refresh();
     toast({ variant: "erfolg", title: "Steckbrief gelöscht" });
   };
@@ -221,14 +222,13 @@ const PersonaEditor = () => {
         <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
           <div>
             <Feld label="Zeitstellung" labelClassName="text-sm">
-              <Select value={draft.period} onValueChange={(v) => setDraft({ ...draft, period: v })}>
-                <SelectTrigger><SelectValue placeholder="Epoche wählen" /></SelectTrigger>
-                <SelectContent>
-                  {zeitstellungen.map((p) => (
-                    <SelectItem key={p} value={p}>{p}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={draft.period}
+                onWechsel={(v) => setDraft({ ...draft, period: v })}
+                optionen={zeitstellungen.map((p) => ({ wert: p, label: p }))}
+                platzhalter="Epoche wählen"
+                className="h-10"
+              />
             </Feld>
           </div>
           <div>

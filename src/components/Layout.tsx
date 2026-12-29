@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useEscape } from "@/hooks/useEscape";
 import TourBeiBedarf from "@/components/onboarding/TourBeiBedarf";
 import NotificationBell from "@/components/NotificationBell";
 import Benutzermenue from "@/components/Benutzermenue";
@@ -360,22 +361,16 @@ function NavGruppe({ eintrag }: { eintrag: MenuEintrag }) {
   const [offen, setOffen] = useState(false);
   const huelle = useRef<HTMLDivElement>(null);
 
-  // Woanders hinklicken oder Escape schliesst – sonst bleibt die Klappe offen
+  useEscape(offen, () => setOffen(false));
+  // Woanders hinklicken schliesst – sonst bleibt die Klappe offen
   // stehen, während man längst weitergelesen hat.
   useEffect(() => {
     if (!offen) return;
     const runter = (e: PointerEvent) => {
       if (!huelle.current?.contains(e.target as Node)) setOffen(false);
     };
-    const taste = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setOffen(false);
-    };
     document.addEventListener("pointerdown", runter);
-    document.addEventListener("keydown", taste);
-    return () => {
-      document.removeEventListener("pointerdown", runter);
-      document.removeEventListener("keydown", taste);
-    };
+    return () => document.removeEventListener("pointerdown", runter);
   }, [offen]);
 
   useEffect(() => setOffen(false), [location.pathname]);

@@ -2,9 +2,9 @@
 import { readFileSync } from "node:fs";
 import { functionSource } from "./hilfe/buehne";
 import { describe, expect, it } from "vitest";
-import { stufenFuerJahr, type BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
 import { beschreibung, meldung, nachfrageText } from "@/components/beitraege/meldungen";
 import { erscheinungsbildQuelltext } from "./hilfe/erscheinungsbild";
+import { stufenFuerJahr, type BeitragsstufeStatus } from "@/lib/beitragsstufen";
 
 const stufe = (p: Partial<BeitragsstufeStatus>): BeitragsstufeStatus => ({
   key: p.key ?? "aktiv",
@@ -122,8 +122,9 @@ describe("Verkabelung der Beitragsstufen", () => {
   });
 
   it("kennt alle Ausgänge des Entfernens – und die Oberfläche auch", async () => {
-    // Jedes Wort, das die Datenbank zurückgibt, muss in meldungen.ts stehen.
-    const texte = readFileSync("src/components/beitraege/meldungen.ts", "utf-8");
+    const texte = ["src/components/beitraege/meldungen.ts", "src/lib/beitragsstufen.ts"]
+      .map((datei) => readFileSync(datei, "utf-8"))
+      .join("\n");
     for (const wort of ["members", "last", "deleted", "retired", "scheduled"]) {
       expect(await entfernen).toContain(`'${wort}'`);
       expect(texte).toContain(`"${wort}"`);

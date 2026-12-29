@@ -1,11 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { BarChart3, ListChecks, Check, Clock } from "lucide-react";
-import { format, isPast, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
+import { isPast, parseISO } from "date-fns";
 import { Checkbox } from "@/components/ui/checkbox";
 import { forumSchluessel, ladeMeineStimmen, ladeUmfragestand, schalteStimme } from "@/daten/forum";
 import { useAuth } from "@/hooks/useAuth";
-import { useToast } from "@/hooks/use-toast";
+import { nachMuster } from "@/lib/datumsmuster";
 
 
 export interface PollOption { key: string; label: string }
@@ -34,7 +33,6 @@ export default function ForumPoll({
   payload: PollPayload;
 }) {
   const { user } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
 
   const options = payload.optionen ?? [];
@@ -59,8 +57,7 @@ export default function ForumPoll({
       queryClient.invalidateQueries({ queryKey: forumSchluessel.umfrage(postId) });
       queryClient.invalidateQueries({ queryKey: forumSchluessel.meineStimmen(postId, user?.id) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Konnte nicht gespeichert werden", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Konnte nicht gespeichert werden" },
   });
 
   const countFor = (key: string) => results.find((r) => r.option_key === key)?.stimmen ?? 0;
@@ -79,8 +76,8 @@ export default function ForumPoll({
         <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
           <Clock size={12} />
           {closed
-            ? `Abgelaufen am ${format(parseISO(payload.frist), "d. MMMM", { locale: de })}`
-            : `Bis ${format(parseISO(payload.frist), "d. MMMM", { locale: de })}`}
+            ? `Abgelaufen am ${nachMuster(payload.frist, "d. MMMM")}`
+            : `Bis ${nachMuster(payload.frist, "d. MMMM")}`}
         </p>
       )}
 

@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { aufnahmeSchluessel, ladeAntragsfelder } from "@/daten/aufnahme";
-import { ausJson } from "@/lib/json";
-import type { FormField } from "@/components/event-forms/types";
+import type { FormField } from "@/lib/formularfelder";
+import { alsFeld } from "@/lib/formularfelder";
 
 /**
  * Die Felder des Aufnahmeantrags.
@@ -18,22 +18,11 @@ export interface Antragsfeld extends FormField {
   is_active: boolean;
 }
 
-/** Was der Baukasten im Aufnahmeantrag anbieten darf. */
-export const ANTRAG_FELDTYPEN = [
-  "section", "text", "textarea", "number", "date", "select", "multi_select", "checkbox",
-];
-
-
 export function useAntragsfelder() {
   return useQuery({
     queryKey: aufnahmeSchluessel.felder(),
     queryFn: async (): Promise<Antragsfeld[]> =>
-      (await ladeAntragsfelder()).map((f) => ({
-        ...f,
-        // Postgres gibt jsonb zurueck; der Renderer erwartet ein Array.
-        options: Array.isArray(f.options) ? ausJson<string[]>(f.options) : [],
-        settings: ausJson<FormField["settings"] | null>(f.settings) ?? {},
-      })),
+      (await ladeAntragsfelder()).map(alsFeld),
     staleTime: 5 * 60 * 1000,
   });
 }

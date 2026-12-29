@@ -113,7 +113,8 @@ export async function ladeRechteDerRolle(rolle: string): Promise<string[]> {
 /** Gibt einer Rolle ein Recht oder nimmt es ihr. */
 export async function setzeRollenrecht(rolle: string, recht: string, erteilt: boolean): Promise<void> {
   if (erteilt) {
-    const { error } = await supabase.from("role_permissions").insert({ role: rolle, permission: recht, granted: true });
+    const { error } = await supabase.from("role_permissions")
+      .upsert({ role: rolle, permission: recht, granted: true }, { onConflict: "role,permission" });
     if (error) throw error;
   } else {
     const { error } = await supabase.from("role_permissions").delete().eq("role", rolle).eq("permission", recht);

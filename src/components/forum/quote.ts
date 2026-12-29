@@ -1,3 +1,4 @@
+import { maskiereHtml } from "@/lib/html.mjs";
 /**
  * Baut aus einem Beitrag ein Zitat für die Antwort.
  *
@@ -18,7 +19,7 @@ export function buildQuote(author: string, html: string): string {
   const plain = root.textContent ?? "";
   if (plain.length > 600) {
     const short = plain.slice(0, 600).replace(/\s\S*$/, "");
-    text = `<p>${escapeHtml(short)} …</p>`;
+    text = `<p>${maskiereHtml(short)} …</p>`;
   }
 
   const quote = doc.createElement("blockquote");
@@ -27,11 +28,4 @@ export function buildQuote(author: string, html: string): string {
 
   // Der leere Absatz dahinter ist die Stelle, an der weitergeschrieben wird.
   return `${quote.outerHTML}<p></p>`;
-}
-
-function escapeHtml(s: string): string {
-  return s
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
 }

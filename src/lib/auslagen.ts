@@ -1,4 +1,6 @@
 import type { Tables } from "@/integrations/supabase/types";
+import { sichererName } from "@/lib/dateiname";
+import { aufCent } from "@/lib/geld";
 
 /**
  * Auslagen und Pauschalen.
@@ -66,11 +68,6 @@ export const PAUSCHALE: Record<PauschalArt, { label: string; paragraf: string }>
 /** Vorgaben, falls die Einstellungen nicht lesbar sind. Stand 2026. */
 export const FREIBETRAG_VORGABE: Record<PauschalArt, number> = { volunteer: 960, trainer: 3300 };
 
-
-export function euro(betrag: number): string {
-  return Number(betrag).toLocaleString("de-DE", { style: "currency", currency: "EUR" });
-}
-
 /**
  * Wie viel von einem Freibetrag ein Mitglied in einem Jahr schon bekommen hat.
  *
@@ -87,16 +84,15 @@ export function pauschaleStand(
   const summe = zahlungen
     .filter((z) => z.user_id === userId && z.kind === art && z.paid_on.startsWith(String(jahr)))
     .reduce((s, z) => s + Number(z.amount), 0);
-  const gerundet = Math.round(summe * 100) / 100;
+  const gerundet = aufCent(summe);
   return {
     summe: gerundet,
-    rest: Math.max(0, Math.round((freibetrag - gerundet) * 100) / 100),
+    rest: Math.max(0, aufCent(freibetrag - gerundet)),
     ueberschritten: gerundet > freibetrag,
   };
 }
 
 /** Pfad im Bucket „receipts“: immer im Ordner des Mitglieds – so verlangen es die Speicherregeln. */
 export function belegPfad(userId: string, dateiname: string, jetzt = Date.now()): string {
-  const sauber = dateiname.replace(/[^A-Za-z0-9._-]+/g, "_").replace(/^_+|_+$/g, "").slice(-80) || "beleg";
-  return `${userId}/${jetzt}_${sauber}`;
+  return `${userId}/${jetzt}_${sichererName(dateiname, "beleg")}`;
 }

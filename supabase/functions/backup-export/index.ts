@@ -1,9 +1,10 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeadersMit } from "../_shared/http.ts";
+import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
+import { Abweisung, bediene, corsHeadersMit, fehlertext, json as jsonAntwort } from "../_shared/http.ts";
 import {
   ensureFolder, graph, graphJson, graphReason, missingSecrets, resolveTarget, safeFileName, SICHERUNGEN,
   type DriveItem,
 } from "../_shared/sharepoint.ts";
+import { geheimnisStimmt } from "../_shared/zugang.ts";
 
 /**
  * Vollständiger Abzug der Datenbank – ohne Datenbank-Passwort.
@@ -28,7 +29,8 @@ import {
  * zusätzlich in SharePoint ab, wenn die Dateiablage dort eingerichtet ist.
  */
 
-const corsHeaders = corsHeadersMit("x-backup-token");
+const KOPF = corsHeadersMit("x-backup-token");
+const json = (daten: unknown, status = 200) => jsonAntwort(daten, status, KOPF);
 
 /** So lange bleiben Sicherungen in SharePoint liegen. */
 const AUFBEWAHRUNG_TAGE = 90;
@@ -56,45 +58,31 @@ interface StorageEntry {
   url?: string;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
-  const expected = Deno.env.get("BACKUP_TOKEN");
-  const provided = req.headers.get("x-backup-token");
-  if (!expected || provided !== expected) {
-    return json({ error: "Nicht berechtigt" }, 401);
+bediene("backup-export", async (req) => {
+  if (!geheimnisStimmt(req.headers.get("x-backup-token"), Deno.env.get("BACKUP_TOKEN"))) {
+    throw new Abweisung("Nicht berechtigt", 401);
   }
 
-  let body: { teil?: string; files?: boolean; name?: string; ab?: number } = {};
-  try {
-    body = (await req.json()) ?? {};
-  } catch {
-    // Kein Rumpf: dann die Übersicht ohne Dateien.
-  }
-
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
+  // Ohne Rumpf: die Übersicht ohne Dateien.
+  const body: { teil?: string; files?: boolean; name?: string; ab?: number } = (await req.json().catch(() => null)) ?? {};
+  const admin = dienstzugang();
 
   if (body.teil === "ablage") {
     try {
-      return json(await ablageOeffnen(admin, String(body.name ?? "")), 200);
+      return json(await ablageOeffnen(admin, String(body.name ?? "")));
     } catch (err) {
-      return json({ error: err instanceof Error ? err.message : String(err) }, 502);
+      throw new Abweisung(fehlertext(err), 502);
     }
   }
 
   const { data: manifest, error: manifestError } = await admin.rpc("backup_manifest");
-  if (manifestError) {
-    return json({ error: `Tabellenliste nicht lesbar: ${manifestError.message}` }, 500);
-  }
+  if (manifestError) throw new Error(`Tabellenliste nicht lesbar: ${manifestError.message}`);
   const tabellen = (manifest ?? []) as Tabelle[];
 
   if (body.teil === "tabelle") {
     const tabelle = tabellen.find((t) => t.table_name === body.name);
-    if (!tabelle) return json({ error: `Unbekannte Tabelle: ${body.name}` }, 400);
-    return json(await abschnitt(admin, tabelle, Math.max(0, Number(body.ab) || 0)), 200);
+    if (!tabelle) throw new Abweisung(`Unbekannte Tabelle: ${body.name}`, 400);
+    return json(await abschnitt(admin, tabelle, Math.max(0, Number(body.ab) || 0)));
   }
 
   const warnungen: string[] = [];
@@ -125,7 +113,7 @@ Deno.serve(async (req) => {
           }
           dateien = dateien.concat(found);
         } catch (err) {
-          warnungen.push(`Speicher ${bucket.id}: ${err instanceof Error ? err.message : err}`);
+          warnungen.push(`Speicher ${bucket.id}: ${fehlertext(err)}`);
         }
       }
     }
@@ -142,8 +130,8 @@ Deno.serve(async (req) => {
     tabellen,
     dateien,
     warnungen,
-  }, 200);
-});
+  });
+}, { kopf: KOPF });
 
 /**
  * Liest ein Stück einer Tabelle ab Zeile `ab`, sortiert nach dem
@@ -276,11 +264,4 @@ async function walkBucket(
   }
 
   return out;
-}
-
-function json(body: unknown, status: number) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
 }

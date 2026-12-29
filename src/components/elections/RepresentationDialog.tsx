@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
+import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { X, History, UserX, UserCheck } from "lucide-react";
 import {
   aendereStimmrechte,
@@ -13,6 +14,7 @@ import {
   vertretungsAenderungen,
   wahlSchluessel,
 } from "@/daten/wahlen";
+import { zeitpunktDe } from "@/lib/datum";
 
 interface Props {
   groupId: string;
@@ -21,16 +23,14 @@ interface Props {
   onClose: () => void;
 }
 
-const formatTimestamp = (iso: string) => {
-  const d = new Date(iso);
-  return d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" }) +
-    " " + d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
-};
-
 const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Props) => {
   const { user } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const frisch = () => {
+    queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
+    queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+  };
   const [showLog, setShowLog] = useState(false);
 
   const { data: members = [] } = useQuery({
@@ -56,8 +56,6 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
 
   const getName = (userId: string) =>
     profiles.find((p) => p.id === userId)?.display_name || "Unbekannt";
-
-  const getLogName = getName;
 
   const getRepresentedUsers = (userId: string) =>
     members.filter((m) => m.represented_by === userId);
@@ -86,11 +84,9 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+      frisch();
       toast({ variant: "erfolg", title: "Vertretung aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   // Abwesend heißt vote_count 0 ohne represented_by und zählt nicht zu den
@@ -115,32 +111,25 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
       );
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.stimmberechtigteVon(groupId) });
-      queryClient.invalidateQueries({ queryKey: wahlSchluessel.vertretungsprotokoll(groupId) });
+      frisch();
       toast({ variant: "erfolg", title: "Anwesenheit aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50">
-      <div className="bg-background border rounded-lg shadow-xl w-full max-w-3xl max-h-[80vh] overflow-hidden flex flex-col m-4">
-        <div className="flex items-center justify-between p-4 border-b">
-          <h2 className="font-serif text-lg font-semibold">
-            Stellvertretung – {groupTitle}
-          </h2>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowLog(!showLog)}
-              className="p-1.5 rounded hover:bg-muted text-muted-foreground"
-              title="Änderungsprotokoll"
-            >
-              <History size={18} />
-            </button>
-            <button onClick={onClose} className="p-1.5 rounded hover:bg-muted text-muted-foreground">
-              <X size={18} />
-            </button>
-          </div>
+    <Dialog open onOpenChange={(offen) => !offen && onClose()}>
+      <DialogContent className="flex max-w-3xl flex-col gap-0 overflow-hidden p-0">
+        <div className="flex items-center justify-between gap-2 border-b p-4 pr-12">
+          <DialogTitle className="font-serif">Stellvertretung – {groupTitle}</DialogTitle>
+          <button
+            onClick={() => setShowLog(!showLog)}
+            className="p-1.5 rounded hover:bg-muted text-muted-foreground"
+            aria-label="Änderungsprotokoll"
+            aria-pressed={showLog}
+            title="Änderungsprotokoll"
+          >
+            <History size={18} />
+          </button>
         </div>
 
         <div className="overflow-auto flex-1 p-4">
@@ -159,8 +148,8 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                           <p className="text-muted-foreground mt-0.5">{entry.details}</p>
                         </div>
                         <span className="text-xs text-muted-foreground whitespace-nowrap ml-3">
-                          {formatTimestamp(entry.changed_at)}
-                          <br />von {getLogName(entry.changed_by)}
+                          {zeitpunktDe(entry.changed_at)}
+                          <br />von {getName(entry.changed_by)}
                         </span>
                       </div>
                     </div>
@@ -170,11 +159,11 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
             </div>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground mb-3">
+              <DialogDescription className="mb-3">
                 Wer nicht da sein kann, überträgt seine Stimme an ein anwesendes
                 Mitglied. Die Vertretung stimmt dann zusätzlich zu ihrer eigenen
                 Stimme mit ab. Jede Änderung landet im Protokoll oben rechts.
-              </p>
+              </DialogDescription>
               <table className="w-full text-sm">
               <thead>
                 <tr className="border-b">
@@ -233,6 +222,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                                       representativeId: null,
                                     })}
                                     className="text-destructive hover:text-destructive/80"
+                                    aria-label={`Vertretung für ${getName(ru.user_id)} aufheben`}
                                   >
                                     <X size={12} />
                                   </button>
@@ -244,6 +234,7 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
                         {!isReadOnly && !isRepresented && !isAbsent && (
                           <select
                             className="mt-1 text-xs rounded border border-input bg-background px-2 py-1"
+                            aria-label={`Vertretung durch ${getName(member.user_id)} hinzufügen`}
                             value=""
                             onChange={(e) => {
                               if (e.target.value) {
@@ -273,8 +264,8 @@ const RepresentationDialog = ({ groupId, groupTitle, isReadOnly, onClose }: Prop
             </>
           )}
         </div>
-      </div>
-    </div>
+      </DialogContent>
+    </Dialog>
   );
 };
 

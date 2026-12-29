@@ -13,10 +13,12 @@ import {
 } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useRechteschranke } from "@/hooks/useRechteschranke";
-import { useModule, onlyActive } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { SEITE } from "@/lib/layout";
 import { lazyPage } from "@/lib/nachladen";
 import { NeuHier, SeitenTitel } from "@/components/onboarding/NeuHier";
+import { onlyActive } from "@/lib/module";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
 
 // Jeder Baustein wird erst beim ersten Öffnen seines Reiters geladen; zusammen
 // wären sie weit über ein Megabyte.
@@ -251,26 +253,11 @@ const Admin = () => {
         />
 
         {/* Gruppen als Reiter, damit nicht alle Kacheln den Inhalt nach unten schieben. */}
-        <div className="mb-4 flex flex-wrap gap-1 border-b">
-          {gruppen.map((gruppe) => {
-            const aktiv = gruppe === offeneGruppe;
-            return (
-              <button
-                key={gruppe.titel}
-                type="button"
-                onClick={() => oeffneGruppe(gruppe)}
-                aria-current={aktiv ? "true" : undefined}
-                className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
-                  aktiv
-                    ? "border-primary text-foreground font-semibold"
-                    : "border-transparent text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {gruppe.titel}
-              </button>
-            );
-          })}
-        </div>
+        <Bereichswahl
+          bereiche={gruppen.map((g) => ({ id: g.titel, label: g.titel }))}
+          aktiv={offeneGruppe?.titel}
+          onWechsel={(titel) => oeffneGruppe(gruppen.find((g) => g.titel === titel)!)}
+        />
 
         <div className="mb-8">
           {offeneGruppe && (

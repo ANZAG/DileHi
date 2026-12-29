@@ -1,14 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import type { Einwilligung, EinwilligungsArt, Notfallkontakt } from "@/hooks/useEinwilligungen";
+import type { Einwilligung, EinwilligungsArt, Notfallkontakt } from "@/lib/einwilligungen";
 import { ausJson } from "@/lib/json";
 
 /**
  * Datenzugriff für Einwilligungen und Notfallkontakte.
  *
  * Typen und die Frage, wer minderjährig ist, stehen in
- * `hooks/useEinwilligungen.ts`.
+ * `lib/einwilligungen.ts`.
  */
 
 /** Was die Leitung einer Veranstaltung über eine Zusage wissen muss. */

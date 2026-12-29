@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
-import { istMinderjaehrig } from "@/hooks/useEinwilligungen";
+import { istMinderjaehrig } from "@/lib/einwilligungen";
 
 /**
  * Einwilligungen und Notfallkontakte.

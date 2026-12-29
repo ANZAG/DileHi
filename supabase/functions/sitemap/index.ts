@@ -1,4 +1,6 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { dienstzugang } from "../_shared/datenbank.ts";
+import { bediene, corsHeaders } from "../_shared/http.ts";
+import { escapeHtml } from "../_shared/text.ts";
 
 /**
  * Die Sitemap aus der Datenbank: veröffentlichte Seiten aus `site_pages`,
@@ -12,21 +14,6 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
  * Ohne hinterlegte Adresse gibt es keine Sitemap, sondern 404 – eine Sitemap
  * mit halben Adressen ist schlechter als keine.
  */
-
-const KOPF = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-/** Nur die Zeichen, die in XML eine Bedeutung haben. */
-function xml(text: string): string {
-  return text
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&apos;");
-}
 
 /**
  * Schätzt, wie oft sich eine Seite ändert und wie wichtig sie ist: Rechtliches
@@ -56,19 +43,13 @@ function eintraegeVon(basis: string, pfad: string, sprachen: string[], rest: str
   const fassungen = sprachen.length === 0 ? "" : [
     ...["de", ...sprachen].map((s) => [s, inSprache(pfad, s)]),
     ["x-default", pfad],
-  ].map(([s, p]) => `<xhtml:link rel="alternate" hreflang="${s}" href="${xml(basis + p)}"/>`).join("");
-  return ["de", ...sprachen].map((s) => `  <url><loc>${xml(basis + inSprache(pfad, s))}</loc>${fassungen}${rest}</url>`);
+  ].map(([s, p]) => `<xhtml:link rel="alternate" hreflang="${s}" href="${escapeHtml(basis + p)}"/>`).join("");
+  return ["de", ...sprachen].map((s) => `  <url><loc>${escapeHtml(basis + inSprache(pfad, s))}</loc>${fassungen}${rest}</url>`);
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: KOPF });
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-  );
-
-  const [{ data: einstellungen }, { data: seiten }, { data: uebersetzungen }] = await Promise.all([
+bediene("sitemap", async () => {
+  const supabase = dienstzugang();
+  const [{ data: einstellungen }, { data: seiten, error }, { data: uebersetzungen }] = await Promise.all([
     supabase.from("app_settings").select("website_url").eq("id", true).maybeSingle(),
     supabase
       .from("site_pages")
@@ -78,6 +59,8 @@ Deno.serve(async (req) => {
     // Gibt es die Tabelle noch nicht, kommt hier nichts – dann nur Deutsch.
     supabase.from("site_page_translations").select("page_id, lang").not("content", "is", null),
   ]);
+  // Lieber ein Fehler als eine leere Sitemap: Die sagte Suchmaschinen, es gebe keine Seiten mehr.
+  if (error) throw error;
 
   const sichtbar = (seiten ?? []).filter((s) => !s.noindex);
   /** Seite → Sprachen, in denen sie vorliegt. */
@@ -93,7 +76,7 @@ Deno.serve(async (req) => {
   if (!basis) {
     return new Response(
       "Keine Website-Adresse hinterlegt. Verwaltung → Erscheinungsbild → Der Verein.",
-      { status: 404, headers: { ...KOPF, "Content-Type": "text/plain; charset=utf-8" } }
+      { status: 404, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8" } }
     );
   }
 
@@ -124,11 +107,11 @@ Deno.serve(async (req) => {
 
   return new Response(body, {
     headers: {
-      ...KOPF,
+      ...corsHeaders,
       "Content-Type": "application/xml; charset=utf-8",
       // Eine Stunde reicht: Suchmaschinen fragen selten, und eine neue Seite
       // soll nicht einen Tag lang fehlen.
       "Cache-Control": "public, max-age=3600",
     },
   });
-});
+}, { oeffentlich: true });

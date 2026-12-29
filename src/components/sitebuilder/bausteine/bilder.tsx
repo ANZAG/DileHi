@@ -4,7 +4,6 @@ import { useMemo, useState } from "react";
 import { X, ChevronLeft, ChevronRight, ImageOff } from "lucide-react";
 import { useRahmentexte, useSprache } from "@/hooks/useSprache";
 import { ladeGalerieVon, websiteSchluessel } from "@/daten/website";
-import { supabase } from "@/integrations/supabase/client";
 import { useSiteImage } from "@/hooks/useSiteImage";
 import { SpeicherBild } from "@/components/SpeicherBild";
 import { useEinblenden } from "@/lib/einblenden";
@@ -15,6 +14,7 @@ import {
 import { Fliesstext, type Gemeinsam, Oberzeile, Rahmen, SeitenBild, UMBRUCH } from "./gemeinsam";
 import { fliesstextKlassen } from "./text";
 import { sicheresZiel } from "@/lib/linkziel";
+import { galerieAdresse } from "@/daten/ablage";
 
 /* Bilder: Einzelbild, zwei Spalten, Fotos mit Kasten oder Karte, Galerie, Logos. */
 
@@ -414,10 +414,9 @@ export function Galerie({
     queryFn: async () => {
       const data = await ladeGalerieVon(epoche);
       return data.map((img) => {
-        const { data: urlData } = supabase.storage.from("gallery").getPublicUrl(img.storage_path);
         return {
           id: img.id,
-          src: urlData.publicUrl,
+          src: galerieAdresse(img.storage_path),
           alt: img.alt_text || "",
           breite: img.breite,
           hoehe: img.hoehe,
@@ -471,9 +470,16 @@ export function Galerie({
       )}
 
       {lightbox !== null && bilder[lightbox] && (
-        <div
-          className="fixed inset-0 z-50 bg-background/95 flex items-center justify-center p-4"
-          onClick={() => setLightbox(null)}
+        <dialog
+          ref={(d) => { if (d && !d.open) d.showModal(); }}
+          onClose={() => setLightbox(null)}
+          onClick={(e) => e.currentTarget.close()}
+          onKeyDown={(e) => {
+            if (e.key === "ArrowLeft") blaettern(-1);
+            if (e.key === "ArrowRight") blaettern(1);
+          }}
+          aria-label={bilder[lightbox].alt || ueberschrift}
+          className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-background/95 p-4"
         >
           <button className="absolute top-4 right-4 text-foreground p-2 z-10" aria-label={t.schliessen}>
             <X size={28} />
@@ -508,7 +514,7 @@ export function Galerie({
               </p>
             )}
           </div>
-        </div>
+        </dialog>
       )}
     </section>
   );

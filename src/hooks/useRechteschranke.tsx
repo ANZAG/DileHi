@@ -1,6 +1,7 @@
 import { useAuth } from "@/hooks/useAuth";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { SEITE } from "@/lib/layout";
+import { Ladekreis } from "@/components/ui/ladekreis";
 
 /**
  * Wartet auf die Rechte und sagt, welches fehlt, statt eine Seite zu zeigen,
@@ -25,12 +26,7 @@ export function useRechteschranke(erlaubt: boolean, recht: string | string[] = "
   const { permissionsLoaded } = useAuth();
 
   if (!permissionsLoaded) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <span className="sr-only">Berechtigungen werden geprüft …</span>
-      </div>
-    );
+    return <Ladekreis text="Berechtigungen werden geprüft …" />;
   }
 
   if (!erlaubt) {

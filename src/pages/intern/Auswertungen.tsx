@@ -5,10 +5,10 @@ import { ladeAuswertungsTermine, veranstaltungSchluessel } from "@/daten/veranst
 import { useAuth } from "@/hooks/useAuth";
 import { ClipboardList, CalendarDays, Archive, ChevronDown, ChevronUp } from "lucide-react";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
-import { format, parseISO, isBefore, startOfDay } from "date-fns";
-import { de } from "date-fns/locale";
+import { parseISO, isBefore, startOfDay } from "date-fns";
 import { useState } from "react";
 import { SEITE } from "@/lib/layout";
+import { nachMuster } from "@/lib/datumsmuster";
 
 const Auswertungen = () => {
   const { user, hasPermission } = useAuth();
@@ -51,15 +51,7 @@ const Auswertungen = () => {
     (e) => parseISO(e.start_date).getFullYear() === shownYear
   );
 
-
-
-  const formatDate = (dateStr: string) => {
-    try {
-      return format(parseISO(dateStr), "dd. MMMM yyyy", { locale: de });
-    } catch {
-      return dateStr;
-    }
-  };
+  const formatDate = (iso: string) => nachMuster(iso, "d. MMMM yyyy");
 
   const EventCard = ({ event, i }: { event: Awaited<ReturnType<typeof ladeAuswertungsTermine>>[number]; i: number }) => (
     <div className={EINBLENDEN} style={{ animationDelay: `${i * 50}ms` }}>

@@ -2,6 +2,7 @@ import type { Data } from "@puckeditor/core";
 import { supabase } from "@/integrations/supabase/client";
 import { alsJson, ausJson } from "@/lib/json";
 import type { Tables } from "@/integrations/supabase/types";
+import { kurzname } from "@/lib/kurzname";
 
 /**
  * Datenzugriff für die Seiten des Baukastens.
@@ -197,13 +198,7 @@ export async function loescheSeite(id: string) {
 }
 
 /** Aus einem Titel eine lesbare Adresse machen. */
-export const slugify = (text: string) =>
-  text
-    .toLowerCase()
-    .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-    .replace(/[^a-z0-9/]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 80) || "seite";
+export const slugify = (text: string) => kurzname(text, { laenge: 80, mitPfad: true }) || "seite";
 
 function uebersetzeFehler(message: string): string {
   // Der Unique-Index auf slug meldet sich technisch – hier steht, was zu tun ist.

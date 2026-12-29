@@ -58,6 +58,11 @@ export interface DriveItem {
   "@microsoft.graph.downloadUrl"?: string;
 }
 
+/** Was eine Quelle (Tabelle `sources`) über ihre Datei festhält. */
+export function dateiSpalten(item: DriveItem) {
+  return { drive_item_id: item.id, file_name: item.name, file_size: item.size ?? null, mime_type: item.file?.mimeType ?? null };
+}
+
 /** Eine Datei im Eingangskorb, mit ihrem Weg ab der Bibliothek. */
 export interface UnsortedFile {
   id: string;

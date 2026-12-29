@@ -1,9 +1,9 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import DateiablageWahl from "../DateiablageWahl";
 import MailAnleitung from "../MailAnleitung";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 import { Abschnitt, Feld, Probeversand } from "./teile";
-import { type Erscheinungsbild } from "./typen";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /** Der Weg, über den die Seite E-Mails verschickt. */
 export function Mailversand({ e }: { e: Erscheinungsbild }) {
@@ -16,13 +16,15 @@ export function Mailversand({ e }: { e: Erscheinungsbild }) {
       <div className="grid sm:grid-cols-2 gap-3">
         <div>
           <Beschriftung label="Versandweg" labelClassName="text-sm">
-            <Select value={entwurf.mail_transport} onValueChange={(v) => setze({ mail_transport: v })}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="microsoft_graph">Microsoft 365</SelectItem>
-                <SelectItem value="smtp">Anderer Mailanbieter (SMTP)</SelectItem>
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={entwurf.mail_transport}
+              onWechsel={(v) => setze({ mail_transport: v })}
+              optionen={[
+                { wert: "microsoft_graph", label: "Microsoft 365" },
+                { wert: "smtp", label: "Anderer Mailanbieter (SMTP)" },
+              ]}
+              className="h-10"
+            />
           </Beschriftung>
         </div>
         <div className="sm:col-span-2">

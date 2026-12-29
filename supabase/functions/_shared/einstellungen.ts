@@ -1,38 +1,26 @@
 // Die Vereinsangaben, wie sie E-Mails und der Aufnahmeantrag brauchen –
 // aus app_settings, damit jede Installation ihre eigenen Angaben verschickt.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { dienstzugang } from "./datenbank.ts";
+import { eineMinute } from "./merken.ts";
 
 export interface Einstellungen {
   [feld: string]: unknown;
 }
 
-let gemerkt: { stand: Einstellungen; bis: number } | null = null;
+const zeileLesen = eineMinute(async (): Promise<Einstellungen> => {
+  const { data, error } = await dienstzugang().from("app_settings").select("*").maybeSingle();
+  if (error) throw new Error(error.message);
+  return (data ?? {}) as Einstellungen;
+});
 
 /**
  * Liest die Zeile aus app_settings, eine Minute lang gemerkt.
  *
- * Gemerkt, weil der Abendversand eine Mail je Mitglied schickt und sonst
- * dieselbe Zeile dutzendfach laese.
+ * Ist sie nicht lesbar, greifen die Vorgaben unten: Eine Mail ohne
+ * Vereinsnamen ist besser als gar keine.
  */
-export async function einstellungen(): Promise<Einstellungen> {
-  if (gemerkt && Date.now() < gemerkt.bis) return gemerkt.stand;
-
-  try {
-    const admin = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-    const { data } = await admin.from("app_settings").select("*").maybeSingle();
-    const stand = (data ?? {}) as Einstellungen;
-    gemerkt = { stand, bis: Date.now() + 60_000 };
-    return stand;
-  } catch {
-    // Nicht lesbar: Die Vorgaben unten greifen. Eine Mail ohne Vereinsnamen
-    // ist besser als gar keine.
-    return {};
-  }
-}
+export const einstellungen = (): Promise<Einstellungen> => zeileLesen().catch(() => ({}));
 
 const text = (wert: unknown, vorgabe = ""): string =>
   typeof wert === "string" && wert.trim() ? wert.trim() : vorgabe;

@@ -4,27 +4,15 @@ import { LayoutGrid, List, Loader2 } from "lucide-react";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { Switch } from "@/components/ui/switch";
 import { einstellungSchluessel, schalteModul } from "@/daten/einstellungen";
-import { useToast } from "@/hooks/use-toast";
-import { useModule, type ModuleState } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
+import { useAnsicht, type Ansicht } from "@/hooks/useMerker";
+import type { ModuleState } from "@/lib/module";
 
 
 /**
  * Kacheln oder Liste. Die Wahl bleibt im Browser, sie gilt nur für den, der
  * gerade hinsieht.
  */
-type Ansicht = "liste" | "kacheln";
-
-const GEMERKT = "ding.module.ansicht";
-
-function gemerkteAnsicht(): Ansicht {
-  try {
-    return localStorage.getItem(GEMERKT) === "kacheln" ? "kacheln" : "liste";
-  } catch {
-    // Ohne Zugriff auf den Speicher (privates Fenster) bleibt es bei der Liste.
-    return "liste";
-  }
-}
-
 function AnsichtWahl({ ansicht, setze }: { ansicht: Ansicht; setze: (a: Ansicht) => void }) {
   return (
     <div className="flex rounded-md border bg-background p-0.5">
@@ -57,16 +45,7 @@ function AnsichtWahl({ ansicht, setze }: { ansicht: Ansicht; setze: (a: Ansicht)
  * dem Wiedereinschalten ist alles unverändert da.
  */
 export default function ModuleAdmin() {
-  const [ansicht, setAnsichtRoh] = useState<Ansicht>(gemerkteAnsicht);
-  const setAnsicht = (a: Ansicht) => {
-    setAnsichtRoh(a);
-    try {
-      localStorage.setItem(GEMERKT, a);
-    } catch {
-      // Nicht schlimm: Dann fängt der nächste Besuch wieder mit der Liste an.
-    }
-  };
-  const { toast } = useToast();
+  const [ansicht, setAnsicht] = useAnsicht("ding.module.ansicht");
   const queryClient = useQueryClient();
   const { data: module = [], isLoading } = useModule();
 
@@ -77,8 +56,7 @@ export default function ModuleAdmin() {
       // neben dieser Liste.
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.module() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   if (isLoading) {

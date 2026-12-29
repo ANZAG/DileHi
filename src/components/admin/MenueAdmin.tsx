@@ -5,7 +5,6 @@ import { ChevronDown, ChevronUp, Plus, Trash2, Eye, EyeOff, CornerDownRight, Gri
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   aendereMenuepunkt, ladeMenuezeilen, legeMenuepunktAn, loescheMenuepunkt, websiteSchluessel,
 } from "@/daten/website";
@@ -19,6 +18,9 @@ import type { MenuBereich } from "@/hooks/useSiteMenu";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { naechsterPlatz } from "@/daten/reihenfolge";
+import { Auswahl } from "@/components/ui/auswahl";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
 
 interface Eintrag {
   id: string;
@@ -106,7 +108,6 @@ const BEREICHE: {
 const OBEN = "oben";
 
 export default function MenueAdmin() {
-  const { toast } = useToast();
   // Die Beispiele im Hinweistext tragen Platzhalter: „{satzung}“ heisst bei
   // einer Interessengemeinschaft „Absprachen“.
   const woerter = useWoerter();
@@ -138,7 +139,7 @@ export default function MenueAdmin() {
   const aendern = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: TablesUpdate<"site_menu"> }) => aendereMenuepunkt(id, patch),
     onSuccess: frisch,
-    onError: (err: Error) => toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   const anlegen = useMutation({
@@ -149,7 +150,7 @@ export default function MenueAdmin() {
         ...zielSpalten(neuZiel),
         parent_id: aktiv.untermenues ? neuUnter || null : null,
         area: bereich,
-        sort_order: (oben[oben.length - 1]?.sort_order ?? 0) + 10,
+        sort_order: naechsterPlatz(oben),
       });
     },
     onSuccess: () => {
@@ -159,15 +160,14 @@ export default function MenueAdmin() {
       setNeuUnter("");
       frisch();
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
   const entfernen = useMutation({
     mutationFn: loescheMenuepunkt,
     onSuccess: (_, id) => wegklappen(id, frisch),
-    onError: (err: Error) => toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht entfernt" },
   });
 
   /** Tauscht die Reihenfolge mit dem Nachbarn – nur innerhalb derselben Ebene. */
@@ -191,7 +191,7 @@ export default function MenueAdmin() {
           .map(({ e, platz }) => aendereMenuepunkt(e.id, { sort_order: platz })),
       ),
     onSettled: frisch,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Reihenfolge nicht gespeichert" },
   });
 
   const geschwisterVon = (elternId: string | null) =>
@@ -236,25 +236,11 @@ export default function MenueAdmin() {
         </p>
       </div>
 
-      {/* Gleiche Reiter wie in der Verwaltung darüber – zwei Listen, eine
-          Bedienung. */}
-      <div className="mb-4 flex flex-wrap gap-1 border-b">
-        {BEREICHE.map((b) => (
-          <button
-            key={b.id}
-            type="button"
-            onClick={() => reiterWechseln(b.id)}
-            aria-current={b.id === bereich ? "true" : undefined}
-            className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
-              b.id === bereich
-                ? "border-primary text-foreground font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {b.reiter}
-          </button>
-        ))}
-      </div>
+      <Bereichswahl
+        bereiche={BEREICHE.map((b) => ({ id: b.id, label: b.reiter }))}
+        aktiv={bereich}
+        onWechsel={reiterWechseln}
+      />
 
       <FussUeberschrift spalte={aktiv.spalte} hinweis={aktiv.ueberschriftHinweis} />
 
@@ -283,14 +269,13 @@ export default function MenueAdmin() {
           {aktiv.untermenues && (
             <div>
               <Feld label="Untermenü von (optional)" labelClassName="text-sm">
-                <Select value={neuUnter} onValueChange={setNeuUnter}>
-                  <SelectTrigger><SelectValue placeholder="Nichts, eigener Punkt" /></SelectTrigger>
-                  <SelectContent>
-                    {oben.map((e) => (
-                      <SelectItem key={e.id} value={e.id}>{e.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Auswahl
+                  wert={neuUnter}
+                  onWechsel={setNeuUnter}
+                  optionen={oben.map((e) => ({ wert: e.id, label: e.label }))}
+                  platzhalter="Nichts, eigener Punkt"
+                  className="h-10"
+                />
               </Feld>
             </div>
           )}
@@ -411,8 +396,7 @@ function FussUeberschrift({ spalte, hinweis }: {
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   return (
@@ -474,14 +458,14 @@ function ZielWahl({ ziel, seiten, onChange }: {
         ))}
       </div>
       {ziel.art === "seite" ? (
-        <Select value={ziel.seiteId} onValueChange={(seiteId) => onChange({ ...ziel, seiteId })}>
-          <SelectTrigger aria-label="Seite"><SelectValue placeholder="Seite wählen" /></SelectTrigger>
-          <SelectContent>
-            {seiten.map((s) => (
-              <SelectItem key={s.id} value={s.id}>{s.title}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        <Auswahl
+          wert={ziel.seiteId}
+          onWechsel={(seiteId) => onChange({ ...ziel, seiteId })}
+          optionen={seiten.map((s) => ({ wert: s.id, label: s.title }))}
+          platzhalter="Seite wählen"
+          aria-label="Seite"
+          className="h-10"
+        />
       ) : (
         <Input
           aria-label="Eigene Adresse"

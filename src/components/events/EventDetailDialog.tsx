@@ -1,7 +1,8 @@
 import { Globe } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import type { Event, TerminAktionen } from "./types";
+import type { TerminAktionen } from "./types";
 import EventBody from "./EventBody";
+import type { Event } from "@/lib/termine";
 
 interface Props extends TerminAktionen {
   selectedEvent: Event | null;

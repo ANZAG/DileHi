@@ -1,68 +1,23 @@
-import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Save } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { aufnahmeSchluessel, speichereAntragsfelder } from "@/daten/aufnahme";
-import { useToast } from "@/hooks/use-toast";
-import FieldListEditor from "@/components/event-forms/FieldListEditor";
-import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
-import type { FormField } from "@/components/event-forms/types";
-import {
-  useAntragsfelder, ANTRAG_FELDTYPEN, istKernfeld, type Antragsfeld,
-} from "@/hooks/useAntragsfelder";
-import { alsJson } from "@/lib/json";
+import { FeldBaukasten } from "@/components/admin/FeldBaukasten";
+import { aufnahmeSchluessel } from "@/daten/aufnahme";
+import { istKernfeld, useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
+import { useFeldEntwurf } from "@/hooks/useFeldEntwurf";
 
+const KEINE: Antragsfeld[] = [];
 
 /**
  * Die Felder des Aufnahmeantrags.
  *
- * Derselbe Baukasten wie bei den Veranstaltungsformularen, mit zwei
- * Unterschieden:
- *
- *   * Angeboten wird nur, was in einen Aufnahmeantrag gehört (keine Zelte,
- *     keine Helferaufgaben).
- *   * Tragende Felder lassen sich nicht löschen: Aus Vorname, Nachname und
- *     E-Mail entsteht das Konto, Anschrift und Geburtsdatum wandern ins
- *     Profil. Umbenennen, umsortieren und Hilfetexte gehen.
+ * Tragende Felder lassen sich nicht löschen: Aus Vorname, Nachname und E-Mail
+ * entsteht das Konto, Anschrift und Geburtsdatum wandern ins Profil.
+ * Umbenennen, Umsortieren und Hilfetexte gehen.
  */
 export default function AntragsfelderAdmin() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const { data: gespeichert = [], isLoading } = useAntragsfelder();
-
-  const [felder, setFelder] = useState<Antragsfeld[]>([]);
-  const [offen, setOffen] = useState<string | null>(null);
-  const [geaendert, setGeaendert] = useState(false);
-
-  useEffect(() => {
-    if (!geaendert) setFelder(gespeichert);
-  }, [gespeichert, geaendert]);
-
-  const speichern = useMutation({
-    mutationFn: async () => {
-      // Entfernte Felder: nur Zusatzfelder koennen ueberhaupt fehlen, die
-      // Liste laesst tragende gar nicht erst loeschen.
-      await speichereAntragsfelder(
-        gespeichert.map((f) => f.id),
-        felder.map((feld, i) => ({
-          id: feld.id,
-          type: feld.type,
-          label: feld.label,
-          description: feld.description,
-          required: feld.required,
-          sort_order: (i + 1) * 10,
-          options: feld.options ?? [],
-          settings: alsJson(feld.settings ?? {}),
-        })),
-      );
-    },
-    onSuccess: () => {
-      setGeaendert(false);
-      queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.felder() });
-      toast({ variant: "erfolg", title: "Gespeichert" });
-    },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+  const { data: gespeichert = KEINE, isLoading } = useAntragsfelder();
+  const entwurf = useFeldEntwurf({
+    tabelle: "application_fields",
+    schluessel: aufnahmeSchluessel.felder(),
+    gespeichert,
   });
 
   if (isLoading) {
@@ -76,81 +31,17 @@ export default function AntragsfelderAdmin() {
     );
   }
 
-  const aendern = (neue: FormField[]) => {
-    setFelder(neue as Antragsfeld[]);
-    setGeaendert(true);
-  };
-
   return (
-    <div>
-      <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-        <div>
-          <p className="text-sm text-muted-foreground max-w-prose">
-            Felder mit dem Vermerk „fest“ braucht jeder Antrag: Du kannst sie umbenennen und verschieben, aber nicht entfernen. Mitgliedsart und Beitrag stellst du unter „Beiträge“ ein, die Zustimmungstexte unter „Texte“.
-          </p>
-        </div>
-        <Button
-          size="sm"
-          disabled={!geaendert || speichern.isPending}
-          onClick={() => speichern.mutate()}
-        >
-          {speichern.isPending
-            ? <Loader2 size={15} className="mr-1 animate-spin" />
-            : <Save size={15} className="mr-1" />}
-          Speichern
-        </Button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <FieldListEditor
-          fields={felder}
-          onChange={aendern}
-          activeId={offen}
-          onActiveChange={setOffen}
-          nurTypen={ANTRAG_FELDTYPEN}
-          darfEntfernen={(f) => !istKernfeld(f as Antragsfeld)}
-        />
-
-        <div className="lg:sticky lg:top-20 self-start w-full">
-          <Vorschau felder={felder} hervorgehoben={offen} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/**
- * Wie der Antrag aussehen wird.
- *
- * Nur der Teil, den dieser Baukasten bestimmt – der Beitragsabschnitt und die
- * Zustimmungen kommen von woanders und stünden hier nur als Attrappe.
- */
-function Vorschau({ felder, hervorgehoben }: { felder: Antragsfeld[]; hervorgehoben: string | null }) {
-  const [werte, setWerte] = useState<Record<string, unknown>>({});
-
-  return (
-    <div className="rounded-lg border bg-card p-4">
-      <p className="text-xs uppercase tracking-wide text-muted-foreground mb-3">Vorschau</p>
-      <div className="space-y-4">
-        {felder.filter((f) => f.is_active !== false).map((feld) => (
-          <div
-            key={feld.id}
-            className={`rounded-md ${hervorgehoben === feld.id ? "ring-2 ring-primary/40 ring-offset-2 ring-offset-card" : ""}`}
-          >
-            {/* Beschriftung und Hilfetext kommen aus dem Renderer – dieselbe
-                Darstellung wie im echten Formular. */}
-            <FormFieldRenderer
-              field={feld}
-              value={werte[feld.id]}
-              onChange={(v) => setWerte({ ...werte, [feld.id]: v })}
-            />
-          </div>
-        ))}
-      </div>
-      <p className="text-xs text-muted-foreground mt-6 pt-3 border-t">
-        Darunter folgen im Antrag noch Mitgliedsart und Beitrag sowie die
-        Zustimmungen zu Satzung und Datenverarbeitung.
-      </p>
-    </div>
+    <FeldBaukasten
+      entwurf={entwurf}
+      darfEntfernen={(feld) => !istKernfeld(feld)}
+      leer="Noch keine Felder."
+      danach="Darunter folgen im Antrag noch Mitgliedsart und Beitrag sowie die Zustimmungen zu Satzung und Datenverarbeitung."
+      einleitung={
+        <p className="text-sm text-muted-foreground max-w-prose">
+          Felder mit dem Vermerk „fest“ braucht jeder Antrag: Du kannst sie umbenennen und verschieben, aber nicht entfernen. Mitgliedsart und Beitrag stellst du unter „Beiträge“ ein, die Zustimmungstexte unter „Texte“.
+        </p>
+      }
+    />
   );
 }

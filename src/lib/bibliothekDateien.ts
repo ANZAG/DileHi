@@ -102,7 +102,7 @@ export interface Meldung {
 }
 
 /** Die Kennung eines Eintrags: `id`, bei Seiten ersatzweise `slug`. */
-export const kennungVon = (e: Eintrag) => String(e.daten.id ?? e.daten.slug ?? "");
+const kennungVon = (e: Eintrag) => String(e.daten.id ?? e.daten.slug ?? "");
 
 /**
  * Sortiert den Ordnerinhalt zum Einspielen: Einträge in der richtigen

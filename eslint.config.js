@@ -12,8 +12,7 @@ export default tseslint.config(
       "scripts/**",
       "supabase/functions/**",
       // types.ts erzeugt die Supabase-CLI (supabase gen types) – eine Korrektur
-      // von Hand hielte bis zum nächsten Lauf. Bis September 2026 erzeugte
-      // Lovable hier auch client.ts und eine Hilfsdatei für die Vorschau.
+      // von Hand hielte bis zum nächsten Lauf.
       "src/integrations/supabase/**",
     ],
   },
@@ -33,16 +32,15 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       "react-refresh/only-export-components": ["warn", { allowConstantExport: true }],
       "@typescript-eslint/no-unused-vars": "off",
-      // Kein any mehr seit Dezember 2026: JSON-Spalten über ausJson/alsJson,
-      // Formularantworten über alsAntwort (components/event-forms/types.ts).
+      // Statt any: JSON-Spalten über ausJson/alsJson,
+      // Formularantworten über alsAntwort (lib/formularfelder.ts).
       "@typescript-eslint/no-explicit-any": "error",
       // Hard SEO/A11y errors
       "jsx-a11y/alt-text": ["error", { elements: ["img"] }],
       "jsx-a11y/iframe-has-title": "error",
       "jsx-a11y/html-has-lang": "error",
-      // Seit Dezember 2026 ist jede Beschriftung mit ihrem Feld verknüpft
-      // (components/ui/feld.tsx); Überschriften über Gruppen sind
-      // Gruppentitel (components/ui/label.tsx). Neue Lücken sind Fehler.
+      // Jede Beschriftung ist mit ihrem Feld verknüpft (components/ui/feld.tsx);
+      // Überschriften über Gruppen sind Gruppentitel (components/ui/label.tsx).
       "jsx-a11y/label-has-associated-control": ["error", {
         labelComponents: ["label", "Label"],
         labelAttributes: ["htmlFor"],

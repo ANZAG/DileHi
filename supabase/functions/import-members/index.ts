@@ -1,7 +1,9 @@
-import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
+import { angemeldet, requireAssignableRole, requirePermission, rollenname } from "../_shared/authz.ts";
+import type { SupabaseClient } from "../_shared/datenbank.ts";
+import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
+import { alleKonten, passwortLink } from "../_shared/konto.ts";
+import { sendeMail } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-import { anmeldung, requirePermission, requireValidRole } from "../_shared/authz.ts";
-import { corsHeaders } from "../_shared/http.ts";
 
 // Mitglieder aus einer Liste anlegen.
 //
@@ -30,121 +32,90 @@ type Ergebnis =
   | { email: string; status: "exists" }
   | { email: string; status: "error"; message: string };
 
-const antwort = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+bediene("import-members", async (req) => {
+  const { user, admin } = await angemeldet(req);
+  await requirePermission(admin, user.id, "members.manage", "Keine Berechtigung, Mitglieder zu importieren");
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+  const { rows, role, invite } = (await req.json()) as { rows?: Zeile[]; role?: string; invite?: boolean };
+  if (!Array.isArray(rows) || rows.length === 0) throw new Abweisung("Keine Zeilen übergeben", 400);
+  if (rows.length > HOECHSTENS) throw new Abweisung(`Höchstens ${HOECHSTENS} Zeilen je Aufruf`, 400);
+  if (!role) throw new Abweisung("Rolle erforderlich", 400);
+  await requireAssignableRole(admin, user.id, role);
 
-  try {
-    const wer = await anmeldung(req);
-    if (!wer) throw new Error("Nicht authentifiziert");
-    const { user, admin: adminClient } = wer;
-    await requirePermission(adminClient, user.id, "members.manage", "Keine Berechtigung, Mitglieder zu importieren");
+  // Alle vorhandenen Adressen auf einmal – statt einer Anfrage je Zeile.
+  const vorhanden = new Set<string>();
+  for await (const konto of alleKonten(admin)) if (konto.email) vorhanden.add(konto.email.toLowerCase());
 
-    const { rows, role, invite } = (await req.json()) as { rows?: Zeile[]; role?: string; invite?: boolean };
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error("Keine Zeilen übergeben");
-    if (rows.length > HOECHSTENS) throw new Error(`Höchstens ${HOECHSTENS} Zeilen je Aufruf`);
-    if (!role) throw new Error("Rolle erforderlich");
-    await requireValidRole(adminClient, role);
+  const { data: arten, error } = await admin.from("contribution_categories").select("key");
+  if (error) throw error;
+  const mitgliedsarten = new Set(arten.map((a) => a.key as string));
+  const rolleImText = invite ? await rollenname(admin, role) : role;
 
-    // Alle vorhandenen Adressen auf einmal – statt einer Anfrage je Zeile.
-    const vorhanden = new Set<string>();
-    for (let seite = 1; seite <= 20; seite++) {
-      const { data, error } = await adminClient.auth.admin.listUsers({ page: seite, perPage: 1000 });
-      if (error) throw error;
-      for (const u of data?.users ?? []) if (u.email) vorhanden.add(u.email.toLowerCase());
-      if ((data?.users ?? []).length < 1000) break;
-    }
-
-    const { data: arten } = await adminClient.from("contribution_categories").select("key");
-    const mitgliedsarten = new Set((arten ?? []).map((a: { key: string }) => a.key));
-
-    let rollenName = role;
-    let origin = "";
-    if (invite) {
-      origin = await seitenAdresse();
-      const { data: katalog } = await adminClient.from("role_catalog").select("label").eq("key", role).maybeSingle();
-      rollenName = (katalog as { label?: string } | null)?.label || role;
-    }
-
-    const ergebnisse: Ergebnis[] = [];
-    for (const z of rows) {
-      const email = String(z.email ?? "").trim().toLowerCase();
-      try {
-        if (!EMAIL.test(email)) throw new Error("Keine gültige E-Mail-Adresse");
-        if (vorhanden.has(email)) {
-          ergebnisse.push({ email, status: "exists" });
-          continue;
-        }
-
-        const name = [z.first_name, z.last_name].map((s) => String(s ?? "").trim()).filter(Boolean).join(" ") || email.split("@")[0];
-        let userId: string;
-        let link: string | null = null;
-
-        if (invite) {
-          const { data, error } = await adminClient.auth.admin.generateLink({
-            type: "invite",
-            email,
-            options: { data: { display_name: name }, redirectTo: `${origin}/passwort-zuruecksetzen` },
-          });
-          if (error) throw error;
-          userId = data.user.id;
-          link = `${origin}/passwort-zuruecksetzen?token_hash=${data.properties?.hashed_token}&type=invite`;
-        } else {
-          const { data, error } = await adminClient.auth.admin.createUser({
-            email,
-            email_confirm: true,
-            user_metadata: { display_name: name },
-          });
-          if (error) throw error;
-          userId = data.user.id;
-        }
-        vorhanden.add(email);
-
-        const { error: rollenFehler } = await adminClient.from("user_roles").insert({ user_id: userId, role });
-        if (rollenFehler) throw rollenFehler;
-
-        // Das Profil legt ein Trigger beim Anlegen des Kontos an.
-        const profil: Record<string, unknown> = { display_name: name, is_active: true };
-        for (const f of TEXTFELDER) {
-          const w = z[f];
-          if (typeof w === "string" && w.trim()) profil[f] = w.trim().slice(0, 500);
-        }
-        for (const f of DATUMSFELDER) {
-          const w = z[f];
-          if (typeof w === "string" && /^\d{4}-\d{2}-\d{2}$/.test(w)) profil[f] = w;
-        }
-        if (typeof z.membership_type === "string" && mitgliedsarten.has(z.membership_type)) {
-          profil.membership_type = z.membership_type;
-        }
-
-        const warnungen: string[] = [];
-        const { error: profilFehler } = await adminClient.from("profiles").update(profil).eq("id", userId);
-        if (profilFehler) warnungen.push(`Profilangaben nicht übernommen: ${profilFehler.message}`);
-
-        if (link) {
-          try {
-            const { betreff, html } = await baueMail("einladung", { rolle: rollenName }, { knopfZiel: link });
-            await sendeMail(email, betreff, html);
-          } catch (mailFehler) {
-            console.error("import-members: Einladung nicht verschickt", mailFehler);
-            warnungen.push("Einladung nicht verschickt");
-          }
-        }
-
-        ergebnisse.push({ email, status: "created", userId, ...(warnungen.length ? { warning: warnungen.join("; ") } : {}) });
-      } catch (fehler) {
-        ergebnisse.push({ email, status: "error", message: fehler instanceof Error ? fehler.message : String(fehler) });
+  const results: Ergebnis[] = [];
+  for (const zeile of rows) {
+    const email = String(zeile.email ?? "").trim().toLowerCase();
+    try {
+      if (!EMAIL.test(email)) throw new Error("Keine gültige E-Mail-Adresse");
+      if (vorhanden.has(email)) {
+        results.push({ email, status: "exists" });
+        continue;
       }
-    }
 
-    return antwort({ results: ergebnisse });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Unbekannter Fehler";
-    console.error("import-members error:", message);
-    return antwort({ error: message }, 400);
+      const name = [zeile.first_name, zeile.last_name].map((s) => String(s ?? "").trim()).filter(Boolean).join(" ") || email.split("@")[0];
+      const { userId, link } = await kontoAnlegen(admin, email, name, invite === true);
+      vorhanden.add(email);
+
+      const { error: rollenFehler } = await admin.from("user_roles").insert({ user_id: userId, role });
+      if (rollenFehler) throw rollenFehler;
+
+      const warnungen: string[] = [];
+      // Das Profil legt ein Trigger beim Anlegen des Kontos an.
+      const { error: profilFehler } = await admin.from("profiles").update(profilAus(zeile, name, mitgliedsarten)).eq("id", userId);
+      if (profilFehler) warnungen.push(`Profilangaben nicht übernommen: ${profilFehler.message}`);
+
+      if (link) {
+        try {
+          const { betreff, html } = await baueMail("einladung", { rolle: rolleImText }, { knopfZiel: link });
+          await sendeMail(email, betreff, html);
+        } catch (mailFehler) {
+          console.error("import-members: Einladung nicht verschickt", mailFehler);
+          warnungen.push("Einladung nicht verschickt");
+        }
+      }
+
+      results.push({ email, status: "created", userId, ...(warnungen.length ? { warning: warnungen.join("; ") } : {}) });
+    } catch (fehler) {
+      results.push({ email, status: "error", message: fehlertext(fehler) });
+    }
   }
+  return json({ results });
 });
+
+/** Legt das Konto an – mit Einladung samt dem Link, über den das Mitglied sein Passwort festlegt. */
+async function kontoAnlegen(
+  admin: SupabaseClient, email: string, name: string, einladen: boolean,
+): Promise<{ userId: string; link: string | null }> {
+  if (einladen) return passwortLink(admin, "invite", email, { name });
+  const { data, error } = await admin.auth.admin.createUser({
+    email,
+    email_confirm: true,
+    user_metadata: { display_name: name },
+  });
+  if (error) throw error;
+  return { userId: data.user.id, link: null };
+}
+
+/** Die Profilangaben einer Zeile; was nicht passt, bleibt weg. */
+function profilAus(zeile: Zeile, name: string, mitgliedsarten: Set<string>): Record<string, unknown> {
+  const profil: Record<string, unknown> = { display_name: name, is_active: true };
+  for (const feld of TEXTFELDER) {
+    const wert = zeile[feld];
+    if (typeof wert === "string" && wert.trim()) profil[feld] = wert.trim().slice(0, 500);
+  }
+  for (const feld of DATUMSFELDER) {
+    const wert = zeile[feld];
+    if (typeof wert === "string" && /^\d{4}-\d{2}-\d{2}$/.test(wert)) profil[feld] = wert;
+  }
+  if (zeile.membership_type && mitgliedsarten.has(zeile.membership_type)) profil.membership_type = zeile.membership_type;
+  return profil;
+}

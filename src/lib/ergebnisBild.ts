@@ -1,4 +1,6 @@
-import type { Election, ElectionResult } from "@/components/elections/types";
+import type { Election, ElectionResult } from "@/lib/wahlen";
+import { datumDe, heuteIso, zeitpunktDe } from "@/lib/datum";
+import { speichereAls } from "@/lib/herunterladen";
 
 /**
  * Ergebnisse von Abstimmungen als Bild – fürs Protokoll.
@@ -66,7 +68,7 @@ export function ergebnisVon(
   return {
     titel: wahl.title,
     beschreibung: wahl.description,
-    geschlossenAm: wahl.closed_at ? datumUndZeit(wahl.closed_at) : null,
+    geschlossenAm: wahl.closed_at ? `${zeitpunktDe(wahl.closed_at)} Uhr` : null,
     abgegeben,
     // Abstimmungen ohne Thema kennen keine verlässliche Zahl möglicher Stimmen.
     moeglich: moeglicheStimmen != null && moeglicheStimmen >= abgegeben ? moeglicheStimmen : null,
@@ -91,13 +93,6 @@ export function dateiname(bild: Ergebnisbild): string {
 /** „1 Stimme“, „0 Stimmen“, „11 Stimmen“. */
 export function stimmen(anzahl: number): string {
   return anzahl === 1 ? "1 Stimme" : `${anzahl} Stimmen`;
-}
-
-function datumUndZeit(iso: string): string {
-  const d = new Date(iso);
-  const datum = d.toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-  const zeit = d.toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return `${datum}, ${zeit} Uhr`;
 }
 
 const BREITE = 1200;
@@ -256,13 +251,12 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
   y += 10;
   linie();
   y += 22;
-  const heute = new Date().toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
-  absatz(`Stand ${heute}`, schrift(400, 16, stil.schriftText, false), FARBEN.leise, 22);
+  absatz(`Stand ${datumDe(heuteIso())}`, schrift(400, 16, stil.schriftText, false), FARBEN.leise, 22);
 
   return y + RAND - 22;
 }
 
-export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
+async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
   // Sonst zeichnet das Canvas mit der Ersatzschrift, solange die Vereinsschrift
   // nicht geladen ist, und das Bild sähe beim zweiten Mal anders aus.
   try {
@@ -298,13 +292,5 @@ export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
 }
 
 export async function herunterladen(bild: Ergebnisbild, stil: Stil): Promise<void> {
-  const blob = await alsPng(bild, stil);
-  const adresse = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = adresse;
-  a.download = dateiname(bild);
-  document.body.append(a);
-  a.click();
-  a.remove();
-  window.setTimeout(() => URL.revokeObjectURL(adresse), 2000);
+  speichereAls(await alsPng(bild, stil), dateiname(bild));
 }

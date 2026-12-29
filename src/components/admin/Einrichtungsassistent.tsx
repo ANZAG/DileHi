@@ -43,6 +43,7 @@ export default function Einrichtungsassistent({ oeffne }: { oeffne?: (tab: strin
     queryFn: async () => await invokeFunction<Findings>("einrichtung-status", { body: {} }),
     // Der Stand ändert sich, während jemand danebenher einrichtet.
     staleTime: 0,
+    meta: { zeigtFehlerSelbst: true },
   });
 
   const erwartet = expectedMigrations(ERWARTETE_MIGRATIONEN);

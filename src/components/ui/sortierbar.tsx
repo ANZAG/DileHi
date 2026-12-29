@@ -5,7 +5,7 @@ import type { Platz } from "@/daten/reihenfolge";
 import { cn } from "@/lib/utils";
 
 /** Schatten und Rahmen, mit denen sich eine gezogene Zeile von der Liste abhebt. */
-export const ANGEHOBEN = "rounded-md bg-card shadow-lg ring-1 ring-border";
+const ANGEHOBEN = "rounded-md bg-card shadow-lg ring-1 ring-border";
 
 /**
  * Griff am Anfang einer Zeile, an dem sie sich ziehen lässt.
@@ -14,7 +14,7 @@ export const ANGEHOBEN = "rounded-md bg-card shadow-lg ring-1 ring-border";
  * der verlässlichere Weg; ohne Pfeile bleibt die Reihenfolge eine Frage der
  * Optik, die niemand am Bildschirmleser braucht.
  */
-export function Griff({ griff }: { griff: DraggableProvidedDragHandleProps | null | undefined }) {
+function Griff({ griff }: { griff: DraggableProvidedDragHandleProps | null | undefined }) {
   return (
     <span
       {...griff}

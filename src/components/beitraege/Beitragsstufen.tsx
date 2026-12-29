@@ -7,16 +7,16 @@ import {
 import { mitgliedSchluessel } from "@/daten/mitglieder";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
-import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import { useBeitragsstufenStatus, type BeitragsstufeStatus } from "@/hooks/useBeitragsstufen";
+import { useBeitragsstufenStatus } from "@/hooks/useBeitragsstufen";
 import { beschreibung, meldung, nachfrageText } from "./meldungen";
 import { SortierbareListe } from "@/components/ui/sortierbar";
-import { speichereReihenfolge, type Platz } from "@/daten/reihenfolge";
+import { naechsterPlatz } from "@/daten/reihenfolge";
+import { kurzname } from "@/lib/kurzname";
+import type { BeitragsstufeStatus } from "@/lib/beitragsstufen";
+import { useReihenfolge } from "@/hooks/useReihenfolge";
+import { Sicherheitsfrage } from "@/components/ui/sicherheitsfrage";
+import { NeueZeile } from "@/components/admin/NeueZeile";
 
 /**
  * Beitragsstufen anlegen und wieder loswerden – als Liste direkt in der
@@ -33,7 +33,6 @@ export default function Beitragsstufen() {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [neuOffen, setNeuOffen] = useState(false);
-  const [neuLabel, setNeuLabel] = useState("");
   const [nachfrage, setNachfrage] = useState<BeitragsstufeStatus | null>(null);
 
   const alles = () => {
@@ -42,32 +41,22 @@ export default function Beitragsstufen() {
     qc.invalidateQueries({ queryKey: mitgliedSchluessel.beitragssaetze() });
   };
 
-  const sortieren = useMutation({
-    mutationFn: (plaetze: Platz[]) => speichereReihenfolge("contribution_categories", plaetze),
-    onSettled: alles,
-    onError: (err: Error) => toast({ title: "Reihenfolge nicht gespeichert", description: err.message, variant: "destructive" }),
-  });
+  const sortieren = useReihenfolge("contribution_categories", alles);
 
   const anlegen = useMutation({
-    mutationFn: async () => {
-      const label = neuLabel.trim();
+    mutationFn: async (label: string) => {
       // Der Schlüssel wird aus der Beschriftung gebildet. Er steht später in
       // profiles.membership_type und soll dort lesbar sein.
-      const key = label.toLowerCase()
-        .replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue").replace(/ß/g, "ss")
-        .replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 30);
+      const key = kurzname(label, { trenner: "_", laenge: 30 });
       if (!key) throw new Error("Die Beschriftung ergibt keinen brauchbaren Schlüssel.");
-      const letzte = stufen[stufen.length - 1]?.sort_order ?? 0;
-      await legeBeitragsstufeAn({ key, label, sort_order: letzte + 10 });
+      await legeBeitragsstufeAn({ key, label, sort_order: naechsterPlatz(stufen) });
     },
     onSuccess: () => {
       setNeuOffen(false);
-      setNeuLabel("");
       alles();
       toast({ variant: "erfolg", title: "Beitragsstufe angelegt" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht angelegt" },
   });
 
   const entfernen = useMutation({
@@ -82,8 +71,7 @@ export default function Beitragsstufen() {
         variant: ergebnis.ok ? undefined : "destructive",
       });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht entfernt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht entfernt" },
   });
 
   const wiederAnbieten = useMutation({
@@ -104,7 +92,7 @@ export default function Beitragsstufen() {
         <SortierbareListe
           eintraege={stufen}
           schluessel={(s) => s.key}
-          onReihenfolge={(plaetze) => sortieren.mutate(plaetze)}
+          onReihenfolge={sortieren}
           className="divide-y rounded-md border bg-background"
           zeileClassName="px-3 py-2.5 flex items-start gap-3"
         >
@@ -152,49 +140,29 @@ export default function Beitragsstufen() {
       )}
 
       {neuOffen ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            autoFocus
-            value={neuLabel}
-            onChange={(e) => setNeuLabel(e.target.value)}
-            onKeyDown={(e) => { if (e.key === "Enter" && neuLabel.trim()) anlegen.mutate(); }}
-            placeholder="z. B. Ermässigt"
-            className="h-9 flex-1 min-w-40"
-          />
-          <Button size="sm" disabled={!neuLabel.trim() || anlegen.isPending} onClick={() => anlegen.mutate()}>
-            Anlegen
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => { setNeuOffen(false); setNeuLabel(""); }}>
-            Abbrechen
-          </Button>
-        </div>
+        <NeueZeile
+          label="Beschriftung der neuen Stufe"
+          platzhalter="z. B. Ermäßigt"
+          laeuft={anlegen.isPending}
+          onAnlegen={(label) => anlegen.mutate(label)}
+          onAbbrechen={() => setNeuOffen(false)}
+        />
       ) : (
         <Button size="sm" variant="outline" onClick={() => setNeuOffen(true)}>
           <Plus size={14} className="mr-1" /> Stufe hinzufügen
         </Button>
       )}
 
-      <AlertDialog open={!!nachfrage} onOpenChange={(o) => !o && setNachfrage(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {nachfrage?.label} entfernen?
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {nachfrage && nachfrageText(nachfrage)}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => nachfrage && entfernen.mutate(nachfrage.key)}
-              disabled={entfernen.isPending}
-            >
-              Entfernen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Sicherheitsfrage
+        offen={!!nachfrage}
+        onSchliessen={() => setNachfrage(null)}
+        titel={`${nachfrage?.label} entfernen?`}
+        bestaetigen="Entfernen"
+        beschaeftigt={entfernen.isPending}
+        onBestaetigen={() => nachfrage && entfernen.mutate(nachfrage.key)}
+      >
+        {nachfrage && nachfrageText(nachfrage)}
+      </Sicherheitsfrage>
     </div>
   );
 }

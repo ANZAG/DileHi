@@ -3,23 +3,19 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
-  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
-  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
   Popover, PopoverContent, PopoverTrigger,
 } from "@/components/ui/popover";
 import {
   Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList,
 } from "@/components/ui/command";
 import { Trash2, UserCheck, UserPlus, Check, X, ChevronDown } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { ordneAnmeldungZu, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { FormField, FormResponse, FormAnswer } from "@/components/event-forms/types";
+import type { FormField, FormResponse, FormAnswer } from "@/lib/formularfelder";
 import { antwortAlsText } from "@/components/event-forms/antwortText";
+import { nachMuster } from "@/lib/datumsmuster";
+import { Sicherheitsfrage } from "@/components/ui/sicherheitsfrage";
 
 interface Member { id: string; display_name: string; is_active: boolean | null }
 
@@ -59,9 +55,6 @@ export default function EvalResponsesTable({
       qc.invalidateQueries({ queryKey: veranstaltungSchluessel.anmeldungen(formId) });
       toast({ variant: "erfolg", title: "Zuordnung gespeichert" });
       setOpenAssignId(null);
-    },
-    onError: (err) => {
-      toast({ title: "Fehler", description: err.message, variant: "destructive" });
     },
   });
 
@@ -151,7 +144,7 @@ export default function EvalResponsesTable({
                       );
                     })}
                     <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                      {format(parseISO(resp.created_at), "dd.MM.yy", { locale: de })}
+                      {nachMuster(resp.created_at, "dd.MM.yy")}
                     </TableCell>
                     {canDelete && (
                       <TableCell>
@@ -173,33 +166,22 @@ export default function EvalResponsesTable({
         </Table>
       </div>
 
-      <AlertDialog open={!!pendingDelete} onOpenChange={(o) => !o && setPendingDelete(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Anmeldung wirklich löschen?</AlertDialogTitle>
-            <AlertDialogDescription>
-              Die Anmeldung von <strong>{pendingDelete?.respondent_name}</strong> wird unwiderruflich gelöscht.
-              Alle damit verbundenen Antworten (Tage, Zelte, Einkäufer-Status etc.) gehen verloren und
-              fließen nicht mehr in die Auswertung oder Logistik-Planung ein.
-              <br /><br />
-              Diese Aktion kann nicht rückgängig gemacht werden. Bitte stelle vorab sicher, dass die
-              Anmeldung wirklich entfernt werden soll, etwa weil sie doppelt erfasst wurde (Mitglied und Gast).
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-            <AlertDialogAction
-              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-              onClick={() => {
-                if (pendingDelete && onDelete) onDelete(pendingDelete.id);
-                setPendingDelete(null);
-              }}
-            >
-              Endgültig löschen
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <Sicherheitsfrage
+        offen={!!pendingDelete}
+        onSchliessen={() => setPendingDelete(null)}
+        titel="Anmeldung wirklich löschen?"
+        onBestaetigen={() => {
+          if (pendingDelete && onDelete) onDelete(pendingDelete.id);
+          setPendingDelete(null);
+        }}
+      >
+        Die Anmeldung von <strong>{pendingDelete?.respondent_name}</strong> wird unwiderruflich gelöscht.
+        Alle damit verbundenen Antworten (Tage, Zelte, Einkäufer-Status etc.) gehen verloren und
+        fließen nicht mehr in die Auswertung oder Logistik-Planung ein.
+        <br /><br />
+        Diese Aktion kann nicht rückgängig gemacht werden. Bitte stelle vorab sicher, dass die
+        Anmeldung wirklich entfernt werden soll, etwa weil sie doppelt erfasst wurde (Mitglied und Gast).
+      </Sicherheitsfrage>
     </>
   );
 }
@@ -300,7 +282,7 @@ function AnmeldungsKarte({ resp, dataFields, zuordnung, onDelete }: AnmeldungsKa
         </span>
         <span className="flex items-center gap-2 shrink-0">
           <span className="text-xs text-muted-foreground">
-            {format(parseISO(resp.created_at), "dd.MM.yy", { locale: de })}
+            {nachMuster(resp.created_at, "dd.MM.yy")}
           </span>
           <ChevronDown
             size={16}

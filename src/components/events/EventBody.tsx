@@ -5,12 +5,12 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import type { Event, Attendee } from "./types";
 import Linkify from "./Linkify";
 import TeilnehmerNachweise from "@/components/nachweise/TeilnehmerNachweise";
 import InventarBeiVeranstaltung from "@/components/inventar/InventarBeiVeranstaltung";
 import TeilnehmerFuersorge from "@/components/einwilligungen/TeilnehmerFuersorge";
 import type { useEvents } from "./useEvents";
+import type { Event, Attendee } from "@/lib/termine";
 
 export interface EventBodyProps {
   ev: Event;

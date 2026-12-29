@@ -5,11 +5,9 @@ import { Select, SelectTrigger } from "@/components/ui/select";
 /**
  * Eine Beschriftung und ihr Eingabefeld – miteinander verknüpft.
  *
- * Vorher standen an 112 Stellen ein `<Label>` und darunter ein Feld, ohne
- * `htmlFor` und `id`. Sichtbar ist das nicht, aber ein Screenreader liest das
- * Feld ohne Namen vor, und ein Tipp auf die Beschriftung setzt den Cursor
+ * Fehlen `htmlFor` und `id`, sieht man das nicht, aber ein Screenreader liest
+ * das Feld ohne Namen vor, und ein Tipp auf die Beschriftung setzt den Cursor
  * nicht ins Feld. `Feld` vergibt eine Kennung und setzt sie an beide Seiten.
- * Es entstehen dieselben Elemente wie vorher; das Aussehen bleibt.
  *
  * Bei einer Auswahlliste bekommt die Schaltfläche (`SelectTrigger`) die
  * Kennung, denn sie ist es, die den Namen braucht. Hat das Feld schon eine
@@ -18,10 +16,13 @@ import { Select, SelectTrigger } from "@/components/ui/select";
 export function Feld({
   label,
   labelClassName,
+  hinweis,
   children,
 }: {
   label: React.ReactNode;
   labelClassName?: string;
+  /** Erklärt unter der Beschriftung, was hier hingehört. */
+  hinweis?: React.ReactNode;
   children: React.ReactElement;
 }) {
   const eigene = React.useId();
@@ -30,6 +31,7 @@ export function Feld({
   return (
     <>
       <Label htmlFor={id} className={labelClassName}>{label}</Label>
+      {hinweis && <p className="text-xs text-muted-foreground mb-1">{hinweis}</p>}
       {mitKennung(feld, id)}
     </>
   );

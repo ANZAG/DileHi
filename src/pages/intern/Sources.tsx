@@ -2,7 +2,6 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
   benenneQuelleUm, gueltigeLesefassung, ladeLesefassungen, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
@@ -29,19 +28,14 @@ import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { Wischen } from "@/components/ui/wischen";
-
-const sanitizeFileName = (name: string) =>
-  name.replace(/[^a-zA-Z0-9._-]/g, "_");
-
-const getFileExtension = (path: string) => {
-  const ext = path.split(".").pop()?.toLowerCase() || "";
-  return ext;
-};
+import { folgeDownload, speichereAls } from "@/lib/herunterladen";
+import { sichererName, endungVon } from "@/lib/dateiname";
+import { legeDateiMitEintragAb, ladeKurzadresse, ladeDatei } from "@/daten/ablage";
 
 const IMAGE_EXTENSIONS = ["png", "jpg", "jpeg", "gif", "webp", "svg", "bmp"];
 
 const isPreviewable = (path: string) => {
-  const ext = getFileExtension(path);
+  const ext = endungVon(path);
   return ["pdf", ...IMAGE_EXTENSIONS].includes(ext);
 };
 
@@ -72,7 +66,7 @@ const SHAREPOINT_PREVIEW = [
 ];
 const kannVorschau = (s: SourceRow) =>
   s.drive_item_id
-    ? SHAREPOINT_PREVIEW.includes(getFileExtension(fileLabel(s)))
+    ? SHAREPOINT_PREVIEW.includes(endungVon(fileLabel(s)))
     : isPreviewable(fileLabel(s));
 
 const megabyte = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
@@ -86,7 +80,7 @@ interface UploadProgress {
 
 const Sources = () => {
   const { user, hasPermission } = useAuth();
-  const isVorstand = hasPermission("admin.access"); // darf auch fremde Ordner löschen
+  const darfFremdeOrdnerLoeschen = hasPermission("epoch_sources.manage");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const kategorien = useKategorien();
@@ -196,7 +190,6 @@ const Sources = () => {
       setForm({ epoch: activeEpoch, title: "", content: "", url: "" });
       toast({ variant: "erfolg", title: "Quelle hinzugefügt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const createFolder = useMutation({
@@ -213,7 +206,6 @@ const Sources = () => {
       setFolderName("");
       toast({ variant: "erfolg", title: "Ordner erstellt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -232,7 +224,7 @@ const Sources = () => {
       toast({ variant: "erfolg", title: "Quelle gelöscht" });
       return wegklappen(id, () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }));
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   // Einen Ordner mit allem darin löschen, Dateien eingeschlossen. Die Kaskade
@@ -269,8 +261,7 @@ const Sources = () => {
         queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() }),
       ])).finally(() => setFolderDeleteConfirm(null));
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const updateSourceTitle = useMutation({
@@ -280,7 +271,6 @@ const Sources = () => {
       setEditingSource(null);
       toast({ variant: "erfolg", title: "Titel aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const moveSource = useMutation({
@@ -289,7 +279,7 @@ const Sources = () => {
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.quellen() });
       toast({ variant: "erfolg", title: "Quelle verschoben" });
     },
-    onError: () => toast({ title: "Fehler beim Verschieben", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Verschieben" },
   });
 
   const handleFilesSelected = (files: FileList | File[]) => {
@@ -321,7 +311,7 @@ const Sources = () => {
     let gelungen = 0;
     for (let i = 0; i < fileArray.length; i++) {
       const file = fileArray[i];
-      const safeName = sanitizeFileName(file.name);
+      const safeName = sichererName(file.name);
       const path = `sources/${activeEpoch}/${Date.now()}_${safeName}`;
       const progress = (anteil: number) =>
         setUploads((prev) =>
@@ -341,19 +331,15 @@ const Sources = () => {
           await registerSource({ driveItemId: item.id, title: customTitle, epoch: activeEpoch, folderId: currentFolderId });
         } else {
           progress(0.5);
-          const { error: uploadErr } = await supabase.storage
-            .from("internal-files")
-            .upload(path, file);
-          if (uploadErr) throw uploadErr;
-
-          await legeQuelleAn({
-            epoch: activeEpoch,
-            title: customTitle,
-            content: `Datei: ${file.name}`,
-            file_path: path,
-            folder_id: currentFolderId,
-            created_by: user!.id,
-          });
+          await legeDateiMitEintragAb("internal-files", path, file, () =>
+            legeQuelleAn({
+              epoch: activeEpoch,
+              title: customTitle,
+              content: `Datei: ${file.name}`,
+              file_path: path,
+              folder_id: currentFolderId,
+              created_by: user!.id,
+            }));
         }
         gelungen++;
 
@@ -391,13 +377,13 @@ const Sources = () => {
   const previewSourceFile = async (s: SourceRow, seite?: number) => {
     // Ersetzen ändert die Datei: wie Umbenennen nur für den, der sie angelegt hat.
     const darfErsetzen = s.created_by === user?.id || canManageStorage;
-    setTauschQuelle(s.drive_item_id && darfErsetzen && getFileExtension(fileLabel(s)) === "pdf" ? s.id : null);
+    setTauschQuelle(s.drive_item_id && darfErsetzen && endungVon(fileLabel(s)) === "pdf" ? s.id : null);
     setTauschEingabe(seite ? String(seite) : "");
     if (s.drive_item_id) {
       try {
         // Bilder direkt: Sie sind klein, und ein Bild zeigt der Browser auch
         // dann an, wenn SharePoint es eigentlich zum Speichern schickt.
-        if (IMAGE_EXTENSIONS.includes(getFileExtension(fileLabel(s)))) {
+        if (IMAGE_EXTENSIONS.includes(endungVon(fileLabel(s)))) {
           const d = await downloadUrl(s.id);
           setPreviewTitle(s.title);
           setPreviewIsImage(true);
@@ -419,14 +405,14 @@ const Sources = () => {
       }
       return;
     }
-    const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(s.file_path!, 300);
-    if (error || !data?.signedUrl) {
-      toast({ title: "Vorschau-Fehler", variant: "destructive" });
-      return;
+    try {
+      const adresse = await ladeKurzadresse("internal-files", s.file_path!);
+      setPreviewTitle(s.title);
+      setPreviewIsImage(IMAGE_EXTENSIONS.includes(endungVon(s.file_path!)));
+      setPreviewUrl(adresse);
+    } catch (err) {
+      toast({ title: "Keine Vorschau möglich", description: fehlermeldung(err), variant: "destructive" });
     }
-    setPreviewTitle(s.title);
-    setPreviewIsImage(IMAGE_EXTENSIONS.includes(getFileExtension(s.file_path!)));
-    setPreviewUrl(data.signedUrl);
   };
 
   const downloadSourceFile = async (s: SourceRow, lesefassung = false) => {
@@ -436,26 +422,17 @@ const Sources = () => {
         const d = await downloadUrl(s.id, lesefassung);
         // Die Adresse gilt ohne Anmeldung und nur Minuten; SharePoint schickt
         // die Datei als Download, die Seite bleibt stehen.
-        const a = document.createElement("a");
-        a.href = d.url;
-        a.click();
+        folgeDownload(d.url);
       } catch (err) {
         toast({ title: "Download-Fehler", description: (err as Error).message, variant: "destructive" });
       }
       return;
     }
-    const filePath = s.file_path!;
-    const { data, error } = await supabase.storage.from("internal-files").download(filePath);
-    if (error || !data) {
-      toast({ title: "Download-Fehler", variant: "destructive" });
-      return;
+    try {
+      speichereAls(await ladeDatei("internal-files", s.file_path!), title);
+    } catch (err) {
+      toast({ title: "Nicht heruntergeladen", description: fehlermeldung(err), variant: "destructive" });
     }
-    const url = URL.createObjectURL(data);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = title;
-    a.click();
-    URL.revokeObjectURL(url);
   };
 
   // Eine Datei an eine Quelle hängen, deren Datei fehlt; Titel, Ordner und
@@ -687,11 +664,11 @@ const Sources = () => {
                           >
                             <Folder size={18} className="text-primary shrink-0" /> <span className="truncate">{f.name}</span>
                           </button>
-                          {(f.created_by === user?.id || isVorstand) && (
+                          {(f.created_by === user?.id || darfFremdeOrdnerLoeschen) && (
                             <button
                               onClick={() => {
                                 // Mitglieder dürfen eigene Ordner nur ohne fremde Dateien darin löschen.
-                                if (!isVorstand && f.created_by === user?.id) {
+                                if (!darfFremdeOrdnerLoeschen && f.created_by === user?.id) {
                                   const folderSources = sources.filter(s => s.folder_id === f.id);
                                   const hasForeignFiles = folderSources.some(s => s.created_by !== user?.id);
                                   if (hasForeignFiles) {
@@ -890,7 +867,7 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
           <div className="flex items-center gap-2 min-w-0">
             {hasFile && <FileText size={14} className="text-primary shrink-0" />}
             {s.file_missing && <AlertTriangle size={14} className="text-amber-600 shrink-0" />}
-            <h3 className="font-semibold break-words min-w-0 sm:truncate">{s.title}</h3>
+            <h2 className="font-semibold break-words min-w-0 sm:truncate">{s.title}</h2>
             {s.created_by === user?.id && (
               <>
                 <button

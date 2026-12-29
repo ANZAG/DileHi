@@ -12,6 +12,16 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { useToast } from "@/hooks/use-toast";
 import { sanitizePostHtml } from "@/components/forum/sanitize";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { zeitpunktDe } from "@/lib/datum";
+
+/** Die ausgefüllten Felder einer Nachricht, je eine Zeile. */
+function Angaben({ felder }: { felder: { label: string; value: string }[] }) {
+  return felder.map((f, i) => (
+    <p key={i} className="text-sm">
+      <span className="font-medium">{f.label}:</span> {f.value}
+    </p>
+  ));
+}
 
 const ContactMessages = () => {
   const { hasPermission } = useAuth();
@@ -118,28 +128,19 @@ const ContactMessages = () => {
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium">{msg.name} ({msg.email})</p>
                   <p className="text-xs text-muted-foreground">
-                    {new Date(msg.created_at).toLocaleDateString("de-DE")}{" "}
-                    {new Date(msg.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
+                    {zeitpunktDe(msg.created_at)}
                   </p>
 
                   {isStructured ? (
                     <div className="mt-2">
-                      {summaryFields.map((f, i) => (
-                        <p key={i} className="text-sm">
-                          <span className="font-medium">{f.label}:</span> {f.value}
-                        </p>
-                      ))}
+                      <Angaben felder={summaryFields} />
                       {detailFields.length > 0 && (
                         <Collapsible>
                           <CollapsibleTrigger className="flex items-center gap-1 text-xs text-primary hover:underline mt-1">
                             Details anzeigen <ChevronDown size={12} />
                           </CollapsibleTrigger>
                           <CollapsibleContent className="mt-2 space-y-1">
-                            {detailFields.map((f, i) => (
-                              <p key={i} className="text-sm">
-                                <span className="font-medium">{f.label}:</span> {f.value}
-                              </p>
-                            ))}
+                            <Angaben felder={detailFields} />
                           </CollapsibleContent>
                         </Collapsible>
                       )}
@@ -165,8 +166,7 @@ const ContactMessages = () => {
                         {replies.map((reply) => (
                           <div key={reply.id} className="pl-3 border-l-2 border-primary/30">
                             <p className="text-xs text-muted-foreground">
-                              {getProfileName(reply.replied_by)} · {new Date(reply.created_at).toLocaleDateString("de-DE")}{" "}
-                              {new Date(reply.created_at).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })}
+                              {getProfileName(reply.replied_by)} · {zeitpunktDe(reply.created_at)}
                             </p>
                             <p className="text-sm whitespace-pre-wrap">{reply.message}</p>
                           </div>

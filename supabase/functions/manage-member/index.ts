@@ -1,233 +1,149 @@
-import { sendeMail, seitenAdresse } from "../_shared/mail.ts";
+import {
+  type Anmeldung, angemeldet, hauptrolleSetzen, requireAssignableRole, requireManageableMember, requirePermission,
+  zusatzrollen,
+} from "../_shared/authz.ts";
+import type { SupabaseClient } from "../_shared/datenbank.ts";
+import { Abweisung, bediene, json } from "../_shared/http.ts";
+import { alleKonten, passwortLink } from "../_shared/konto.ts";
+import { sendeMail } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-import { anmeldung, requirePermission, requireValidRole, zusatzrollen } from "../_shared/authz.ts";
-import { corsHeaders } from "../_shared/http.ts";
+import { LOESCHEN, UEBERTRAGEN } from "./bestand.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+interface Auftrag {
+  action?: string;
+  userId?: string;
+  userIds?: string[];
+  displayName?: string;
+  email?: string;
+  role?: string;
+  granted?: boolean;
+  entryDate?: string | null;
+  exitDate?: string | null;
+  isActive?: boolean;
+  reassignToUserId?: string;
+}
 
-  try {
-    const wer = await anmeldung(req);
-    if (!wer) throw new Error("Nicht authentifiziert");
-    const { user, admin: adminClient } = wer;
+/** Eine Handlung an einem Mitglied. Dass der Aufrufer es verwalten darf, ist dann schon geprüft. */
+type Handlung = (wer: Anmeldung, userId: string, auftrag: Auftrag) => Promise<Record<string, unknown>>;
 
-    await requirePermission(
-      adminClient,
-      user.id,
-      "members.manage",
-      "Keine Berechtigung, Mitglieder zu verwalten"
-    );
+/** Gut hundert Jahre: Einen unbefristeten Ausschluss kennt der Anmeldedienst nicht. */
+const GESPERRT = "876000h";
 
-    const body = await req.json();
-    const { action, userId, displayName, role, email, entryDate, exitDate, isActive } = body;
+const HANDLUNGEN: Record<string, Handlung> = {
+  async update_profile({ admin }, userId, { displayName, email }) {
+    if (displayName) await erledigt(admin.from("profiles").update({ display_name: displayName }).eq("id", userId));
+    if (email) await erledigt(admin.auth.admin.updateUserById(userId, { email }));
+    return {};
+  },
 
-    if (action === "get_emails") {
-      // listUsers seitenweise statt getUserById je Mitglied: eine Anfrage
-      // statt einer Runde pro Person.
-      const userIds: string[] = body.userIds || [];
-      const gesucht = new Set(userIds);
-      const result: Record<string, string> = {};
-
-      const PRO_SEITE = 1000;
-      // Obergrenze nur als Reissleine gegen eine Endlosschleife.
-      for (let seite = 1; seite <= 20; seite++) {
-        const { data, error } = await adminClient.auth.admin.listUsers({
-          page: seite,
-          perPage: PRO_SEITE,
-        });
-        if (error) throw error;
-
-        const users = data?.users ?? [];
-        for (const u of users) {
-          // Leere Liste heisst „alle", damit das Ergebnis nicht stillschweigend leer ist.
-          if (u.email && (gesucht.size === 0 || gesucht.has(u.id))) result[u.id] = u.email;
-        }
-        if (users.length < PRO_SEITE) break;
-      }
-
-      return new Response(JSON.stringify(result), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+  async update_membership({ admin }, userId, { entryDate, exitDate, isActive }) {
+    const neu: Record<string, unknown> = {};
+    if (entryDate !== undefined) neu.entry_date = entryDate;
+    if (exitDate !== undefined) neu.exit_date = exitDate;
+    if (isActive !== undefined) neu.is_active = isActive;
+    if (Object.keys(neu).length > 0) await erledigt(admin.from("profiles").update(neu).eq("id", userId));
+    if (isActive !== undefined) {
+      await erledigt(admin.auth.admin.updateUserById(userId, { ban_duration: isActive ? "none" : GESPERRT }));
     }
+    return {};
+  },
 
-    if (action === "update_profile") {
-      if (!userId) throw new Error("userId erforderlich");
-      if (displayName) {
-        await adminClient.from("profiles").update({ display_name: displayName }).eq("id", userId);
-      }
-      if (email) {
-        const { error } = await adminClient.auth.admin.updateUserById(userId, { email });
-        if (error) throw error;
-      }
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+  async update_role({ admin, user }, userId, { role }) {
+    if (!role) throw new Abweisung("role erforderlich", 400);
+    await requireAssignableRole(admin, user.id, role);
+    await hauptrolleSetzen(admin, userId, role);
+    return {};
+  },
+
+  async set_addon({ admin, user }, userId, { role, granted }) {
+    // Technik zuschalten heisst Rechte vergeben – das darf nur, wer Rechte verwaltet.
+    await requirePermission(admin, user.id, "roles.manage", "Keine Berechtigung, Zusatzrollen zu vergeben");
+    if (!role || typeof granted !== "boolean") throw new Abweisung("role und granted erforderlich", 400);
+    if (!(await zusatzrollen(admin)).includes(role)) throw new Abweisung(`Keine Zusatzrolle: ${role}`, 400);
+    if (!granted) {
+      await erledigt(admin.from("user_roles").delete().eq("user_id", userId).eq("role", role));
+      return {};
     }
+    const { data: andere, error } = await admin
+      .from("user_roles").select("role").eq("user_id", userId).neq("role", role).limit(1);
+    if (error) throw error;
+    // Ohne Hauptrolle ist das Konto gesperrt; eine Zusatzrolle allein
+    // öffnete den Mitgliederbereich durch die Hintertür.
+    if (andere.length === 0) throw new Abweisung("Das Mitglied hat keine Hauptrolle.", 400);
+    await erledigt(admin.from("user_roles")
+      .upsert({ user_id: userId, role }, { onConflict: "user_id,role", ignoreDuplicates: true }));
+    return {};
+  },
 
-    if (action === "update_membership") {
-      if (!userId) throw new Error("userId erforderlich");
-      const updates: Record<string, any> = {};
-      if (entryDate !== undefined) updates.entry_date = entryDate;
-      if (exitDate !== undefined) updates.exit_date = exitDate;
-      if (isActive !== undefined) updates.is_active = isActive;
-      if (Object.keys(updates).length > 0) {
-        const { error } = await adminClient.from("profiles").update(updates).eq("id", userId);
-        if (error) throw error;
-      }
-      // Deaktivierte Mitglieder sperren, damit sie sich nicht anmelden können.
-      if (isActive === false) {
-        try {
-          await adminClient.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
-        } catch (e) {
-          console.error("ban_user failed:", e);
-        }
-      } else if (isActive === true) {
-        try {
-          await adminClient.auth.admin.updateUserById(userId, { ban_duration: "none" });
-        } catch (e) {
-          console.error("unban_user failed:", e);
-        }
-      }
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+  async reset_password({ admin }, userId) {
+    const email = await adresse(admin, userId);
+    if (!email) throw new Abweisung("Benutzer nicht gefunden", 404);
+    const { link } = await passwortLink(admin, "recovery", email);
+    const { betreff, html } = await baueMail("passwort_zurueckgesetzt", {}, { knopfZiel: link });
+    await sendeMail(email, betreff, html);
+    return { email };
+  },
 
-    if (action === "update_role") {
-      if (!userId || !role) throw new Error("userId und role erforderlich");
-      await requireValidRole(adminClient, role);
-      // Nur die Hauptrolle wechselt; eine Zusatzrolle bleibt beim Mitglied.
-      const zusatz = await zusatzrollen(adminClient);
-      let alteRollen = adminClient.from("user_roles").delete().eq("user_id", userId);
-      if (zusatz.length > 0) alteRollen = alteRollen.not("role", "in", `(${zusatz.join(",")})`);
-      const { error: loeschFehler } = await alteRollen;
-      if (loeschFehler) throw loeschFehler;
-      const { error } = await adminClient.from("user_roles").insert({ user_id: userId, role });
-      if (error) throw error;
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+  async delete_user({ admin }, userId, { reassignToUserId }) {
+    if (!reassignToUserId) throw new Abweisung("reassignToUserId erforderlich", 400);
+    if (reassignToUserId === userId) throw new Abweisung("Die Inhalte brauchen ein anderes Mitglied.", 400);
+    const email = await adresse(admin, userId);
 
-    if (action === "set_addon") {
-      // Technik zuschalten heisst Rechte vergeben – das darf nur, wer Rechte verwaltet.
-      await requirePermission(adminClient, user.id, "roles.manage", "Keine Berechtigung, Zusatzrollen zu vergeben");
-      const granted: unknown = body.granted;
-      if (!userId || !role || typeof granted !== "boolean") throw new Error("userId, role und granted erforderlich");
-      if (!(await zusatzrollen(adminClient)).includes(role)) throw new Error(`Keine Zusatzrolle: ${role}`);
-      const { data: hauptrolle } = await adminClient
-        .from("user_roles").select("role").eq("user_id", userId).neq("role", role).limit(1);
-      // Ohne Hauptrolle ist das Konto gesperrt; eine Zusatzrolle allein
-      // öffnete den Mitgliederbereich durch die Hintertür.
-      if (granted && (hauptrolle ?? []).length === 0) throw new Error("Das Mitglied hat keine Hauptrolle.");
-      const { error } = granted
-        ? await adminClient.from("user_roles").upsert({ user_id: userId, role }, { onConflict: "user_id,role", ignoreDuplicates: true })
-        : await adminClient.from("user_roles").delete().eq("user_id", userId).eq("role", role);
-      if (error) throw error;
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    await Promise.all(UEBERTRAGEN.map(([tabelle, spalte]) =>
+      erledigt(admin.from(tabelle).update({ [spalte]: reassignToUserId }).eq(spalte, userId))));
 
-    if (action === "reset_password") {
-      if (!userId) throw new Error("userId erforderlich");
-      const { data: userData, error: userError } = await adminClient.auth.admin.getUserById(userId);
-      if (userError || !userData?.user?.email) throw new Error("Benutzer nicht gefunden");
+    await dateienLoeschen(admin, userId);
+    await Promise.all(LOESCHEN.map(([tabelle, spalte]) => erledigt(admin.from(tabelle).delete().eq(spalte, userId))));
+    // Auch Anträge, die nur über die E-Mail-Adresse zuzuordnen sind.
+    if (email) await erledigt(admin.from("membership_applications").delete().ilike("email", woertlich(email)));
 
-      const origin = await seitenAdresse();
-      const { data: linkData, error: linkError } = await adminClient.auth.admin.generateLink({
-        type: "recovery",
-        email: userData.user.email,
-        options: {
-          redirectTo: `${origin}/passwort-zuruecksetzen`,
-        },
-      });
-      if (linkError) throw linkError;
+    await erledigt(admin.auth.admin.deleteUser(userId));
+    return {};
+  },
+};
 
-      const tokenHash = linkData.properties?.hashed_token;
-      const resetUrl = `${origin}/passwort-zuruecksetzen?token_hash=${tokenHash}&type=recovery`;
+bediene("manage-member", async (req) => {
+  const wer = await angemeldet(req);
+  await requirePermission(wer.admin, wer.user.id, "members.manage", "Keine Berechtigung, Mitglieder zu verwalten");
 
-      const { betreff, html } = await baueMail(
-        "passwort_zurueckgesetzt", {}, { knopfZiel: resetUrl }
-      );
+  const auftrag: Auftrag = await req.json();
+  if (auftrag.action === "get_emails") return json(await adressen(wer.admin, auftrag.userIds ?? []));
 
-      try {
-        await sendeMail(userData.user.email, betreff, html);
-      } catch (emailError) {
-        console.error("Email sending failed:", emailError);
-      }
-
-      return new Response(JSON.stringify({ success: true, email: userData.user.email }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (action === "delete_user") {
-      const reassignToUserId = body.reassignToUserId;
-      if (!userId || !reassignToUserId) throw new Error("userId und reassignToUserId erforderlich");
-
-      const tablesToReassign = [
-        { table: "announcements", column: "created_by" },
-        { table: "announcement_replies", column: "created_by" },
-        { table: "sources", column: "created_by" },
-        { table: "source_folders", column: "created_by" },
-        { table: "events", column: "created_by" },
-        { table: "documents", column: "uploaded_by" },
-        { table: "gallery_images", column: "created_by" },
-        { table: "epoch_sources", column: "created_by" },
-        { table: "election_groups", column: "created_by" },
-        { table: "elections", column: "created_by" },
-      ];
-
-      for (const { table, column } of tablesToReassign) {
-        await adminClient
-          .from(table)
-          .update({ [column]: reassignToUserId })
-          .eq(column, userId);
-      }
-
-      // Persönliche Daten werden nicht übertragen, sondern gelöscht.
-      await adminClient.from("event_attendees").delete().eq("user_id", userId);
-      await adminClient.from("votes").delete().eq("voter_id", userId);
-      await adminClient.from("group_members").delete().eq("user_id", userId);
-      await adminClient.from("membership_files").delete().eq("user_id", userId);
-      await adminClient.from("contributions").delete().eq("user_id", userId);
-
-      // Auch Anträge, die nur über die E-Mail-Adresse zuzuordnen sind.
-      await adminClient.from("membership_applications").delete().eq("created_user_id", userId);
-      try {
-        const { data: u } = await adminClient.auth.admin.getUserById(userId);
-        const email = u?.user?.email;
-        if (email) {
-          await adminClient
-            .from("membership_applications")
-            .delete()
-            .ilike("email", email);
-        }
-      } catch (e) {
-        console.error("application cleanup by email failed:", e);
-      }
-
-      await adminClient.from("user_roles").delete().eq("user_id", userId);
-
-      await adminClient.from("profiles").delete().eq("id", userId);
-
-      const { error: deleteErr } = await adminClient.auth.admin.deleteUser(userId);
-      if (deleteErr) throw deleteErr;
-
-      return new Response(JSON.stringify({ success: true }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    throw new Error("Unbekannte Aktion");
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Unbekannter Fehler";
-    return new Response(JSON.stringify({ error: message }), {
-      status: 400,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  const name = auftrag.action ?? "";
+  if (!Object.hasOwn(HANDLUNGEN, name)) throw new Abweisung("Unbekannte Aktion", 400);
+  if (!auftrag.userId) throw new Abweisung("userId erforderlich", 400);
+  await requireManageableMember(wer.admin, wer.user.id, auftrag.userId);
+  return json({ success: true, ...await HANDLUNGEN[name](wer, auftrag.userId, auftrag) });
 });
+
+/** Wartet auf einen Schreibvorgang und wirft seinen Fehler, statt ihn nur zurückzugeben. */
+async function erledigt(vorgang: PromiseLike<{ error: unknown }>): Promise<void> {
+  const { error } = await vorgang;
+  if (error) throw error;
+}
+
+/** Die E-Mail-Adressen je Konto; eine leere Liste heisst „alle“. */
+async function adressen(admin: SupabaseClient, userIds: string[]): Promise<Record<string, string>> {
+  const gesucht = new Set(userIds);
+  const gefunden: Record<string, string> = {};
+  for await (const konto of alleKonten(admin)) {
+    if (konto.email && (gesucht.size === 0 || gesucht.has(konto.id))) gefunden[konto.id] = konto.email;
+  }
+  return gefunden;
+}
+
+async function adresse(admin: SupabaseClient, userId: string): Promise<string | null> {
+  const { data } = await admin.auth.admin.getUserById(userId);
+  return data?.user?.email ?? null;
+}
+
+/** Löscht die abgelegten Dateien des Mitglieds, etwa seinen Aufnahmeantrag. */
+async function dateienLoeschen(admin: SupabaseClient, userId: string): Promise<void> {
+  const { data, error } = await admin.from("membership_files").select("storage_path").eq("user_id", userId);
+  if (error) throw error;
+  const pfade = data.map((d) => d.storage_path as string).filter(Boolean);
+  if (pfade.length > 0) await erledigt(admin.storage.from("internal-files").remove(pfade));
+}
+
+/** Nimmt `_` und `%` ihre Bedeutung als Platzhalter – in E-Mail-Adressen kommen sie vor. */
+const woertlich = (text: string) => text.replace(/[\\%_]/g, "\\$&");

@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { PackageOpen } from "lucide-react";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
+import { moduleOn } from "@/lib/module";
 
 /**
  * Ein Bereich, den es nur gibt, wenn sein Modul eingeschaltet ist.

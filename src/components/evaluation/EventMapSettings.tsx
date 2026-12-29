@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
-import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Trash2, Upload } from "lucide-react";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { ladeKurzadresse, legeDateiAb, entferneDateien } from "@/daten/ablage";
+import { endungVon } from "@/lib/dateiname";
+import { zahlAus } from "@/lib/geld";
 
 interface Props {
   eventId: string;
@@ -23,8 +25,6 @@ interface Punkt {
 }
 
 const HOECHSTENS_MB = 10;
-const speicher = () => supabase.storage.from("internal-files");
-const alsZahl = (s: string) => parseFloat(s.replace(",", "."));
 const meter = (n: number) => n.toFixed(0);
 
 /**
@@ -49,9 +49,10 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     setStrecke("");
     if (!mapImagePath) return;
     let abgebrochen = false;
-    speicher().createSignedUrl(mapImagePath, 600).then(({ data }) => {
-      if (!abgebrochen && data?.signedUrl) setUrl(data.signedUrl);
-    });
+    ladeKurzadresse("internal-files", mapImagePath).then(
+      (adresse) => { if (!abgebrochen) setUrl(adresse); },
+      () => { /* Ohne Bild steht dort nur das Feld zum Hochladen. */ },
+    );
     return () => { abgebrochen = true; };
   }, [mapImagePath]);
 
@@ -63,14 +64,13 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     if (datei.size > HOECHSTENS_MB * 1024 * 1024) return melde("Das Bild ist zu groß", `Höchstens ${HOECHSTENS_MB} MB.`);
     setLaedt(true);
     try {
-      const endung = datei.name.split(".").pop() || "jpg";
+      const endung = endungVon(datei.name) || "jpg";
       const pfad = `event-maps/${eventId}/${formId}-${Date.now()}.${endung}`;
-      const { error } = await speicher().upload(pfad, datei, { cacheControl: "3600" });
-      if (error) throw error;
+      await legeDateiAb("internal-files", pfad, datei);
       // Der Maßstab gehört zum alten Bild; am neuen ergäbe er falsche Größen.
       onChange({ map_image_path: pfad, map_scale: null });
       // Erst jetzt weg damit: Scheitert das Hochladen, bleibt das alte Bild stehen.
-      if (mapImagePath) await speicher().remove([mapImagePath]);
+      if (mapImagePath) await entferneDateien("internal-files", [mapImagePath]);
     } catch (err) {
       melde("Das Bild ließ sich nicht hochladen", fehlermeldung(err));
     } finally {
@@ -82,7 +82,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
   const entferne = async () => {
     setEntfernen(false);
     onChange({ map_image_path: null, map_scale: null });
-    if (mapImagePath) await speicher().remove([mapImagePath]);
+    if (mapImagePath) await entferneDateien("internal-files", [mapImagePath]);
   };
 
   const setzePunkt = (e: React.MouseEvent<HTMLElement>) => {
@@ -94,7 +94,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
   const laengeImBild = punkte.length === 2 && groesse
     ? Math.hypot((punkte[1].x - punkte[0].x) * groesse.breite, (punkte[1].y - punkte[0].y) * groesse.hoehe)
     : 0;
-  const gemessen = laengeImBild && alsZahl(strecke) > 0 ? laengeImBild / alsZahl(strecke) : 0;
+  const gemessen = laengeImBild && zahlAus(strecke) > 0 ? laengeImBild / zahlAus(strecke) : 0;
 
   const uebernimm = (massstab: number) => {
     if (!(massstab > 0)) return;
@@ -185,10 +185,10 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
       {mapImagePath && (
         <details className="text-sm">
           <summary className="cursor-pointer py-2">Maßstab als Zahl eingeben</summary>
-          <form className="massform flex flex-wrap items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); uebernimm(alsZahl(direkt)); }}>
+          <form className="massform flex flex-wrap items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); uebernimm(zahlAus(direkt)); }}>
             <Input inputMode="decimal" autoComplete="off" aria-label="Bildpunkte je Meter" className="w-24" placeholder={hatMassstab ? mapScale.toFixed(1).replace(".", ",") : ""} value={direkt} onChange={(e) => setDirekt(e.target.value)} />
             <span>Bildpunkte sind 1 m</span>
-            <Button type="submit" variant="outline" className="h-11" disabled={!(alsZahl(direkt) > 0)}>Übernehmen</Button>
+            <Button type="submit" variant="outline" className="h-11" disabled={!(zahlAus(direkt) > 0)}>Übernehmen</Button>
           </form>
         </details>
       )}

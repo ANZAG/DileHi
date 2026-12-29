@@ -45,7 +45,7 @@ describe("Gemeinsame Werte", () => {
   it("Modularten: Datenbank und Programm kennen dieselben", async () => {
     const inDb = await checkValues("app_modules_kind_check");
     expect(inDb.length).toBe(2);
-    expect(unionIn("src/hooks/useModule.ts", /kind: ([^;]+);/)).toEqual(inDb);
+    expect(unionIn("src/lib/module.ts", /kind: ([^;]+);/)).toEqual(inDb);
   });
 
   it("Dateiablagen: Datenbank und Verwaltung kennen dieselben", async () => {

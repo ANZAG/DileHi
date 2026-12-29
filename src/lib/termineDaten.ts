@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { istNochAktuell } from "@/components/events/nochAktuell";
+import { istNochAktuell } from "@/lib/nochAktuell";
 import type { OeffentlicherTermin } from "@/daten/veranstaltungen";
 
 /** Was die strukturierten Angaben vom Verein brauchen. */

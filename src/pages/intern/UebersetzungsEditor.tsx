@@ -20,6 +20,7 @@ import { invokeFunction } from "@/lib/functionError";
 import { SPRACHNAMEN, ZUSATZSPRACHEN, sprachPfad, type Zusatzsprache } from "@/lib/sprachen.mjs";
 import { pfadVon } from "@/lib/auffindbarkeit.mjs";
 import "@puckeditor/core/puck.css";
+import { NichtDa } from "@/components/NichtDa";
 
 /** Zurück zur Seitenliste – dort steht der Stand aller Sprachen. */
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -98,7 +99,7 @@ export default function UebersetzungsEditor() {
       selbstGesichert.current = true;
       frisch();
     },
-    onError: (err: Error) => toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gesichert" },
   });
 
   const maschine = useMutation({
@@ -108,7 +109,7 @@ export default function UebersetzungsEditor() {
       frisch();
     },
     // Fehlt der DeepL-Schlüssel, sagt die Funktion das – und was zu tun ist.
-    onError: (err: Error) => toast({ title: "Nicht übersetzt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht übersetzt" },
   });
 
   const entfernen = useMutation({
@@ -117,7 +118,7 @@ export default function UebersetzungsEditor() {
       toast({ variant: "erfolg", title: "Sprachfassung gelöscht", description: "Unter dieser Adresse erscheint wieder die deutsche Seite." });
       frisch();
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const schranke = useRechteschranke(darf, ["site.content_edit", "site.layout_edit"]);
@@ -129,14 +130,7 @@ export default function UebersetzungsEditor() {
   }
 
   if (!page || !stand) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Diese Seite gibt es nicht.</p>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link to={ZURUECK}>Zur Verwaltung</Link>
-        </Button>
-      </div>
-    );
+    return <NichtDa text="Diese Seite gibt es nicht." zurueck={ZURUECK} ziel="Zur Verwaltung" />;
   }
 
   const zustand = sprachstand(fassung);

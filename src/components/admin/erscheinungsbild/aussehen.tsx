@@ -1,8 +1,8 @@
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { TEXT_SCHRIFTEN, UEBERSCHRIFT_SCHRIFTEN } from "@/lib/schriften";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 import { Abschnitt, Farbwahl, FarbeGedaempft, SchriftfarbeHervorhebung, BildKasten } from "./teile";
-import { type Erscheinungsbild } from "./typen";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /** Wie die Seite aussieht: Logo, Symbol, Farben und Schriften. */
 
@@ -15,7 +15,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         hinweis="Logo, Farben und Schriften. Was hier steht, gilt auf der öffentlichen Seite und im Mitgliederbereich."
       >
         <div>
-          <h4 className="text-sm font-medium mb-1">Logo und Symbol</h4>
+          <h3 className="text-sm font-medium mb-1">Logo und Symbol</h3>
           <p className="text-sm text-muted-foreground mb-3">Das Logo steht in der Kopfzeile, das Symbol im Browsertab.</p>
         <div className="grid sm:grid-cols-2 gap-6">
           {/* Beide zeigen, was gerade wirkt, nicht „leer“: Das Favicon liegt
@@ -66,7 +66,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         </div>
 
         <div className="pt-5 mt-5 border-t">
-          <h4 className="text-sm font-medium mb-1">Farben</h4>
+          <h3 className="text-sm font-medium mb-1">Farben</h3>
           <p className="text-sm text-muted-foreground mb-3">Eure Farbe zieht sich durch die ganze Seite: Knöpfe, Links und Hervorhebungen.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <Farbwahl
@@ -106,35 +106,27 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
         </div>
 
         <div className="pt-5 mt-5 border-t">
-          <h4 className="text-sm font-medium mb-1">Schriften</h4>
+          <h3 className="text-sm font-medium mb-1">Schriften</h3>
           <p className="text-sm text-muted-foreground mb-3">Alle Schriften stehen unter einer freien Lizenz.</p>
         <div className="grid sm:grid-cols-2 gap-4">
           <div>
             <Beschriftung label="Überschriften" labelClassName="text-sm">
-              <Select value={entwurf.font_headings} onValueChange={(v) => setze({ font_headings: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {UEBERSCHRIFT_SCHRIFTEN.map((s) => (
-                    <SelectItem key={s.name} value={s.name}>
-                      {s.name} – {s.beschreibung}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={entwurf.font_headings}
+                onWechsel={(v) => setze({ font_headings: v })}
+                optionen={UEBERSCHRIFT_SCHRIFTEN.map((s) => ({ wert: s.name, label: `${s.name} – ${s.beschreibung}` }))}
+                className="h-10"
+              />
             </Beschriftung>
           </div>
           <div>
             <Beschriftung label="Fließtext" labelClassName="text-sm">
-              <Select value={entwurf.font_body} onValueChange={(v) => setze({ font_body: v })}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {TEXT_SCHRIFTEN.map((s) => (
-                    <SelectItem key={s.name} value={s.name}>
-                      {s.name} – {s.beschreibung}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={entwurf.font_body}
+                onWechsel={(v) => setze({ font_body: v })}
+                optionen={TEXT_SCHRIFTEN.map((s) => ({ wert: s.name, label: `${s.name} – ${s.beschreibung}` }))}
+                className="h-10"
+              />
             </Beschriftung>
           </div>
         </div>

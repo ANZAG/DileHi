@@ -8,6 +8,7 @@
 
 import { seitentexte, sprachPfad } from "./sprachen.mjs";
 import { veranstalterAdresse } from "./auftritte.mjs";
+import { maskiereHtml } from "./html.mjs";
 
 /** Die Startseite liegt unter der blanken Adresse, nicht unter /startseite. */
 export function pfadVon(slug) {
@@ -55,8 +56,6 @@ const ERLAUBT = new Set([
 ]);
 const OHNE_ENDE = new Set(["br"]);
 
-const escHtml = (t) => String(t).replace(/[&<>"']/g, (z) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[z]);
-
 /**
  * Kürzt HTML aus dem Editor auf das Nötigste.
  *
@@ -94,7 +93,7 @@ export function saeubern(html) {
     if (name === "a") {
       const href = /\shref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'>]+))/i.exec(m[3]);
       const ziel = href ? (href[1] ?? href[2] ?? href[3] ?? "").trim() : "";
-      aus += /^(https?:|mailto:|tel:|\/(?!\/)|#)/i.test(ziel) ? `<a href="${escHtml(ziel)}">` : "<a>";
+      aus += /^(https?:|mailto:|tel:|\/(?!\/)|#)/i.test(ziel) ? `<a href="${maskiereHtml(ziel)}">` : "<a>";
     } else {
       aus += `<${name}>`;
     }
@@ -135,8 +134,8 @@ function eintrag(obj, ebene, teile) {
     teile.push({ art: "kopf", ebene, text: kopf.trim() });
     for (const k of koerper) teile.push(absatz(k));
   } else {
-    const zeile = [kopf, ...koerper].filter(Boolean).map((t) => nurText(istHtml(t) ? saeubern(t) : escHtml(t)));
-    if (zeile.length) teile.push({ art: "html", html: `<p>${escHtml(zeile.join(" – "))}</p>` });
+    const zeile = [kopf, ...koerper].filter(Boolean).map((t) => nurText(istHtml(t) ? saeubern(t) : maskiereHtml(t)));
+    if (zeile.length) teile.push({ art: "html", html: `<p>${maskiereHtml(zeile.join(" – "))}</p>` });
   }
   for (const wert of Object.values(obj)) {
     if (Array.isArray(wert)) liste(wert, ebene + 1, teile);
@@ -150,7 +149,7 @@ function liste(werte, ebene, teile) {
 }
 
 function absatz(t) {
-  return istHtml(t) ? { art: "html", html: saeubern(t) } : { art: "html", html: `<p>${escHtml(t.trim())}</p>` };
+  return istHtml(t) ? { art: "html", html: saeubern(t) } : { art: "html", html: `<p>${maskiereHtml(t.trim())}</p>` };
 }
 
 /**
@@ -166,9 +165,9 @@ function abbildung(bild, unterschrift) {
     : "";
   const alt = String(bild.alt ?? "").trim() || String(unterschrift ?? "").trim();
   const zeile = typeof unterschrift === "string" && unterschrift.trim()
-    ? `<figcaption>${escHtml(unterschrift.trim())}</figcaption>`
+    ? `<figcaption>${maskiereHtml(unterschrift.trim())}</figcaption>`
     : "";
-  return `<figure><img src="${escHtml(bild.src)}" alt="${escHtml(alt)}"${masse} loading="lazy" decoding="async" />${zeile}</figure>`;
+  return `<figure><img src="${maskiereHtml(bild.src)}" alt="${maskiereHtml(alt)}"${masse} loading="lazy" decoding="async" />${zeile}</figure>`;
 }
 
 /**
@@ -186,11 +185,11 @@ function auftritteTeile(props) {
   if (wert(props, "einleitung")) teile.push(absatz(wert(props, "einleitung")));
   const zeilen = eintraege.map((a) => {
     const adresse = veranstalterAdresse(a.ziel);
-    const name = escHtml(wert(a, "name"));
-    const gastgeber = name && adresse ? `<a href="${escHtml(adresse)}">${name}</a>` : name;
-    const kopf = [wert(a, "jahre"), wert(a, "titel")].filter(Boolean).map(escHtml).join(" – ");
-    const wo = [escHtml(wert(a, "ort")), gastgeber].filter(Boolean).join(", ");
-    const was = wert(a, "text") ? ` ${escHtml(wert(a, "text"))}` : "";
+    const name = maskiereHtml(wert(a, "name"));
+    const gastgeber = name && adresse ? `<a href="${maskiereHtml(adresse)}">${name}</a>` : name;
+    const kopf = [wert(a, "jahre"), wert(a, "titel")].filter(Boolean).map(maskiereHtml).join(" – ");
+    const wo = [maskiereHtml(wert(a, "ort")), gastgeber].filter(Boolean).join(", ");
+    const was = wert(a, "text") ? ` ${maskiereHtml(wert(a, "text"))}` : "";
     return `<li><strong>${kopf}</strong>${wo ? ` (${wo})` : ""}${was}</li>`;
   });
   teile.push({ art: "html", html: `<ul>\n${zeilen.join("\n")}\n</ul>` });
@@ -253,8 +252,8 @@ export function seitenInhalt(daten, bilder) {
   const html = teile
     .map((t) => {
       if (t.art !== "kopf") return t.html;
-      if (t === erste) { h1 = true; return `<h1>${escHtml(t.text)}</h1>`; }
-      return `<h${t.ebene}>${escHtml(t.text)}</h${t.ebene}>`;
+      if (t === erste) { h1 = true; return `<h1>${maskiereHtml(t.text)}</h1>`; }
+      return `<h${t.ebene}>${maskiereHtml(t.text)}</h${t.ebene}>`;
     })
     .filter((h) => h && h !== "<p></p>")
     .join("\n");

@@ -2,7 +2,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
-import { frei, istUeberfaellig, type Ausleihe } from "@/hooks/useInventar";
+import { frei, istUeberfaellig, type Ausleihe } from "@/lib/inventar";
 
 /**
  * Inventar und Ausleihe.

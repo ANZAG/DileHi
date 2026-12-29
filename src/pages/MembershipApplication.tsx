@@ -10,10 +10,12 @@ import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
 import { useBranding } from "@/hooks/useBranding";
 import { useAntragstexte, fuelleText } from "@/hooks/useAntragstexte";
-import { useBeitragsmodell, beitragsTextSchluessel } from "@/hooks/useBeitragsmodell";
+import { useBeitragsmodell } from "@/hooks/useBeitragsmodell";
 import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
 import FormFieldRenderer, { type Feldzweck } from "@/components/event-forms/FormFieldRenderer";
 import { fehlermeldung } from "@/lib/fehlermeldung";
+import { betragDe, euro } from "@/lib/geld";
+import { beitragsTextSchluessel } from "@/lib/beitragsstufen";
 
 /**
  * Was der Browser in ein Kernfeld selbst eintragen darf. Wer sein Adressbuch
@@ -109,6 +111,32 @@ function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean
   );
 }
 
+/** Eine Zustimmung, ohne die der Antrag nicht abgeht. */
+function Zustimmung({ feld, text, verlinken, gegeben, onWechsel }: {
+  /** Name, unter dem die Prüfung das Feld findet und anspringt. */
+  feld: string;
+  text: string;
+  /** Macht das Wort „Satzung“ im Text zum Link. */
+  verlinken: boolean;
+  gegeben: boolean;
+  onWechsel: (gegeben: boolean) => void;
+}) {
+  return (
+    <label data-feld={feld} className="flex items-start gap-3 cursor-pointer">
+      <input
+        type="checkbox"
+        aria-required="true"
+        checked={gegeben}
+        onChange={(e) => onWechsel(e.target.checked)}
+        className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
+      />
+      <span className="text-sm">
+        <MitSatzungslink text={text} verlinken={verlinken} /> *
+      </span>
+    </label>
+  );
+}
+
 const MembershipApplication = () => {
   const [form, setForm] = useState({
     salutation: "",
@@ -178,7 +206,6 @@ const MembershipApplication = () => {
       .catch(() => undefined);
   }, []);
 
-  const fmt = (n: number) => n.toFixed(2).replace(".", ",") + " \u20AC";
   // Die Textbausteine des Antrags mit den aktuellen Werten. Sie stehen
   // wortgleich auf dem PDF, das daraus entsteht. Fehlen sie, bleibt der
   // Abschnitt leer statt kaputt.
@@ -186,7 +213,7 @@ const MembershipApplication = () => {
   // gilt der Rückfall aus der Datenbank – derselbe, der auch im PDF steht.
   const gewaehlteArt = arten.find((a) => a.key === form.membership_type);
   const betrag = gewaehlteArt?.amount ?? rate;
-  const werte = { verein: org_name, beitrag: betrag.toFixed(2).replace(".", ",") };
+  const werte = { verein: org_name, beitrag: betragDe(betrag) };
   const zeilen = (key: string) =>
     fuelleText(texte[key]?.body ?? "", werte)
       .split("\n")
@@ -198,9 +225,6 @@ const MembershipApplication = () => {
   const erklaerung = [...zeilen("erklaerung"), ...zeilen(beitragsTextSchluessel(modell))];
   const zustimmungen = zeilen("zustimmungen");
   const datenschutz = zeilen("datenschutz").join(" ");
-
-  const halfFmt = (n: number) =>
-    (Math.round((n / 2) * 100) / 100).toFixed(2).replace(".", ",") + " \u20AC";
 
   // Pflichtfelder legt die Verwaltung fest, nicht eine feste Liste hier – sonst
   // liefen Einstellung und Prüfung auseinander.
@@ -366,7 +390,7 @@ const MembershipApplication = () => {
                     options={arten.map((a) => ({
                       value: a.key,
                       label: modell === "fest" && a.amount !== null
-                        ? `${a.label} (${fmt(a.amount)})`
+                        ? `${a.label} (${euro(a.amount)})`
                         : a.label,
                     }))}
                     onChange={(v) => set("membership_type", v)}
@@ -380,7 +404,7 @@ const MembershipApplication = () => {
               {modell === "fest" && (
                 <>
                   <div className="p-3 rounded-md bg-muted/50 text-sm text-muted-foreground">
-                    Jahresbeitrag <strong className="text-foreground">{fmt(betrag)}</strong>
+                    Jahresbeitrag <strong className="text-foreground">{euro(betrag)}</strong>
                   </div>
 
                   <div className="space-y-1">
@@ -390,8 +414,8 @@ const MembershipApplication = () => {
                       name="contribution_interval"
                       value={form.contribution_interval}
                       options={[
-                        { value: "jaehrlich", label: `Jährlich (${fmt(betrag)})` },
-                        { value: "halbjaehrlich", label: `Halbjährlich (2 × ${halfFmt(betrag)})` },
+                        { value: "jaehrlich", label: `Jährlich (${euro(betrag)})` },
+                        { value: "halbjaehrlich", label: `Halbjährlich (2 × ${euro(betrag / 2)})` },
                       ]}
                       onChange={(v) => set("contribution_interval", v)}
                     />
@@ -437,31 +461,21 @@ const MembershipApplication = () => {
                 </div>
               )}
 
-              <label data-feld="satzung" className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  aria-required="true"
-                  checked={form.statutes_accepted}
-                  onChange={(e) => set("statutes_accepted", e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
-                />
-                <span className="text-sm">
-                  <MitSatzungslink text={zustimmungen[0] ?? ""} verlinken={statutes_link} /> *
-                </span>
-              </label>
+              <Zustimmung
+                feld="satzung"
+                text={zustimmungen[0] ?? ""}
+                verlinken={statutes_link}
+                gegeben={form.statutes_accepted}
+                onWechsel={(gegeben) => set("statutes_accepted", gegeben)}
+              />
 
-              <label data-feld="datenverarbeitung" className="flex items-start gap-3 cursor-pointer">
-                <input
-                  type="checkbox"
-                  aria-required="true"
-                  checked={form.data_processing_accepted}
-                  onChange={(e) => set("data_processing_accepted", e.target.checked)}
-                  className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
-                />
-                <span className="text-sm">
-                  <MitSatzungslink text={zustimmungen[1] ?? ""} verlinken={statutes_link} /> *
-                </span>
-              </label>
+              <Zustimmung
+                feld="datenverarbeitung"
+                text={zustimmungen[1] ?? ""}
+                verlinken={statutes_link}
+                gegeben={form.data_processing_accepted}
+                onWechsel={(gegeben) => set("data_processing_accepted", gegeben)}
+              />
 
               {datenschutz && <p className="text-xs text-muted-foreground">{datenschutz}</p>}
 

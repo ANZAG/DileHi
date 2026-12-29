@@ -1,15 +1,15 @@
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { CalendarDays, Coins, MessagesSquare, Vote, type LucideIcon } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { ladeVeranstaltungen, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { forumSchluessel, ladeUngeleseneThemen } from "@/daten/forum";
 import { ladeAbstimmungen, ladeMeineStimmen, wahlSchluessel } from "@/daten/wahlen";
 import { ladeMeineBeitraege, mitgliedSchluessel } from "@/daten/mitglieder";
 import { naechsterTermin, offeneAbstimmungen, offeneBeitraege } from "@/lib/neuigkeiten";
+import { moduleOn } from "@/lib/module";
+import { nachMuster } from "@/lib/datumsmuster";
 
 type Hinweis = { schluessel: string; to: string; icon: LucideIcon; text: string };
 
@@ -62,7 +62,7 @@ export function DasIstNeu() {
 
   const termin = an("events") && termine ? naechsterTermin(termine) : null;
   if (termin) {
-    const tag = format(parseISO(termin.start_date), termin.all_day ? "EEEE, d. MMMM" : "EEEE, d. MMMM, HH:mm 'Uhr'", { locale: de });
+    const tag = nachMuster(termin.start_date, termin.all_day ? "EEEE, d. MMMM" : "EEEE, d. MMMM, HH:mm 'Uhr'");
     hinweise.push({
       schluessel: "termin", icon: CalendarDays,
       to: `/intern/veranstaltungen?termin=${termin.id}`,

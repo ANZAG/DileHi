@@ -11,11 +11,10 @@ import { useAuth } from "@/hooks/useAuth";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { formatDistanceToNow, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { forumSchluessel, ladeRubriken, ladeRubrikStaende, ladeUngeleseneThemen, speichereRubrik } from "@/daten/forum";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
+import { Themenzeile } from "@/components/forum/Themenzeile";
 
 /**
  * Auswählbare Symbole für Rubriken. Eine feste Liste statt `import * as Icons`,
@@ -79,8 +78,7 @@ export default function Forum() {
         description: "Die Moderation schaltet die Rubrik frei, dann erscheint sie hier.",
       });
     },
-    onError: (err: Error) =>
-      toast({ title: "Vorschlag fehlgeschlagen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Vorschlag fehlgeschlagen" },
   });
 
   const active = categories.filter((c) => c.status === "aktiv");
@@ -149,28 +147,7 @@ export default function Forum() {
             </div>
           ) : (
             <ul className="divide-y rounded-lg border bg-card overflow-hidden">
-              {ungelesen.map((t) => (
-                <li key={t.id}>
-                  <Link
-                    to={`/intern/forum/thema/${t.id}`}
-                    className="flex items-center gap-3 p-4 hover:bg-muted/40 transition-colors group"
-                  >
-                    <span className="h-2 w-2 rounded-full bg-primary shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-semibold group-hover:text-primary transition-colors break-words">
-                        {t.title}
-                      </span>
-                      <span className="block text-xs text-muted-foreground mt-0.5">
-                        {rubrikName(t.category_id)} · letzter Beitrag{" "}
-                        {formatDistanceToNow(parseISO(t.last_post_at), { locale: de, addSuffix: true })}
-                      </span>
-                    </span>
-                    <span className="text-xs text-muted-foreground shrink-0 tabular-nums">
-                      {t.post_count} {t.post_count === 1 ? "Beitrag" : "Beiträge"}
-                    </span>
-                  </Link>
-                </li>
-              ))}
+              {ungelesen.map((t) => <Themenzeile key={t.id} thema={t} herkunft={rubrikName(t.category_id)} neu />)}
             </ul>
           )
         ) : isLoading ? (

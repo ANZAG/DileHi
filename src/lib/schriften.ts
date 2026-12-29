@@ -173,7 +173,7 @@ export function schriftStapel(name: string): string {
   return findeSchrift(name)?.stapel ?? `"${name}"`;
 }
 
-export function findeSchrift(name: string | null | undefined): Schriftart | null {
+function findeSchrift(name: string | null | undefined): Schriftart | null {
   if (!name) return null;
   return [...UEBERSCHRIFT_SCHRIFTEN, ...TEXT_SCHRIFTEN].find((s) => s.name === name) ?? null;
 }

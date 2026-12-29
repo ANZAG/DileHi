@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, Navigate, Link } from "react-router-dom";
-import { EINBLENDEN } from "@/lib/einblenden";
-import { Lock, Loader2, ArrowLeft } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { useQuery } from "@tanstack/react-query";
@@ -10,6 +9,8 @@ import { einstellungSchluessel, ladeEinrichtungNoetig } from "@/daten/einstellun
 import { useToast } from "@/hooks/use-toast";
 import { weiterNachAnmeldung } from "@/lib/weiter";
 import SEO from "@/components/SEO";
+import { Zugangskarte, Zugangsknopf, ZUGANGSFORMULAR } from "@/components/Zugangskarte";
+import { anmeldefehler, type Anmeldefehler } from "@/lib/anmeldefehler";
 
 const Login = () => {
   const [email, setEmail] = useState("");
@@ -57,22 +58,20 @@ const Login = () => {
     return <Navigate to={weiterNachAnmeldung(window.location.search)} replace />;
   }
 
+  const meldungen: Record<Anmeldefehler, { title: string; description: string }> = {
+    gesperrt: { title: "Zugang deaktiviert", description: `Dein Konto ist derzeit deaktiviert. Bitte ${anWen}.` },
+    zu_oft: { title: "Zu viele Versuche", description: "Warte ein paar Minuten und versuch es dann noch einmal." },
+    nicht_erreichbar: { title: "Keine Verbindung", description: "Prüfe deine Internetverbindung und versuch es noch einmal." },
+    falsch: { title: "Anmeldung fehlgeschlagen", description: "E-Mail oder Passwort ist falsch." },
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
     const { error } = await signIn(email, password);
     setLoading(false);
     if (error) {
-      const msg = (error.message || "").toLowerCase();
-      const isBanned = msg.includes("banned") || msg.includes("disabled") || msg.includes("user is")
-        || msg.includes("not allowed");
-      toast({
-        title: isBanned ? "Zugang deaktiviert" : "Anmeldung fehlgeschlagen",
-        description: isBanned
-          ? `Dein Konto ist derzeit deaktiviert. Bitte ${anWen}.`
-          : "E-Mail oder Passwort ist falsch.",
-        variant: "destructive",
-      });
+      toast({ ...meldungen[anmeldefehler(error)], variant: "destructive" });
     } else {
       navigate(weiterNachAnmeldung(window.location.search));
     }
@@ -102,19 +101,12 @@ const Login = () => {
 
   if (forgotMode) {
     return (
-      <div className="min-h-[70vh] flex items-center justify-center px-4">
+      <Zugangskarte
+        titel="Passwort vergessen"
+        text="Gib deine E-Mail-Adresse ein, um einen Link zum Zurücksetzen zu erhalten."
+      >
         {kopf}
-        <div className={`${EINBLENDEN} w-full max-w-sm`}>
-          <div className="text-center mb-8">
-            <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
-              <Lock size={24} />
-            </div>
-            <h1 className="font-serif text-2xl font-bold">Passwort vergessen</h1>
-            <p className="text-sm text-muted-foreground mt-2">
-              Gib deine E-Mail-Adresse ein, um einen Link zum Zurücksetzen zu erhalten.
-            </p>
-          </div>
-          <form onSubmit={handleForgotPassword} className="p-6 rounded-lg border bg-card space-y-4">
+          <form onSubmit={handleForgotPassword} className={ZUGANGSFORMULAR}>
             <div>
               <label htmlFor="forgot-email" className="text-sm font-medium mb-1.5 block">E-Mail</label>
               <input
@@ -128,14 +120,7 @@ const Login = () => {
                 className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
               />
             </div>
-            <button
-              type="submit"
-              disabled={forgotLoading}
-              className="w-full h-10 rounded-md bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2"
-            >
-              {forgotLoading && <Loader2 size={16} className="animate-spin" />}
-              Link senden
-            </button>
+            <Zugangsknopf laeuft={forgotLoading}>Link senden</Zugangsknopf>
             <button
               type="button"
               onClick={() => setForgotMode(false)}
@@ -144,24 +129,13 @@ const Login = () => {
               <ArrowLeft size={14} /> Zurück zur Anmeldung
             </button>
           </form>
-        </div>
-      </div>
+      </Zugangskarte>
     );
   }
 
   return (
-    <div className="min-h-[70vh] flex items-center justify-center px-4">
+    <Zugangskarte titel="Mitgliederbereich" text="Der interne Bereich ist nur für Mitglieder zugänglich.">
       {kopf}
-      <div className={`${EINBLENDEN} w-full max-w-sm`}>
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary/10 text-primary mb-4">
-            <Lock size={24} />
-          </div>
-          <h1 className="font-serif text-2xl font-bold">Mitgliederbereich</h1>
-          <p className="text-sm text-muted-foreground mt-2">
-            Der interne Bereich ist nur für Mitglieder zugänglich.
-          </p>
-        </div>
         {einrichtungNoetig && (
           <div className="mb-6 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm">
             <p className="font-medium mb-1">Diese Installation ist noch nicht eingerichtet.</p>
@@ -174,7 +148,7 @@ const Login = () => {
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="p-6 rounded-lg border bg-card space-y-4">
+        <form onSubmit={handleSubmit} className={ZUGANGSFORMULAR}>
           <div>
             <label htmlFor="login-email" className="text-sm font-medium mb-1.5 block">E-Mail</label>
             <input
@@ -201,14 +175,7 @@ const Login = () => {
               className="flex h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
             />
           </div>
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full h-10 rounded-md bg-primary text-primary-foreground font-medium text-sm hover:bg-primary/90 transition-colors disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {loading && <Loader2 size={16} className="animate-spin" />}
-            Anmelden
-          </button>
+          <Zugangsknopf laeuft={loading}>Anmelden</Zugangsknopf>
           <button
             type="button"
             onClick={() => setForgotMode(true)}
@@ -217,8 +184,7 @@ const Login = () => {
             Passwort vergessen?
           </button>
         </form>
-      </div>
-    </div>
+    </Zugangskarte>
   );
 };
 

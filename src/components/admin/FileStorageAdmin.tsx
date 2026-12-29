@@ -10,6 +10,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useKategorien } from "@/hooks/useKategorien";
 import { invokeFunction } from "@/lib/functionError";
+import { uhrzeitDe } from "@/lib/datum";
 
 
 /**
@@ -91,7 +92,7 @@ function Verschieben() {
 
   return (
     <div className="space-y-3 border-t pt-6">
-      <h3 className="font-medium">Vorhandene Dateien verschieben</h3>
+      <h2 className="font-medium">Vorhandene Dateien verschieben</h2>
       <p className="text-sm text-muted-foreground">
         {offen.length === 0
           ? "Alle Dateien der Quellensammlung liegen in SharePoint."
@@ -231,14 +232,14 @@ function Posteingang() {
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium">Eingangskorb</h3>
+        <h2 className="font-medium">Eingangskorb</h2>
         {/* SharePoint meldet nicht von sich aus, wenn jemand etwas in den
             Ordner legt. Gelesen wird beim Öffnen der Seite und beim Zurückkehren
             in den Tab – und hier, wenn man gerade etwas hineingezogen hat. */}
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           {dataUpdatedAt > 0 && (
             <span>
-              Stand {new Date(dataUpdatedAt).toLocaleTimeString("de-DE", { hour: "2-digit", minute: "2-digit" })} Uhr
+              Stand {uhrzeitDe(dataUpdatedAt)} Uhr
             </span>
           )}
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching || laeuft}>

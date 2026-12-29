@@ -4,7 +4,7 @@ import { Maximize2, Minus, Plus, Printer, RefreshCw, Tent, X } from "lucide-reac
 import { Button } from "@/components/ui/button";
 import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CLUB_TENTS } from "@/components/event-forms/types";
+import { CLUB_TENTS } from "@/lib/formularfelder";
 import { druckeLagerplan } from "./druckeLagerplan";
 import { passtAuf, standflaeche, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
 import { vereinszelt, type TentItem } from "./lagerzelte";
@@ -64,9 +64,9 @@ export default function EvalAreaCalculator({
 
   return (
     <div className="border rounded-lg p-4 mb-6" ref={blatt}>
-      <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
+      <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
         <Tent size={18} /> Flächenrechner & Lagerplan
-      </h3>
+      </h2>
 
       {zelte.length === 0 && !plan.bild ? (
         <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">

@@ -9,10 +9,10 @@ import { SEITE } from "@/lib/layout";
 import { Seitenkopf, type Krume, type SeitenkopfProps } from "@/components/intern/Seitenkopf";
 import {
   EINORDNUNG_LINK, RECHTE, STATUS, STUFE, belegeAlsFussnoten, datierungText, fuerLesende, kartenVerlinken,
-  type KartenStatus, type Rechte, type Stufe,
+  type KartenStatus, type Rechte, type Stufe, type Bild,
 } from "@/lib/bibliothek";
 import {
-  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useTafeln, useThemen, useVerweise, type Bild,
+  useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
 
 export type { Krume };

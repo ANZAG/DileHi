@@ -1,7 +1,8 @@
 import {
   CLUB_TENTS, TENT_TYPES, alsAntwort,
   type FormAnswer, type FormField, type FormResponse, type ZeltAntwort,
-} from "@/components/event-forms/types";
+} from "@/lib/formularfelder";
+import { zahlAus } from "@/lib/geld";
 
 /** Ein Zelt im Lagerplan. */
 export interface TentItem {
@@ -60,7 +61,7 @@ const VEREINSZONEN: Record<string, string> = {
 };
 
 const zahl = (w: Zahlwert) => {
-  const n = Number(String(w ?? "").replace(",", "."));
+  const n = zahlAus(String(w ?? ""));
   return Number.isFinite(n) && n > 0 ? n : 0;
 };
 

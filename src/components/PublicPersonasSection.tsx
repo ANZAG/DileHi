@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEinblenden } from "@/lib/einblenden";
-import { supabase } from "@/integrations/supabase/client";
 import { darstellungSchluessel, ladeOeffentlicheSteckbriefe, type OeffentlicherSteckbrief } from "@/daten/darstellungen";
+import { galerieAdresse } from "@/daten/ablage";
 
 type PublicPersona = OeffentlicherSteckbrief;
 
@@ -54,7 +54,7 @@ export default function PublicPersonasSection({
   }, {});
 
   const imageUrl = (path: string) =>
-    supabase.storage.from("gallery").getPublicUrl(path).data.publicUrl;
+    galerieAdresse(path);
 
   return (
     <section className={rahmen ?? "container mx-auto py-16 md:py-24 max-w-4xl"}>

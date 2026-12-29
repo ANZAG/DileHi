@@ -4,6 +4,8 @@
 // als Parameter bzw. aus Umgebungsvariablen, damit die Feeds in einer
 // eigenständigen Installation ohne Codeänderung nutzbar sind.
 
+import { corsHeaders } from "./http.ts";
+
 export interface IcalEvent {
   id: string;
   title: string;
@@ -23,6 +25,14 @@ export interface IcalCalendar {
   description?: string;
   /** Dateiname für den Download. */
   filename: string;
+}
+
+/** Die Spalten von `events`, aus denen ein Kalendereintrag entsteht. */
+export const ICAL_SPALTEN = "id, title, description, location, start_date, end_date, all_day, created_at, updated_at";
+
+/** Der Kalender als Antwort, so wie Kalenderprogramme ihn abonnieren. */
+export function kalenderAntwort(events: IcalEvent[], kalender: IcalCalendar): Response {
+  return new Response(buildIcal(events, kalender), { headers: icalResponseHeaders(kalender.filename, corsHeaders) });
 }
 
 /** IANA-Zeitzone, in der Termine eingegeben werden. */

@@ -6,7 +6,7 @@
 // dort läge sonst das vorgegebene Zeichen.
 
 import { PNG } from "pngjs";
-import { html } from "./vorabSeiten.mjs";
+import { maskiereHtml as html } from "../src/lib/html.mjs";
 
 /** Unter dieser Kantenlänge wäre ein grosses App-Symbol nur noch unscharf. */
 const MINDESTENS_FUER_APP = 180;

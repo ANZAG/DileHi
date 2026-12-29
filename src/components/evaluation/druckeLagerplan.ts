@@ -1,4 +1,4 @@
-import { maskiereHtml } from "@/lib/betonung";
+import { maskiereHtml } from "@/lib/html.mjs";
 import type { Umriss } from "./lagerflaeche";
 
 const meter = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");

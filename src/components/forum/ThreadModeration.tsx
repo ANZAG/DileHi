@@ -38,8 +38,7 @@ export default function ThreadModeration({ thread }: { thread: ForumThread }) {
       setUmbenennen(false);
       frisch();
     },
-    onError: (err: Error) =>
-      toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   const entfernen = useMutation({
@@ -49,8 +48,7 @@ export default function ThreadModeration({ thread }: { thread: ForumThread }) {
       frisch();
       navigate("/intern/forum");
     },
-    onError: (err: Error) =>
-      toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   // Zu einer laufenden Veranstaltung gehört die Absprache dazu: Sie wird nicht

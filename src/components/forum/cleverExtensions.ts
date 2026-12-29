@@ -10,7 +10,7 @@ import { Extension, InputRule, Mark, mergeAttributes } from "@tiptap/core";
  * steht nur `data-farbe="rot"` statt CSS, das durch die Säuberung müsste; den
  * Farbton für hellen und dunklen Modus bestimmt das Stylesheet.
  */
-export const FARBWOERTER: Record<string, string> = {
+const FARBWOERTER: Record<string, string> = {
   rot: "rot",
   rote: "rot",
   roter: "rot",
@@ -160,7 +160,7 @@ export const Textfarbe = Mark.create({
  * Zeichenfolgen, die beim Tippen zum Smiley werden – nur eindeutige. „:/“ fehlt
  * wegen „https://“, „8)“ wegen „siehe Punkt 8)“.
  */
-export const SMILEYS: Record<string, string> = {
+const SMILEYS: Record<string, string> = {
   ":)": "🙂",
   ":-)": "🙂",
   ":(": "🙁",

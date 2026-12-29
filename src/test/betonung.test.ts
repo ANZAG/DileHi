@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { betonung, maskiereHtml } from "@/lib/betonung";
+import { betonung } from "@/lib/betonung";
+import { maskiereHtml } from "@/lib/html.mjs";
 
 describe("Betonung in Quellenangaben", () => {
   it("setzt Sternchen kursiv", () => {

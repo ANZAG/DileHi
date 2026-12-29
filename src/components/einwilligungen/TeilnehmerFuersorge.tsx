@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CameraOff, ChevronDown, HeartPulse } from "lucide-react";
-import { moduleOn, useModule } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import { einwilligungSchluessel, ladeFuersorge, type Fuersorge } from "@/daten/einwilligungen";
+import { moduleOn } from "@/lib/module";
 
 
 type Zeile = Fuersorge;

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { installation } from "./hilfe/buehne";
+import { abfragenAls, installation, kontoAnlegen } from "./hilfe/buehne";
 
 /**
  * Was die Oberfläche nicht zeigt, darf auch eine direkte Abfrage der
@@ -14,28 +14,15 @@ const FREMD = "de7a1100-0000-4000-8000-000000000003";
 
 let db: PGlite;
 
-/** Eine Abfrage mit der Rolle und dem Konto, mit denen die Schnittstelle sie stellte. */
-async function als<T>(wer: string | null, sql: string, werte: unknown[] = []): Promise<T[]> {
-  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [wer ?? ""]);
-  await db.exec(`set role ${wer ? "authenticated" : "anon"}`);
-  try {
-    return (await db.query<T>(sql, werte)).rows;
-  } finally {
-    await db.exec("reset role");
-    await db.query("select set_config('request.jwt.claim.sub', '', false)");
-  }
-}
+const als = <T>(wer: string | null, sql: string, werte?: unknown[]) => abfragenAls<T>(db, wer, sql, werte);
 
 const eine = async (sql: string, werte: unknown[] = []) => (await db.query<{ id: string }>(sql, werte)).rows[0].id;
 
 beforeAll(async () => {
   db = await installation();
-  await db.exec("grant usage on schema auth to anon, authenticated");
-  for (const [id, rolle] of [[VORSTAND, "officiatus_1"], [MITGLIED, "mitglied"], [FREMD, null]] as const) {
-    await db.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [id, `${id}@example.org`]);
-    await db.query("insert into public.profiles (id, display_name) values ($1, 'Probe') on conflict (id) do nothing", [id]);
-    if (rolle) await db.query("insert into public.user_roles (user_id, role) values ($1, $2) on conflict do nothing", [id, rolle]);
-  }
+  await kontoAnlegen(db, VORSTAND, "officiatus_1");
+  await kontoAnlegen(db, MITGLIED, "mitglied");
+  await kontoAnlegen(db, FREMD, null);
   await db.exec(`
     insert into public.role_permissions (role, permission, granted) values
       ('officiatus_1', 'elections.manage', true), ('officiatus_1', 'site.layout_edit', true),

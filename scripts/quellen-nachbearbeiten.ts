@@ -72,7 +72,7 @@ import type { Sitzung } from "../src/lib/scan/speicher";
 import { fuerSalatPruefung, istZeichensalat, ohneWiederkehrendeZeilen, spracheRaten, textMasse, wortartig, zaehlungBereiche, zaehlungFinden, type Bereich } from "../src/lib/scan/text";
 
 const MODUS = (process.env.MODUS ?? "pruefen").trim();
-// „nachts“ ist der alte Name: Der Lauf geht inzwischen alle Viertelstunde.
+// „nachts“ und „auftraege“ meinen dasselbe: den Lauf, der alle Viertelstunde geht.
 const NACHTS = MODUS === "auftraege" || MODUS === "nachts";
 const NEU_BAUEN = MODUS === "probe" || MODUS === "verbessern" || NACHTS || MODUS.startsWith("austauschen");
 const LIEST = MODUS === "text" || NEU_BAUEN;

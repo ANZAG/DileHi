@@ -1,5 +1,5 @@
-import { anmeldung } from "../_shared/authz.ts";
-import { corsHeadersMit } from "../_shared/http.ts";
+import { anmeldung, requireMember } from "../_shared/authz.ts";
+import { bediene, corsHeadersMit, json as jsonAntwort } from "../_shared/http.ts";
 import { beantworte } from "./protokoll.ts";
 import { WERKZEUGE } from "./werkzeuge.ts";
 
@@ -22,14 +22,9 @@ const HINWEISE =
   "Ankündigungen vor dem Anlegen kurz bestätigen lassen.";
 
 const json = (daten: unknown, status = 200, kopf: Record<string, string> = {}) =>
-  new Response(JSON.stringify(daten), {
-    status,
-    headers: { ...KOPF, "Content-Type": "application/json", ...kopf },
-  });
+  jsonAntwort(daten, status, { ...KOPF, ...kopf });
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: KOPF });
-
+bediene("mcp", async (req) => {
   const basis = Deno.env.get("SUPABASE_URL")!.replace(/\/+$/, "");
   const adresse = `${basis}/functions/v1/mcp`;
   const beschreibung = `${adresse}/.well-known/oauth-protected-resource`;
@@ -57,8 +52,7 @@ Deno.serve(async (req) => {
     });
   }
 
-  const { data: mitglied } = await wer.admin.rpc("is_member", { _user_id: wer.user.id });
-  if (mitglied !== true) return json({ error: "Nur für Mitglieder" }, 403);
+  await requireMember(wer);
 
   let nachricht: unknown;
   try {
@@ -69,4 +63,4 @@ Deno.serve(async (req) => {
 
   const antwort = await beantworte(nachricht, WERKZEUGE, wer, HINWEISE);
   return antwort ? json(antwort) : new Response(null, { status: 202, headers: KOPF });
-});
+}, { kopf: KOPF });

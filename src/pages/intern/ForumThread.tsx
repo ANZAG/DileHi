@@ -1,14 +1,11 @@
-import { lazy, Suspense, type ComponentProps } from "react";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { useEffect, useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { Lock, Pin, Archive, Pencil, CalendarDays, BarChart3, Quote, Trash2, RotateCcw } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { Button } from "@/components/ui/button";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
-import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/useAuth";
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import PostBody from "@/components/forum/PostBody";
@@ -23,15 +20,8 @@ import { buildQuote } from "@/components/forum/quote";
 import ThreadModeration from "@/components/forum/ThreadModeration";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
-
-// Der Editor (tiptap, rund 160 kB gepackt) wird nachgeladen; die Beiträge
-// stehen schon da, während er kommt.
-const ForumEditorNachgeladen = lazy(() => import("@/components/forum/ForumEditor"));
-const ForumEditor = (props: ComponentProps<typeof ForumEditorNachgeladen>) => (
-  <Suspense fallback={<div className="h-24 rounded-md border bg-muted/30 animate-pulse" aria-busy="true" />}>
-    <ForumEditorNachgeladen {...props} />
-  </Suspense>
-);
+import { nachMuster } from "@/lib/datumsmuster";
+import { NichtDa } from "@/components/NichtDa";
 
 interface Member { id: string; display_name: string }
 const KEINE_MITGLIEDER: Member[] = [];
@@ -39,7 +29,6 @@ const KEINE_MITGLIEDER: Member[] = [];
 export default function ForumThread() {
   const { threadId } = useParams<{ threadId: string }>();
   const { user, hasPermission } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [reply, setReply] = useState("");
   const [composingPoll, setComposingPoll] = useState(false);
@@ -94,8 +83,7 @@ export default function ForumThread() {
       queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
       queryClient.invalidateQueries({ queryKey: forumSchluessel.thema(threadId) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Beitrag konnte nicht gespeichert werden", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Beitrag konnte nicht gespeichert werden" },
   });
 
   const poll = useMutation({
@@ -116,8 +104,7 @@ export default function ForumThread() {
       setComposingPoll(false);
       queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Konnte nicht angelegt werden", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Konnte nicht angelegt werden" },
   });
 
   const bearbeiten = useMutation({
@@ -133,16 +120,14 @@ export default function ForumThread() {
       setEditBody("");
       queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Änderung nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Änderung nicht gespeichert" },
   });
 
   const entfernen = useMutation({
     mutationFn: ({ id, zurueck }: { id: string; zurueck: boolean }) =>
       zurueck ? stelleBeitragWiederHer(id) : entferneBeitrag(id, user!.id),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) }),
-    onError: (err: Error) =>
-      toast({ title: "Ging nicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Ging nicht" },
   });
 
   const replyIsEmpty = reply.replace(/<[^>]*>/g, "").trim() === "";
@@ -154,12 +139,7 @@ export default function ForumThread() {
   };
 
   if (!thread && !isLoading) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Dieses Thema gibt es nicht, oder es ist für dich nicht sichtbar.</p>
-        <Button variant="outline" className="mt-4" asChild><Link to="/intern/forum">Zum Forum</Link></Button>
-      </div>
-    );
+    return <NichtDa text="Dieses Thema gibt es nicht, oder es ist für dich nicht sichtbar." zurueck="/intern/forum" ziel="Zum Forum" />;
   }
 
   return (
@@ -205,7 +185,7 @@ export default function ForumThread() {
               <header className="flex items-baseline justify-between gap-2 mb-2">
                 <span className="font-medium text-sm">{nameOf(p.created_by)}</span>
                 <span className="text-xs text-muted-foreground shrink-0">
-                  {format(parseISO(p.created_at), "d. MMM yyyy, HH:mm", { locale: de })}
+                  {nachMuster(p.created_at, "d. MMM yyyy, HH:mm")}
                   {p.edited_at && (
                     <span className="inline-flex items-center gap-0.5 ml-1.5" title="Nachträglich bearbeitet">
                       <Pencil size={10} /> bearbeitet

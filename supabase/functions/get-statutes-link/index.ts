@@ -1,47 +1,21 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders } from "../_shared/http.ts";
+import { Abweisung, bediene, json } from "../_shared/http.ts";
+import { dienstzugang } from "../_shared/datenbank.ts";
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response(null, { headers: corsHeaders });
-  }
+/** So lange gilt der Link zur Datei, in Sekunden. */
+const GUELTIG = 60 * 60;
 
-  try {
-    const supabaseUrl = Deno.env.get("SUPABASE_URL")!;
-    const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const admin = createClient(supabaseUrl, serviceRoleKey);
+/**
+ * Leitet zur aktuellen Satzung weiter, damit ein Link im Formular direkt auf
+ * das PDF zeigt. Mit `?format=json` kommt stattdessen die Adresse.
+ */
+bediene("get-statutes-link", async (req) => {
+  const admin = dienstzugang();
+  const { data: pfad, error } = await admin.rpc("get_current_statutes_path");
+  if (error) throw error;
+  if (!pfad) throw new Abweisung("Keine Satzung hinterlegt", 404);
 
-    const { data: path, error: pathErr } = await admin.rpc("get_current_statutes_path");
-    if (pathErr || !path) {
-      return new Response(JSON.stringify({ error: "Keine Satzung hinterlegt" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    const { data: signed, error: signErr } = await admin.storage
-      .from("documents")
-      .createSignedUrl(path as string, 60 * 60); // 1 Stunde gültig
-    if (signErr || !signed) {
-      return new Response(JSON.stringify({ error: "Signed URL Fehler" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Direkter Redirect, damit der Link im Formular einfach auf die PDF zeigt
-    const wantsJson = new URL(req.url).searchParams.get("format") === "json";
-    if (wantsJson) {
-      return new Response(JSON.stringify({ url: signed.signedUrl }), {
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    return Response.redirect(signed.signedUrl, 302);
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : "Unbekannter Fehler";
-    return new Response(JSON.stringify({ error: msg }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-});
+  const { data: datei, error: linkFehler } = await admin.storage.from("documents").createSignedUrl(pfad as string, GUELTIG);
+  if (linkFehler) throw linkFehler;
+  if (new URL(req.url).searchParams.get("format") === "json") return json({ url: datei.signedUrl });
+  return Response.redirect(datei.signedUrl, 302);
+}, { oeffentlich: true });

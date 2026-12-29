@@ -1,7 +1,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom";
 import { AuthProvider } from "@/hooks/useAuth";
 import Layout from "./components/Layout";
@@ -10,11 +10,13 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ModuleRoute from "./components/ModuleRoute";
 import { zwischenspeicherLeeren } from "./lib/recovery";
+import { neuerAbfrageClient } from "./lib/abfragen";
 import { lazyPage } from "./lib/nachladen";
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import InstallHint from "./components/InstallHint";
 import SprachWeiche from "./components/SprachWeiche";
 import { ZUSATZSPRACHEN, nurDeutsch, pfadOhneSprache } from "./lib/sprachen.mjs";
+import { Ladekreis } from "@/components/ui/ladekreis";
 
 // Alle übrigen Seiten werden erst beim Aufruf nachgeladen. Das hält vor allem
 // den Mitgliederbereich aus dem ersten Laden heraus – dort hängen Leaflet
@@ -69,15 +71,7 @@ const EventFormPage        = lazyPage(() => import("./pages/intern/EventFormPage
 const EventRegistrationInternal = lazyPage(() => import("./pages/intern/EventRegistrationInternal"));
 const Auswertungen         = lazyPage(() => import("./pages/intern/Auswertungen"));
 
-const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      staleTime: 1000 * 60 * 2, // 2 minutes
-      refetchOnWindowFocus: false,
-      retry: 1,
-    },
-  },
-});
+const queryClient = neuerAbfrageClient();
 
 /**
  * Platzhalter, während eine Seite nachgeladen wird – gleiche Optik wie
@@ -99,12 +93,7 @@ const PageLoader = () => {
   }, []);
 
   if (!langsam) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <span className="sr-only">Seite wird geladen …</span>
-      </div>
-    );
+    return <Ladekreis className="min-h-screen" />;
   }
 
   return (

@@ -2,6 +2,13 @@ import { useState } from "react";
 import AntragsfelderAdmin from "./AntragsfelderAdmin";
 import { Antragstexte } from "./VorlagenAdmin";
 import SatzungEinstellung from "./SatzungEinstellung";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
+
+const BEREICHE = [
+  { id: "felder", label: "Felder" },
+  { id: "texte", label: "Texte" },
+  { id: "satzung", label: "Satzung" },
+] as const;
 
 /**
  * Alles, was den Aufnahmeantrag ausmacht – Felder und Texte in einer Maske.
@@ -11,7 +18,7 @@ import SatzungEinstellung from "./SatzungEinstellung";
  * prüfen gehört zu „Mitglieder“.
  */
 export default function AufnahmeantragAdmin() {
-  const [bereich, setBereich] = useState<"felder" | "texte" | "satzung">("felder");
+  const [bereich, setBereich] = useState<(typeof BEREICHE)[number]["id"]>("felder");
 
   return (
     <div>
@@ -22,27 +29,7 @@ export default function AufnahmeantragAdmin() {
         </p>
       </div>
 
-      <div className="mb-4 flex flex-wrap gap-1 border-b">
-        {([
-          ["felder", "Felder"],
-          ["texte", "Texte"],
-          ["satzung", "Satzung"],
-        ] as const).map(([id, titel]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setBereich(id)}
-            aria-current={bereich === id ? "true" : undefined}
-            className={`px-3 py-2 text-sm font-medium -mb-px border-b-2 transition-colors ${
-              bereich === id
-                ? "border-primary text-foreground font-semibold"
-                : "border-transparent text-muted-foreground hover:text-foreground"
-            }`}
-          >
-            {titel}
-          </button>
-        ))}
-      </div>
+      <Bereichswahl bereiche={BEREICHE} aktiv={bereich} onWechsel={setBereich} />
 
       {bereich === "felder" && <AntragsfelderAdmin />}
       {bereich === "texte" && <Antragstexte />}

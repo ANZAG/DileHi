@@ -26,9 +26,9 @@ export default function EvalLogistics({
   return (
     <div className="grid sm:grid-cols-2 gap-6 mb-6">
       {hasTransport && (<div className="border rounded-lg p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2">
           <Truck size={16} /> Logistik
-        </h3>
+        </h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between items-center">
             <span className="flex items-center gap-1.5"><Car size={14} className="text-muted-foreground" /> PKW</span>
@@ -46,9 +46,9 @@ export default function EvalLogistics({
       </div>)}
 
       {hasKitchen && (<div className="border rounded-lg p-4">
-        <h3 className="font-semibold mb-3 flex items-center gap-2">
+        <h2 className="font-semibold mb-3 flex items-center gap-2">
           <UtensilsCrossed size={16} /> Küche
-        </h3>
+        </h2>
         <div className="space-y-2 text-sm">
           <div className="flex justify-between items-center">
             <span className="flex items-center gap-1.5"><ShoppingCart size={14} className="text-muted-foreground" /> Einkäufer</span>

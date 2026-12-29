@@ -1,7 +1,7 @@
-import { supabase } from "@/integrations/supabase/client";
 import { ladeKategorieAuswahl } from "@/daten/kategorien";
 import { ladeSeitenKurz } from "@/daten/seiten";
 import { ladeBildplaetze, ladeGalerieKategorien } from "@/daten/website";
+import { galerieAdresse } from "@/daten/ablage";
 
 /*
  * Auswahllisten für die Bausteine, die Puck über `resolveFields` aus der
@@ -78,7 +78,7 @@ export async function bildVorschauen(): Promise<BildVorschau[]> {
       // Bilder, und ein fremdes Foto als Platzhalter wäre schlimmer als ein
       // leerer Kasten.
       src: b.storage_path
-        ? supabase.storage.from("gallery").getPublicUrl(b.storage_path).data.publicUrl
+        ? galerieAdresse(b.storage_path)
         : "",
     }));
   };

@@ -16,7 +16,10 @@ import { Gruppentitel, Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup, FileText } from "lucide-react";
+import {
+  ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup,
+  FileText,
+} from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { readFormSettings, useFormSettings } from "@/components/event-forms/formSettings";
 import { findFieldByRole, findFieldsByRole } from "@/components/event-forms/fieldRoles";
@@ -32,10 +35,10 @@ import {
   type HelperTask,
   type ZeltAntwort, type AnwesenheitsAntwort,
   alsAntwort
-} from "@/components/event-forms/types";
+} from "@/lib/formularfelder";
 import { sammleZelte } from "@/components/evaluation/lagerzelte";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
-import { useModule, moduleOn } from "@/hooks/useModule";
+import { useModule } from "@/hooks/useModule";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
@@ -45,6 +48,8 @@ import { antwortAlsText } from "@/components/event-forms/antwortText";
 import { Feld } from "@/components/ui/feld";
 import { Kennzahlenreihe, OffenePunkte, type CoverageItem } from "@/components/evaluation/AnmeldungsUebersicht";
 import { Reiterleiste, Reitertafel, type Reiter } from "@/components/ui/reiter";
+import { speichereAls } from "@/lib/herunterladen";
+import { moduleOn } from "@/lib/module";
 
 interface ProgramItem {
   point: string;
@@ -296,15 +301,10 @@ export default function EventFormEvaluation({
       .join("\r\n");
 
     const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
     // Schrägstriche und Doppelpunkte im Titel ergäben einen Dateinamen, den
     // Windows zurückweist.
     const dateiname = (event?.title || "export").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
-    a.download = `anmeldungen-${dateiname || "export"}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    speichereAls(blob, `anmeldungen-${dateiname || "export"}.csv`);
   };
 
   const deleteResponse = useMutation({
@@ -339,7 +339,7 @@ export default function EventFormEvaluation({
   const verantwortlicheUndLinks = (
     <div className="grid lg:grid-cols-2 gap-4 mb-6">
       <div className="border rounded-lg p-4 space-y-3">
-        <h3 className="font-semibold text-sm">Verantwortliche</h3>
+        <h2 className="font-semibold text-sm">Verantwortliche</h2>
         <div>
           <Label htmlFor="event-verantwortlich" className="text-xs text-muted-foreground">Event-Verantwortlicher</Label>
           {canModerate ? (
@@ -421,9 +421,9 @@ export default function EventFormEvaluation({
       </div>
 
       <div className="border rounded-lg p-4 space-y-4">
-        <h3 className="font-semibold text-sm flex items-center gap-1.5">
+        <h2 className="font-semibold text-sm flex items-center gap-1.5">
           <LinkIcon size={14} aria-hidden /> Links
-        </h3>
+        </h2>
 
         {form?.public_token && (
           <LinkWithQr
@@ -502,7 +502,7 @@ export default function EventFormEvaluation({
 
   const zeltpool = (
     <div className="border rounded-lg p-4 mb-6 space-y-3">
-      <h3 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h3>
+      <h2 className="font-semibold flex items-center gap-2"><Tent size={16} aria-hidden /> Zelte aus dem Pool</h2>
       <p className="text-xs text-muted-foreground">Zelte von Mitgliedern manuell für diese Veranstaltung hinzufügen. Bereits über Anmeldung ausgewählte Zelte sind markiert.</p>
       <div className="grid sm:grid-cols-2 md:grid-cols-3 gap-2 max-h-48 overflow-y-auto">
         {allMemberTents.map((mt) => {
@@ -569,9 +569,9 @@ export default function EventFormEvaluation({
 
       {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
         <div className="border rounded-lg p-4 mb-6">
-          <h3 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
+          <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
             <MapPin size={18} /> Bild vom Platz
-          </h3>
+          </h2>
           <EventMapSettings
             eventId={eventId}
             formId={form.id}

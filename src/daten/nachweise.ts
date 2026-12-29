@@ -1,13 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
-import type { Nachweis, NachweisArt } from "@/hooks/useNachweise";
+import type { Nachweis, NachweisArt } from "@/lib/nachweise";
 
 /**
  * Datenzugriff für Nachweise mit Ablaufdatum und ihre Arten.
  *
  * Typen und der Stand eines Nachweises (gültig, läuft ab, abgelaufen) stehen
- * in `hooks/useNachweise.ts`.
+ * in `lib/nachweise.ts`.
  */
 
 /** Ein am Tag der Veranstaltung gültiger Nachweis einer Zusage. */

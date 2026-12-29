@@ -2,6 +2,7 @@ import { useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ladeFormularZugang, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import EventRegistration from "@/pages/EventRegistration";
+import { Ladekreis } from "@/components/ui/ladekreis";
 
 /**
  * Anmeldung innerhalb des Mitgliederbereichs, mit der gewohnten Navigation.
@@ -17,12 +18,7 @@ export default function EventRegistrationInternal() {
   });
 
   if (isLoading) {
-    return (
-      <div className="min-h-[40vh] flex items-center justify-center">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary" />
-        <span className="sr-only">Formular wird geladen …</span>
-      </div>
-    );
+    return <Ladekreis text="Formular wird geladen …" className="min-h-[40vh]" />;
   }
 
   if (!data?.public_token) {

@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { Check, Copy, ExternalLink } from "lucide-react";
-import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Gruppentitel, Label } from "@/components/ui/label";
 import { embedUrl } from "@/lib/publicAddresses";
+import { useKopieren } from "@/hooks/useKopieren";
 
 type Resource = "events" | "personas" | "gallery";
 
@@ -22,10 +22,9 @@ const RESOURCES: { key: Resource; label: string; desc: string }[] = [
  * dritte Variante.
  */
 export default function EmbedAdmin() {
-  const { toast } = useToast();
+  const { kopiert, kopiere } = useKopieren();
   const [resource, setResource] = useState<Resource>("events");
   const [limit, setLimit] = useState(3);
-  const [copied, setCopied] = useState<string | null>(null);
 
   // Über die eigene Seite: Der Schnipsel steht bei jemand anderem im
   // Quelltext und soll einen Umzug der Datenbank überleben.
@@ -51,23 +50,6 @@ export default function EmbedAdmin() {
       code: `${base}?format=json&limit=${limit}`,
     },
   ];
-
-  const copy = async (id: string, text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-    } catch {
-      // Ohne gesicherte Verbindung gibt der Browser die Zwischenablage nicht
-      // frei. Dann ist der Schnipsel von Hand zu markieren.
-      toast({
-        title: "Nicht kopiert",
-        description: "Der Browser gibt die Zwischenablage nicht frei. Bitte den Schnipsel von Hand markieren.",
-        variant: "destructive",
-      });
-      return;
-    }
-    setCopied(id);
-    setTimeout(() => setCopied(null), 1500);
-  };
 
   const active = RESOURCES.find((r) => r.key === resource)!;
 
@@ -141,10 +123,10 @@ export default function EmbedAdmin() {
               <Button
                 variant="outline" size="sm" className="shrink-0"
                 aria-label={`${s.label} kopieren`}
-                onClick={() => copy(s.id, s.code)}
+                onClick={() => kopiere(s.code)}
               >
-                {copied === s.id ? <Check size={14} className="mr-1 text-zustand-gut" /> : <Copy size={14} className="mr-1" />}
-                {copied === s.id ? "Kopiert" : "Kopieren"}
+                {kopiert === s.code ? <Check size={14} className="mr-1 text-zustand-gut" /> : <Copy size={14} className="mr-1" />}
+                {kopiert === s.code ? "Kopiert" : "Kopieren"}
               </Button>
             </div>
             {/* Der Kasten scrollt waagerecht; ohne `tabIndex` käme man mit der

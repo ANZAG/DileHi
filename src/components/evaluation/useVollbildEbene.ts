@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useEscape } from "@/hooks/useEscape";
 
 /**
  * Hält die Seite unter einer Vollbildebene fest und schließt sie mit Escape.
@@ -7,21 +8,17 @@ import { useEffect, useRef, useState } from "react";
  */
 export function useVollbildEbene(offen: boolean, schliesse: () => void): number {
   const [hoehe, setHoehe] = useState(() => window.innerHeight);
-  const zu = useRef(schliesse);
-  zu.current = schliesse;
+  useEscape(offen, schliesse);
   useEffect(() => {
     if (!offen) return;
     const messe = () => setHoehe(window.innerHeight);
-    const taste = (e: KeyboardEvent) => { if (e.key === "Escape" && !e.defaultPrevented) zu.current(); };
     const vorher = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     messe();
     window.addEventListener("resize", messe);
-    window.addEventListener("keydown", taste);
     return () => {
       document.body.style.overflow = vorher;
       window.removeEventListener("resize", messe);
-      window.removeEventListener("keydown", taste);
     };
   }, [offen]);
   return hoehe;

@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
-import { aufnahmeSchluessel, entscheideAntrag, ladeAntragstexte, speichereAntragsfelder } from "@/daten/aufnahme";
+import { aufnahmeSchluessel, entscheideAntrag, ladeAntragstexte } from "@/daten/aufnahme";
 import { LEERE_SEITE, ladeSeite, veroeffentlicheSeite, ladeSeiteNachAdresse, legeSeiteAn } from "@/daten/seiten";
 import { ladeGalerieKategorien, ladeSeitenadressen, websiteSchluessel } from "@/daten/website";
 import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
@@ -8,7 +8,7 @@ import { ladeEinrichtungNoetig } from "@/daten/einstellungen";
 import { aendereEinstellungen, einstellungSchluessel, ladeErscheinungsbild, schalteModule } from "@/daten/einstellungen";
 import { fristSchluessel, ladeBescheidangaben, setzeFristErledigt, speichereFrist } from "@/daten/fristen";
 import { kategorieSchluessel, legeKategorieAn, zaehleKategorieVerwendung } from "@/daten/kategorien";
-import { mitgliedSchluessel, speichereProfilfelder } from "@/daten/mitglieder";
+import { mitgliedSchluessel } from "@/daten/mitglieder";
 import { ladeStandardrolle, rollenSchluessel, setzeRollenrecht } from "@/daten/rollen";
 import { datenbank, filterVon } from "./hilfe/nachbau";
 
@@ -112,7 +112,7 @@ describe("Rollen", () => {
     const aufrufe = datenbank();
     await setzeRollenrecht("kasse", "expenses.manage", true);
     await setzeRollenrecht("kasse", "expenses.manage", false);
-    expect(aufrufe[0]).toMatchObject({ was: "insert role_permissions", wert: { role: "kasse", permission: "expenses.manage", granted: true } });
+    expect(aufrufe[0]).toMatchObject({ was: "upsert role_permissions", wert: { role: "kasse", permission: "expenses.manage", granted: true } });
     expect(aufrufe[1].was).toBe("delete role_permissions");
     expect(filterVon(aufrufe[1])).toEqual(['role eq "kasse"', 'permission eq "expenses.manage"']);
   });
@@ -159,31 +159,6 @@ describe("Kategorien", () => {
   it("sagen bei einer doppelten, dass es sie schon gibt", async () => {
     datenbank({ "insert site_categories": { error: { message: "duplicate key value" } } });
     await expect(legeKategorieAn({ key: "a", label: "A" })).rejects.toThrow("Diese Kategorie gibt es schon.");
-  });
-});
-
-describe("Die selbst angelegten Profilfelder", () => {
-  it("werden mit dem Entwurf abgeglichen: löschen, ändern, anlegen – neue ohne Bereich", async () => {
-    const aufrufe = datenbank();
-    await speichereProfilfelder(
-      ["alt", "bleibt"],
-      [
-        { id: "bleibt", type: "text", label: "Spitzname", sort_order: 1010 },
-        { id: "neu", type: "date", label: "Dabei seit", sort_order: 1020 },
-      ],
-    );
-    expect(aufrufe.map((a) => a.was)).toEqual(["delete profile_fields", "update profile_fields", "insert profile_fields"]);
-    expect(filterVon(aufrufe[0])).toEqual(['id in ["alt"]']);
-    expect(filterVon(aufrufe[1])).toEqual(['id eq "bleibt"']);
-    // Die Kennung aus dem Entwurf wird nicht mitgeschrieben – die vergibt die Datenbank.
-    expect(aufrufe[1].wert).toEqual({ type: "text", label: "Spitzname", sort_order: 1010 });
-    expect(aufrufe[2].wert).toEqual({ type: "date", label: "Dabei seit", sort_order: 1020, block_key: null });
-  });
-
-  it("löschen nichts, wenn nichts fehlt", async () => {
-    const aufrufe = datenbank();
-    await speichereProfilfelder(["a"], [{ id: "a", type: "text", label: "A" }]);
-    expect(aufrufe.map((a) => a.was)).toEqual(["update profile_fields"]);
   });
 });
 
@@ -251,21 +226,6 @@ describe("Ein Aufnahmeantrag", () => {
     const aufrufe = datenbank();
     await entscheideAntrag("a1", { status: "rejected", von: "vera", vermerk: null }, jetzt);
     expect(aufrufe[0].wert).toMatchObject({ status: "rejected", review_notes: null });
-  });
-
-  it("bekommt neue Felder nur als Zusatzfelder ohne Spalte", async () => {
-    const aufrufe = datenbank();
-    await speichereAntragsfelder(["kern", "weg"], [
-      { id: "kern", type: "text", label: "Vorname" },
-      { id: "neu", type: "text", label: "Wie hast du uns gefunden?" },
-    ]);
-    expect(aufrufe.map((a) => a.was)).toEqual([
-      "delete application_fields",
-      "update application_fields",
-      "insert application_fields",
-    ]);
-    expect(filterVon(aufrufe[0])).toEqual(['id in ["weg"]']);
-    expect(aufrufe[2].wert).toEqual({ type: "text", label: "Wie hast du uns gefunden?", column_name: null });
   });
 
   it("liefert seine Texte nach Kennung", async () => {

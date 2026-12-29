@@ -102,15 +102,12 @@ export const mitgliedSchluessel = {
 
 // ── Verzeichnis ─────────────────────────────────────────────────────────────
 
+/** Alle Mitglieder nach Namen sortiert, auch Ausgetretene. */
 export async function ladeMitgliederverzeichnis(): Promise<Verzeichniseintrag[]> {
   const { data, error } = await supabase.rpc("get_member_directory");
   if (error) throw error;
-  return data || [];
+  return (data ?? []).sort((a, b) => a.display_name.localeCompare(b.display_name, "de"));
 }
-
-/** Nur aktive Mitglieder, nach Namen sortiert – für Auswahllisten. */
-export const aktiveNachName = (verzeichnis: Verzeichniseintrag[]): Verzeichniseintrag[] =>
-  verzeichnis.filter((m) => m.is_active).sort((a, b) => a.display_name.localeCompare(b.display_name));
 
 /**
  * Das Verzeichnis liegt ungefiltert im Zwischenspeicher, damit jede Stelle
@@ -364,35 +361,6 @@ export async function ladeProfilfelder(): Promise<Tables<"profile_fields">[]> {
 export async function schalteProfilbereich(feldId: string, aktiv: boolean): Promise<void> {
   const { error } = await supabase.from("profile_fields").update({ is_active: aktiv }).eq("id", feldId);
   if (error) throw error;
-}
-
-/**
- * Gleicht die selbst angelegten Felder mit dem Entwurf ab: Was fehlt, wird
- * gelöscht; was es schon gibt, geändert; der Rest entsteht – ohne Bereich,
- * denn Bereiche legt nur das Programm an.
- */
-export async function speichereProfilfelder(
-  gespeicherteIds: string[],
-  entwurf: (TablesUpdate<"profile_fields"> & { id: string; type: string; label: string })[],
-): Promise<void> {
-  const vorher = new Set(gespeicherteIds);
-  const jetzt = new Set(entwurf.map((f) => f.id));
-
-  const entfernt = gespeicherteIds.filter((id) => !jetzt.has(id));
-  if (entfernt.length > 0) {
-    const { error } = await supabase.from("profile_fields").delete().in("id", entfernt);
-    if (error) throw error;
-  }
-
-  for (const { id, ...daten } of entwurf) {
-    if (vorher.has(id)) {
-      const { error } = await supabase.from("profile_fields").update(daten).eq("id", id);
-      if (error) throw error;
-    } else {
-      const { error } = await supabase.from("profile_fields").insert({ ...daten, block_key: null });
-      if (error) throw error;
-    }
-  }
 }
 
 // ── Karte ───────────────────────────────────────────────────────────────────

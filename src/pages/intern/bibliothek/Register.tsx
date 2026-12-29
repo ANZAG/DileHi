@@ -1,20 +1,21 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ComponentProps } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Globe, Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useToast } from "@/hooks/use-toast";
 import {
   BildAnsicht, KartenZeile, Rahmen, RechteAbzeichen, Text,
 } from "@/components/bibliothek/Bausteine";
 import {
-  useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen, useVerweise, type Bild,
+  useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
 import { useBibliotheksrechte } from "@/hooks/useBibliothek";
-import { DATIERUNG, LAGE, RECHTE, kartenZahl, type Rechte } from "@/lib/bibliothek";
+import { DATIERUNG, LAGE, RECHTE, kartenZahl, type Rechte, type Bild } from "@/lib/bibliothek";
 import { bibliothekSchluessel, ladeQuellensammlungKurz, verknuepfeQuelle } from "@/daten/bibliothek";
 import { epochenSchluessel, ladeAlleEpochenquellen } from "@/daten/epochen";
+import { Auswahl } from "@/components/ui/auswahl";
+import { Quellenliste } from "@/components/bibliothek/Quellenliste";
 
 const KRUMEN = [{ label: "Wissensbibliothek", to: "/intern/bibliothek" }];
 const ALLE = "__alle__";
@@ -23,6 +24,18 @@ const KEINE = "__keine__";
 const quellenZahl = (n: number) => `${n} ${n === 1 ? "Quelle" : "Quellen"}`;
 
 /** Eine Zeile „Bezeichnung: Wert“, nur wenn es einen Wert gibt. */
+/** Die Karten, die sich auf den gezeigten Eintrag berufen. */
+function ZitiertIn({ karten, className }: { karten: ComponentProps<typeof KartenZeile>["karte"][]; className: string }) {
+  return (
+    <section className={className}>
+      <h2 className="font-serif text-xl font-bold mb-2">Zitiert in</h2>
+      {karten.length === 0
+        ? <p className="text-sm text-muted-foreground">Noch in keiner Karte.</p>
+        : <ul className="divide-y rounded-lg border bg-card">{karten.map((k) => <KartenZeile key={k.id} karte={k} />)}</ul>}
+    </section>
+  );
+}
+
 function Angabe({ label, children }: { label: string; children: React.ReactNode }) {
   if (children == null || children === "") return null;
   return (
@@ -81,20 +94,26 @@ export function BibliothekQuellen() {
           aria-label="Quellen durchsuchen"
           className="w-full sm:w-64"
         />
-        <Select value={darstellung} onValueChange={setDarstellung}>
-          <SelectTrigger className="w-56" aria-label="Nach Darstellung filtern"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALLE}>Alle Darstellungen</SelectItem>
-            {darstellungen.map((d) => <SelectItem key={d.id} value={d.id}>{d.id} – {d.title}</SelectItem>)}
-          </SelectContent>
-        </Select>
-        <Select value={rechte} onValueChange={setRechte}>
-          <SelectTrigger className="w-44" aria-label="Nach Rechtsstatus filtern"><SelectValue /></SelectTrigger>
-          <SelectContent>
-            <SelectItem value={ALLE}>Alle Rechte</SelectItem>
-            {(Object.keys(RECHTE) as Rechte[]).map((r) => <SelectItem key={r} value={r}>Rechte: {RECHTE[r].label}</SelectItem>)}
-          </SelectContent>
-        </Select>
+        <Auswahl
+          wert={darstellung}
+          onWechsel={setDarstellung}
+          optionen={[
+            { wert: ALLE, label: "Alle Darstellungen" },
+            ...darstellungen.map((d) => ({ wert: d.id, label: `${d.id} – ${d.title}` })),
+          ]}
+          aria-label="Nach Darstellung filtern"
+          className="h-10 w-56"
+        />
+        <Auswahl
+          wert={rechte}
+          onWechsel={setRechte}
+          optionen={[
+            { wert: ALLE, label: "Alle Rechte" },
+            ...(Object.keys(RECHTE) as Rechte[]).map((r) => ({ wert: r, label: `Rechte: ${RECHTE[r].label}` })),
+          ]}
+          aria-label="Nach Rechtsstatus filtern"
+          className="h-10 w-44"
+        />
       </div>
 
       {!isLoading && (
@@ -106,21 +125,7 @@ export function BibliothekQuellen() {
       {isLoading ? <Loader2 className="animate-spin" /> : liste.length === 0 ? (
         <p className="text-muted-foreground">Keine Quelle in dieser Auswahl.</p>
       ) : (
-        <ul className="divide-y rounded-lg border bg-card">
-          {liste.map((q) => (
-            <li key={q.id}>
-              <Link to={`/intern/bibliothek/quelle/${q.id}`} className="block px-3 py-2.5 hover:bg-muted/60">
-                <span className="block">{q.title}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {[q.kind, q.year].filter(Boolean).join(", ")}
-                  <span className="font-mono">{q.id}</span>
-                  <RechteAbzeichen rechte={q.rights_status} />
-                  <span>{kartenZahl(anzahl(q.id, darstellung === ALLE ? undefined : darstellung))}</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <Quellenliste quellen={liste} fundstellen={(q) => kartenZahl(anzahl(q.id, darstellung === ALLE ? undefined : darstellung))} />
       )}
     </Rahmen>
   );
@@ -165,12 +170,7 @@ export function BibliothekQuelle() {
 
       <Verbindungen quelle={q} />
 
-      <section className="mb-6">
-        <h2 className="font-serif text-xl font-bold mb-2">Zitiert in</h2>
-        {zitierend.length === 0 ? <p className="text-sm text-muted-foreground">Noch in keiner Karte.</p> : (
-          <ul className="divide-y rounded-lg border bg-card">{zitierend.map((k) => <KartenZeile key={k.id} karte={k} />)}</ul>
-        )}
-      </section>
+      <ZitiertIn karten={zitierend} className="mb-6" />
 
       {seitenbilder.length > 0 && (
         <section>
@@ -199,7 +199,6 @@ export function BibliothekQuelle() {
  */
 function Verbindungen({ quelle }: { quelle: { id: string; collection_source_id: string | null; public_source_id: string | null } }) {
   const { pflegen } = useBibliotheksrechte();
-  const { toast } = useToast();
   const qc = useQueryClient();
 
   const { data: sammlung = [] } = useQuery({
@@ -214,7 +213,7 @@ function Verbindungen({ quelle }: { quelle: { id: string; collection_source_id: 
   const setzen = useMutation({
     mutationFn: (werte: Parameters<typeof verknuepfeQuelle>[1]) => verknuepfeQuelle(quelle.id, werte),
     onSuccess: () => qc.invalidateQueries({ queryKey: bibliothekSchluessel.quellen() }),
-    onError: (e: Error) => toast({ title: "Nicht gespeichert", description: e.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const buch = sammlung.find((s) => s.id === quelle.collection_source_id);
@@ -325,12 +324,7 @@ export function BibliothekTafel() {
         </dl>
       </div>
       {t.body && <section className="mt-6"><Text inhalt={t.body} /></section>}
-      <section className="mt-6">
-        <h2 className="font-serif text-xl font-bold mb-2">Zitiert in</h2>
-        {zitierend.length === 0 ? <p className="text-sm text-muted-foreground">Noch in keiner Karte.</p> : (
-          <ul className="divide-y rounded-lg border bg-card">{zitierend.map((k) => <KartenZeile key={k.id} karte={k} />)}</ul>
-        )}
-      </section>
+      <ZitiertIn karten={zitierend} className="mt-6" />
     </Rahmen>
   );
 }

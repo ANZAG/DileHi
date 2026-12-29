@@ -8,9 +8,12 @@ import { Button } from "@/components/ui/button";
 import { Rahmen, StufeAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBildAdresse, useDarstellungen, useKarten, useSeiten, useSuche, useThemen,
-  type Darstellung, type Treffer,
 } from "@/hooks/useBibliothek";
-import { STUFE, fuerLesende, abschnitt, kartenZahl, offeneFragen, type Stufe } from "@/lib/bibliothek";
+import {
+  STUFE, fuerLesende, abschnitt, kartenZahl, offeneFragen, type Stufe, type Darstellung, type Treffer,
+} from "@/lib/bibliothek";
+import { datumDe } from "@/lib/datum";
+import { OffeneFragen } from "@/components/bibliothek/OffeneFragen";
 
 const ART: Record<Treffer["kind"], { label: string; mehrzahl: string; pfad: (id: string) => string; icon: typeof FileText }> = {
   topic: { label: "Themenseite", mehrzahl: "Themenseiten", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
@@ -26,7 +29,6 @@ const ERKLAERUNG: Record<Stufe, string> = {
   A: "Analogie oder Rückschluss – kein Beleg für unsere Einheit selbst.",
 };
 
-const datum = (iso: string) => new Date(iso).toLocaleDateString("de-DE");
 
 /**
  * Einstieg in die Wissensbibliothek (Z0, E8): Suche mit „häufig gesucht“,
@@ -184,19 +186,7 @@ export default function BibliothekStart() {
 
           {(fragen.length > 0 || neu.length > 0) && (
             <div className="grid gap-8 md:grid-cols-2">
-              {fragen.length > 0 && (
-                <section>
-                  <h2 className="mb-2 font-serif text-xl font-bold">Was wir noch nicht wissen</h2>
-                  <ul className="divide-y border-y">
-                    {fragen.map(({ frage, thema }, i) => (
-                      <li key={i} className="py-2">
-                        <Link to={`/intern/bibliothek/thema/${thema.id}#offen`} className="line-clamp-2 hover:underline">{frage.replace(/[*_`]/g, "")}</Link>
-                        <span className="text-xs text-muted-foreground">{thema.title}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              )}
+              <OffeneFragen fragen={fragen} />
               {neu.length > 0 && (
                 <section>
                   <h2 className="mb-2 font-serif text-xl font-bold">Zuletzt ergänzt</h2>
@@ -205,7 +195,7 @@ export default function BibliothekStart() {
                       <li key={k.id} className="py-2">
                         <Link to={`/intern/bibliothek/karte/${k.id}`} className="line-clamp-2 hover:underline">{k.statement}</Link>
                         <span className="text-xs text-muted-foreground">
-                          <span className="font-mono">{k.id}</span> · {datum(k.updated_at)}
+                          <span className="font-mono">{k.id}</span> · {datumDe(k.updated_at)}
                         </span>
                       </li>
                     ))}

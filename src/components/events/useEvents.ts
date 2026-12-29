@@ -4,10 +4,12 @@ import { readFormSettings } from "@/components/event-forms/formSettings";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, differenceInCalendarDays } from "date-fns";
+import {
+  format, startOfMonth, endOfMonth, eachDayOfInterval, isSameDay, parseISO, differenceInCalendarDays,
+} from "date-fns";
 import { getHessenHolidays } from "@/lib/holidays";
 import { calendarUrls } from "@/lib/publicAddresses";
-import { KEIN_AUFTRITT, auftrittSpalten, type AuftrittAngaben, type Event, type SpanSegment, type VisibilityFilter } from "./types";
+import { type SpanSegment, type VisibilityFilter } from "./types";
 import {
   aendereVeranstaltung,
   ladeAbspracheThemen,
@@ -22,6 +24,7 @@ import {
   veranstaltungSchluessel,
 } from "@/daten/veranstaltungen";
 import { zeitangabe } from "./zeitangabe";
+import { KEIN_AUFTRITT, auftrittSpalten, type AuftrittAngaben, type Event, zeitraumSpalten } from "@/lib/termine";
 
 export function useEvents() {
   const { user, hasPermission } = useAuth();
@@ -101,18 +104,20 @@ export function useEvents() {
   const icalUrl = calendars.public.subscribe;
   const icalDownloadUrl = calendars.public.download;
 
+  const terminSpalten = () => ({
+    title,
+    description: description || null,
+    location: location || null,
+    is_public: isPublic,
+    ...zeitraumSpalten({ startDate, startTime, endDate, endTime, allDay }),
+    ...auftrittSpalten(isPublic, auftritt),
+  });
+
   const createEvent = useMutation({
     mutationFn: async () => {
-      const start = allDay
-        ? new Date(`${startDate}T00:00:00`).toISOString()
-        : new Date(`${startDate}T${startTime}`).toISOString();
-      const end = endDate
-        ? (allDay ? new Date(`${endDate}T23:59:59`).toISOString() : new Date(`${endDate}T${endTime}`).toISOString())
-        : null;
       await legeVeranstaltungAn({
-        title, description: description || null, location: location || null,
-        start_date: start, end_date: end, all_day: allDay, is_public: isPublic, created_by: user!.id,
-        ...auftrittSpalten(isPublic, auftritt),
+        ...terminSpalten(),
+        created_by: user!.id,
         // Der Thread entsteht per Trigger; ob das Haekchen ueberhaupt gilt,
         // entscheidet app_settings.forum_event_thread.
         forum_thread_wanted: wantForumThread,
@@ -125,22 +130,14 @@ export function useEvents() {
       resetForm();
       toast({ title: "Veranstaltung erstellt" });
     },
-    onError: () => toast({ title: "Fehler beim Erstellen", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Erstellen" },
   });
 
   const updateEvent = useMutation({
     mutationFn: async () => {
       if (!editingEvent) return;
-      const start = allDay
-        ? new Date(`${startDate}T00:00:00`).toISOString()
-        : new Date(`${startDate}T${startTime}`).toISOString();
-      const end = endDate
-        ? (allDay ? new Date(`${endDate}T23:59:59`).toISOString() : new Date(`${endDate}T${endTime}`).toISOString())
-        : null;
       const updateData: TablesUpdate<"events"> = {
-        title, description: description || null, location: location || null,
-        start_date: start, end_date: end, all_day: allDay, is_public: isPublic,
-        ...auftrittSpalten(isPublic, auftritt),
+        ...terminSpalten(),
       };
       // Neuer Ort: zwischengespeicherte Koordinaten verwerfen, damit die
       // Mitgliederkarte neu sucht, statt die alte Nadel zu zeigen.
@@ -161,7 +158,7 @@ export function useEvents() {
       resetForm();
       toast({ title: "Veranstaltung aktualisiert" });
     },
-    onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Speichern" },
   });
 
   const deleteEvent = useMutation({
@@ -191,7 +188,7 @@ export function useEvents() {
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.meineAnmeldungen() });
     },
     // Sonst bliebe eine gescheiterte Zu- oder Absage stumm.
-    onError: () => toast({ title: "Fehler beim Speichern", variant: "destructive" }),
+    meta: { fehler: "Fehler beim Speichern" },
   });
 
   const resetForm = () => {
@@ -312,14 +309,6 @@ export function useEvents() {
 
   const formatTimeDisplay = zeitangabe;
 
-
-  const copyCalendarUrl = () => {
-    if (personalIcalUrl) {
-      navigator.clipboard.writeText(personalIcalUrl);
-      toast({ title: "Kalender-URL kopiert", description: "Füge diese URL in deinem Kalender-Programm als Abo hinzu." });
-    }
-  };
-
   // Offene Formulare, die das Mitglied noch nicht ausgefüllt hat (für den Hinweis).
   const openUnsubmittedForms = useMemo(() => {
     const now = new Date();
@@ -371,7 +360,6 @@ export function useEvents() {
     eventsForDay, isMultiDay, toDateOnly,
     eventAttendees, isAttending, hasDeclined, eventDeclines, canEdit,
     formatTimeDisplay,
-    copyCalendarUrl,
     getFormForEvent, hasSubmittedForm, getThreadForEvent,
     openUnsubmittedForms,
   };

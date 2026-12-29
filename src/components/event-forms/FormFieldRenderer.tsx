@@ -7,14 +7,15 @@ import { Button } from "@/components/ui/button";
 import {
   FormField, TENT_TYPES, alsAntwort, alsText,
   type AnwesenheitsAntwort, type Antworten, type Antwortwert, type HelperTask, type ZeltAntwort, type ZeltEintrag,
-} from "./types";
+} from "@/lib/formularfelder";
 import { evaluateVisibility } from "./conditions";
 
 import { format, eachDayOfInterval, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { Plus, Trash2 } from "lucide-react";
 import { useId } from "react";
 import { Feld } from "@/components/ui/feld";
+import { nachMuster } from "@/lib/datumsmuster";
+import { Auswahl } from "@/components/ui/auswahl";
 
 /**
  * Eine Zeile zum Ankreuzen, für alle Feldarten dieselbe. Das <label>
@@ -262,7 +263,6 @@ export default function FormFieldRenderer({
       role="group"
       aria-labelledby={`${id}-frage`}
       aria-describedby={beschreibungId}
-      aria-required={field.required || undefined}
       className="space-y-1.5"
     >
       <Gruppentitel id={`${id}-frage`} className="text-sm font-medium">{field.label}{stern}</Gruppentitel>
@@ -339,7 +339,7 @@ function AttendanceDaysField({
           }
         }}
       >
-        {days[0] ? format(days[0], "EEEE, d. MMMM yyyy", { locale: de }) : "Gesamte Veranstaltung"}
+        {days[0] ? nachMuster(days[0], "EEEE, d. MMMM yyyy") : "Gesamte Veranstaltung"}
       </AuswahlZeile>
     );
   }
@@ -362,33 +362,31 @@ function AttendanceDaysField({
       onChange({ all_days: range.length === dayKeys.length, days: range });
     };
 
-    const dayLabel = (key: string) => format(parseISO(key), "EEE, d. MMM", { locale: de });
+    const dayLabel = (key: string) => nachMuster(key, "EEE, d. MMM");
 
     return (
       <div className="space-y-2">
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
           <div>
             <Feld label="Anreise am" labelClassName="text-xs text-muted-foreground">
-              <Select value={from} onValueChange={(v) => setRange(v, to || v)}>
-                <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
-                <SelectContent>
-                  {dayKeys.map((k) => (
-                    <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={from}
+                onWechsel={(v) => setRange(v, to || v)}
+                optionen={dayKeys.map((k) => ({ wert: k, label: dayLabel(k) }))}
+                platzhalter="Tag wählen"
+                className="h-10"
+              />
             </Feld>
           </div>
           <div>
             <Feld label="Abreise am" labelClassName="text-xs text-muted-foreground">
-              <Select value={to} onValueChange={(v) => setRange(from || v, v)}>
-                <SelectTrigger><SelectValue placeholder="Tag wählen" /></SelectTrigger>
-                <SelectContent>
-                  {dayKeys.filter((k) => !from || k >= from).map((k) => (
-                    <SelectItem key={k} value={k}>{dayLabel(k)}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <Auswahl
+                wert={to}
+                onWechsel={(v) => setRange(from || v, v)}
+                optionen={dayKeys.filter((k) => !from || k >= from).map((k) => ({ wert: k, label: dayLabel(k) }))}
+                platzhalter="Tag wählen"
+                className="h-10"
+              />
             </Feld>
           </div>
         </div>
@@ -417,7 +415,7 @@ function AttendanceDaysField({
             checked={!!current.days?.includes(key) || !!current.all_days}
             onCheckedChange={() => toggleDay(key)}
           >
-            {format(day, "EEEE, d. MMMM", { locale: de })}
+            {nachMuster(day, "EEEE, d. MMMM")}
           </AuswahlZeile>
         );
       })}
@@ -426,6 +424,43 @@ function AttendanceDaysField({
 }
 
 type TentEntry = ZeltEintrag;
+
+/** Titel eines Zeltes in der Anmeldung mit dem Knopf, der es wieder entfernt. */
+function Zeltkopf({ titel, name, onEntfernen }: { titel: string; name: string; onEntfernen: () => void }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span className="text-sm font-medium">{titel}</span>
+      <Button
+        type="button" variant="ghost" size="icon" className="h-6 w-6"
+        aria-label={`${name} entfernen`}
+        onClick={onEntfernen}
+      >
+        <Trash2 size={14} className="text-destructive" />
+      </Button>
+    </div>
+  );
+}
+
+function Zahlfeld({ label, ab, schritt, wert, onWert, platzhalter }: {
+  label: string;
+  /** Kleinster erlaubter Wert. */
+  ab: number;
+  schritt?: number;
+  wert: string | number | undefined;
+  onWert: (wert: string) => void;
+  platzhalter?: string;
+}) {
+  return (
+    <div>
+      <Feld label={label} labelClassName="text-sm">
+        <Input
+          type="number" min={ab} step={schritt} value={wert} placeholder={platzhalter}
+          onChange={(e) => onWert(e.target.value)}
+        />
+      </Feld>
+    </div>
+  );
+}
 
 function TentListField({ value, onChange, memberTents }: { value: Antwortwert; onChange: (v: Antwortwert) => void; memberTents?: MemberTent[] }) {
   const zelte = alsAntwort<ZeltAntwort>(value)?.tents;
@@ -506,28 +541,11 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
             : tent.length && tent.width ? `${tent.length}×${tent.width}m` : "";
           return (
             <div key={index} className="border rounded-md p-3 bg-background space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">
-                  {selectedType?.label || tent.tent_type} {dimStr}
-                </span>
-                <Button
-                  type="button" variant="ghost" size="icon" className="h-6 w-6"
-                  aria-label={`${selectedType?.label || tent.tent_type} entfernen`}
-                  onClick={() => removeTent(index)}
-                >
-                  <Trash2 size={14} className="text-destructive" />
-                </Button>
-              </div>
-              <div>
-                <Feld label="Schlafplätze (inkl. dir selbst)" labelClassName="text-sm">
-                  <Input
-                    type="number"
-                    min={1}
-                    value={tent.capacity || 1}
-                    onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
-                  />
-                </Feld>
-              </div>
+              <Zeltkopf titel={`${selectedType?.label || tent.tent_type} ${dimStr}`} name={`${selectedType?.label || tent.tent_type}`} onEntfernen={() => removeTent(index)} />
+              <Zahlfeld
+              label="Schlafplätze (inkl. dir selbst)" ab={1} wert={tent.capacity || 1}
+              onWert={(v) => updateTent(index, { capacity: Number(v) || 1 })}
+            />
             </div>
           );
         }
@@ -535,88 +553,35 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
         // Selbst eingetragenes Zelt (etwa von Gästen): alle Angaben bearbeitbar.
         return (
           <div key={index} className="border rounded-md p-3 bg-background space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm font-medium">Zelt {index + 1}</span>
-              <Button
-                type="button" variant="ghost" size="icon" className="h-6 w-6"
-                aria-label={`Zelt ${index + 1} entfernen`}
-                onClick={() => removeTent(index)}
-              >
-                <Trash2 size={14} className="text-destructive" />
-              </Button>
-            </div>
+            <Zeltkopf titel={`Zelt ${index + 1}`} name={`Zelt ${index + 1}`} onEntfernen={() => removeTent(index)} />
 
             <div>
               <Feld label="Zelttyp" labelClassName="text-sm">
-                <Select value={tent.tent_type} onValueChange={(v) => {
-                  const newType = TENT_TYPES.find((t) => t.value === v);
-                  const patch: Partial<TentEntry> = { tent_type: v };
-                  if (newType?.shape === "circle") { patch.length = ""; patch.width = ""; }
-                  else { patch.diameter = ""; }
-                  updateTent(index, patch);
-                }}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    {TENT_TYPES.map((t) => (
-                      <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Auswahl
+                  wert={tent.tent_type}
+                  onWechsel={(v) => {
+                    const rund = TENT_TYPES.find((t) => t.value === v)?.shape === "circle";
+                    updateTent(index, { tent_type: v, ...(rund ? { length: "", width: "" } : { diameter: "" }) });
+                  }}
+                  optionen={TENT_TYPES.map((t) => ({ wert: t.value, label: t.label }))}
+                  className="h-10"
+                />
               </Feld>
             </div>
 
             {selectedType?.shape === "circle" ? (
-              <div>
-                <Feld label="Durchmesser (m)" labelClassName="text-sm">
-                  <Input
-                    type="number"
-                    min={0}
-                    step={0.1}
-                    value={tent.diameter}
-                    onChange={(e) => updateTent(index, { diameter: e.target.value })}
-                    placeholder="z.B. 4"
-                  />
-                </Feld>
-              </div>
+              <Zahlfeld label="Durchmesser (m)" ab={0} schritt={0.1} wert={tent.diameter} onWert={(v) => updateTent(index, { diameter: v })} platzhalter="z. B. 4" />
             ) : (
               <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <Feld label="Länge (m)" labelClassName="text-sm">
-                    <Input
-                      type="number"
-                      min={0}
-                      step={0.1}
-                      value={tent.length}
-                      onChange={(e) => updateTent(index, { length: e.target.value })}
-                      placeholder="z.B. 3"
-                    />
-                  </Feld>
-                </div>
-                <div>
-                  <Feld label="Breite (m)" labelClassName="text-sm">
-                    <Input
-                      type="number"
-                      min={0}
-                      step={0.1}
-                      value={tent.width}
-                      onChange={(e) => updateTent(index, { width: e.target.value })}
-                      placeholder="z.B. 2"
-                    />
-                  </Feld>
-                </div>
+                <Zahlfeld label="Länge (m)" ab={0} schritt={0.1} wert={tent.length} onWert={(v) => updateTent(index, { length: v })} platzhalter="z. B. 3" />
+                <Zahlfeld label="Breite (m)" ab={0} schritt={0.1} wert={tent.width} onWert={(v) => updateTent(index, { width: v })} platzhalter="z. B. 2" />
               </div>
             )}
 
-            <div>
-              <Feld label="Schlafplätze (inkl. dir selbst)" labelClassName="text-sm">
-                <Input
-                  type="number"
-                  min={1}
-                  value={tent.capacity || 1}
-                  onChange={(e) => updateTent(index, { capacity: e.target.value ? Number(e.target.value) : 1 })}
-                />
-              </Feld>
-            </div>
+            <Zahlfeld
+              label="Schlafplätze (inkl. dir selbst)" ab={1} wert={tent.capacity || 1}
+              onWert={(v) => updateTent(index, { capacity: Number(v) || 1 })}
+            />
           </div>
         );
       })}
@@ -641,15 +606,7 @@ function TentListField({ value, onChange, memberTents }: { value: Antwortwert; o
 /** Formatiert den Termin einer Helferaufgabe fuer die Anzeige. */
 export function formatTaskWhen(when?: string | null): string | null {
   if (!when) return null;
-  try {
-    const hasTime = when.includes("T");
-    const d = parseISO(when);
-    return hasTime
-      ? format(d, "EE d.MM., HH:mm 'Uhr'", { locale: de })
-      : format(d, "EE d.MM.", { locale: de });
-  } catch {
-    return when;
-  }
+  return nachMuster(when, when.includes("T") ? "EE d.MM., HH:mm 'Uhr'" : "EE d.MM.");
 }
 
 /**

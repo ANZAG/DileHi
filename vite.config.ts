@@ -9,7 +9,7 @@ import { FUNCTIONS_PLACEHOLDER, fillFunctionsUrl } from "./src/lib/publicAddress
  *
  * Beide Dateien liegen unverändert in public/ und werden nur kopiert. Stünde
  * die Adresse dort fest, zeigte jede Installation auf das Projekt, aus dem
- * sie kopiert wurde – bis Anfang September stand hier die Lovable-Datenbank.
+ * sie kopiert wurde.
  */
 function installationAddresses(supabaseUrl: string | undefined): Plugin {
   let outDir = "dist";
@@ -44,8 +44,8 @@ function installationAddresses(supabaseUrl: string | undefined): Plugin {
  *
  * Sonst findet der Browser sie erst spät: HTML, dann das Hauptprogramm, das
  * sie anfordert (src/main.tsx → lib/schriften.ts), dann ihr CSS, dann die
- * Datei. PageSpeed zeigte das als längste Kette der Startseite, gut 1,1 s
- * auf dem Handy – und bis dahin steht der Text in der Ersatzschrift da und
+ * Datei. Das ist die längste Kette der Startseite, gut 1,1 s
+ * auf dem Handy, und bis dahin steht der Text in der Ersatzschrift da und
  * springt beim Wechsel.
  *
  * Nur die zwei Schnitte, die auf jeder Seite stehen: Fliesstext und

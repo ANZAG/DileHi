@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import {
@@ -19,7 +18,7 @@ import { useDefaultRole } from "@/hooks/useDefaultRole";
 import { invokeFunction } from "@/lib/functionError";
 import MitgliederImport from "./MitgliederImport";
 import EinladungWeitergeben, { type EinladungsAntwort } from "./EinladungWeitergeben";
-import { heuteIso } from "@/lib/datum";
+import { datumDe, heuteIso } from "@/lib/datum";
 import {
   entzieheRollen,
   ladeAntragsdateien,
@@ -29,6 +28,10 @@ import {
   useRollenkatalog,
   type Mitglied,
 } from "@/daten/mitglieder";
+import { sichererName } from "@/lib/dateiname";
+import { legeDateiMitEintragAb } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
 
 
 type MemberData = Mitglied;
@@ -80,6 +83,7 @@ function Statuspunkt({ aktiv }: { aktiv: boolean }) {
 const MemberRegistry = () => {
   const { user, hasPermission } = useAuth();
   const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const darfZusatzrollen = hasPermission("roles.manage");
   const queryClient = useQueryClient();
 
@@ -220,7 +224,6 @@ const MemberRegistry = () => {
         toast({ variant: "erfolg", title: "Einladung versendet" });
       }
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const updateMember = useMutation({
@@ -265,7 +268,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Mitglied aktualisiert" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const deactivateMember = useMutation({
@@ -283,7 +285,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ title: "Mitglied deaktiviert", description: "Der Zugang zum Mitgliederbereich ist gesperrt." });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const reactivateMember = useMutation({
@@ -300,7 +301,6 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Mitglied reaktiviert", description: "Der Zugang zum Mitgliederbereich steht wieder offen." });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const resetPassword = useMutation({
@@ -312,7 +312,6 @@ const MemberRegistry = () => {
     onSuccess: (data) => {
       toast({ variant: "erfolg", title: "Link verschickt", description: `${data?.email || "Das Mitglied"} bekommt eine Mail, um ein neues Passwort festzulegen.` });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const deleteUser = useMutation({
@@ -333,33 +332,20 @@ const MemberRegistry = () => {
       setSelectedMember(null);
       toast({ variant: "erfolg", title: "Benutzer gelöscht und Vorgänge übertragen" });
     },
-    onError: (e) => toast({ title: "Fehler", description: e.message, variant: "destructive" }),
   });
 
   const uploadMembershipFile = async (userId: string, file: File) => {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-    const path = `membership/${userId}/${Date.now()}_${safeName}`;
-    const { error: uploadErr } = await supabase.storage.from("internal-files").upload(path, file);
-    if (uploadErr) {
-      toast({ title: "Upload-Fehler", description: uploadErr.message, variant: "destructive" });
-      return;
-    }
     if (!user) return;
+    const path = `membership/${userId}/${Date.now()}_${sichererName(file.name)}`;
     try {
-      await trageAntragsdateiEin({ user_id: userId, name: file.name, storage_path: path, uploaded_by: user.id });
-    } catch (insertErr) {
-      toast({ title: "Fehler", description: (insertErr as { message: string }).message, variant: "destructive" });
+      await legeDateiMitEintragAb("internal-files", path, file, () =>
+        trageAntragsdateiEin({ user_id: userId, name: file.name, storage_path: path, uploaded_by: user.id }));
+    } catch (err) {
+      toast({ title: "Nicht hochgeladen", description: fehlermeldung(err), variant: "destructive" });
       return;
     }
     queryClient.invalidateQueries({ queryKey: mitgliedSchluessel.antragsdateien(userId) });
     toast({ variant: "erfolg", title: "Mitgliedsantrag hochgeladen" });
-  };
-
-  const downloadFile = async (storagePath: string) => {
-    const { data } = await supabase.storage.from("internal-files").createSignedUrl(storagePath, 300);
-    if (data?.signedUrl) {
-      window.open(data.signedUrl, "_blank");
-    }
   };
 
   const openMemberDetail = (m: MemberData) => {
@@ -380,7 +366,7 @@ const MemberRegistry = () => {
     return map[val] || val || "–";
   };
 
-  const formatDate = (d: string) => d ? new Date(d).toLocaleDateString("de-DE") : "–";
+  const formatDate = (d: string) => d ? datumDe(d) : "–";
 
   return (
     <div className="space-y-4">
@@ -391,9 +377,9 @@ const MemberRegistry = () => {
 
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold text-sm">
+          <h2 className="font-semibold text-sm">
             Neues Mitglied einladen<Hilfe k="einladung_rolle" />
-          </h3>
+          </h2>
           <MitgliederImport rollen={hauptrollen} standardRolle={inviteRole} />
         </div>
         <div className="flex flex-col sm:flex-row gap-2">
@@ -604,7 +590,7 @@ const MemberRegistry = () => {
           {selectedMember && (
             <div className="space-y-5">
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Persönliche Daten</h3>
                 <div className="grid grid-cols-2 gap-x-4 gap-y-1.5 text-sm">
                   <span className="text-muted-foreground">Anzeigename</span>
                   <Input
@@ -628,7 +614,7 @@ const MemberRegistry = () => {
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft verwalten</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedschaft verwalten</h3>
                 <div className="space-y-3">
                   <div>
                     <label htmlFor="mr-role" className="text-xs text-muted-foreground">Rolle</label>
@@ -690,13 +676,13 @@ const MemberRegistry = () => {
               </div>
 
               <div>
-                <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedsantrag</h4>
+                <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-2">Mitgliedsantrag</h3>
                 {membershipFiles.length > 0 ? (
                   <div className="space-y-1">
                     {membershipFiles.map((f) => (
                       <button
                         key={f.id}
-                        onClick={() => downloadFile(f.storage_path)}
+                        onClick={() => oeffneDatei("internal-files", f.storage_path)}
                         className="flex items-center gap-2 text-sm text-primary hover:underline"
                       >
                         <FileText size={14} /> {f.name}

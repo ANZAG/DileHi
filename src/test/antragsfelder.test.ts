@@ -1,7 +1,7 @@
 import { startdaten } from "./hilfe/datenbank";
 import { describe, expect, it } from "vitest";
-import { ANTRAG_FELDTYPEN, istKernfeld } from "@/hooks/useAntragsfelder";
-import { FIELD_TYPES } from "@/components/event-forms/types";
+import { istKernfeld } from "@/hooks/useAntragsfelder";
+import { ALLGEMEINE_FELDTYPEN, FIELD_TYPES } from "@/lib/formularfelder";
 
 /**
  * Der Aufnahmeantrag wird aus der Verwaltung zusammengestellt – aber nicht
@@ -31,14 +31,14 @@ describe("Felder des Aufnahmeantrags", () => {
     // Ein Tippfehler in der Liste hiesse: Der Typ taucht in der Auswahl nicht
     // auf, ohne dass irgendwo etwas rot wird.
     const vorhanden = FIELD_TYPES.map((t) => t.value);
-    for (const typ of ANTRAG_FELDTYPEN) {
+    for (const typ of ALLGEMEINE_FELDTYPEN) {
       expect(vorhanden).toContain(typ);
     }
   });
 
   it("bietet keine Felder an, die nur zu Veranstaltungen passen", () => {
     for (const typ of ["tent", "helper_tasks", "attendance_days"]) {
-      expect(ANTRAG_FELDTYPEN).not.toContain(typ);
+      expect(ALLGEMEINE_FELDTYPEN).not.toContain(typ);
     }
   });
 

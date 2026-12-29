@@ -1,10 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { Copy, Download, QrCode as QrIcon, Check } from "lucide-react";
+import { Copy, Download, QrCode as QrIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
+import KopierKnopf from "@/components/KopierKnopf";
+import { folgeDownload } from "@/lib/herunterladen";
+import { kurzname } from "@/lib/kurzname";
 
 interface Props {
   label: string;
@@ -28,7 +31,6 @@ export default function LinkWithQr({
 }: Props) {
   const { toast } = useToast();
   const [showQr, setShowQr] = useState(false);
-  const [copied, setCopied] = useState(false);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const feldId = useId();
   const hinweisId = `${feldId}-hinweis`;
@@ -39,12 +41,6 @@ export default function LinkWithQr({
       toast({ title: "QR-Code konnte nicht erzeugt werden", variant: "destructive" });
     });
   }, [showQr, value, toast]);
-
-  const copyLink = async () => {
-    await navigator.clipboard.writeText(value);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
 
   const copyQr = async () => {
     const canvas = canvasRef.current;
@@ -67,10 +63,7 @@ export default function LinkWithQr({
   const downloadQr = () => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const a = document.createElement("a");
-    a.href = canvas.toDataURL("image/png");
-    a.download = `${label.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-qr.png`;
-    a.click();
+    folgeDownload(canvas.toDataURL("image/png"), `${kurzname(label)}-qr.png`);
   };
 
   return (
@@ -88,16 +81,7 @@ export default function LinkWithQr({
           onChange={onChange ? (e) => onChange(e.target.value) : undefined}
           className="h-8 text-xs font-mono"
         />
-        <Button
-          variant="outline"
-          size="icon"
-          className="h-8 w-8 shrink-0"
-          onClick={copyLink}
-          disabled={!value}
-          aria-label={`${label} kopieren`}
-        >
-          {copied ? <Check size={14} className="text-emerald-600" /> : <Copy size={14} />}
-        </Button>
+        <KopierKnopf text={value} label={`${label} kopieren`} className="h-8 w-8 shrink-0" />
         <Button
           variant={showQr ? "secondary" : "outline"}
           size="icon"

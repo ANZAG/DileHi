@@ -12,18 +12,20 @@ export interface Hsl {
   l: number;
 }
 
-/** Rechnet „#dd9933“, „dd9933“ oder „#d93“ in HSL um; Ungültiges ergibt null. */
-export function hexToHsl(hex: string): Hsl | null {
+/** Die Kanäle Rot, Grün und Blau (0–255) von „#dd9933“, „dd9933“ oder „#d93“; Ungültiges ergibt null. */
+function kanaele(hex: string): [number, number, number] | null {
   const roh = hex.trim().replace(/^#/, "");
-  const voll =
-    roh.length === 3
-      ? roh.split("").map((c) => c + c).join("")
-      : roh;
+  const voll = roh.length === 3 ? roh.split("").map((c) => c + c).join("") : roh;
   if (!/^[0-9a-fA-F]{6}$/.test(voll)) return null;
+  const [r, g, b] = [0, 2, 4].map((stelle) => parseInt(voll.slice(stelle, stelle + 2), 16));
+  return [r, g, b];
+}
 
-  const r = parseInt(voll.slice(0, 2), 16) / 255;
-  const g = parseInt(voll.slice(2, 4), 16) / 255;
-  const b = parseInt(voll.slice(4, 6), 16) / 255;
+/** Rechnet eine Hex-Farbe in HSL um; Ungültiges ergibt null. */
+export function hexToHsl(hex: string): Hsl | null {
+  const farbe = kanaele(hex);
+  if (!farbe) return null;
+  const [r, g, b] = farbe.map((kanal) => kanal / 255);
 
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
@@ -71,14 +73,10 @@ function linear(kanal: number): number {
  * Nicht der Mittelwert der Kanäle: Das Auge sieht Grün viel heller als Blau,
  * und der Bildschirm gibt die Werte nicht linear aus.
  */
-export function leuchtdichte(hex: string): number | null {
-  const roh = hex.trim().replace(/^#/, "");
-  const voll = roh.length === 3 ? roh.split("").map((c) => c + c).join("") : roh;
-  if (!/^[0-9a-fA-F]{6}$/.test(voll)) return null;
-
-  const r = linear(parseInt(voll.slice(0, 2), 16));
-  const g = linear(parseInt(voll.slice(2, 4), 16));
-  const b = linear(parseInt(voll.slice(4, 6), 16));
+function leuchtdichte(hex: string): number | null {
+  const farbe = kanaele(hex);
+  if (!farbe) return null;
+  const [r, g, b] = farbe.map(linear);
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 }
 

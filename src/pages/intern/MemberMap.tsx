@@ -25,11 +25,10 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import "leaflet.markercluster/dist/MarkerCluster.Default.css";
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { geocodeAdresse, geocodeOrt, type Koordinaten } from "@/lib/geocode";
+import { datumDe, zeitpunktDe } from "@/lib/datum";
 
 // Feste Leerwerte: Ein neues [] oder {} bei jedem Rendern liesse die Karte
 // jedes Mal neu aufbauen.
@@ -54,7 +53,7 @@ const eventIcon = new L.DivIcon({
 });
 
 function terminZeit(t: { start_date: string; all_day: boolean | null }): string {
-  return format(parseISO(t.start_date), t.all_day ? "dd.MM.yyyy" : "dd.MM.yyyy HH:mm", { locale: de });
+  return t.all_day ? datumDe(t.start_date) : zeitpunktDe(t.start_date);
 }
 
 const MemberMap = () => {
@@ -266,8 +265,6 @@ const MemberMap = () => {
     };
   }, [members, events, isLoading, hasData, navigate]);
 
-  // Aus drei verschachtelten Bedingungen zusammengesetzt stand hier
-  // „(1 Mitglieder“.
   const gezaehlt = [
     members.length > 0 ? `${members.length} ${members.length === 1 ? "Mitglied" : "Mitglieder"}` : null,
     events.length > 0 ? `${events.length} ${events.length === 1 ? "Veranstaltung" : "Veranstaltungen"}` : null,

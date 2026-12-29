@@ -11,18 +11,19 @@ import { useToast } from "@/hooks/use-toast";
 import { Rahmen, StatusAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen,
-  useVerweise, type Bild,
+  useVerweise,
 } from "@/hooks/useBibliothek";
 import {
   ENTWURFSORDNER, REIHENFOLGE, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
 } from "@/lib/bibliothekDateien";
-import { kartenZahl, themenDerKarte } from "@/lib/bibliothek";
+import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
 import {
   bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintragEin, trageBilderAus,
   verzeichneBilder,
 } from "@/daten/bibliothek";
+import { zeitpunktDe } from "@/lib/datum";
 
 const ART_LABEL: Record<Art, string> = {
   darstellung: "Darstellungen", seite: "Seiten", quelle: "Quellen", bild: "Bildtafeln", thema: "Themenseiten",
@@ -348,7 +349,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
                     </span>
                   </span>
                   <span className="text-xs text-muted-foreground whitespace-nowrap">
-                    {new Date(v.changed_at).toLocaleString("de-DE", { dateStyle: "short", timeStyle: "short" })}
+                    {zeitpunktDe(v.changed_at)}
                   </span>
                 </li>
               ))}

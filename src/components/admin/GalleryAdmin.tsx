@@ -1,6 +1,5 @@
 import { useRef, useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import {
   aendereGaleriebild, ladeGalerie, legeGaleriebildAn, loescheGaleriebild, websiteSchluessel,
 } from "@/daten/website";
@@ -14,6 +13,7 @@ import { bildAblegen, bildEntfernen } from "@/lib/bildablage";
 import { useKategorien } from "@/hooks/useKategorien";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { useWegklappen } from "@/components/ui/wegklappen";
+import { galerieAdresse } from "@/daten/ablage";
 
 const IMAGES_PER_PAGE = 6;
 
@@ -58,8 +58,7 @@ const GalleryAdmin = () => {
     queryFn: async () => {
       const data = await ladeGalerie();
       return data.map((img) => {
-        const { data: urlData } = supabase.storage.from("gallery").getPublicUrl(img.storage_path);
-        return { ...img, publicUrl: urlData.publicUrl };
+        return { ...img, publicUrl: galerieAdresse(img.storage_path) };
       });
     },
   });
@@ -122,13 +121,15 @@ const GalleryAdmin = () => {
       setEditingId(null);
       toast({ variant: "erfolg", title: "Beschreibung aktualisiert" });
     },
+    meta: { fehler: "Beschreibung nicht gespeichert" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
   const deleteImage = useMutation({
     mutationFn: async ({ id, storagePath, fassungen }: { id: string; storagePath: string; fassungen?: number[] }) => {
-      await bildEntfernen(storagePath, fassungen);
+      // Erst der Eintrag: Lehnt die Datenbank ab, ist die Datei noch da.
       await loescheGaleriebild(id);
+      await bildEntfernen(storagePath, fassungen);
     },
     onSuccess: (_, { id }) => {
       toast({ variant: "erfolg", title: "Bild gelöscht" });

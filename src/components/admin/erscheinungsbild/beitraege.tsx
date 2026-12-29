@@ -4,7 +4,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import Beitragsstufen from "@/components/beitraege/Beitragsstufen";
 import { Feld as Beschriftung } from "@/components/ui/feld";
 import { Abschnitt, Feld } from "./teile";
-import { type Erscheinungsbild } from "./typen";
+import type { Erscheinungsbild } from "@/components/admin/erscheinungsbild/useErscheinungsbild";
 
 /** Wie Beiträge erhoben werden und welche Stufen es gibt. */
 
@@ -46,7 +46,7 @@ export function Beitraege({ e }: { e: Erscheinungsbild }) {
         {/* Die Bankverbindung gehoert hierher: Sie taucht nur im
             Beitragsbereich und auf dem Aufnahmeantrag auf. */}
         <div className="pt-5 mt-5 border-t">
-          <h4 className="text-sm font-medium mb-1">Bankverbindung</h4>
+          <h3 className="text-sm font-medium mb-1">Bankverbindung</h3>
           <p className="text-sm text-muted-foreground mb-3">
             Steht im Beitragsbereich, damit Mitglieder wissen, wohin sie überweisen.
             Ohne IBAN erscheint der Kasten dort gar nicht.

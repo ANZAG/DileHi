@@ -2,11 +2,12 @@ import { DragDropContext, Droppable, Draggable, DropResult } from "@hello-pangea
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { GripVertical, Trash2, Copy, Plus, ChevronDown, ChevronUp } from "lucide-react";
-import { FIELD_TYPES, type FormField } from "./types";
+import { FIELD_TYPES, type FormField } from "@/lib/formularfelder";
 import { describeVisibility } from "./conditions";
 import FieldEditor from "./FieldEditor";
 import FieldTypePicker from "./FieldTypePicker";
 import { useState } from "react";
+import { neueFeldkennung } from "@/daten/felder";
 
 interface Props {
   fields: FormField[];
@@ -22,9 +23,9 @@ interface Props {
   darfEntfernen?: (field: FormField) => boolean;
 }
 
-export function makeField(type: string, sortOrder: number): FormField {
+function makeField(type: string, sortOrder: number): FormField {
   return {
-    id: `new-${crypto.randomUUID()}`,
+    id: neueFeldkennung(),
     type,
     label: "",
     description: null,
@@ -63,7 +64,7 @@ export default function FieldListEditor({
     const index = fields.findIndex((f) => f.id === field.id);
     const copy: FormField = {
       ...field,
-      id: `new-${crypto.randomUUID()}`,
+      id: neueFeldkennung(),
       label: field.label ? `${field.label} (Kopie)` : "",
     };
     const next = [...fields];
@@ -105,7 +106,7 @@ export default function FieldListEditor({
                         }`}
                       >
                         <div className="flex items-start gap-2 p-3">
-                          <div {...dp.dragHandleProps} className="cursor-grab text-muted-foreground pt-0.5">
+                          <div {...dp.dragHandleProps} aria-label="Frage verschieben" className="cursor-grab text-muted-foreground pt-0.5">
                             <GripVertical size={16} />
                           </div>
                           <button
@@ -168,6 +169,8 @@ export default function FieldListEditor({
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7"
+                              aria-label={isOpen ? "Frage zuklappen" : "Frage bearbeiten"}
+                              aria-expanded={isOpen}
                               onClick={() => onActiveChange(isOpen ? null : field.id)}
                             >
                               {isOpen ? <ChevronUp size={14} /> : <ChevronDown size={14} />}

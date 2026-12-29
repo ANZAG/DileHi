@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import { beitragsstufenSchluessel } from "@/daten/beitragsstufen";
 import { aendereEinstellungen, einstellungSchluessel, ladeEinstellungen } from "@/daten/einstellungen";
 import { fristSchluessel } from "@/daten/fristen";
@@ -9,6 +8,17 @@ import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { useAuth } from "@/hooks/useAuth";
 import { invokeFunction } from "@/lib/functionError";
 import { type Einstellungen } from "./typen";
+import { sichererName } from "@/lib/dateiname";
+import { legeDateiAb } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+
+/** Was die Abschnitte von der Seite bekommen: Zustand, Entwurf und die Helfer dazu. */
+export type Erscheinungsbild = Omit<ReturnType<typeof useErscheinungsbild>, "entwurf"> & {
+  entwurf: Einstellungen;
+  setze: (patch: Partial<Einstellungen>) => void;
+  ungespeichert: boolean;
+  bildAdresse: (pfad: string | null) => string | null;
+};
 
 /**
  * Die Felder, die diese Maske pflegt — und nur die.
@@ -97,8 +107,7 @@ export function useErscheinungsbild() {
       queryClient.invalidateQueries({ queryKey: beitragsstufenSchluessel.status() });
       queryClient.invalidateQueries({ queryKey: fristSchluessel.bescheid() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const bildHochladen = async (art: "logo" | "favicon", datei: File | undefined) => {
@@ -108,11 +117,8 @@ export function useErscheinungsbild() {
       // Nicht nach WebP umwandeln: Ein .ico oder SVG verliert dabei, was es
       // zum Favicon macht, und pdf-lib bettet für den Aufnahmeantrag nur PNG
       // und JPEG ein.
-      const pfad = `branding/${art}-${Date.now()}_${datei.name}`;
-      const { error } = await supabase.storage
-        .from("gallery")
-        .upload(pfad, datei, { contentType: datei.type || undefined });
-      if (error) throw new Error(error.message);
+      const pfad = `branding/${art}-${Date.now()}_${sichererName(datei.name)}`;
+      await legeDateiAb("gallery", pfad, datei);
 
       const spalte = art === "logo" ? "logo_path" : "favicon_path";
       setEntwurf({ ...entwurf, [spalte]: pfad });
@@ -128,7 +134,7 @@ export function useErscheinungsbild() {
     } catch (err) {
       toast({
         title: "Hochladen fehlgeschlagen",
-        description: err instanceof Error ? err.message : "Unbekannter Fehler",
+        description: fehlermeldung(err),
         variant: "destructive",
       });
     } finally {

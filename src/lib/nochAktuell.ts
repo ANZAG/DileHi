@@ -1,7 +1,7 @@
 import { parseISO } from "date-fns";
-import type { Event } from "./types";
+import type { Event } from "@/lib/termine";
 
-export function heuteBeginn(jetzt = new Date()): Date {
+function heuteBeginn(jetzt = new Date()): Date {
   const d = new Date(jetzt);
   d.setHours(0, 0, 0, 0);
   return d;

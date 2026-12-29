@@ -24,16 +24,12 @@ on:
   push:
     branches:
       - main
-      # Auch die Arbeitszweige. Vorher lief die Prüfung erst, wenn jemand
-      # einen Pull Request aufmachte – also oft Stunden nach dem Push, und
-      # bei einem Zweig ohne PR gar nicht. Gebaut wird hier nichts (der
-      # deploy-Job hängt an main), es kostet also nur die zwei Minuten
-      # Prüfung.
+      # Auch die Arbeitszweige, damit ein Fehler gleich nach dem Push auffällt
+      # und nicht erst im Pull Request. Hochgeladen wird hier nichts: Der
+      # deploy-Job hängt an main.
       - 'claude/**'
-  # Auch Pull Requests prüfen. Vorher liefen sie durch kein Raster: Die
-  # Prüfung kam erst mit dem Push nach dem Merge, also nachdem jemand
-  # entschieden hatte. Der deploy-Job unten hängt an einem Push auf main und
-  # bleibt davon unberührt – ein Pull Request lädt nichts hoch.
+  # Auch Pull Requests prüfen, bevor jemand über den Merge entscheidet.
+  # Hochgeladen wird dabei nichts: Der deploy-Job hängt an main.
   pull_request:
     branches:
       - main
@@ -76,10 +72,8 @@ jobs:
       # koennen Typfehler unbemerkt bis in die Produktion durchlaufen.
       - name: TypeScript
         run: npx tsc --noEmit -p tsconfig.app.json
-      # Die Edge Functions laufen unter Deno und fielen bisher durch jedes
-      # Raster. Beim ersten Lauf am 11.09.2026 fand diese Prüfung einen echten
-      # Fehler: Der Aufnahmeantrag hat die Antworten auf die Zusatzfragen nie
-      # gespeichert. Eigene Konfiguration (typecheck.json statt deno.json),
+      # Die Edge Functions laufen unter Deno; tsc sieht sie nicht.
+      # Eigene Konfiguration (typecheck.json statt deno.json),
       # damit das Ausrollen bei Supabase davon unberührt bleibt.
       - uses: denoland/setup-deno@v2
         with:
@@ -205,11 +199,10 @@ jobs:
           fi
           # Halb eingetragen ist nicht kaputt.
           #
-          # Hier stand ein `exit 1`, und das war falsch: Wer SITE_PASSWORT
-          # anlegt und eine zweite Angabe noch sucht, hat damit keine
-          # ungeschuetzte Seite, sondern eine Auslieferung, die gar nicht mehr
-          # laeuft -- der Deploy-Schritt wird uebersprungen, die Seite bleibt
-          # auf dem Stand von vorgestern. Eine freiwillige Zusatzeinstellung
+          # Ein `exit 1` waere hier falsch: Wer SITE_PASSWORT anlegt und eine
+          # zweite Angabe noch sucht, haette damit eine Auslieferung, die gar
+          # nicht mehr laeuft -- der Deploy-Schritt wuerde uebersprungen, die
+          # Seite bliebe auf dem Stand von vorgestern. Eine freiwillige Zusatzeinstellung
           # darf das nicht. Also: weitermachen und es laut sagen.
           if [ -z "$BENUTZER" ]; then
             echo "::warning::SITE_PASSWORT_BENUTZER fehlt - kein Schutz gesetzt, die Seite geht oeffentlich online."
@@ -422,11 +415,11 @@ jobs:
           #   2. alles andere, darunter die index.html
           #   3. assets/ noch einmal, jetzt mit --delete
           #
-          # Die index.html nennt die Dateien in assets/ beim Namen. Kam sie
-          # zuerst, verwies sie waehrend des ganzen zweiten Durchlaufs auf
-          # Teile, die es noch nicht gab: Wer in diesen Minuten eine Seite
-          # oeffnete, bekam „Die Seite wurde aktualisiert" statt der Seite
-          # (so beobachtet am 23. September). Jetzt liegt alles bereit, bevor
+          # Die index.html nennt die Dateien in assets/ beim Namen. Kaeme sie
+          # zuerst, verwiese sie waehrend des ganzen zweiten Durchlaufs auf
+          # Teile, die es noch nicht gibt: Wer in diesen Minuten eine Seite
+          # oeffnet, bekaeme „Die Seite wurde aktualisiert" statt der Seite.
+          # Deshalb liegt erst alles bereit, bevor
           # die neue index.html darauf zeigt, und die alten Teile gehen erst,
           # wenn nichts Neues mehr auf sie verweist.
           #

@@ -6,13 +6,15 @@ import { Label } from "@/components/ui/label";
 import { KartenZeile, Rahmen, RechteAbzeichen, StatusAbzeichen, Text } from "@/components/bibliothek/Bausteine";
 import { Kapiteluebersicht, RollenWahl } from "@/components/bibliothek/Themen";
 import {
-  useBibliotheksrechte, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKarten, useQuellen, useTafeln, useThemen, useVerweise,
-  type Darstellung, type Karte, type Thema,
+  useBibliotheksrechte, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKarten,
+  useQuellen, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
 import {
-  BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitt, darstellungsText, datierungText, fuerLesende, fuerRolle, kapitelDer, kartenZahl, offeneFragen,
-  sichtbareEinleitung, type Stufe,
+  BEREICHE, KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitt, darstellungsText, datierungText, fuerLesende, fuerRolle,
+  kapitelDer, kartenZahl, offeneFragen, sichtbareEinleitung, type Stufe, type Darstellung, type Karte, type Thema,
 } from "@/lib/bibliothek";
+import { OffeneFragen } from "@/components/bibliothek/OffeneFragen";
+import { Quellenliste } from "@/components/bibliothek/Quellenliste";
 
 const ANSICHTEN = [
   { id: "belege", label: "Belege", hinweis: "Alle Karten nach Sachbereich, mit Filter nach Belegstufe" },
@@ -197,19 +199,7 @@ function Weiterfuehrend({ d, themen }: { d: Darstellung; themen: Thema[] }) {
           ))}
         </ul>
       </nav>
-      {fragen.length > 0 && (
-        <section>
-          <h2 className="mb-2 font-serif text-xl font-bold">Was wir noch nicht wissen</h2>
-          <ul className="divide-y border-y">
-            {fragen.map(({ frage, thema }, i) => (
-              <li key={i} className="py-2">
-                <Link to={`/intern/bibliothek/thema/${thema.id}#offen`} className="line-clamp-2 hover:underline">{frage.replace(/[*_`]/g, "")}</Link>
-                <span className="text-xs text-muted-foreground">{thema.title}</span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <OffeneFragen fragen={fragen} />
     </div>
   );
 }
@@ -322,21 +312,7 @@ function Quellen({ d }: { d: Darstellung }) {
         Zitiert von Karten dieser Darstellung. Alle Quellen: <Link to="/intern/bibliothek/quellen" className="text-primary hover:underline">Quellenregister</Link>.
       </p>
       {!liste.length ? <p className="text-muted-foreground">Noch keine.</p> : (
-        <ul className="divide-y rounded-lg border bg-card">
-          {liste.map((q) => (
-            <li key={q.id}>
-              <Link to={`/intern/bibliothek/quelle/${q.id}`} className="block px-3 py-2.5 hover:bg-muted/60">
-                <span className="block">{q.title}</span>
-                <span className="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                  {[q.kind, q.year].filter(Boolean).join(", ")}
-                  <span className="font-mono">{q.id}</span>
-                  <RechteAbzeichen rechte={q.rights_status} />
-                  <span>{zaehlung.get(q.id)} Fundstellen</span>
-                </span>
-              </Link>
-            </li>
-          ))}
-        </ul>
+        <Quellenliste quellen={liste} fundstellen={(q) => `${zaehlung.get(q.id)} Fundstellen`} />
       )}
     </>
   );

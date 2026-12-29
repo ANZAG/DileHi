@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istNochAktuell } from "@/components/events/nochAktuell";
+import { istNochAktuell } from "@/lib/nochAktuell";
 
 const ort = (j: number, m: number, t: number, h = 0, min = 0, s = 0) =>
   new Date(j, m - 1, t, h, min, s).toISOString();

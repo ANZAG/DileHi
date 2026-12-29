@@ -86,7 +86,7 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
       }
     },
     onSuccess: () => { toast({ variant: "erfolg", title: "Gesichert" }); frisch(); },
-    onError: (err: Error) => toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gesichert" },
   });
 
   const maschine = useMutation({
@@ -95,7 +95,7 @@ export default function RahmentexteAdmin({ arten, titel = "Menü und Rahmen in a
       toast({ variant: "erfolg", title: "Übersetzt", description: "Nur was fehlte oder veraltet war. Literaturangaben bleiben, wie sie sind." });
       frisch();
     },
-    onError: (err: Error) => toast({ title: "Nicht übersetzt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht übersetzt" },
   });
 
   if (gewaehlt.length === 0) return null;

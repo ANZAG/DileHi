@@ -1,3 +1,4 @@
+import { ausgeschrieben } from "@/lib/kurzname";
 /**
  * Mitgliederlisten einlesen – aus Excel, CSV und anderer Vereinssoftware,
  * ohne Umformatieren:
@@ -44,17 +45,9 @@ export const FELDER: { key: Feld; label: string; synonyme: string[] }[] = [
   { key: "membership_type", label: "Mitgliedsart", synonyme: ["mitgliedsart", "mitgliedschaft", "beitragsart", "beitragsgruppe", "art", "mitgliedstyp"] },
 ];
 
-export const feldLabel = (f: Feld) => FELDER.find((x) => x.key === f)!.label;
-
 /** Kleinbuchstaben, Umlaute ausgeschrieben, nur Buchstaben und Ziffern. */
-export function normalisieren(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/[^a-z0-9]/g, "");
+function normalisieren(text: string): string {
+  return ausgeschrieben(text).replace(/[^a-z0-9]/g, "");
 }
 
 /** Rät aus der Kopfzeile, welche Spalte welches Feld ist; leer heisst: nicht übernehmen. */

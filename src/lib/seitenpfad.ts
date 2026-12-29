@@ -5,7 +5,7 @@ export interface Krume {
   to?: string;
 }
 
-export const MITGLIEDERBEREICH: Krume = { label: "Mitgliederbereich", to: "/intern" };
+const MITGLIEDERBEREICH: Krume = { label: "Mitgliederbereich", to: "/intern" };
 
 /**
  * Vervollständigt den Pfad: vorne der Mitgliederbereich, hinten die aktuelle

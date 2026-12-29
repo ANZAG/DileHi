@@ -3,7 +3,6 @@ import MarkdownToolbar from "@/components/markdown/MarkdownToolbar";
 import MarkdownContent from "@/components/markdown/MarkdownContent";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "@/integrations/supabase/client";
 import {
   ankuendigungSchluessel, ladeAnkuendigungen, ladeAntworten, ladeVerfasser, legeAnkuendigungAn, legeAntwortAn,
   loescheAnkuendigung, trageAnhangEin,
@@ -16,11 +15,17 @@ import { fehlermeldung } from "@/lib/fehlermeldung";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { Button } from "@/components/ui/button";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { zeitpunktDe } from "@/lib/datum";
+import { nachMuster } from "@/lib/datumsmuster";
+import { sichererName } from "@/lib/dateiname";
+import { legeDateiMitEintragAb } from "@/daten/ablage";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
 
 const Announcements = () => {
   const { user, hasPermission } = useAuth();
   const isVorstand = hasPermission("announcements.moderate");
   const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const queryClient = useQueryClient();
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ title: "", content: "" });
@@ -89,7 +94,6 @@ const Announcements = () => {
       setForm({ title: "", content: "" });
       toast({ variant: "erfolg", title: "Ankündigung erstellt" });
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -111,20 +115,14 @@ const Announcements = () => {
       queryClient.invalidateQueries({ queryKey: ankuendigungSchluessel.antworten() });
       setReplyTexts((prev) => ({ ...prev, [announcementId]: "" }));
     },
-    onError: () => toast({ title: "Fehler", variant: "destructive" }),
   });
 
   const uploadFile = async (announcementId: string, file: File) => {
     setUploadingFile(announcementId);
     try {
-      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "_");
-      const path = `announcements/${announcementId}/${Date.now()}_${safeName}`;
-      const { error: uploadError } = await supabase.storage
-        .from("internal-files")
-        .upload(path, file);
-      if (uploadError) throw uploadError;
-
-      await trageAnhangEin({ announcement_id: announcementId, name: file.name, storage_path: path });
+      const path = `announcements/${announcementId}/${Date.now()}_${sichererName(file.name)}`;
+      await legeDateiMitEintragAb("internal-files", path, file, () =>
+        trageAnhangEin({ announcement_id: announcementId, name: file.name, storage_path: path }));
 
       queryClient.invalidateQueries({ queryKey: ankuendigungSchluessel.liste() });
       toast({ variant: "erfolg", title: "Datei hochgeladen" });
@@ -132,15 +130,6 @@ const Announcements = () => {
       toast({ title: "Upload-Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
     setUploadingFile(null);
-  };
-
-  const openFile = async (storagePath: string) => {
-    const { data, error } = await supabase.storage.from("internal-files").createSignedUrl(storagePath, 300);
-    if (error || !data?.signedUrl) {
-      toast({ title: "Fehler beim Öffnen", variant: "destructive" });
-      return;
-    }
-    window.open(data.signedUrl, "_blank");
   };
 
   const getReplies = (announcementId: string) =>
@@ -216,7 +205,7 @@ const Announcements = () => {
                         <span className="min-w-0 flex-1">
                           <span className="font-serif text-base sm:text-lg font-semibold">{a.title}</span>{" "}
                           <span className="text-xs text-muted-foreground ml-2">
-                            {new Date(a.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "long", year: "numeric" })}
+                            {nachMuster(a.created_at, "d. MMMM yyyy")}
                           </span>{" "}
                           {announcementReplies.length > 0 && (
                             <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground ml-2">
@@ -236,7 +225,7 @@ const Announcements = () => {
                             {a.announcement_files.map((f: { id: string; name: string; storage_path: string }) => (
                               <button
                                 key={f.id}
-                                onClick={() => openFile(f.storage_path)}
+                                onClick={() => oeffneDatei("internal-files", f.storage_path)}
                                 className="inline-flex items-center gap-1 text-xs text-primary hover:underline"
                               >
                                 <Paperclip size={12} /> {f.name}
@@ -266,7 +255,7 @@ const Announcements = () => {
                                 <div className="flex items-center gap-2">
                                   <span className="text-xs font-medium">{getName(reply.created_by)}</span>
                                   <span className="text-xs text-muted-foreground">
-                                    {new Date(reply.created_at).toLocaleDateString("de-DE", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })}
+                                    {zeitpunktDe(reply.created_at)}
                                   </span>
                                 </div>
                                 <p className="text-sm text-muted-foreground mt-0.5">{reply.content}</p>

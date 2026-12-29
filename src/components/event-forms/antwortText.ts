@@ -1,9 +1,8 @@
-import { format, parseISO } from "date-fns";
-import { de } from "date-fns/locale";
 import {
   TENT_TYPES, alsAntwort,
   type AnwesenheitsAntwort, type Antwortwert, type FormField, type HelperTask, type ZeltAntwort, type ZeltEintrag,
-} from "./types";
+} from "@/lib/formularfelder";
+import { nachMuster } from "@/lib/datumsmuster";
 
 /**
  * Eine Antwort als lesbarer Text – für die Tabelle der Auswertung und für den
@@ -32,10 +31,7 @@ export function antwortAlsText(field: FormField, value: Antwortwert, art: "tabel
       if (a?.all_days) return "Alle Tage";
       if (Array.isArray(a?.days) && a.days.length) {
         return a.days
-          .map((d) => {
-            try { return format(parseISO(d), exp ? "dd.MM.yyyy" : "dd.MM.", { locale: de }); }
-            catch { return d; }
-          })
+          .map((d) => nachMuster(d, exp ? "dd.MM.yyyy" : "dd.MM."))
           .join(liste);
       }
       return "–";

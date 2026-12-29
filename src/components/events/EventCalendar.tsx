@@ -1,13 +1,16 @@
 import { useRef, useState } from "react";
-import { format, isSameMonth, isSameDay, isToday, parseISO, differenceInCalendarDays, addMonths, subMonths } from "date-fns";
-import { de } from "date-fns/locale";
+import {
+  format, isSameMonth, isSameDay, isToday, parseISO, differenceInCalendarDays, addMonths, subMonths,
+} from "date-fns";
 import { ChevronLeft, ChevronRight, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getHolidayName } from "@/lib/holidays";
-import type { Event, SpanSegment } from "./types";
+import type { SpanSegment } from "./types";
 import { WEEKDAYS } from "./types";
 import { terminBeschriftung } from "./kalenderBeschriftung";
+import { nachMuster } from "@/lib/datumsmuster";
+import type { Event } from "@/lib/termine";
 
 interface Props {
   currentMonth: Date;
@@ -55,18 +58,18 @@ export default function EventCalendar({
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Voriger Monat: ${format(subMonths(currentMonth, 1), "MMMM yyyy", { locale: de })}`}
+          aria-label={`Voriger Monat: ${nachMuster(subMonths(currentMonth, 1), "MMMM yyyy")}`}
           onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}
         >
           <ChevronLeft size={20} />
         </Button>
         <h2 className="font-serif text-xl font-semibold">
-          {format(currentMonth, "MMMM yyyy", { locale: de })}
+          {nachMuster(currentMonth, "MMMM yyyy")}
         </h2>
         <Button
           variant="ghost"
           size="icon"
-          aria-label={`Nächster Monat: ${format(addMonths(currentMonth, 1), "MMMM yyyy", { locale: de })}`}
+          aria-label={`Nächster Monat: ${nachMuster(addMonths(currentMonth, 1), "MMMM yyyy")}`}
           onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}
         >
           <ChevronRight size={20} />
@@ -189,7 +192,7 @@ function TagesZelle({
   const today = isToday(day);
   const sichtbar = holiday ? 1 : 2;
   const weitere = singleDayEvents.slice(sichtbar);
-  const datum = format(day, "EEEE, d. MMMM yyyy", { locale: de });
+  const datum = nachMuster(day, "EEEE, d. MMMM yyyy");
 
   return (
     <div

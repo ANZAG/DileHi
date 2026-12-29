@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Share, Plus, X, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/useAuth";
+import { merker } from "@/lib/merker";
 
 interface InstallEvent extends Event {
   prompt: () => Promise<void>;
@@ -36,11 +37,7 @@ export default function InstallHint() {
       (window.navigator as { standalone?: boolean }).standalone === true;
     if (installed) return;
 
-    try {
-      if (localStorage.getItem(DISMISSED_KEY)) return;
-    } catch {
-      // Zugriff auf den Speicher kann blockiert sein – dann eben ohne Merken.
-    }
+    if (merker.lies(DISMISSED_KEY)) return;
 
     const onPrompt = (e: Event) => {
       e.preventDefault();
@@ -58,11 +55,7 @@ export default function InstallHint() {
   }, []);
 
   const dismiss = () => {
-    try {
-      localStorage.setItem(DISMISSED_KEY, "1");
-    } catch {
-      // Ohne Speicher erscheint der Hinweis beim nächsten Mal wieder.
-    }
+    merker.setze(DISMISSED_KEY, "1");
     setPromptEvent(null);
     setShowIosHint(false);
   };

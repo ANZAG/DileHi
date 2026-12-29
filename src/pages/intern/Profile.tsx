@@ -1,10 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from "react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { supabase } from "@/integrations/supabase/client";
 import { alsJson } from "@/lib/json";
 import { useAuth } from "@/hooks/useAuth";
 import PushToggle from "@/components/PushToggle";
-import { Save, Loader2, FileText, Trash2, Download, KeyRound, MapPin, Tent, Plus, Bell } from "lucide-react";
+import { FileText, Trash2, Download, KeyRound, MapPin, Tent, Plus, Bell } from "lucide-react";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import ErsteSchritte from "@/components/onboarding/ErsteSchritte";
 import { Hilfe } from "@/components/Hilfe";
@@ -15,7 +14,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { SofortGespeichert } from "@/components/SofortGespeichert";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import PersonaEditor from "@/components/personas/PersonaEditor";
 import MeineNachweise from "@/components/nachweise/MeineNachweise";
 import MeineEinwilligungen from "@/components/einwilligungen/MeineEinwilligungen";
@@ -42,6 +40,9 @@ import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
+import { Auswahl } from "@/components/ui/auswahl";
+import { Speicherleiste } from "@/components/ui/speicherleiste";
 
 const TENT_TYPE_OPTIONS = [
   { value: "speichenrad", label: "Speichenrad", shape: "circle" },
@@ -112,6 +113,7 @@ function ausProfil(p: Profil | null | undefined) {
 const Profile = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const oeffneDatei = useDateiOeffnen();
   const queryClient = useQueryClient();
   const [form, setForm] = useState(() => ausProfil(null));
   const setField = useCallback(<K extends keyof typeof form>(key: K, value: typeof form[K]) => {
@@ -265,11 +267,6 @@ const Profile = () => {
       toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
     }
     setSaving(false);
-  };
-
-  const downloadFile = async (file: { storage_path: string }) => {
-    const { data } = await supabase.storage.from("internal-files").createSignedUrl(file.storage_path, 300);
-    if (data?.signedUrl) window.open(data.signedUrl, "_blank");
   };
 
   const addTent = async () => {
@@ -680,14 +677,12 @@ const Profile = () => {
                           </div>
                           <div>
                             <Feld label="Zelttyp" labelClassName="text-sm">
-                              <Select value={tentType} onValueChange={setTentType}>
-                                <SelectTrigger><SelectValue /></SelectTrigger>
-                                <SelectContent>
-                                  {TENT_TYPE_OPTIONS.map((t) => (
-                                    <SelectItem key={t.value} value={t.value}>{t.label}</SelectItem>
-                                  ))}
-                                </SelectContent>
-                              </Select>
+                              <Auswahl
+                                wert={tentType}
+                                onWechsel={setTentType}
+                                optionen={TENT_TYPE_OPTIONS.map((t) => ({ wert: t.value, label: t.label }))}
+                                className="h-10"
+                              />
                             </Feld>
                           </div>
                         </div>
@@ -761,7 +756,7 @@ const Profile = () => {
                   <div key={file.id} className="flex items-center justify-between p-2 rounded border bg-background">
                     <span className="text-sm truncate">{file.name}</span>
                     <button
-                      onClick={() => downloadFile(file)}
+                      onClick={() => oeffneDatei("internal-files", file.storage_path)}
                       aria-label={`${file.name} herunterladen`}
                       className="text-muted-foreground hover:text-foreground p-1"
                     >
@@ -773,24 +768,7 @@ const Profile = () => {
             )}
         </div>
 
-        {/* Bleibt am unteren Rand stehen: Der Knopf gehört zur ganzen Seite,
-            nicht zu dem Kasten, unter dem er im zweispaltigen Satz landet. */}
-        <div className="sticky bottom-0 z-10 -mx-4 mt-6 flex items-center gap-3 border-t bg-background/95 px-4 py-3 backdrop-blur">
-          <p
-            role="status"
-            className={`text-sm ${geaendert ? "font-medium text-foreground" : "text-muted-foreground"}`}
-          >
-            {geaendert ? "Noch nicht gespeichert" : "Alles gespeichert"}
-          </p>
-          <button
-            onClick={handleSave}
-            disabled={saving}
-            className="ml-auto h-10 rounded-md bg-primary px-6 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-50 flex items-center justify-center gap-2"
-          >
-            {saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}
-            Speichern
-          </button>
-        </div>
+        <Speicherleiste geaendert={geaendert} laeuft={saving} onSpeichern={handleSave} />
       </div>
     </div>
   );

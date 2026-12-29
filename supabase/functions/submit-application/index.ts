@@ -1,7 +1,7 @@
-// Dieselbe Herkunft wie in _shared/konto.ts, sonst passen die Client-Typen nicht zusammen.
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders } from "npm:@supabase/supabase-js@2/cors";
 import { z } from "npm:zod@3";
+import { beitragsangaben } from "../_shared/beitrag.ts";
+import { dienstzugang } from "../_shared/datenbank.ts";
+import { Abweisung, bediene, json } from "../_shared/http.ts";
 import { absenderAdresse, anfrageErlaubt } from "../_shared/konto.ts";
 
 // So lange braucht ein Mensch mindestens fürs Ausfüllen; wer schneller ist,
@@ -22,7 +22,7 @@ const BodySchema = z.object({
   street: z.string().trim().min(1).max(200),
   zip: z.string().trim().min(1).max(20),
   city: z.string().trim().min(1).max(120),
-  membership_type: z.enum(["aktiv", "foerder"]),
+  membership_type: z.string().min(1).max(100),
   contribution_interval: z.enum(["jaehrlich", "halbjaehrlich"]),
   statutes_accepted: z.literal(true),
   data_processing_accepted: z.literal(true),
@@ -58,97 +58,46 @@ function zusatzAngaben(roh: unknown): Record<string, { label: string; wert: unkn
   return raus;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") {
-    return new Response("ok", { headers: corsHeaders });
+bediene("submit-application", async (req) => {
+  if (req.method !== "POST") throw new Abweisung("Method not allowed", 405);
+  const { success, data } = BodySchema.safeParse(await req.json().catch(() => null));
+  if (!success) throw new Abweisung("Bitte fülle alle Pflichtfelder korrekt aus.", 400);
+
+  // Erfolg vortäuschen, damit Bots den Trick nicht lernen.
+  if (data.website.trim()) return json({ ok: true });
+
+  const gebraucht = data.rendered_at === undefined ? MIN_FILL_MS : Date.now() - data.rendered_at;
+  if (gebraucht >= 0 && gebraucht < MIN_FILL_MS) throw new Abweisung("Bitte versuche es gleich noch einmal.", 429);
+
+  const admin = dienstzugang();
+  // Honigtopf und Mindestzeit hält nur einfache Bots auf; rendered_at kommt
+  // vom Aufrufer selbst. Jeder Antrag landet beim Vorstand, also je Absender
+  // nur wenige pro Stunde.
+  if (!(await anfrageErlaubt(admin, "antrag", absenderAdresse(req), 5))) {
+    throw new Abweisung("Zu viele Anträge in kurzer Zeit – bitte später noch einmal versuchen.", 429);
+  }
+  const { arten } = await beitragsangaben(admin);
+  if (!arten.some((art) => art.key === data.membership_type)) {
+    throw new Abweisung("Diese Art der Mitgliedschaft gibt es nicht. Bitte lade die Seite neu.", 400);
   }
 
-  if (req.method !== "POST") {
-    return new Response(JSON.stringify({ error: "Method not allowed" }), {
-      status: 405,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-
-  try {
-    const json = await req.json();
-    const parsed = BodySchema.safeParse(json);
-    if (!parsed.success) {
-      return new Response(
-        JSON.stringify({ error: "Bitte fülle alle Pflichtfelder korrekt aus." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-    const data = parsed.data;
-
-    if (data.website && data.website.trim().length > 0) {
-      // Erfolg vortäuschen, damit Bots den Trick nicht lernen.
-      return new Response(JSON.stringify({ ok: true }), {
-        status: 200,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    if (typeof data.rendered_at === "number") {
-      const elapsed = Date.now() - data.rendered_at;
-      if (elapsed >= 0 && elapsed < MIN_FILL_MS) {
-        return new Response(
-          JSON.stringify({ error: "Bitte versuche es gleich noch einmal." }),
-          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
-    }
-
-    const supabase = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-    );
-
-    // Honigtopf und Mindestzeit hält nur einfache Bots auf; rendered_at kommt
-    // vom Aufrufer selbst. Jeder Antrag landet beim Vorstand, also je Absender
-    // nur wenige pro Stunde.
-    if (!(await anfrageErlaubt(supabase, "antrag", absenderAdresse(req), 5))) {
-      return new Response(
-        JSON.stringify({ error: "Zu viele Anträge in kurzer Zeit – bitte später noch einmal versuchen." }),
-        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    const { error } = await supabase.from("membership_applications").insert({
-      salutation: data.salutation || null,
-      first_name: data.first_name.trim(),
-      last_name: data.last_name.trim(),
-      email: data.email.trim().toLowerCase(),
-      phone: data.phone?.trim() || null,
-      birthdate: data.birthdate || null,
-      street: data.street.trim(),
-      zip: data.zip.trim(),
-      city: data.city.trim(),
-      membership_type: data.membership_type,
-      contribution_interval: data.contribution_interval,
-      statutes_accepted: data.statutes_accepted,
-      data_processing_accepted: data.data_processing_accepted,
-      extra: zusatzAngaben(data.extra),
-      status: "pending",
-    });
-
-    if (error) {
-      console.error("Insert failed:", error);
-      return new Response(
-        JSON.stringify({ error: "Antrag konnte nicht gespeichert werden." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    return new Response(JSON.stringify({ ok: true }), {
-      status: 200,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  } catch (e) {
-    console.error("Unexpected error:", e);
-    return new Response(JSON.stringify({ error: "Unbekannter Fehler." }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
-});
+  const { error } = await admin.from("membership_applications").insert({
+    salutation: data.salutation || null,
+    first_name: data.first_name,
+    last_name: data.last_name,
+    email: data.email.toLowerCase(),
+    phone: data.phone?.trim() || null,
+    birthdate: data.birthdate || null,
+    street: data.street,
+    zip: data.zip,
+    city: data.city,
+    membership_type: data.membership_type,
+    contribution_interval: data.contribution_interval,
+    statutes_accepted: data.statutes_accepted,
+    data_processing_accepted: data.data_processing_accepted,
+    extra: zusatzAngaben(data.extra),
+    status: "pending",
+  });
+  if (error) throw error;
+  return json({ ok: true });
+}, { oeffentlich: true });

@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Pencil, Trash2, Globe, FileText, ExternalLink, Settings2, Undo2 } from "lucide-react";
-import { format, parseISO } from "date-fns";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -24,6 +23,7 @@ import RahmentexteAdmin from "./RahmentexteAdmin";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
+import { datumDe } from "@/lib/datum";
 
 /**
  * Übersicht der selbst gebauten Seiten.
@@ -33,7 +33,6 @@ import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
  */
 export default function SitePagesAdmin() {
   const { hasPermission } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [anlegen, setAnlegen] = useState(false);
   const [titel, setTitel] = useState("");
@@ -67,8 +66,7 @@ export default function SitePagesAdmin() {
       setAdresse("");
       frisch();
     },
-    onError: (err: Error) =>
-      toast({ title: "Seite nicht angelegt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Seite nicht angelegt" },
   });
 
   const { wegklappen, istWeg } = useWegklappen();
@@ -78,16 +76,14 @@ export default function SitePagesAdmin() {
       frisch();
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.geloeschteSeiten() });
     }),
-    onError: (err: Error) =>
-      toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   const meta = useMutation({
     mutationFn: ({ id, patch }: { id: string; patch: Parameters<typeof aendereSeitenangaben>[1] }) =>
       aendereSeitenangaben(id, patch),
     onSuccess: () => { setEinstellungen(null); frisch(); },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   return (
@@ -277,8 +273,7 @@ function GeloeschteSeiten() {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.geloeschteSeiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht zurückgeholt", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht zurückgeholt" },
   });
 
   if (geloescht.length === 0) return null;
@@ -301,7 +296,7 @@ function GeloeschteSeiten() {
               <span className="min-w-0 flex-1">
                 <span className="block text-sm font-medium break-words">{g.title}</span>
                 <span className="block text-xs text-muted-foreground">
-                  /{g.slug} · gelöscht am {format(parseISO(g.created_at), "dd.MM.yyyy")}
+                  /{g.slug} · gelöscht am {datumDe(g.created_at)}
                 </span>
               </span>
               <Button

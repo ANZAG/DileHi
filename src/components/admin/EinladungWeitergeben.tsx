@@ -1,7 +1,5 @@
-import { Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
+import KopierKnopf from "@/components/KopierKnopf";
 
 /** Was `invite-member` zurückgibt. */
 export interface EinladungsAntwort {
@@ -31,7 +29,6 @@ export default function EinladungWeitergeben({
   link: string;
   grund?: string | null;
 }) {
-  const { toast } = useToast();
 
   return (
     <div className="space-y-2 rounded-md border border-zustand-warnung-rand bg-zustand-warnung-flaeche p-3">
@@ -42,16 +39,7 @@ export default function EinladungWeitergeben({
       </p>
       <div className="flex gap-2">
         <Input readOnly value={link} className="font-mono text-xs" aria-label="Einladungslink" />
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            navigator.clipboard?.writeText(link);
-            toast({ variant: "erfolg", title: "Kopiert" });
-          }}
-        >
-          <Copy size={15} />
-        </Button>
+        <KopierKnopf text={link} label="Einladungslink kopieren" className="shrink-0" />
       </div>
       {grund ? (
         <p className="text-xs text-muted-foreground">

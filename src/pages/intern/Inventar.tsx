@@ -2,19 +2,19 @@ import { useMemo, useState } from "react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertTriangle, CalendarDays, Loader2, MapPin, Package, Pencil, Plus, Trash2, Undo2, User,
+  AlertTriangle, CalendarDays, MapPin, Package, Pencil, Plus, Trash2, Undo2, User
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { SEITE } from "@/lib/layout";
+import { heuteIso } from "@/lib/datum";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import {
-  frei, heuteIso, istUeberfaellig, STATUS, zeitraumText, ZUSTAND,
+  frei, istUeberfaellig, STATUS, zeitraumText, ZUSTAND,
   type Ausleihe, type Gegenstand, type Zustand,
-} from "@/hooks/useInventar";
+} from "@/lib/inventar";
 import {
   aendereAusleihe, inventarSchluessel, ladeInventarTermine, legeAusleiheAn, loescheAusleihe, loescheGegenstand,
   speichereGegenstand, useGegenstaende, useOffeneAusleihen, type InventarTermin,
@@ -22,6 +22,8 @@ import {
 import { useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { Auswahl, ausMitgliedern, ausTabelle } from "@/components/ui/auswahl";
+import { Formularfuss } from "@/components/ui/formularfuss";
 
 interface Mitglied { id: string; display_name: string }
 type Termin = InventarTermin;
@@ -39,11 +41,7 @@ export default function Inventar() {
   const { data: gegenstaende = [], isLoading } = useGegenstaende();
   const { data: ausleihen = [] } = useOffeneAusleihen();
 
-  const { data: verzeichnis } = useMitgliederverzeichnis();
-  const mitglieder: Mitglied[] = useMemo(
-    () => [...(verzeichnis ?? [])].sort((a, b) => a.display_name.localeCompare(b.display_name, "de")),
-    [verzeichnis],
-  );
+  const { data: mitglieder = [] } = useMitgliederverzeichnis();
 
   const { data: termine = [] } = useQuery({
     queryKey: inventarSchluessel.termine(),
@@ -200,7 +198,7 @@ export default function Inventar() {
                         {g.description && <p className="text-sm text-muted-foreground break-words">{g.description}</p>}
 
                         {/* Die Verwaltung bekommt dieselben Ausleihen weiter
-                            unten als Zeilen mit Knöpfen; hier standen sie sonst
+                            unten als Zeilen mit Knöpfen; hier stünden sie
                             ein zweites Mal. */}
                         {!verwalter && offen.length > 0 && (
                           <ul className="text-xs space-y-1 border-t pt-2">
@@ -278,15 +276,14 @@ function AusleiheZeile({ ausleihe, titel, termin, darfAbsagen, verwalter }: {
   darfAbsagen: boolean;
   verwalter: boolean;
 }) {
-  const { toast } = useToast();
-  const qc = useQueryClient();
   const [loeschenFragen, setLoeschenFragen] = useState(false);
+  const qc = useQueryClient();
 
   const aendern = useMutation({
     mutationFn: (patch: Partial<Ausleihe> | "loeschen") =>
       patch === "loeschen" ? loescheAusleihe(ausleihe.id) : aendereAusleihe(ausleihe.id, patch),
     onSuccess: () => qc.invalidateQueries({ queryKey: inventarSchluessel.alle }),
-    onError: (err: Error) => toast({ title: "Nicht geändert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht geändert" },
   });
 
   return (
@@ -381,24 +378,21 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
       toast({ variant: "erfolg", title: "Reserviert", description: gegenstand.name });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht reserviert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht reserviert" },
   });
 
   return (
     <div className="space-y-3 rounded-md border bg-muted/30 p-3">
       <div>
         <Feld label="Für eine Veranstaltung" labelClassName="text-xs">
-          <Select value={termin} onValueChange={terminWaehlen}>
-            <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value={KEINE}>Keine – Zeitraum selbst wählen</SelectItem>
-              {termine.map((t) => (
-                <SelectItem key={t.id} value={t.id}>
-                  {t.title} ({t.start_date.slice(8, 10)}.{t.start_date.slice(5, 7)}.)
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <Auswahl
+            wert={termin}
+            onWechsel={terminWaehlen}
+            optionen={[
+              { wert: KEINE, label: "Keine – Zeitraum selbst wählen" },
+              ...termine.map((t) => ({ wert: t.id, label: `${t.title} (${t.start_date.slice(8, 10)}.${t.start_date.slice(5, 7)}.)` })),
+            ]}
+          />
         </Feld>
       </div>
       <div className="grid grid-cols-2 gap-2">
@@ -433,21 +427,17 @@ function ReservierenFormular({ gegenstand, ausleihen, termine, mitglieder, onFer
       {mitglieder.length > 0 && (
         <div>
           <Feld label="Für" labelClassName="text-xs">
-            <Select value={fuer} onValueChange={setFuer}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl wert={fuer} onWechsel={setFuer} optionen={ausMitgliedern(mitglieder)} />
           </Feld>
         </div>
       )}
-      <div className="flex gap-2">
-        <Button size="sm" onClick={() => speichern.mutate()} disabled={!von || !bis || bis < von || anzahl > verfuegbar || speichern.isPending}>
-          {speichern.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Reservieren
-        </Button>
-        <Button size="sm" variant="outline" onClick={onFertig}>Abbrechen</Button>
-      </div>
+      <Formularfuss
+        beschriftung="Reservieren"
+        bereit={!!von && !!bis && bis >= von && anzahl <= verfuegbar}
+        laeuft={speichern.isPending}
+        onSpeichern={() => speichern.mutate()}
+        onAbbrechen={onFertig}
+      />
     </div>
   );
 }
@@ -461,7 +451,6 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
   const { toast } = useToast();
   const qc = useQueryClient();
   const [werte, setWerte] = useState<Partial<Gegenstand>>(gegenstand);
-  const [loeschenFragen, setLoeschenFragen] = useState(false);
   const setze = (patch: Partial<Gegenstand>) => setWerte((w) => ({ ...w, ...patch }));
 
   const speichern = useMutation({
@@ -483,7 +472,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
       toast({ variant: "erfolg", title: "Gespeichert" });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gespeichert" },
   });
 
   const loeschen = useMutation({
@@ -495,7 +484,7 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
       qc.invalidateQueries({ queryKey: inventarSchluessel.alle });
       onFertig();
     },
-    onError: (err: Error) => toast({ title: "Nicht gelöscht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gelöscht" },
   });
 
   return (
@@ -533,23 +522,20 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
         </div>
         <div>
           <Feld label="Zustand" labelClassName="text-xs">
-            <Select value={werte.condition ?? "good"} onValueChange={(v) => setze({ condition: v as Zustand })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                {(Object.keys(ZUSTAND) as Zustand[]).map((z) => <SelectItem key={z} value={z}>{ZUSTAND[z].label}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={werte.condition ?? "good"}
+              onWechsel={(v) => setze({ condition: v as Zustand })}
+              optionen={ausTabelle(ZUSTAND)}
+            />
           </Feld>
         </div>
         <div>
           <Feld label="Leihgabe von" labelClassName="text-xs">
-            <Select value={werte.owner_id ?? KEINE} onValueChange={(v) => setze({ owner_id: v === KEINE ? null : v })}>
-              <SelectTrigger className="h-9"><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value={KEINE}>Gehört uns gemeinsam</SelectItem>
-                {mitglieder.map((m) => <SelectItem key={m.id} value={m.id}>{m.display_name}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Auswahl
+              wert={werte.owner_id ?? KEINE}
+              onWechsel={(v) => setze({ owner_id: v === KEINE ? null : v })}
+              optionen={[{ wert: KEINE, label: "Gehört uns gemeinsam" }, ...ausMitgliedern(mitglieder)]}
+            />
           </Feld>
         </div>
         <div className="sm:col-span-2">
@@ -558,33 +544,18 @@ function GegenstandFormular({ gegenstand, kategorien, mitglieder, onFertig }: {
           </Feld>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
-        <Button size="sm" onClick={() => speichern.mutate()} disabled={!(werte.name ?? "").trim() || speichern.isPending}>
-          {speichern.isPending && <Loader2 size={14} className="mr-1 animate-spin" />} Speichern
-        </Button>
-        <Button size="sm" variant="outline" onClick={onFertig}>Abbrechen</Button>
-        {werte.id && (
-          <Button
-            size="sm"
-            variant="ghost"
-            className="ml-auto text-destructive"
-            aria-expanded={loeschenFragen}
-            onClick={() => setLoeschenFragen(!loeschenFragen)}
-          >
-            <Trash2 size={14} className="mr-1" /> Löschen
-          </Button>
-        )}
-      </div>
-      {werte.id && loeschenFragen && (
-        <Rueckfrage
-          className="border-t pt-3"
-          frage={`„${gegenstand.name ?? werte.name}“ samt allen Reservierungen löschen?`}
-          hinweis="„Ausgesondert“ markieren behält den Verlauf."
-          beschaeftigt={loeschen.isPending}
-          onBestaetigen={() => { setLoeschenFragen(false); loeschen.mutate(); }}
-          onAbbrechen={() => setLoeschenFragen(false)}
-        />
-      )}
+      <Formularfuss
+        bereit={!!werte.name?.trim()}
+        laeuft={speichern.isPending}
+        onSpeichern={() => speichern.mutate()}
+        onAbbrechen={onFertig}
+        loeschen={werte.id ? {
+          frage: `„${gegenstand.name ?? werte.name}“ samt allen Reservierungen löschen?`,
+          hinweis: "„Ausgesondert“ markieren behält den Verlauf.",
+          laeuft: loeschen.isPending,
+          onLoeschen: () => loeschen.mutate(),
+        } : undefined}
+      />
     </section>
   );
 }

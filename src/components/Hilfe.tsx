@@ -47,4 +47,3 @@ export function Hilfe({ k }: { k: string }) {
   );
 }
 
-export default Hilfe;

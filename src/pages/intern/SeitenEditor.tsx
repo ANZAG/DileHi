@@ -18,6 +18,7 @@ import {
   ladeSeite, LEERE_SEITE, veroeffentlicheSeite, sichereEntwurf, nimmSeiteZurueck,
 } from "@/daten/seiten";
 import "@puckeditor/core/puck.css";
+import { NichtDa } from "@/components/NichtDa";
 
 // Zurück zur Seitenliste der Verwaltung, nicht zu den Mitgliedern.
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -60,8 +61,7 @@ export default function SeitenEditor() {
   const entwurf = useMutation({
     mutationFn: (daten: Data) => sichereEntwurf(pageId!, daten),
     onSuccess: () => toast({ variant: "erfolg", title: "Entwurf gesichert" }),
-    onError: (err: Error) =>
-      toast({ title: "Nicht gesichert", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht gesichert" },
   });
 
   const fassungUebernehmen = useMutation({
@@ -75,8 +75,7 @@ export default function SeitenEditor() {
       setFassungenOffen(false);
       toast({ variant: "erfolg", title: "Als Entwurf übernommen" });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht übernommen", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht übernommen" },
   });
 
   const veroeffentlichen = useMutation({
@@ -87,8 +86,7 @@ export default function SeitenEditor() {
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.fassungen(pageId!) });
     },
-    onError: (err: Error) =>
-      toast({ title: "Nicht veröffentlicht", description: err.message, variant: "destructive" }),
+    meta: { fehler: "Nicht veröffentlicht" },
   });
 
   const zurueckziehen = useMutation({
@@ -107,14 +105,7 @@ export default function SeitenEditor() {
   }
 
   if (!page) {
-    return (
-      <div className="container py-16 text-center max-w-lg px-4">
-        <p className="text-muted-foreground">Diese Seite gibt es nicht.</p>
-        <Button variant="outline" className="mt-4" asChild>
-          <Link to={ZURUECK}>Zur Verwaltung</Link>
-        </Button>
-      </div>
-    );
+    return <NichtDa text="Diese Seite gibt es nicht." zurueck={ZURUECK} ziel="Zur Verwaltung" />;
   }
 
   return (

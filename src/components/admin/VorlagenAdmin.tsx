@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import { Loader2, RotateCcw, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Feld } from "@/components/ui/feld";
 import { Textarea } from "@/components/ui/textarea";
 import {
   aendereAntragstext, aendereMailvorlage, aufnahmeSchluessel, ladeAntragstextzeilen, ladeMailvorlagen,
@@ -27,6 +27,9 @@ interface MailVorlage {
   sort_order: number;
 }
 
+/** Die einzeiligen Textfelder einer Mailvorlage. */
+type Mailfeld = "subject" | "eyebrow" | "heading" | "button_label" | "footnote";
+
 interface PdfVorlage {
   key: string;
   label: string;
@@ -39,8 +42,94 @@ interface PdfVorlage {
 }
 
 
+interface Vorlage {
+  key: string;
+  label: string;
+  defaults: Record<string, string>;
+}
+
+/**
+ * Welche Vorlage offen ist und was an ihr geändert wurde. Beim Wechsel beginnt
+ * der Entwurf wieder beim gespeicherten Stand.
+ */
+function useVorlagenEntwurf<T extends Vorlage>({ schluessel, laden, sichern, erneuern }: {
+  schluessel: QueryKey;
+  laden: () => Promise<T[]>;
+  sichern: (vorlage: T) => Promise<void>;
+  /** Welche Abfragen nach dem Speichern neu laden. */
+  erneuern: QueryKey;
+}) {
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const [offen, setOffen] = useState<string | null>(null);
+  const [entwurf, setEntwurf] = useState<T | null>(null);
+  const { data: vorlagen = [], isLoading } = useQuery({ queryKey: schluessel, queryFn: laden });
+
+  const gewaehlt = useMemo(
+    () => vorlagen.find((v) => v.key === (offen ?? vorlagen[0]?.key)),
+    [vorlagen, offen],
+  );
+  useEffect(() => {
+    if (gewaehlt) setEntwurf(gewaehlt);
+  }, [gewaehlt]);
+
+  const speichern = useMutation({
+    mutationFn: sichern,
+    onSuccess: () => {
+      toast({ variant: "erfolg", title: "Gespeichert" });
+      queryClient.invalidateQueries({ queryKey: erneuern });
+    },
+    meta: { fehler: "Nicht gespeichert" },
+  });
+
+  return {
+    vorlagen, isLoading, gewaehlt, entwurf, waehle: setOffen,
+    setze: (aenderung: Partial<T>) => setEntwurf((e) => e && { ...e, ...aenderung }),
+    geaendert: JSON.stringify(entwurf) !== JSON.stringify(gewaehlt),
+    speichern: () => entwurf && speichern.mutate(entwurf),
+    speichert: speichern.isPending,
+  };
+}
+
+/** Links die Liste der Vorlagen, rechts die Felder der gewählten. */
+function Vorlagenmaske<T extends PdfVorlage | MailVorlage>({ stand, was, children }: {
+  stand: ReturnType<typeof useVorlagenEntwurf<T>>;
+  /** Was hier bearbeitet wird, in der Mehrzahl. */
+  was: string;
+  children: (entwurf: T, setze: (aenderung: Partial<T>) => void) => ReactNode;
+}) {
+  const { vorlagen, isLoading, gewaehlt, entwurf, geaendert } = stand;
+  if (isLoading) {
+    return <p className="py-8 text-center text-sm text-muted-foreground">Lade {was} …</p>;
+  }
+  if (vorlagen.length === 0) {
+    return (
+      <p className="py-8 text-center text-sm text-muted-foreground">
+        Keine {was} gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
+      </p>
+    );
+  }
+  if (!entwurf || !gewaehlt) return null;
+  return (
+    <div className="grid lg:grid-cols-[16rem_1fr] gap-4">
+      <Liste eintraege={vorlagen} offen={gewaehlt.key} waehlen={stand.waehle} gesperrt={geaendert} />
+      <div className="space-y-4">
+        <Kopf label={gewaehlt.label} hinweis={gewaehlt.description} platzhalter={gewaehlt.placeholders} />
+        {children(entwurf, stand.setze)}
+        <Fuss
+          name={gewaehlt.label}
+          geaendert={geaendert}
+          laeuft={stand.speichert}
+          zuruecksetzen={() => stand.setze(gewaehlt.defaults as Partial<T>)}
+          speichern={stand.speichern}
+        />
+      </div>
+    </div>
+  );
+}
+
 /** Welche Felder eine Mailvorlage hat und wie sie erklärt werden. */
-const MAILFELDER: { feld: keyof MailVorlage; label: string; hinweis: string }[] = [
+const MAILFELDER: { feld: Mailfeld; label: string; hinweis: string }[] = [
   { feld: "subject", label: "Betreff", hinweis: "Steht in der Übersicht des Postfachs." },
   { feld: "eyebrow", label: "Kennzeile", hinweis: "Die kleine Zeile über der Überschrift. Darf leer bleiben." },
   { feld: "heading", label: "Überschrift", hinweis: "Die große Zeile in der Mail. Darf leer bleiben." },
@@ -70,193 +159,73 @@ export default function VorlagenAdmin() {
 }
 
 function Mailvorlagen() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [offen, setOffen] = useState<string | null>(null);
-  const [entwurf, setEntwurf] = useState<MailVorlage | null>(null);
-
-  const { data: vorlagen = [], isLoading } = useQuery({
-    queryKey: aufnahmeSchluessel.mailvorlagen(),
-    queryFn: (): Promise<MailVorlage[]> => ladeMailvorlagen<MailVorlage["defaults"]>(),
+  const stand = useVorlagenEntwurf<MailVorlage>({
+    schluessel: aufnahmeSchluessel.mailvorlagen(),
+    laden: () => ladeMailvorlagen<MailVorlage["defaults"]>(),
+    sichern: (v) => aendereMailvorlage(v.key, {
+      subject: v.subject, eyebrow: v.eyebrow, heading: v.heading,
+      body: v.body, button_label: v.button_label, footnote: v.footnote,
+    }),
+    erneuern: aufnahmeSchluessel.mailvorlagen(),
   });
-
-  const gewaehlt = useMemo(
-    () => vorlagen.find((v) => v.key === (offen ?? vorlagen[0]?.key)),
-    [vorlagen, offen]
-  );
-
-  useEffect(() => {
-    if (gewaehlt) setEntwurf(gewaehlt);
-  }, [gewaehlt]);
-
-  const speichern = useMutation({
-    mutationFn: (v: MailVorlage) =>
-      aendereMailvorlage(v.key, {
-        subject: v.subject, eyebrow: v.eyebrow, heading: v.heading,
-        body: v.body, button_label: v.button_label, footnote: v.footnote,
-      }),
-    onSuccess: () => {
-      toast({ variant: "erfolg", title: "Gespeichert" });
-      queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.mailvorlagen() });
-    },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
-  });
-
-  if (isLoading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Lade Vorlagen …</p>;
-  }
-  if (vorlagen.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Vorlagen gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
-      </p>
-    );
-  }
-  if (!entwurf || !gewaehlt) return null;
-
-  const geaendert = JSON.stringify(entwurf) !== JSON.stringify(gewaehlt);
 
   return (
-    <div className="grid lg:grid-cols-[16rem_1fr] gap-4">
-      <Liste
-        eintraege={vorlagen}
-        offen={gewaehlt.key}
-        waehlen={(k) => setOffen(k)}
-        gesperrt={geaendert}
-      />
-
-      <div className="space-y-4">
-        <Kopf label={gewaehlt.label} hinweis={gewaehlt.description} platzhalter={gewaehlt.placeholders} />
-
-        {MAILFELDER.slice(0, 3).map(({ feld, label, hinweis }) => (
+    <Vorlagenmaske stand={stand} was="Vorlagen">
+      {(entwurf, setze) => {
+        const zeile = ({ feld, label, hinweis }: (typeof MAILFELDER)[number]) => (
           <Zeile key={feld} label={label} hinweis={hinweis}>
-            <Input
-              value={(entwurf[feld] as string) ?? ""}
-              onChange={(e) => setEntwurf({ ...entwurf, [feld]: e.target.value })}
-            />
+            <Input value={entwurf[feld]} onChange={(e) => setze({ [feld]: e.target.value })} />
           </Zeile>
-        ))}
-
-        <Zeile label="Text" hinweis="Absätze, Fettung, Aufzählungen und Links.">
-          <div className="rounded-md border">
-            {/* Der Schlüssel ist nötig: Der Editor übernimmt seinen Inhalt nur
-                beim Anlegen und hört danach nicht mehr auf `value`. Eine andere
-                Vorlage braucht also einen neuen Editor. */}
-            <ForumEditor
-              key={entwurf.key}
-              value={entwurf.body}
-              onChange={(html) => setEntwurf({ ...entwurf, body: html })}
-              umfang="knapp"
-              compact
-              placeholder="Text der E-Mail …"
-            />
-          </div>
-        </Zeile>
-
-        {MAILFELDER.slice(3).map(({ feld, label, hinweis }) => (
-          <Zeile key={feld} label={label} hinweis={hinweis}>
-            <Input
-              value={(entwurf[feld] as string) ?? ""}
-              onChange={(e) => setEntwurf({ ...entwurf, [feld]: e.target.value })}
-            />
-          </Zeile>
-        ))}
-
-        <Fuss
-          name={gewaehlt.label}
-          geaendert={geaendert}
-          laeuft={speichern.isPending}
-          zuruecksetzen={() => setEntwurf({ ...entwurf, ...gewaehlt.defaults })}
-          speichern={() => speichern.mutate(entwurf)}
-        />
-      </div>
-    </div>
+        );
+        return (
+          <>
+            {MAILFELDER.slice(0, 3).map(zeile)}
+            <Zeile label="Text" hinweis="Absätze, Fettung, Aufzählungen und Links.">
+              <div className="rounded-md border">
+                {/* Der Schlüssel ist nötig: Der Editor übernimmt seinen Inhalt nur
+                    beim Anlegen und hört danach nicht mehr auf `value`. Eine andere
+                    Vorlage braucht also einen neuen Editor. */}
+                <ForumEditor
+                  key={entwurf.key}
+                  value={entwurf.body}
+                  onChange={(html) => setze({ body: html })}
+                  umfang="knapp"
+                  compact
+                  placeholder="Text der E-Mail …"
+                />
+              </div>
+            </Zeile>
+            {MAILFELDER.slice(3).map(zeile)}
+          </>
+        );
+      }}
+    </Vorlagenmaske>
   );
 }
 
 /** Die Texte des Aufnahmeantrags; eingebunden in dessen Verwaltungsmaske. */
 export function Antragstexte() {
-  const { toast } = useToast();
-  const queryClient = useQueryClient();
-  const [offen, setOffen] = useState<string | null>(null);
-  const [entwurf, setEntwurf] = useState<PdfVorlage | null>(null);
-
-  const { data: texte = [], isLoading } = useQuery({
-    queryKey: aufnahmeSchluessel.textzeilen(),
-    queryFn: (): Promise<PdfVorlage[]> => ladeAntragstextzeilen<PdfVorlage["defaults"]>(),
+  const stand = useVorlagenEntwurf<PdfVorlage>({
+    schluessel: aufnahmeSchluessel.textzeilen(),
+    laden: () => ladeAntragstextzeilen<PdfVorlage["defaults"]>(),
+    sichern: (t) => aendereAntragstext(t.key, { title: t.title, body: t.body }),
+    // Die Zeilen der Verwaltung und die Texte, die der Antrag selbst liest.
+    erneuern: aufnahmeSchluessel.texte(),
   });
-
-  const gewaehlt = useMemo(
-    () => texte.find((t) => t.key === (offen ?? texte[0]?.key)),
-    [texte, offen]
-  );
-
-  useEffect(() => {
-    if (gewaehlt) setEntwurf(gewaehlt);
-  }, [gewaehlt]);
-
-  const speichern = useMutation({
-    mutationFn: (t: PdfVorlage) => aendereAntragstext(t.key, { title: t.title, body: t.body }),
-    onSuccess: () => {
-      toast({ variant: "erfolg", title: "Gespeichert" });
-      // Die Zeilen der Verwaltung und die Texte, die der Antrag selbst liest.
-      queryClient.invalidateQueries({ queryKey: aufnahmeSchluessel.texte() });
-    },
-    onError: (err: Error) =>
-      toast({ title: "Nicht gespeichert", description: err.message, variant: "destructive" }),
-  });
-
-  if (isLoading) {
-    return <p className="py-8 text-center text-sm text-muted-foreground">Lade Texte …</p>;
-  }
-  if (texte.length === 0) {
-    return (
-      <p className="py-8 text-center text-sm text-muted-foreground">
-        Keine Texte gefunden. Gib bitte der Person Bescheid, die eure Seite technisch betreut.
-      </p>
-    );
-  }
-  if (!entwurf || !gewaehlt) return null;
-
-  const geaendert = JSON.stringify(entwurf) !== JSON.stringify(gewaehlt);
 
   return (
-    <div className="grid lg:grid-cols-[16rem_1fr] gap-4">
-      <Liste
-        eintraege={texte}
-        offen={gewaehlt.key}
-        waehlen={(k) => setOffen(k)}
-        gesperrt={geaendert}
-      />
-
-      <div className="space-y-4">
-        <Kopf label={gewaehlt.label} hinweis={gewaehlt.description} platzhalter={gewaehlt.placeholders} />
-
-        <Zeile label="Abschnittsüberschrift" hinweis="Steht auf dem gedruckten Antrag über dem Text. Darf leer bleiben.">
-          <Input
-            value={entwurf.title}
-            onChange={(e) => setEntwurf({ ...entwurf, title: e.target.value })}
-          />
-        </Zeile>
-
-        <Zeile label="Text" hinweis="Jede Zeile ist ein eigener Absatz beziehungsweise eine eigene Angabe. Derselbe Wortlaut erscheint im Webformular und auf dem PDF.">
-          <Textarea
-            rows={8}
-            value={entwurf.body}
-            onChange={(e) => setEntwurf({ ...entwurf, body: e.target.value })}
-          />
-        </Zeile>
-
-        <Fuss
-          name={gewaehlt.label}
-          geaendert={geaendert}
-          laeuft={speichern.isPending}
-          zuruecksetzen={() => setEntwurf({ ...entwurf, ...gewaehlt.defaults })}
-          speichern={() => speichern.mutate(entwurf)}
-        />
-      </div>
-    </div>
+    <Vorlagenmaske stand={stand} was="Texte">
+      {(entwurf, setze) => (
+        <>
+          <Zeile label="Abschnittsüberschrift" hinweis="Steht auf dem gedruckten Antrag über dem Text. Darf leer bleiben.">
+            <Input value={entwurf.title} onChange={(e) => setze({ title: e.target.value })} />
+          </Zeile>
+          <Zeile label="Text" hinweis="Jede Zeile ist ein eigener Absatz beziehungsweise eine eigene Angabe. Derselbe Wortlaut erscheint im Webformular und auf dem PDF.">
+            <Textarea rows={8} value={entwurf.body} onChange={(e) => setze({ body: e.target.value })} />
+          </Zeile>
+        </>
+      )}
+    </Vorlagenmaske>
   );
 }
 
@@ -331,13 +300,11 @@ function Kopf({ label, hinweis, platzhalter }: {
 }
 
 function Zeile({ label, hinweis, children }: {
-  label: string; hinweis: string; children: React.ReactNode;
+  label: string; hinweis: string; children: React.ReactElement;
 }) {
   return (
     <div>
-      <Label className="text-sm">{label}</Label>
-      <p className="text-xs text-muted-foreground mb-1">{hinweis}</p>
-      {children}
+      <Feld label={label} labelClassName="text-sm" hinweis={hinweis}>{children}</Feld>
     </div>
   );
 }
