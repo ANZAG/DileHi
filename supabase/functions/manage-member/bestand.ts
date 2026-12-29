@@ -12,6 +12,19 @@ export const UEBERTRAGEN: [tabelle: string, spalte: string][] = [
   ["elections", "created_by"],
 ];
 
+/** Auslagen, die als Nachweis der Kasse bleiben – ohne die Person dahinter. */
+export const AUSLAGEN_BLEIBEN = ["approved", "paid"];
+
+/**
+ * Neuer Ablageort für den Beleg einer Auslage, die ohne Person bleibt.
+ *
+ * Der alte Pfad nennt das Konto, und der Dateiname kann den Namen enthalten.
+ */
+export const belegOhnePerson = (auslageId: string, pfad: string): string => {
+  const endung = /\.[a-z0-9]{1,5}$/i.exec(pfad)?.[0].toLowerCase() ?? "";
+  return `ehemalig/${auslageId}${endung}`;
+};
+
 /**
  * Persönliches, das mit dem Mitglied gelöscht wird.
  *

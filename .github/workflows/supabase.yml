@@ -33,6 +33,10 @@ on:
         description: "Edge Functions bereitstellen"
         type: boolean
         default: true
+      entfernen:
+        description: "Name einer Edge Function, die es im Code nicht mehr gibt und die gelöscht werden soll"
+        type: string
+        default: ""
 
 jobs:
   ausrollen:
@@ -230,6 +234,22 @@ jobs:
         env:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
         run: supabase functions deploy
+
+      # „deploy“ lässt Funktionen stehen, deren Code entfernt wurde. Gelöscht
+      # wird nur, was hier beim Namen genannt ist und im Code nicht mehr liegt.
+      - name: Alte Edge Function entfernen
+        if: ${{ inputs.entfernen != '' }}
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+          NAME: ${{ inputs.entfernen }}
+        run: |
+          [[ "$NAME" =~ ^[a-z0-9-]+$ ]] || { echo "::error::Kein gültiger Name."; exit 1; }
+          if [ -e "supabase/functions/$NAME" ]; then
+            echo "::error::$NAME gehört zum aktuellen Code und bleibt."
+            exit 1
+          fi
+          supabase functions delete "$NAME" --project-ref "$REF" --yes
 
       # ── Anmeldung ──────────────────────────────────────────────────────────
       #

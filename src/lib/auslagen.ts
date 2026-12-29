@@ -14,7 +14,8 @@ export type PauschalArt = "volunteer" | "trainer";
 
 export interface Auslage {
   id: string;
-  user_id: string;
+  /** `null`, wenn das Mitglied gelöscht ist: Der Nachweis bleibt, die Person nicht. */
+  user_id: string | null;
   title: string;
   category: Kategorie;
   amount: number;

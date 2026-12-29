@@ -7,7 +7,7 @@ import { Abweisung, bediene, json } from "../_shared/http.ts";
 import { alleKonten, passwortLink } from "../_shared/konto.ts";
 import { sendeMail } from "../_shared/mail.ts";
 import { baueMail } from "../_shared/vorlagen.ts";
-import { LOESCHEN, UEBERTRAGEN } from "./bestand.ts";
+import { AUSLAGEN_BLEIBEN, belegOhnePerson, LOESCHEN, UEBERTRAGEN } from "./bestand.ts";
 
 interface Auftrag {
   action?: string;
@@ -101,6 +101,7 @@ const HANDLUNGEN: Record<string, Handlung> = {
       erledigt(admin.from(tabelle).update({ [spalte]: reassignToUserId }).eq(spalte, userId))));
 
     await dateienLoeschen(admin, userId);
+    await auslagenAnonymisieren(admin, userId);
     await Promise.all(LOESCHEN.map(([tabelle, spalte]) => erledigt(admin.from(tabelle).delete().eq(spalte, userId))));
     // Auch Anträge, die nur über die E-Mail-Adresse zuzuordnen sind.
     if (email) await erledigt(admin.from("membership_applications").delete().ilike("email", woertlich(email)));
@@ -151,6 +152,34 @@ async function dateienLoeschen(admin: SupabaseClient, userId: string): Promise<v
   if (error) throw error;
   const pfade = data.map((d) => d.storage_path as string).filter(Boolean);
   if (pfade.length > 0) await erledigt(admin.storage.from("internal-files").remove(pfade));
+}
+
+/**
+ * Behält, was der Verein erstattet hat oder schuldet, und nimmt die Person heraus.
+ *
+ * Eine Auslage, die nie genehmigt wurde, ist kein Nachweis und wird samt Beleg
+ * gelöscht. Zuordnung und Notizen der übrigen leert die Datenbank, sobald das
+ * Profil weg ist; hier zieht nur der Beleg aus dem Ordner des Mitglieds um.
+ */
+async function auslagenAnonymisieren(admin: SupabaseClient, userId: string): Promise<void> {
+  const { data, error } = await admin.from("expense_claims").select("id, status, receipt_path").eq("user_id", userId);
+  if (error) throw error;
+  const bleibt = data.filter((a) => AUSLAGEN_BLEIBEN.includes(a.status));
+  const geht = data.filter((a) => !AUSLAGEN_BLEIBEN.includes(a.status));
+  const belege = admin.storage.from("receipts");
+
+  // Ein Beleg nach dem anderen: Bricht es ab, passt der Pfad in der Tabelle zum Ablageort.
+  for (const { id, receipt_path: alt } of bleibt) {
+    const neu = alt && belegOhnePerson(id, alt);
+    if (!neu || neu === alt) continue;
+    await erledigt(belege.move(alt, neu));
+    await erledigt(admin.from("expense_claims").update({ receipt_path: neu }).eq("id", id));
+  }
+
+  if (geht.length === 0) return;
+  await erledigt(admin.from("expense_claims").delete().in("id", geht.map((a) => a.id)));
+  const pfade = geht.map((a) => a.receipt_path as string | null).filter((p): p is string => !!p);
+  if (pfade.length > 0) await erledigt(belege.remove(pfade));
 }
 
 /** Nimmt `_` und `%` ihre Bedeutung als Platzhalter – in E-Mail-Adressen kommen sie vor. */

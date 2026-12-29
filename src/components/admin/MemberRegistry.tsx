@@ -815,7 +815,7 @@ const MemberRegistry = () => {
             <DialogTitle>Benutzer endgültig löschen</DialogTitle>
             <DialogDescription>
               <strong>{deletingMember?.display_name}</strong> wird unwiderruflich gelöscht.
-              Was die Person angelegt hat, etwa Ankündigungen, Termine oder Quellen, geht auf das Mitglied über, das du unten wählst. Ist sie nur ausgetreten, nimm lieber „Deaktivieren“ – dann bleibt sie im Register.
+              Was die Person angelegt hat, etwa Ankündigungen, Termine oder Quellen, geht auf das Mitglied über, das du unten wählst. Genehmigte und erstattete Auslagen bleiben ohne Namen in der Kasse, eingereichte und abgelehnte werden gelöscht. Ist sie nur ausgetreten, nimm lieber „Deaktivieren“ – dann bleibt sie im Register.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-3">

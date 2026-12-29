@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
 import { installation } from "./hilfe/buehne";
 import { belegPfad, pauschaleStand } from "@/lib/auslagen";
+import { belegOhnePerson } from "../../supabase/functions/manage-member/bestand";
 
 /**
  * Auslagen und Pauschalen.
@@ -128,6 +129,46 @@ describe("Auslagen", () => {
     await expect(
       als(MITGLIED, "update public.expense_claims set amount = 99 where id = $1", [id])
     ).rejects.toThrow(/geprüfte Auslage/);
+  });
+});
+
+describe("Auslagen eines gelöschten Mitglieds", () => {
+  const WEG = "f6f6f6f6-0000-4000-8000-000000000003";
+  let id: string;
+
+  beforeAll(async () => {
+    await db.query("insert into auth.users (id, email) values ($1, 'weg@example.org')", [WEG]);
+    await db.query(
+      `insert into public.profiles (id, display_name, is_active) values ($1, 'Ute', true)
+       on conflict (id) do update set display_name = excluded.display_name, is_active = true`, [WEG]);
+    [{ id }] = await zeilen<{ id: string }>(
+      `insert into public.expense_claims (user_id, title, amount, spent_on, status, note, decision_note, receipt_path)
+       values ($1, 'Lampenöl', 12.5, current_date, 'approved', 'Konto von Ute', 'Ute angerufen', 'ehemalig/x.jpg') returning id`, [WEG]);
+    await db.query("delete from auth.users where id = $1", [WEG]);
+    await db.query("delete from public.profiles where id = $1", [WEG]);
+  });
+
+  it("bleiben mit Betrag und Beleg, aber ohne Person und Notizen", async () => {
+    const [z] = await zeilen("select user_id, title, amount::float8, status, note, decision_note, receipt_path from public.expense_claims where id = $1", [id]);
+    expect(z).toEqual({
+      user_id: null, title: "Lampenöl", amount: 12.5, status: "approved",
+      note: null, decision_note: null, receipt_path: "ehemalig/x.jpg",
+    });
+  });
+
+  it("lassen sich weiter als erstattet eintragen", async () => {
+    await als(KASSE, "update public.expense_claims set status = 'paid' where id = $1", [id]);
+    expect((await zeilen<{ status: string }>("select status from public.expense_claims where id = $1", [id]))[0].status).toBe("paid");
+  });
+
+  it("entstehen nicht von Hand: Auch die Kasse kann die Person nicht herausnehmen", async () => {
+    const andere = await einreichen();
+    await expect(als(KASSE, "update public.expense_claims set user_id = null where id = $1", [andere])).rejects.toThrow(/gehört immer/);
+  });
+
+  it("verlieren im Ablageort des Belegs Konto und Dateinamen", () => {
+    expect(belegOhnePerson("a-1", "konto/1700_Quittung_Ute.JPG")).toBe("ehemalig/a-1.jpg");
+    expect(belegOhnePerson("a-1", "konto/1700_quittung")).toBe("ehemalig/a-1");
   });
 });
 
