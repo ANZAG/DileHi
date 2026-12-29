@@ -171,8 +171,9 @@ describe("Schnelle Regeln", () => {
       select tablename || ': ' || policyname as regel from pg_policies
       where schemaname in ('public', 'storage')
         and regexp_replace(coalesce(qual, '') || coalesce(with_check, ''),
-              'SELECT (auth\\.uid|has_permission|is_member|has_leadership_role)\\((auth\\.uid\\(\\)(, ''[a-z_.]+''::text)?)?\\)', '', 'g')
-            ~ 'auth\\.uid\\(\\)'`);
+              'SELECT (auth\\.uid|[a-z_.]+)\\((auth\\.uid\\(\\)(, ''[a-z_.]+''::text)?)?\\)', '', 'g')
+            -- Bleibt das Konto übrig oder das einzige Argument, liefe die Funktion je Zeile.
+            ~ 'auth\\.uid\\(\\)|[a-z_]+\\(\\(\\s+AS uid\\)(, ''[a-z_.]+''::text)?\\)'`);
     expect(rows.map((r) => r.regel)).toEqual([]);
   });
 

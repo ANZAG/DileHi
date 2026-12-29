@@ -26,12 +26,12 @@ begin
       ausdruck := regexp_replace(ausdruck,
         '(?<!SELECT )(public\.has_permission\(auth\.uid\(\), ''[a-z_.]+''::text\))', '(select \1)', 'g');
       ausdruck := regexp_replace(ausdruck,
-        '(?<!SELECT )(public\.(is_member|has_leadership_role)\(auth\.uid\(\)\))', '(select \1)', 'g');
+        '(?<!SELECT )(public\.(is_member|has_leadership_role|library_reader)\(auth\.uid\(\)\))', '(select \1)', 'g');
       -- Hängt das gefragte Recht von der Zeile ab, bleibt nur das Konto fest.
       ausdruck := regexp_replace(ausdruck,
         '(public\.has_permission\()auth\.uid\(\)(, (?!''))', '\1(select auth.uid())\2', 'g');
       ausdruck := regexp_replace(ausdruck,
-        '(?<!SELECT |select |has_permission\(|is_member\(|has_leadership_role\()(auth\.uid\(\))', '(select \1)', 'g');
+        '(?<!SELECT |select |has_permission\(|is_member\(|has_leadership_role\(|library_reader\()(auth\.uid\(\))', '(select \1)', 'g');
       teile := teile || format('%s (%s)', fassung, ausdruck);
     end loop;
     if array_to_string(teile, ' ') like '%(select %' then
