@@ -84,6 +84,21 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    - oder **von selbst nach dem Umblättern**: Bewegung im Bild, dann einen
      Moment Ruhe, dann ein Foto mit kurzem Ton.
 
+   **Echte Fotos (Versuch, nur am Handy).** Von selbst nimmt die Kamera ein
+   Bild aus dem laufenden Video. Unter „…“ lässt sich *Echte Fotos statt
+   Videobilder* einschalten (gemerkt je Gerät): Dann löst der Browser wie die
+   Kamera-App ein Foto aus (`lib/scan/fotokamera.ts`, `ImageCapture`; Android
+   mit Chrome, iPhone ab iOS 18.4), höchstens rund 12 Megapixel. Bis es da
+   ist, steht „Stillhalten …“ im Bild; Haken und Ton kommen erst danach.
+   Foto und Video zeigen nicht immer denselben Ausschnitt. Der Scanner
+   vergleicht deshalb beide Bilder und überträgt den Rahmen
+   (`lib/scan/fotolage.ts`). Das Videobild gilt weiter, wenn die Kamera
+   ablehnt oder fünf Sekunden lang nicht antwortet, wenn die Bilder nicht
+   zusammenpassen oder wenn das Foto gröber ist als das Video. Unter „…“ steht,
+   woraus die letzte Aufnahme entstand. Reisst das Fotografieren die Seite mit
+   (ein Fehler mancher Safari-Fassungen), schaltet sich der Versuch beim
+   nächsten Öffnen ab.
+
    Jede Aufnahme wird gerade gezogen, in Graustufen mit gestrecktem Kontrast
    gebracht und am Bund in zwei Seiten geteilt. *Farbig* behält die Farben,
    für Bildtafeln.
