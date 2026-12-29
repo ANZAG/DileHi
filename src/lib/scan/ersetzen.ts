@@ -32,7 +32,7 @@ export function ersetzenIn(aufnahmen: Aufnahme[], ziel: ErsetzenZiel, neu: Aufna
   if (ziel.seiteId && k < 0) return null;
   const liste = [...aufnahmen];
   if (!ziel.seiteId || alt.seiten.length === 1) {
-    liste[i] = neu;
+    liste[i] = alt.dateien ? { ...neu, dateien: [...alt.dateien, ...(neu.dateien ?? [])] } : neu;
     return { aufnahmen: liste, weg: { aufnahme: alt, seiten: alt.seiten } };
   }
   const rest: Aufnahme = { ...alt, seiten: alt.seiten.filter((_, j) => j !== k) };

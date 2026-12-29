@@ -145,8 +145,14 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 
 3. **Bilder übernehmen** nimmt fertige Seiten in dieselbe Reihe auf: Fotos
    aus der Kamera-App des Handys (volle Auflösung) oder die Seiten aus der
-   Software eines Buchscanners (etwa CZUR). Sortiert nach Dateinamen; geteilt
-   wird nur, wenn *Doppelseite* eingeschaltet ist.
+   Software eines Buchscanners (etwa CZUR), gern ein ganzes Buch auf einmal,
+   sortiert nach Dateinamen. Bei mehreren Bildern fragt die Seite zuerst, ob
+   *Eine Seite* oder ein *Aufgeschlagenes Buch* darauf ist; die Einstellung
+   der Kamera bleibt davon unberührt. Während der Übernahme stehen Stand,
+   Restzeit und *Anhalten* da, am Ende die unscharfen Seiten mit Vorschau und
+   die Bilder, die nicht zu lesen waren. Nach drei Fehlern in Folge hält sie
+   an. Bricht etwas ab, wählt man dieselben Bilder noch einmal aus: Was schon
+   im Buch ist (`dateien` an der Aufnahme, Name und Grösse), bleibt weg.
 
    Bei *Bilder übernehmen* gilt die Einstellung *Glätten* (Fotos aus der
    Kamera-App sind ja gewölbt); beim Beobachten eines Ordners wird nicht
