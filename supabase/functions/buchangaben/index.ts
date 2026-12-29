@@ -1,3 +1,4 @@
+import { anmeldung } from "../_shared/authz.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 /**
@@ -7,7 +8,8 @@ import { corsHeaders } from "../_shared/http.ts";
  * direkt aus dem Browser fremder Seiten nicht zusichern (CORS).
  *
  * POST { isbn } → { titel?, autor?, jahr?, quelle } oder 404.
- * Nur für angemeldete Mitglieder (verify_jwt).
+ * Nur für Mitglieder. `verify_jwt` allein genügt dafür nicht: Es lässt auch
+ * den öffentlichen Schlüssel der Website durch.
  */
 
 interface Angaben {
@@ -63,7 +65,12 @@ async function openLibrary(isbn: string): Promise<Angaben | null> {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+  if (req.method !== "POST") return antwort(405, { error: "Nur POST." });
   try {
+    const wer = await anmeldung(req);
+    if (!wer) return antwort(401, { error: "Nicht angemeldet." });
+    const { data: mitglied } = await wer.admin.rpc("is_member", { _user_id: wer.user.id });
+    if (mitglied !== true) return antwort(403, { error: "Nur für Mitglieder." });
     const { isbn } = await req.json().catch(() => ({}));
     const nummer = String(isbn ?? "").replace(/[^0-9X]/gi, "").toUpperCase();
     if (nummer.length !== 10 && nummer.length !== 13) return antwort(400, { error: "Keine gültige ISBN." });

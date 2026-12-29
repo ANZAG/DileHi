@@ -181,8 +181,14 @@ describe("Lesbarkeit", () => {
   });
 
   it("volle Seite ohne lesbare Wörter ist unscharf, kurze Seite sagt nichts", () => {
-    expect(lesbarkeitOhneText(13, 0.07)).toBe(0);
-    expect(lesbarkeitOhneText(12, 0.008)).toBeNull();
+    const kurz = (zahl: number, sicherheit: number) => Array.from({ length: zahl }, () => w("Wiesbaden", sicherheit));
+    expect(lesbarkeitOhneText(kurz(13, 80), 0.07)).toBe(0);
+    expect(lesbarkeitOhneText(kurz(12, 80), 0.008)).toBeNull();
+    expect(lesbarkeitOhneText(kurz(3, 20), 0.001)).toBeNull();
+  });
+
+  it("wenige unsichere Bruchstücke heissen unscharf, auch bei wenig Tinte", () => {
+    expect(lesbarkeitOhneText(Array.from({ length: 9 }, () => w("Wiesbaden", 22)), 0.01)).toBe(22);
   });
 
     it("der schlechtere Streifen zählt; quer klar heisst Tabelle", () => {

@@ -106,17 +106,29 @@ export function streifenLesbarkeit(aufrecht: (number | null)[], quer: (number | 
   return wert;
 }
 
+/** So viele Wörter braucht es, damit ihre Sicherheit auch auf einer kurzen Seite etwas sagt. */
+const KURZ_WOERTER = 4;
+
+/** Wie `lesbarkeit`, aber schon ab wenigen Wörtern. */
+export function sicherheitKurz(woerter: { text: string; sicherheit: number }[]): number | null {
+  const werte = woerter.filter(zaehltFuerLesbarkeit).map((w) => w.sicherheit);
+  return werte.length < KURZ_WOERTER ? null : werte.reduce((a, b) => a + b, 0) / werte.length;
+}
+
 /**
  * Lesbarkeit, wenn die Erkennung auf der ganzen Seite kaum Wörter fand
  * (`lesbarkeit` ist dann `null`): Steht viel Tinte auf der Seite, ist sie
- * so verwackelt, dass nichts mehr zu lesen ist – sonst ist es eine kurze
- * Seite (Widmung, Kapitelende), über die sich nichts sagen lässt.
+ * so verwackelt, dass nichts mehr zu lesen ist. Auch die wenigen Wörter
+ * verraten es: Eine kurze Seite (Widmung, Kapitelende) liest sich sicher,
+ * aus verwackeltem Text kommen nur unsichere Bruchstücke.
  *
- * @param woerter Gefundene Wörter (`zaehltFuerLesbarkeit`) auf der ganzen Seite.
+ * @param woerter Gefundene Wörter auf der ganzen Seite.
  * @param tinte   Anteil der Tinte (Befund).
  */
-export function lesbarkeitOhneText(woerter: number, tinte: number): number | null {
-  return woerter < tinte * WOERTER_JE_TINTE ? 0 : null;
+export function lesbarkeitOhneText(woerter: { text: string; sicherheit: number }[], tinte: number): number | null {
+  if (woerter.filter(zaehltFuerLesbarkeit).length < tinte * WOERTER_JE_TINTE) return 0;
+  const sicherheit = sicherheitKurz(woerter);
+  return sicherheit !== null && sicherheit < LESBAR_GRENZE ? sicherheit : null;
 }
 
 /** Prüfung einer Seite; null bei Seiten ohne Befund (nur Bilder von aussen, sehr alte Aufnahmen). */

@@ -58,7 +58,7 @@ import { aufbereiten, seiteAufbereiten, textLage, vierteldrehen } from "../src/l
 import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
-import { LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, zaehltFuerLesbarkeit } from "../src/lib/scan/pruefung";
+import { LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
 import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "../src/lib/scan/buchPdf";
@@ -482,7 +482,7 @@ function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
   // Karten und Abbildungen haben viel Tinte und wenig Wörter: nur auf
   // Seiten mit Zeilen heisst das „unscharf“.
   const lage = textLage(bild);
-  return lage.zeilen >= 2 ? lesbarkeitOhneText(r.woerter.filter(zaehltFuerLesbarkeit).length, lage.tinte) : null;
+  return lage.zeilen >= 2 ? lesbarkeitOhneText(mitSicherheit(), lage.tinte) : null;
 }
 
 /** Soll die Seite neu fotografiert werden? */

@@ -1,3 +1,4 @@
+import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   createUploadSession, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, resolveTarget,
@@ -94,18 +95,12 @@ const GRUENDE = new Set(["unscharf", "kopf"]);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-interface Buch {
+interface Buch extends Buchabgabe {
   id: string;
   title: string;
   created_by: string;
-  finish_requested_at: string | null;
-  finish_failed_at: string | null;
   finish_item_id: string | null;
 }
-
-/** Ein Auftrag „PDF bauen“ wartet: gestellt und nicht vor dem letzten Fehler. */
-const buchWartet = (b: Buch) =>
-  !!b.finish_requested_at && (!b.finish_failed_at || Date.parse(b.finish_failed_at) < Date.parse(b.finish_requested_at));
 
 /** Bücher, deren PDF der Server bauen soll, das älteste zuerst. */
 async function wartendeBuecher(admin: SupabaseClient): Promise<Buch[]> {

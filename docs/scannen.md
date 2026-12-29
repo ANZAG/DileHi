@@ -35,8 +35,8 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    Schatten, wird gleich gross daneben mit milderer Schwelle nachgesehen.
    Das klappt auf einer dunklen oder farbigen Unterlage
    (Karton, Holz, Tuch); auf einem weissen Tisch verschwimmt das Papier mit
-   dem Tisch – dann steht „Kein Buch erkannt", und das Viereck wird von Hand
-   gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
+   dem Tisch – dann steht „Kein Buch erkannt". Ein dunkles Tuch darunter
+   hilft, sonst wird das Viereck von Hand gezogen. Wer das Viereck von Hand verschiebt, schaltet die Automatik ab.
    Das Viereck gilt für alle Seiten, solange Kamera und Buch stehen bleiben;
    den Bund setzt man bei einer Doppelseite einmal.
 
@@ -148,13 +148,16 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 4. **Prüfen.** Unter der Kamera stehen die Seiten in ihrer Reihenfolge, mit
    der Sicherheit der Texterkennung.
 
-   **Kopfstehende Seiten** erkennt schon die Aufbereitung, ohne Texterkennung:
+   **Kopfstehende Seiten** fallen schon der Aufbereitung auf:
    In jeder Zeile ragen mehr Buchstaben nach oben aus der Mittellänge (b d h
    k l, Grossbuchstaben) als nach unten (g p q y). Steht eine Aufnahme
    danach deutlich auf dem Kopf (alle messbaren Seiten, im Mittel unter
-   −0,15; Bildseiten zählen nicht), wird sie sofort gedreht neu verarbeitet –
-   bei einer Doppelseite stimmt so auch die Reihenfolge der Hälften. An 74
-   Seiten eines echten Scans gab es keinen Fehlalarm. Als zweite Stufe gilt
+   −0,15; Bildseiten zählen nicht), liest die Texterkennung sie zur
+   Bestätigung aufrecht und gedreht (`kopfstandBestaetigen`): Auf
+   verwackelten Seiten und solchen mit wenigen Zeilen irrt sich die Messung,
+   und ein falsches Drehen nähme alle folgenden Aufnahmen mit. Liest sie
+   sich gedreht deutlich besser, wird sie gedreht neu verarbeitet –
+   bei einer Doppelseite stimmt so auch die Reihenfolge der Hälften. Als zweite Stufe gilt
    weiter die Texterkennung: Liest die Erkennung eine
    Seite mit Text schlecht (unter 45 %), liest sie sie auch auf dem Kopf und
    notfalls quer. Ist eine Richtung deutlich besser (mindestens 15 Punkte und
@@ -489,7 +492,8 @@ bis er einer Quelle zugeordnet ist.
 Dabei prüft der Server jede Seite: Lesbarkeit wie in der App (Mittel der
 Sicherheit über Wörter aus mindestens drei Zeichen), je Seitenhälfte, die
 schlechtere zählt; unter 45 ist sie unscharf. Findet er auf einer Seite mit
-deutlichen Zeilen und viel Tinte kaum Wörter, ebenfalls. Liest sich eine
+deutlichen Zeilen und viel Tinte kaum Wörter oder nur wenige unsichere
+Bruchstücke, ebenfalls. Liest sich eine
 Seite nur kopfüber, steht sie auf dem Kopf. Diese Seiten kommen in
 `source_page_checks`, und die Quelle zeigt sie: „Neu fotografieren: S. 257,
 362 unscharf“ mit *Jetzt fotografieren* (öffnet den Scanner zum Ersetzen
@@ -691,7 +695,13 @@ Text mit.
 
 Jede Aufnahme liegt sofort im Browser (IndexedDB), bis das Buch an den
 Server gegeben ist. Ein Absturz, ein gesperrtes Handy oder ein geschlossener Reiter kosten
-also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Scheitert
+also nichts; beim nächsten Öffnen von *Scannen* geht es weiter. Der Scanner
+bittet den Browser, diesen Speicher nicht von sich aus zu leeren. Nimmt er
+nichts mehr an oder scheitert die Verarbeitung, steht das auch über dem
+Kamerabild. Solange die Kamera im Vollbild läuft, bleibt der Bildschirm an;
+nach einem Anruf oder einer anderen App öffnet sie sich von selbst wieder.
+Stürzt die Bildverarbeitung ab, beginnt sie neu und rechnet die Aufnahme
+noch einmal. Scheitert
 das Hochladen auf halbem Weg, merkt sich die Seite, was schon geschafft ist,
 und lädt beim zweiten Versuch nicht noch einmal hoch.
 
@@ -711,8 +721,8 @@ Büchern lieber in Bänden scannen.
 Jede Aufnahme geht zusätzlich gleich nach SharePoint, in den Ordner
 `Scanner/<Kennung>`: das Originalfoto (`<rohId>.jpg`), die fertigen Seiten
 (`<bildId>.jpg`), der gelesene Text (`t-<seitenId>.json`) und zuletzt der
-Stand der Sitzung (`sitzung.json`). Das läuft im Hintergrund, eine Datei
-nach der anderen; ohne Netz versucht es die Sicherung alle 30 Sekunden
+Stand der Sitzung (`sitzung.json`). Das läuft im Hintergrund, drei Dateien
+zugleich; ohne Netz versucht es die Sicherung alle 30 Sekunden
 wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
 über mobile Daten, wenn kein WLAN da ist.
 
@@ -723,8 +733,15 @@ wieder. Unter der Seitenzahl steht, ob alles oben ist. Am Handy geht das
   die Seiten und der Text; die Originalfotos erst, wenn eine Seite neu
   zugeschnitten wird. Fehlt eine Seite hier (das andere Gerät lud sie beim
   Fortsetzen noch hoch), holen Vorschau und Texterkennung sie nach.
-- Ging es mit dem Buch auf einem anderen Gerät weiter, bietet der Scanner
-  an, diesen Stand zu holen.
+- Vor jedem Sichern des Standes sieht das Gerät nach, ob der Eintrag in
+  `scan_projects` noch sein eigener ist (`updated_at`). Ging es auf einem
+  anderen Gerät weiter, schreibt es den Stand nicht, sondern fragt: „Diesen
+  Stand holen“ oder „Hier weitermachen“. Neue Fotos gehen trotzdem hoch.
+  Der gewählte Stand gilt ganz, die beiden werden nicht zusammengeführt.
+- Beim Holen bleibt der bisherige Stand liegen, bis der neue vollständig da
+  ist; bricht das Netz ab, ist nichts verloren.
+- Die Bewegung des Rahmens in der Kamera (Zuschnitt der nächsten Aufnahme)
+  allein lädt nichts hoch.
 - Hat der Server das PDF gebaut und eingetragen oder wird das Buch
   verworfen, verschwinden Ordner und Eintrag. Ein abgegebenes Buch steht
   bis dahin unter *Angefangene Bücher* mit „Der Server macht das PDF“. Der
@@ -761,7 +778,7 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/scanFinger.test.ts`, `src/test/scanRand.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
 `src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
-`src/test/scanSicherung.test.ts`.
+`src/test/scanSicherung.test.ts`, `src/test/scanVerarbeitung.test.ts`.
 
 ## Später
 
