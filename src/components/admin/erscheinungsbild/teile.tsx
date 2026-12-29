@@ -247,7 +247,7 @@ export function SchriftfarbeHervorhebung({ vereinsfarbe, kasten, dunkel, wert, s
 }
 
 /** „4,8 : 1 – gut lesbar“. Ab 4,5 : 1 reicht es nach WCAG für Fließtext. */
-export function Kontrastwert({ wert }: { wert: number | null }) {
+function Kontrastwert({ wert }: { wert: number | null }) {
   if (wert === null) return <span>–</span>;
   const zahl = wert.toLocaleString("de-DE", { maximumFractionDigits: 1, minimumFractionDigits: 1 });
   const urteil = wert >= 4.5 ? "gut lesbar" : wert >= 3 ? "nur für große Schrift" : "zu blass";

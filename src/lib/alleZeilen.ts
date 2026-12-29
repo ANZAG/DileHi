@@ -10,7 +10,7 @@ export type Seitenabfrage<T> = (von: number, bis: number) => PromiseLike<{
   count?: number | null;
 }>;
 
-export const SEITENGROESSE = 1000;
+const SEITENGROESSE = 1000;
 
 /**
  * Liest eine ganze Tabelle seitenweise.

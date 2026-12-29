@@ -180,7 +180,7 @@ function BaumZweig({ knoten, offen, umschalten }: { knoten: BaumKnoten; offen: S
 }
 
 /** Die Themenseiten eines Kapitels als eingerückte Liste. */
-export function ThemenListe({ knoten, rolle, kapitelMitRolle, nurTitel = false }: {
+function ThemenListe({ knoten, rolle, kapitelMitRolle, nurTitel = false }: {
   knoten: ThemaImBaum<Thema>[];
   rolle: string | null;
   kapitelMitRolle: boolean;

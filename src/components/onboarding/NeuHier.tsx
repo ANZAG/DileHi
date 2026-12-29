@@ -95,4 +95,3 @@ export function SeitenTitel({ tour, titel, children }: {
   );
 }
 
-export default NeuHier;

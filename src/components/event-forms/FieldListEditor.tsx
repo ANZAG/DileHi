@@ -23,7 +23,7 @@ interface Props {
   darfEntfernen?: (field: FormField) => boolean;
 }
 
-export function makeField(type: string, sortOrder: number): FormField {
+function makeField(type: string, sortOrder: number): FormField {
   return {
     id: neueFeldkennung(),
     type,

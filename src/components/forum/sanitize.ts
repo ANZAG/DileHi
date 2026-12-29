@@ -8,7 +8,7 @@ import DOMPurify from "dompurify";
  * kann – wer den Editor erweitert, muss diese Liste mitziehen, sonst
  * verschwindet die neue Formatierung beim Anzeigen.
  */
-export const ALLOWED_TAGS = [
+const ALLOWED_TAGS = [
   "p", "br", "strong", "em", "u", "s", "code",
   "ul", "ol", "li", "blockquote",
   "h1", "h2", "h3", "a", "span",
@@ -18,7 +18,7 @@ export const ALLOWED_TAGS = [
   "img", "table", "thead", "tbody", "tr", "th", "td", "colgroup", "col",
 ];
 
-export const ALLOWED_ATTR = [
+const ALLOWED_ATTR = [
   "href", "target", "rel",
   "src", "alt", "title",
   "colspan", "rowspan", "colwidth", "width",

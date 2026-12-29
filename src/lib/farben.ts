@@ -73,7 +73,7 @@ function linear(kanal: number): number {
  * Nicht der Mittelwert der Kanäle: Das Auge sieht Grün viel heller als Blau,
  * und der Bildschirm gibt die Werte nicht linear aus.
  */
-export function leuchtdichte(hex: string): number | null {
+function leuchtdichte(hex: string): number | null {
   const farbe = kanaele(hex);
   if (!farbe) return null;
   const [r, g, b] = farbe.map(linear);

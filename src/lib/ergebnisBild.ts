@@ -256,7 +256,7 @@ function ablauf(ctx: CanvasRenderingContext2D, bild: Ergebnisbild, stil: Stil, z
   return y + RAND - 22;
 }
 
-export async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
+async function alsPng(bild: Ergebnisbild, stil: Stil): Promise<Blob> {
   // Sonst zeichnet das Canvas mit der Ersatzschrift, solange die Vereinsschrift
   // nicht geladen ist, und das Bild sähe beim zweiten Mal anders aus.
   try {

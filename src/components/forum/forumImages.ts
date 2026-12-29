@@ -6,10 +6,10 @@ import { ladeKurzadressen, legeDateiAb } from "@/daten/ablage";
  * deshalb nur der Ablageort (`data-path`); die ablaufende Adresse entsteht erst
  * beim Anzeigen.
  */
-export const FORUM_IMAGE_BUCKET = "forum-images";
+const FORUM_IMAGE_BUCKET = "forum-images";
 
 /** Muss zum file_size_limit des Buckets passen (Migration 20260908040000). */
-export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
 
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/avif", "image/gif"];
 

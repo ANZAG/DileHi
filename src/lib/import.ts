@@ -45,10 +45,8 @@ export const FELDER: { key: Feld; label: string; synonyme: string[] }[] = [
   { key: "membership_type", label: "Mitgliedsart", synonyme: ["mitgliedsart", "mitgliedschaft", "beitragsart", "beitragsgruppe", "art", "mitgliedstyp"] },
 ];
 
-export const feldLabel = (f: Feld) => FELDER.find((x) => x.key === f)!.label;
-
 /** Kleinbuchstaben, Umlaute ausgeschrieben, nur Buchstaben und Ziffern. */
-export function normalisieren(text: string): string {
+function normalisieren(text: string): string {
   return ausgeschrieben(text).replace(/[^a-z0-9]/g, "");
 }
 

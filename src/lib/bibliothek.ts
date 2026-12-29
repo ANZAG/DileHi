@@ -176,7 +176,7 @@ export const STUFE: Record<Stufe, { kurz: string; label: string; farbe: string }
 const STAERKE: Record<Stufe, number> = { A: 0, F: 1, Q: 2 };
 
 /** Die schwächste Stufe – eine Zeile im Rahmen ist so sicher wie ihre schwächste Karte. */
-export function schwaechsteStufe(stufen: (Stufe | null | undefined)[]): Stufe | null {
+function schwaechsteStufe(stufen: (Stufe | null | undefined)[]): Stufe | null {
   const da = stufen.filter((s): s is Stufe => !!s);
   if (!da.length) return null;
   return da.reduce((a, b) => (STAERKE[b] < STAERKE[a] ? b : a));
@@ -217,7 +217,7 @@ const KENNUNG = /\b([A-Z][A-Z0-9]{1,9})-(\d{4}|T\d+|[a-z][a-z0-9]*(?:-[a-z0-9]+)
 
 export type KennungsArt = "karte" | "tafel" | "thema";
 
-export function artDerKennung(rest: string): KennungsArt {
+function artDerKennung(rest: string): KennungsArt {
   return /^\d{4}$/.test(rest) ? "karte" : /^T\d+$/.test(rest) ? "tafel" : "thema";
 }
 
@@ -284,7 +284,7 @@ export function fuerLesende(text: string | null | undefined, { einordnungZeigen 
 }
 
 /** Die zehn Kapitel, wenn die Darstellung keine eigenen Bezeichnungen hat. */
-export const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
+const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
   { nr: 1, titel: "Region" },
   { nr: 2, titel: "Zeitgeist" },
   { nr: 3, titel: "Weg in die Rolle" },
@@ -340,7 +340,7 @@ export const KAPITEL_STATUS: Record<string, string> = {
  * Die festen Abschnitte einer Themenseite, in der Reihenfolge der Seite. Die
  * längeren Überschriften in `GLEICHWERTIG` gelten ebenfalls.
  */
-export const ABSCHNITTE = [
+const ABSCHNITTE = [
   "Kurzantwort",
   "Historischer Hintergrund",
   "Unsere Darstellung",
@@ -502,12 +502,12 @@ export function sichtbareEinleitung(
  * So kennzeichnet man einen Satz ohne Karte als redaktionelle Einordnung:
  * „(Einordnung)“ am Satzende, vor oder nach dem Satzzeichen.
  */
-export const EINORDNUNG = /\(Einordnung\)[.!?;:…"“”)]*\s*$|^\**Einordnung:?\**:?/;
+const EINORDNUNG = /\(Einordnung\)[.!?;:…"“”)]*\s*$|^\**Einordnung:?\**:?/;
 
 const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|bzw|usw|etc|ff)\.|\d\.)$/;
 
 /** Teilt einen Text grob in Sätze, ohne an „z. B.“, „Nr.“ oder „29.“ zu brechen. */
-export function saetze(text: string): string[] {
+function saetze(text: string): string[] {
   const ergebnis: string[] = [];
   for (const absatz of text.split(/\n\s*\n/)) {
     const flach = absatz.replace(/\s+/g, " ").trim();
@@ -650,7 +650,7 @@ export const datierungText = (t: { year: number | null; dating_origin: string | 
   [t.year, t.dating_origin ? `aus ${DATIERUNG[t.dating_origin] ?? t.dating_origin}` : null].filter(Boolean).join(" ");
 
 /** Nur diese Herkunft einer Datierung trägt eine Zählung. */
-export const BELASTBAR = ["rueckseite", "aufschrift", "poststempel", "beschriftung"] as const;
+const BELASTBAR = ["rueckseite", "aufschrift", "poststempel", "beschriftung"] as const;
 
 export const DATIERUNG: Record<string, string> = {
   rueckseite: "Rückseite",

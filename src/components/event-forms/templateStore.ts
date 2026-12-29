@@ -4,7 +4,7 @@ import { DEFAULT_TEMPLATE_FIELDS } from "./defaultTemplate";
 import type { FormField } from "@/lib/formularfelder";
 import { neueFeldkennung } from "@/daten/felder";
 
-export const DEFAULT_TEMPLATE_SLUG = "default";
+const DEFAULT_TEMPLATE_SLUG = "default";
 
 export interface TemplateData {
   id: string | null;

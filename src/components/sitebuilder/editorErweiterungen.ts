@@ -92,7 +92,7 @@ export const Bildplatz = Node.create({
  * `<div class="wp-block-image"><figure class="alignleft …"><img></figure></div>`.
  * Steht die Abbildung ohne die äussere Hülle da, bleibt sie auch so.
  */
-export const BildUmflossen = Node.create({
+const BildUmflossen = Node.create({
   name: "bildUmflossen",
   group: "block",
   content: "bildplatz",
@@ -136,7 +136,7 @@ export const BildUmflossen = Node.create({
  * Er ist nicht Zierde: An ihm hängen der Abstand unter der Tabelle und das
  * seitliche Schieben auf dem Telefon.
  */
-export const Tabellenrahmen = Node.create({
+const Tabellenrahmen = Node.create({
   name: "tabellenrahmen",
   group: "block",
   content: "table",
@@ -205,7 +205,7 @@ const Kopfzelle = TableHeader.extend({
 });
 
 /** Spalten im Text (`<div class="spalten">`), darin je ein `<div>`. */
-export const Spalten = Node.create({
+const Spalten = Node.create({
   name: "spalten",
   group: "block",
   content: "spalte+",
@@ -224,7 +224,7 @@ export const Spalten = Node.create({
   },
 });
 
-export const Spalte = Node.create({
+const Spalte = Node.create({
   name: "spalte",
   content: "block+",
   isolating: true,
@@ -247,7 +247,7 @@ export const Spalte = Node.create({
  *
  * Ohne Inhalt und für Vorleseprogramme unsichtbar (`aria-hidden`).
  */
-export const Leerraum = Node.create({
+const Leerraum = Node.create({
   name: "leerraum",
   group: "block",
   atom: true,
@@ -280,7 +280,7 @@ export const Leerraum = Node.create({
  * Sonst löste der Editor sie auf, und der letzte Absatz darin bekäme einen
  * Abstand nach unten, den er in der Hülle nicht hat.
  */
-export const Huelle = Node.create({
+const Huelle = Node.create({
   name: "huelle",
   group: "block",
   content: "block+",

@@ -157,7 +157,7 @@ export function Fliesstext({ inhalt, klassen }: { inhalt: unknown; klassen: stri
  * hinterlegt, bekommt das <img> seine Adresse, sonst steht ein gestrichelter
  * Platzhalter in derselben Grösse da.
  */
-export function FliesstextMitBildern({ html, klassen }: { html: string; klassen: string }) {
+function FliesstextMitBildern({ html, klassen }: { html: string; klassen: string }) {
   const { data: bilder } = useSiteImages();
   const fertig = useMemo(() => bildplaetzeAufloesen(html, bilder ?? {}), [html, bilder]);
   // Noch einmal gereinigt: Die eingesetzten Adressen kommen aus der
