@@ -130,7 +130,8 @@ describe("Veraltet", () => {
     (await db.query<{ lang: string; is_stale: boolean }>("select lang, is_stale from public.site_page_translations where page_id = $1 order by lang", [seite])).rows;
 
   it("ein gesicherter Entwurf oder das Zurückziehen macht nichts alt", async () => {
-    await db.query("update public.site_pages set draft_content = $2::jsonb, noindex = true where id = $1", [offen, INHALT]);
+    await db.query("insert into public.site_page_drafts (page_id, content) values ($1, $2::jsonb) on conflict (page_id) do nothing", [offen, INHALT]);
+    await db.query("update public.site_pages set noindex = true where id = $1", [offen]);
     expect((await stand(offen)).every((z) => !z.is_stale)).toBe(true);
   });
 

@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import { aufnahmeSchluessel, entscheideAntrag, ladeAntragstexte, speichereAntragsfelder } from "@/daten/aufnahme";
-import { ladeSeiteNachAdresse, legeSeiteAn } from "@/daten/seiten";
+import { LEERE_SEITE, ladeSeite, veroeffentlicheSeite, ladeSeiteNachAdresse, legeSeiteAn } from "@/daten/seiten";
 import { ladeGalerieKategorien, ladeSeitenadressen, websiteSchluessel } from "@/daten/website";
 import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
 import { ladeEinrichtungNoetig } from "@/daten/einstellungen";
@@ -293,7 +293,7 @@ describe("Ob die Einrichtung noch nötig ist", () => {
 
 describe("Die Seiten des Baukastens", () => {
   it("finden eine Seite auch noch unter ihrem alten Namen mit „-neu“", async () => {
-    const aufrufe = datenbank({ "select site_pages": [{ data: null }, { data: { id: "s1", slug: "kontakt-neu", content: null, draft_content: null } }] });
+    const aufrufe = datenbank({ "select site_pages": [{ data: null }, { data: { id: "s1", slug: "kontakt-neu", content: null } }] });
     expect(await ladeSeiteNachAdresse("kontakt")).toMatchObject({ id: "s1" });
     expect(aufrufe.map((a) => filterVon(a)[0])).toEqual(['slug eq "kontakt"', 'slug eq "kontakt-neu"']);
   });
@@ -301,6 +301,29 @@ describe("Die Seiten des Baukastens", () => {
   it("melden einen Fehler beim zweiten Versuch, statt „Seite nicht gefunden“ zu zeigen", async () => {
     datenbank({ "select site_pages": [{ data: null }, { data: null, error: { message: "weg" } }] });
     await expect(ladeSeiteNachAdresse("kontakt")).rejects.toMatchObject({ message: "weg" });
+  });
+
+  it("bringen in den Editor den Entwurf mit, wenn es einen gibt", async () => {
+    datenbank({
+      "select site_pages": [
+        { data: { id: "s1", content: null, site_page_drafts: { content: LEERE_SEITE } } },
+        { data: { id: "s1", content: null, site_page_drafts: null } },
+      ],
+    });
+    const mitEntwurf = await ladeSeite("s1");
+    expect(mitEntwurf?.entwurf).toEqual(LEERE_SEITE);
+    expect(mitEntwurf).not.toHaveProperty("site_page_drafts");
+    expect((await ladeSeite("s1"))?.entwurf).toBeNull();
+  });
+
+  it("räumen den Entwurf erst weg, wenn die Seite online ist", async () => {
+    const aufrufe = datenbank();
+    await veroeffentlicheSeite("s1", LEERE_SEITE);
+    expect(aufrufe.map((a) => a.was)).toEqual(["update site_pages", "delete site_page_drafts"]);
+
+    const gescheitert = datenbank({ "update site_pages": { error: { message: "weg" } } });
+    await expect(veroeffentlicheSeite("s1", LEERE_SEITE)).rejects.toMatchObject({ message: "weg" });
+    expect(gescheitert.map((a) => a.was)).toEqual(["update site_pages"]);
   });
 
   it("sagen bei einer vergebenen Adresse, was zu tun ist", async () => {

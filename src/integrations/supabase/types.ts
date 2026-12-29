@@ -3779,6 +3779,29 @@ export type Database = {
           },
         ]
       }
+      site_page_drafts: {
+        Row: {
+          content: Json
+          page_id: string
+        }
+        Insert: {
+          content: Json
+          page_id: string
+        }
+        Update: {
+          content?: Json
+          page_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "site_page_drafts_page_id_fkey"
+            columns: ["page_id"]
+            isOneToOne: true
+            referencedRelation: "site_pages"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_page_translations: {
         Row: {
           content: Json | null
@@ -3872,7 +3895,6 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string
-          draft_content: Json | null
           id: string
           is_published: boolean
           is_system: boolean
@@ -3890,7 +3912,6 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string
-          draft_content?: Json | null
           id?: string
           is_published?: boolean
           is_system?: boolean
@@ -3908,7 +3929,6 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string
-          draft_content?: Json | null
           id?: string
           is_published?: boolean
           is_system?: boolean

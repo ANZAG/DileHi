@@ -21,8 +21,7 @@ const OHNE_ANMELDUNG = [
   "get_public_settings", "get_response_by_edit_token", "has_leadership_role",
   "has_permission", "is_member", "module_enabled", "module_status",
   "public_branding", "public_contribution_settings", "public_site_figures",
-  "remove_contribution_category", "restore_contribution_category",
-  "seo_organization_pages", "setup_needed", "site_languages", "statutes_options",
+  "seo_organization_pages", "setup_needed", "site_languages",
   "submit_form_response", "update_response_by_edit_token",
 ].sort();
 
@@ -60,7 +59,8 @@ describe("Rechte an Datenbankfunktionen, so wie sie in der Datenbank stehen", ()
 
   it("die Server-Funktionen auch nicht für Angemeldete", async () => {
     const angemeldet = await ausfuehrbar("authenticated");
-    for (const f of ["pending_digests", "push_targets_for_thread", "push_mark_failure", "backup_manifest", "backup_schema_ddl", "mcp_schluessel"]) {
+    for (const f of ["pending_digests", "push_targets_for_thread", "push_mark_failure", "backup_manifest", "backup_schema_ddl", "mcp_schluessel",
+      "has_voted", "can_vote", "get_user_vote_count", "forum_thread_audience", "ensure_event_thread", "get_pending_application_count"]) {
       expect(angemeldet, f).not.toContain(f);
     }
   });
@@ -73,5 +73,28 @@ describe("Rechte an Datenbankfunktionen, so wie sie in der Datenbank stehen", ()
     } finally {
       await db.exec(`drop function public.probe_neu();`);
     }
+  });
+});
+
+describe("Rechte an Tabellen", () => {
+  const tabellen = async (bedingung: string) => (await db.query<{ name: string }>(`
+    select c.relname as name from pg_class c
+     where c.relnamespace = 'public'::regnamespace and c.relkind = 'r' and (${bedingung})
+     order by 1`)).rows.map((r) => r.name);
+
+  it("die Dienstrolle liest und schreibt jede Tabelle, sonst scheitern Server-Funktionen und Sicherung", async () => {
+    expect(await tabellen(`
+      not has_table_privilege('service_role', c.oid, 'select')
+      or not has_table_privilege('service_role', c.oid, 'insert')
+      or not has_table_privilege('service_role', c.oid, 'update')
+      or not has_table_privilege('service_role', c.oid, 'delete')`)).toEqual(["anfragen_bremse"]);
+  });
+
+  it("Gäste schreiben nur das Kontaktformular direkt", async () => {
+    expect(await tabellen("has_table_privilege('anon', c.oid, 'insert, update, delete, truncate')")).toEqual(["contact_messages"]);
+  });
+
+  it("niemand mit Zugang zur Website leert ganze Tabellen", async () => {
+    expect(await tabellen("has_table_privilege('authenticated', c.oid, 'truncate')")).toEqual([]);
   });
 });
