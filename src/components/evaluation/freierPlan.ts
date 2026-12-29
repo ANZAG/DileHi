@@ -8,20 +8,32 @@ import type { EigenesZelt } from "./lagerzelte";
 export interface FreierPlan {
   titel: string;
   zelte: EigenesZelt[];
+  /** Kennungen der Vereinszelte, die mitkommen. */
+  club_tents: string[];
   spacing_m: number;
   wiese: Wiese | null;
   tent_positions: Record<string, GespeicherterPlatz> | null;
+  /** Das Bild vom Platz, siehe `ablageAufDemGeraet`. */
+  map_image_path: string | null;
+  /** Bildpunkte je Meter. */
+  map_scale: number | null;
 }
 
-export const LEERER_PLAN: FreierPlan = { titel: "", zelte: [], spacing_m: 1, wiese: null, tent_positions: null };
+export const LEERER_PLAN: FreierPlan = {
+  titel: "", zelte: [], club_tents: [], spacing_m: 1, wiese: null, tent_positions: null, map_image_path: null, map_scale: null,
+};
 
 const SCHLUESSEL = "zeltplaner";
 
 export const liesPlan = (): FreierPlan => ({ ...LEERER_PLAN, ...merker.liesJson<Partial<FreierPlan>>(SCHLUESSEL) });
 
+/** Ob schon etwas im Plan steht, das jemand vermissen würde. */
+export const hatInhalt = (plan: FreierPlan) =>
+  !!(plan.titel || plan.zelte.length > 0 || plan.club_tents.length > 0 || plan.wiese || plan.map_image_path);
+
 /** Merkt sich den Plan; ein leerer wird vergessen. */
 export const merkePlan = (plan: FreierPlan) =>
-  merker.setze(SCHLUESSEL, plan.titel || plan.zelte.length > 0 || plan.wiese ? JSON.stringify(plan) : null);
+  merker.setze(SCHLUESSEL, hatInhalt(plan) ? JSON.stringify(plan) : null);
 
 /** Eine Zeltart zur Auswahl; Form und übliche Seillänge füllen das Formular vor. */
 export interface Zeltart {

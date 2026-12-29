@@ -2,6 +2,7 @@ import type { Befund } from "./aufbereitung";
 import type { OcrErgebnis, Schrift, SchriftWahl } from "./ocr";
 import type { Zuschnitt } from "./verarbeitungKern";
 import type { AbschlussStand } from "./abschluss";
+import { geraetespeicher } from "@/lib/geraetespeicher";
 
 /**
  * Der Zwischenspeicher des Scanners im Browser (IndexedDB).
@@ -80,45 +81,9 @@ const ABLAGEN = ["sitzung", "dateien", "text"] as const;
  */
 type Ablage = (typeof ABLAGEN)[number] | "merker";
 
-let offen: Promise<IDBDatabase> | null = null;
-
-function oeffnen(): Promise<IDBDatabase> {
-  offen ??= new Promise((ok, fehler) => {
-    const anfrage = indexedDB.open(DB, 2);
-    anfrage.onupgradeneeded = () => {
-      for (const a of [...ABLAGEN, "merker"]) {
-        if (!anfrage.result.objectStoreNames.contains(a)) anfrage.result.createObjectStore(a);
-      }
-    };
-    anfrage.onsuccess = () => ok(anfrage.result);
-    anfrage.onerror = () => fehler(anfrage.error ?? new Error("Der Zwischenspeicher lässt sich nicht öffnen."));
-  });
-  offen.catch(() => (offen = null));
-  return offen;
-}
-
-async function auftrag<T>(ablage: Ablage, modus: IDBTransactionMode, tun: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  const db = await oeffnen();
-  return new Promise((ok, fehler) => {
-    const t = db.transaction(ablage, modus);
-    const r = tun(t.objectStore(ablage));
-    const gescheitert = () => fehler(t.error?.name === "QuotaExceededError"
-      ? new Error("Der Speicher des Geräts ist voll. Mach etwas Platz und nimm die Seite noch einmal auf.")
-      : t.error ?? new Error("Der Zwischenspeicher nimmt nichts an."));
-    t.oncomplete = () => ok(r.result);
-    t.onerror = gescheitert;
-    t.onabort = gescheitert;
-  });
-}
-
-/** Lesen ohne Ausnahme: Ohne Zwischenspeicher geht es auch, nur ohne Rettungsnetz. */
-async function lesen<T>(ablage: Ablage, schluessel: string): Promise<T | undefined> {
-  try {
-    return (await auftrag(ablage, "readonly", (s) => s.get(schluessel))) as T | undefined;
-  } catch {
-    return undefined;
-  }
-}
+const { auftrag, lesen } = geraetespeicher<Ablage>(
+  DB, 2, [...ABLAGEN, "merker"], "Mach etwas Platz und nimm die Seite noch einmal auf.",
+);
 
 export const sitzungLaden = () => lesen<Sitzung>("sitzung", "aktuell");
 export const sitzungSpeichern = (s: Sitzung) => auftrag("sitzung", "readwrite", (a) => a.put(s, "aktuell"));

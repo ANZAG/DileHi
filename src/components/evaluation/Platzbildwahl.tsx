@@ -3,15 +3,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useToast } from "@/hooks/use-toast";
-import { Trash2, Upload } from "lucide-react";
+import { MapPin, Trash2, Upload } from "lucide-react";
 import { fehlermeldung } from "@/lib/fehlermeldung";
-import { ladeKurzadresse, legeDateiAb, entferneDateien } from "@/daten/ablage";
-import { endungVon } from "@/lib/dateiname";
 import { zahlAus } from "@/lib/geld";
+import type { Platzbildablage } from "./platzbild";
 
 interface Props {
-  eventId: string;
-  formId: string;
+  ablage: Platzbildablage;
+  /** Worunter das Bild in der Ablage liegt. */
   mapImagePath?: string | null;
   /** Bildpunkte je Meter. */
   mapScale?: number | null;
@@ -31,10 +30,11 @@ const meter = (n: number) => n.toFixed(0);
  * Bild vom Platz hinter den Lagerplan legen und seinen Maßstab festlegen: zwei
  * Punkte antippen, deren Abstand bekannt ist, und die Strecke eintragen.
  */
-export default function EventMapSettings({ eventId, formId, mapImagePath, mapScale, onChange }: Props) {
+export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange }: Props) {
   const { toast } = useToast();
   const dateiwahl = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
+  const [fehlt, setFehlt] = useState(false);
   const [groesse, setGroesse] = useState<{ breite: number; hoehe: number } | null>(null);
   const [laedt, setLaedt] = useState(false);
   const [entfernen, setEntfernen] = useState(false);
@@ -44,17 +44,18 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
   useEffect(() => {
     setUrl(null);
+    setFehlt(false);
     setGroesse(null);
     setPunkte([]);
     setStrecke("");
     if (!mapImagePath) return;
     let abgebrochen = false;
-    ladeKurzadresse("internal-files", mapImagePath).then(
+    ablage.adresse(mapImagePath).then(
       (adresse) => { if (!abgebrochen) setUrl(adresse); },
-      () => { /* Ohne Bild steht dort nur das Feld zum Hochladen. */ },
+      () => { if (!abgebrochen) setFehlt(true); },
     );
     return () => { abgebrochen = true; };
-  }, [mapImagePath]);
+  }, [ablage, mapImagePath]);
 
   const melde = (title: string, description: string) => toast({ title, description, variant: "destructive" });
 
@@ -64,15 +65,13 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
     if (datei.size > HOECHSTENS_MB * 1024 * 1024) return melde("Das Bild ist zu groß", `Höchstens ${HOECHSTENS_MB} MB.`);
     setLaedt(true);
     try {
-      const endung = endungVon(datei.name) || "jpg";
-      const pfad = `event-maps/${eventId}/${formId}-${Date.now()}.${endung}`;
-      await legeDateiAb("internal-files", pfad, datei);
+      const pfad = await ablage.lege(datei);
       // Der Maßstab gehört zum alten Bild; am neuen ergäbe er falsche Größen.
       onChange({ map_image_path: pfad, map_scale: null });
-      // Erst jetzt weg damit: Scheitert das Hochladen, bleibt das alte Bild stehen.
-      if (mapImagePath) await entferneDateien("internal-files", [mapImagePath]);
+      // Erst jetzt weg damit: Scheitert das Ablegen, bleibt das alte Bild stehen.
+      if (mapImagePath) await ablage.entferne(mapImagePath);
     } catch (err) {
-      melde("Das Bild ließ sich nicht hochladen", fehlermeldung(err));
+      melde("Das Bild ließ sich nicht speichern", fehlermeldung(err));
     } finally {
       setLaedt(false);
       if (dateiwahl.current) dateiwahl.current.value = "";
@@ -82,7 +81,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
   const entferne = async () => {
     setEntfernen(false);
     onChange({ map_image_path: null, map_scale: null });
-    if (mapImagePath) await entferneDateien("internal-files", [mapImagePath]);
+    if (mapImagePath) await ablage.entferne(mapImagePath);
   };
 
   const setzePunkt = (e: React.MouseEvent<HTMLElement>) => {
@@ -114,7 +113,10 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
       : "Tippe auf dem Bild zwei Punkte an, deren Abstand du kennst, etwa die Enden eines Zauns.";
 
   return (
-    <div className="space-y-4">
+    <div className="border rounded-lg p-4 mb-6 space-y-4">
+      <h2 className="font-semibold flex items-center gap-2 text-sm sm:text-base">
+        <MapPin size={18} /> Bild vom Platz
+      </h2>
       <input ref={dateiwahl} type="file" accept="image/*" className="hidden" aria-label="Bild vom Platz" onChange={(e) => ladeHoch(e.target.files?.[0])} />
 
       {!mapImagePath && (
@@ -145,7 +147,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
               </svg>
             </div>
           ) : (
-            <p className="text-sm text-muted-foreground">Bild wird geladen…</p>
+            <p className="text-sm text-muted-foreground">{fehlt ? "Das Bild ließ sich nicht laden. Wähle es bei Bedarf neu aus." : "Bild wird geladen…"}</p>
           )}
 
           {punkte.length === 2 && (
@@ -164,7 +166,7 @@ export default function EventMapSettings({ eventId, formId, mapImagePath, mapSca
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" className="h-11" onClick={() => dateiwahl.current?.click()} disabled={laedt}>
-          <Upload size={16} className="mr-1.5" /> {laedt ? "Lädt hoch…" : mapImagePath ? "Anderes Bild" : "Bild auswählen"}
+          <Upload size={16} className="mr-1.5" /> {laedt ? "Wird gespeichert…" : mapImagePath ? "Anderes Bild" : "Bild auswählen"}
         </Button>
         {mapImagePath && !entfernen && (
           <Button type="button" variant="ghost" className="h-11" onClick={() => setEntfernen(true)}>
