@@ -345,27 +345,32 @@ function naechsteLuecke(
   const kaesten = stehende.map((s) => kasten(s, plaetze[s.id]));
   const u = umrissVon([...kaesten, ...frei]);
   const mitte = { x: u.minX + u.breite / 2, y: u.minY + u.tiefe / 2 };
-  const xs = [
+  const xs = new Set([
     ...kaesten.flatMap((k) => [k.x, k.x + k.w + weg, k.x - weg - z.w]),
     ...frei.flatMap((k) => [k.x, k.x + (k.w - z.w) / 2, k.x + k.w - z.w]),
-  ];
-  const ys = [
+  ]);
+  const ys = new Set([
     ...kaesten.flatMap((k) => [k.y, k.y + k.h + weg, k.y - weg - z.h]),
     ...frei.flatMap((k) => [k.y, k.y + (k.h - z.h) / 2, k.y + k.h - z.h]),
-  ];
+  ]);
   let beste: { platz: Zeltplatz; note: number } | null = null;
+  const schlechter = (note: number) => beste !== null && note >= beste.note - 0.001;
   for (const x of xs) {
+    const cx = x + z.w / 2;
+    if (schlechter(Math.abs(cx - mitte.x))) continue;
+    const inDerSpalte = kaesten.filter((k) => x < k.x + k.w + weg - TOLERANZ && x + z.w > k.x - weg + TOLERANZ);
     for (const y of ys) {
-      const platz = { cx: x + z.w / 2, cy: y + z.h / 2, winkel: 0 };
-      if (kaesten.some((k) => x < k.x + k.w + weg - TOLERANZ && x + z.w > k.x - weg + TOLERANZ
-        && y < k.y + k.h + weg - TOLERANZ && y + z.h > k.y - weg + TOLERANZ)) continue;
+      const cy = y + z.h / 2;
       const mehr = Math.max(0, u.minX - x) + Math.max(0, x + z.w - u.minX - u.breite)
         + Math.max(0, u.minY - y) + Math.max(0, y + z.h - u.minY - u.tiefe);
       const draussen = wiese
         ? Math.max(0, -x) + Math.max(0, -y) + Math.max(0, x + z.w - wiese.breite) + Math.max(0, y + z.h - wiese.tiefe)
         : 0;
-      const note = Math.hypot(platz.cx - mitte.x, platz.cy - mitte.y) + mehr * 3 + draussen * 100;
-      if (!beste || note < beste.note - 0.001) beste = { platz, note };
+      const note = Math.hypot(cx - mitte.x, cy - mitte.y) + mehr * 3 + draussen * 100;
+      // Der Vergleich mit den anderen Zelten kostet am meisten: nur für Stellen, die besser wären.
+      if (schlechter(note)) continue;
+      if (inDerSpalte.some((k) => y < k.y + k.h + weg - TOLERANZ && y + z.h > k.y - weg + TOLERANZ)) continue;
+      beste = { platz: { cx, cy, winkel: 0 }, note };
     }
   }
   return beste?.platz ?? { cx: u.minX + z.w / 2, cy: u.minY + u.tiefe + weg + z.h / 2, winkel: 0 };
