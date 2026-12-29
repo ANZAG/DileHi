@@ -122,6 +122,21 @@ function arbeiterFuer(schrift: Schrift, platz = 0): Promise<Worker> {
   return w;
 }
 
+let handyReihe: Promise<unknown> = Promise.resolve();
+
+/**
+ * Ein Bild lesen lassen. Am Handy eines nach dem anderen: Braucht das nächste
+ * ein anderes Modell, endet der bisherige Worker – läse er noch, käme seine
+ * Antwort nie, und wer darauf wartet, stünde für immer.
+ */
+async function lesenLassen(schrift: Schrift, platz: number, bild: Blob | HTMLCanvasElement, text: boolean) {
+  const lesen = async () => (await (await arbeiterFuer(schrift, platz)).recognize(bild, {}, { text, blocks: true })).data;
+  if (!HANDY) return lesen();
+  const dran = handyReihe.then(lesen);
+  handyReihe = dran.catch(() => undefined);
+  return dran;
+}
+
 /** Ein Bild auf eine Breite bringen, mit der die Erkennung zurechtkommt. */
 async function vorbereiten(bild: Blob, breite: number, aufhellen: boolean, zusatz = 1): Promise<{ bild: Blob; faktor: number }> {
   if (breite >= MINDESTBREITE && !aufhellen && zusatz === 1) return { bild, faktor: 1 };
@@ -196,9 +211,8 @@ export async function erkennen(bild: Blob, breite: number, schrift: Schrift, o: 
 }
 
 async function einmalLesen(bild: Blob, breite: number, schrift: Schrift, o: LeseOptionen, zusatz: number): Promise<{ ergebnis: OcrErgebnis; unsicher: number }> {
-  const worker = await arbeiterFuer(schrift, o.platz ?? 0);
   const { bild: eingabe, faktor } = await vorbereiten(bild, breite, o.aufhellen === true, zusatz);
-  const { data } = await worker.recognize(eingabe, {}, { text: true, blocks: true });
+  const data = await lesenLassen(schrift, o.platz ?? 0, eingabe, true);
   let unsicher = 0, gezaehlt = 0, summe = 0;
   const woerter: Wort[] = [];
   for (const block of data.blocks ?? []) {
@@ -296,10 +310,10 @@ function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 |
 type GelesenesWort = { text: string; sicherheit: number };
 
 /** Einen Bereich der Seite lesen, wahlweise gedreht. */
-async function bereichLesen(worker: Worker, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<GelesenesWort[]> {
+async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<GelesenesWort[]> {
   const c = streifen(bmp, bereich, grad);
   try {
-    const { data } = await worker.recognize(c, {}, { text: false, blocks: true });
+    const data = await lesenLassen(schrift, 0, c, false);
     const woerter: GelesenesWort[] = [];
     for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
       if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence });
@@ -319,13 +333,12 @@ async function bereichLesen(worker: Worker, bmp: ImageBitmap, bereich: [number, 
  * @returns `true` nur, wenn sich die Seite gedreht deutlich besser liest.
  */
 export async function kopfstandBestaetigen(bild: Blob, schrift: Schrift): Promise<boolean> {
-  const worker = await arbeiterFuer(schrift, 0);
   const bmp = await createImageBitmap(bild);
   try {
     const mittel = (w: GelesenesWort[]) => sicherheitKurz(w) ?? 0;
-    const aufrecht = mittel(await bereichLesen(worker, bmp, [0, 1], 0));
+    const aufrecht = mittel(await bereichLesen(schrift, bmp, [0, 1], 0));
     if (aufrecht >= KOPF_SICHER) return false;
-    const gedreht = mittel(await bereichLesen(worker, bmp, [0, 1], 180));
+    const gedreht = mittel(await bereichLesen(schrift, bmp, [0, 1], 180));
     return gedreht >= LESBAR_GRENZE && gedreht >= aufrecht + KOPF_VORSPRUNG;
   } finally {
     bmp.close();
@@ -347,12 +360,11 @@ const KOPF_VORSPRUNG = 15;
  * @returns Lesbarkeit 0–100, `null` bei zu wenig Text.
  */
 export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number): Promise<number | null> {
-  const worker = await arbeiterFuer(schrift, 0);
   const bmp = await createImageBitmap(bild);
   try {
     const lies = async (grad: 0 | 90 | 270) => {
       const werte: (number | null)[] = [];
-      for (const s of SCHAERFE_STREIFEN) werte.push(lesbarkeit(await bereichLesen(worker, bmp, s, grad)));
+      for (const s of SCHAERFE_STREIFEN) werte.push(lesbarkeit(await bereichLesen(schrift, bmp, s, grad)));
       return werte;
     };
     let aufrecht = await lies(0);
@@ -360,7 +372,7 @@ export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number)
     // oder so verwackelt, dass die Erkennung fast nichts findet. Dann die
     // ganze Seite.
     if (aufrecht.every((w) => w === null)) {
-      const ganz = await bereichLesen(worker, bmp, [0, 1], 0);
+      const ganz = await bereichLesen(schrift, bmp, [0, 1], 0);
       aufrecht = [lesbarkeit(ganz)];
       if (aufrecht[0] === null) return lesbarkeitOhneText(ganz, tinte);
     }
@@ -376,6 +388,8 @@ export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number)
 export async function ocrBeenden(): Promise<void> {
   const alle = [...arbeiter.values()];
   arbeiter.clear();
+  // Was die beendeten Worker noch lasen, antwortet nicht mehr.
+  handyReihe = Promise.resolve();
   await Promise.all(alle.map((w) => w.then((x) => x.terminate()).catch(() => undefined)));
 }
 

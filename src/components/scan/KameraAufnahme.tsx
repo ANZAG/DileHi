@@ -10,6 +10,7 @@ import { FOTOLAGE_KANTE, fotolageFinden, zuschnittZumFoto } from "@/lib/scan/fot
 import { graubild, leinwandFreigeben } from "@/lib/scan/leinwand";
 import { zuschnittDrehen, type Zuschnitt } from "@/lib/scan/verarbeitungKern";
 import { ViereckEditor } from "./ViereckEditor";
+import { useWachBleiben } from "./useWachBleiben";
 
 /**
  * Kamera, Vorschau und Auslöser.
@@ -148,34 +149,6 @@ function useSichtbarerBereich(an: boolean) {
     return () => { vv.removeEventListener("resize", messen); vv.removeEventListener("scroll", messen); };
   }, [an]);
   return sicht;
-}
-
-/**
- * Hält den Bildschirm an, solange die Kamera im Vollbild läuft. Der Browser
- * gibt die Sperre beim Wechsel der App von selbst frei, deshalb wird sie
- * danach neu geholt.
- */
-function useWachBleiben(an: boolean) {
-  useEffect(() => {
-    if (!an || !("wakeLock" in navigator)) return;
-    let aktiv = true;
-    let sperre: WakeLockSentinel | null = null;
-    const holen = async () => {
-      if (document.visibilityState !== "visible") return;
-      try {
-        const neu = await navigator.wakeLock.request("screen");
-        if (aktiv) sperre = neu;
-        else void neu.release();
-      } catch { /* etwa im Stromsparmodus: dann ohne */ }
-    };
-    void holen();
-    document.addEventListener("visibilitychange", holen);
-    return () => {
-      aktiv = false;
-      document.removeEventListener("visibilitychange", holen);
-      void sperre?.release().catch(() => undefined);
-    };
-  }, [an]);
 }
 
 /** Seitenverhältnis b:h in w × h einpassen – ganz sichtbar (contain) oder füllend (cover). */

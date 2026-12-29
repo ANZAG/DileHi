@@ -10,6 +10,8 @@ import { SEITE } from "@/lib/layout";
 import { KameraAufnahme } from "@/components/scan/KameraAufnahme";
 import { NeuZuschneiden } from "@/components/scan/NeuZuschneiden";
 import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
+import { BilderUebernahme } from "@/components/scan/BilderUebernahme";
+import { useWachBleiben } from "@/components/scan/useWachBleiben";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchAbgeben, buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
@@ -25,7 +27,7 @@ import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
 import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
-import { nachName } from "@/lib/scan/ordner";
+import { bilderAuswaehlen, dateiKennung, MAX_FEHLER_IN_FOLGE, type Uebernahme } from "@/lib/scan/uebernahme";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
 import {
   allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, speicherBehalten, textLaden, textLoeschen, textSpeichern, verwaisteLoeschen,
@@ -69,6 +71,8 @@ async function randImBild(bild: Blob, doppel: boolean): Promise<Viereck | null> 
     return null;
   }
 }
+/** So viele übernommene Bilder dürfen auf die Schärfeprüfung warten. */
+const PRUEFUNG_RUECKSTAND = 2;
 const ZUSCHNITT_MERKER = "scan-zuschnitt";
 
 /** Kamera und Buch stehen beim nächsten Mal meist wieder so – also merken. */
@@ -176,6 +180,10 @@ const Scannen = () => {
   const schaerfeKette = useRef<Promise<void>>(Promise.resolve());
   /** Schrift, in der sich das Buch bei der Schärfeprüfung lesen liess, solange die Texterkennung keine bestimmt hat. */
   const schaerfeSchrift = useRef<Schrift>("antiqua");
+  /** Ausgewählte Bilder, solange offen ist, ob eine oder zwei Seiten darauf sind. */
+  const [auswahl, setAuswahl] = useState<{ neu: File[]; schonDa: number } | null>(null);
+  const [uebernahme, setUebernahme] = useState<Uebernahme | null>(null);
+  const uebernahmeAnhalten = useRef(false);
   const speicherFehler = useRef(false);
   const glaettHinweis = useRef(false);
 
@@ -367,6 +375,9 @@ const Scannen = () => {
     return () => window.removeEventListener("beforeunload", warnen);
   }, [inArbeit, lauf]);
 
+  const uebernimmt = uebernahme?.zustand === "laeuft" || uebernahme?.zustand === "prueft";
+  useWachBleiben(!!lauf || uebernimmt);
+
   // Den Text liest der Server; hier nur die Seiten, aus denen sich Titel
   // und Autor ergeben.
   const tausch = sitzung?.weiche?.art === "ersetzen" ? sitzung.weiche : null;
@@ -374,7 +385,8 @@ const Scannen = () => {
     sitzung,
     (schrift) => aendern((s) => ({ ...s, schrift })),
     (id, grad) => kopfstand(id, grad),
-    istHandy && vollbild,
+    // Am Handy geht die Übernahme vor: Beides zugleich wäre zu viel für den Speicher.
+    istHandy && (vollbild || uebernimmt),
     // Neue Seiten liest der Server beim Einsetzen.
     tausch ? 0 : MASS_SEITEN,
     seiteLaden,
@@ -493,46 +505,76 @@ const Scannen = () => {
    * Seiten einer frischen Aufnahme, die auf dem Kopf steht, gleich gedreht
    * neu machen. Bei einer Doppelseite stimmt damit auch die Reihenfolge der
    * beiden Hälften wieder.
+   *
+   * @param ausKamera Dann drehen auch die nächsten Aufnahmen mit; ein
+   *                  übernommenes Bild sagt nichts über die Lage der Kamera.
    */
-  const aufrechtMachen = async (roh: Blob, zuschnitt: Zuschnitt, seiten: Aufnahme["seiten"]) => {
+  const aufrechtMachen = async (roh: Blob, zuschnitt: Zuschnitt, seiten: Aufnahme["seiten"], ausKamera: boolean) => {
     if (!stehtAufDemKopf(seiten.map((x) => x.befund)) || !(await kopfstandGelesen(seiten))) return { zuschnitt, seiten, ausgerichtet: false };
     const gedreht = zuschnittDrehen(zuschnitt, 180);
     const neu = await seitenMachen(roh, gedreht);
     for (const x of seiten) await dateiLoeschen(x.bildId);
     bilderVergessen(seiten.map((x) => x.bildId));
     // Eine Seite, deren Zeilen die Aufbereitung quer vorfand, sagt nichts über die Kamera.
-    if (!seiten.some((x) => x.befund?.quer)) kameraMitdrehen(zuschnitt, 180);
+    if (ausKamera && !seiten.some((x) => x.befund?.quer)) kameraMitdrehen(zuschnitt, 180);
     return { zuschnitt: gedreht, seiten: neu, ausgerichtet: true };
   };
 
-  /** `vorher`: den Zuschnitt erst in der Reihe bestimmen (Rand eines übernommenen Fotos). */
-  const aufnahmeHinzufuegen = (roh: Blob, zuschnittFest: Zuschnitt, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>) => {
+  /**
+   * Eine Aufnahme hinten anfügen, sobald die vorherigen fertig sind.
+   *
+   * @param aus.vorher Den Zuschnitt erst in der Reihe bestimmen (Rand eines übernommenen Fotos).
+   * @param aus.datei  Die übernommene Bilddatei; ohne sie kommt das Bild aus der Kamera.
+   * @param aus.melden Unscharfe Seiten gleich anzeigen.
+   * @returns Die Kennung der Aufnahme oder `null`, wenn das Buch inzwischen verworfen ist.
+   * @throws Wenn sich das Bild nicht verarbeiten lässt.
+   */
+  const aufnahmeAnfuegen = (roh: Blob, zuschnittFest: Zuschnitt, aus: { vorher?: (z: Zuschnitt) => Promise<Zuschnitt>; datei?: File; melden?: boolean } = {}): Promise<string | null> => {
+    const { vorher, datei, melden = true } = aus;
     setInArbeit((n) => n + 1);
     const runde = buchRunde.current;
-    kette.current = kette.current.then(async () => {
+    const ergebnis = kette.current.then(async () => {
       try {
-        if (runde !== buchRunde.current) return;
+        if (runde !== buchRunde.current) return null;
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
-        const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
+        let fertig;
+        try {
+          fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt), !datei);
+        } catch (err) {
+          await dateiLoeschen(rohId);
+          throw err;
+        }
         const { seiten } = fertig;
-        if (runde !== buchRunde.current) return await nichtMehrGebraucht(rohId, seiten);
+        if (runde !== buchRunde.current) {
+          await nichtMehrGebraucht(rohId, seiten);
+          return null;
+        }
         const id = neueKennung();
-        const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        const aufnahme: Aufnahme = {
+          id, rohId, zuschnitt: fertig.zuschnitt, seiten, stand: VERARBEITUNG_STAND,
+          ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}),
+          ...(datei ? { dateien: [dateiKennung(datei)] } : {}),
+        };
         aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
         // Textseiten prüft gleich die Texterkennung (schaerfePruefen); das Bild
         // allein entscheidet nur bei Bildseiten.
-        if (seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund).gruende.includes("unscharf"))) {
+        if (melden && seiten.some((x) => x.befund?.bildseite && seitePruefen(x.befund).gruende.includes("unscharf"))) {
           setWarnung({ aufnahmeId: id, text: seiten.length > 1 ? "Letzte Aufnahme unscharf" : "Letzte Seite unscharf" });
         }
-        schaerfePruefen(id, seiten);
-      } catch (err) {
-        setFehler(`Eine Aufnahme liess sich nicht verarbeiten: ${err instanceof Error ? err.message : String(err)}`);
+        schaerfePruefen(id, seiten, melden);
+        return id;
       } finally {
         setInArbeit((n) => n - 1);
       }
     });
+    kette.current = ergebnis.then(() => undefined, () => undefined);
+    return ergebnis;
+  };
+
+  const aufnahmeHinzufuegen = (...aufnahme: Parameters<typeof aufnahmeAnfuegen>) => {
+    void aufnahmeAnfuegen(...aufnahme).catch((err) => setFehler(`Eine Aufnahme liess sich nicht verarbeiten: ${err instanceof Error ? err.message : String(err)}`));
   };
 
   /**
@@ -585,7 +627,7 @@ const Scannen = () => {
   };
 
   /** Eine neue Aufnahme an die Stelle einer alten (oder einer ihrer Seiten) setzen. */
-  const aufnahmeErsetzen = (roh: Blob, zuschnittFest: Zuschnitt, ziel: ErsetzenZiel, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>) => {
+  const aufnahmeErsetzen = (roh: Blob, zuschnittFest: Zuschnitt, ziel: ErsetzenZiel, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>, datei?: File) => {
     setInArbeit((n) => n + 1);
     const runde = buchRunde.current;
     kette.current = kette.current.then(async () => {
@@ -594,8 +636,12 @@ const Scannen = () => {
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
-        const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
-        const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt), !datei);
+        const neu: Aufnahme = {
+          id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, stand: VERARBEITUNG_STAND,
+          ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}),
+          ...(datei ? { dateien: [dateiKennung(datei)] } : {}),
+        };
         if (runde !== buchRunde.current) return await nichtMehrGebraucht(rohId, fertig.seiten);
         const s = sitzungRef.current;
         const e = s ? ersetzenIn(s.aufnahmen, ziel, neu) : null;
@@ -667,33 +713,87 @@ const Scannen = () => {
   }, [markiert, vollbild]);
 
   /**
-   * Bilder von aussen: Fotos aus der Kamera-App oder Seiten aus der Software
-   * eines Buchscanners. Nur Fotos werden zugeschnitten und, wie eingestellt,
-   * geglättet (`glaetten`); Scanner-Seiten sind das schon. Geteilt wird nur
-   * bei „Doppelseite“.
+   * Zuschnitt für ein Bild von aussen: ein Foto aus der Kamera-App oder eine
+   * Seite aus der Software eines Buchscanners. Nur Fotos werden
+   * zugeschnitten und, wie eingestellt, geglättet; Scanner-Seiten sind das schon.
    */
-  const bildVonAussen = (d: File, glaetten?: boolean) => {
+  const zuschnittVonAussen = (d: File, foto: boolean) => {
     const z = sitzungRef.current?.zuschnitt ?? STANDARD_ZUSCHNITT;
-    const zuschnitt: Zuschnitt = { ...z, drehung: 0, viereck: GANZES_BILD, glaetten: glaetten ?? z.glaetten };
+    const zuschnitt: Zuschnitt = { ...z, drehung: 0, viereck: GANZES_BILD, glaetten: foto && z.glaetten };
     // Bei Fotos das Buch im Bild suchen und zuschneiden; findet sich nichts
     // Sicheres (etwa ein schon zugeschnittenes Bild), bleibt es ganz.
-    const vorher = glaetten === undefined ? async (x: Zuschnitt) => ({ ...x, viereck: (await randImBild(d, x.doppelseite)) ?? GANZES_BILD }) : undefined;
+    const vorher = foto ? async (x: Zuschnitt) => ({ ...x, viereck: (await randImBild(d, x.doppelseite)) ?? GANZES_BILD }) : undefined;
+    return { zuschnitt, vorher };
+  };
+
+  const bildVonAussen = (d: File, foto: boolean) => {
+    const { zuschnitt, vorher } = zuschnittVonAussen(d, foto);
     // Wartet eine Seite auf Ersatz, nimmt das erste Bild ihren Platz ein.
     const e = ersetzenRef.current;
     if (e) {
-      aufnahmeErsetzen(d, zuschnitt, e, vorher);
+      aufnahmeErsetzen(d, zuschnitt, e, vorher, d);
       ersetzenBeenden();
       return;
     }
-    aufnahmeHinzufuegen(d, zuschnitt, vorher);
+    aufnahmeHinzufuegen(d, zuschnitt, { vorher, datei: d });
   };
 
+  /** Ein einzelnes Bild kommt gleich dazu; bei mehreren fragt die Seite erst, was darauf ist. */
   const bilderUebernehmen = (dateien: FileList | null) => {
     if (!dateien?.length) return;
-    [...dateien]
-      .filter((d) => d.type.startsWith("image/"))
-      .sort((a, b) => nachName(a.name, b.name))
-      .forEach((d) => bildVonAussen(d));
+    if (dateien.length === 1) return bildVonAussen(dateien[0], true);
+    setUebernahme(null);
+    setAuswahl(bilderAuswaehlen([...dateien], sitzungRef.current?.aufnahmen ?? []));
+  };
+
+  /**
+   * Ein ganzes Buch aus Bildern aufnehmen, eines nach dem anderen. Gemeldet
+   * wird erst am Ende, was unscharf ist oder nicht zu lesen war.
+   */
+  const uebernahmeStarten = async (doppelseite: boolean) => {
+    if (!auswahl) return;
+    const { neu, schonDa } = auswahl;
+    setAuswahl(null);
+    uebernahmeAnhalten.current = false;
+    const runde = buchRunde.current;
+    let stand: Uebernahme = { zustand: "laeuft", gesamt: neu.length, erledigt: 0, schonDa, misslungen: [], aufnahmen: [], beginn: Date.now() };
+    const melden = (x: Partial<Uebernahme>) => { stand = { ...stand, ...x }; setUebernahme(stand); };
+    melden({});
+    // Zählt auch zwischen zwei Bildern als Arbeit, sonst wäre „Fertig“ kurz antippbar.
+    setInArbeit((n) => n + 1);
+    try {
+      let inFolge = 0;
+      // Die Schärfeprüfung ist langsamer als die Bildverarbeitung. Sie darf nur
+      // wenige Bilder zurückliegen, sonst stünde die Restzeit am Ende still.
+      const pruefungen: Promise<void>[] = [];
+      for (const d of neu) {
+        if (runde !== buchRunde.current) return setUebernahme(null);
+        if (uebernahmeAnhalten.current || inFolge >= MAX_FEHLER_IN_FOLGE) break;
+        const { zuschnitt, vorher } = zuschnittVonAussen(d, true);
+        try {
+          const id = await aufnahmeAnfuegen(d, { ...zuschnitt, doppelseite }, { vorher, datei: d, melden: false });
+          if (!id) return setUebernahme(null);
+          inFolge = 0;
+          pruefungen.push(schaerfeKette.current);
+          if (pruefungen.length > PRUEFUNG_RUECKSTAND) await pruefungen.shift();
+          melden({ erledigt: stand.erledigt + 1, aufnahmen: [...stand.aufnahmen, id] });
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "QuotaExceededError") {
+            setFehler("Der Speicher dieses Geräts ist voll. Gib erst das bisherige Buch ab oder mach am Rechner weiter.");
+            break;
+          }
+          inFolge++;
+          melden({ erledigt: stand.erledigt + 1, misslungen: [...stand.misslungen, d.name] });
+        }
+      }
+      const alle = stand.erledigt === stand.gesamt;
+      melden({ zustand: "prueft" });
+      await schaerfeKette.current;
+      if (runde !== buchRunde.current) return setUebernahme(null);
+      melden({ zustand: alle ? "fertig" : "angehalten" });
+    } finally {
+      setInArbeit((n) => n - 1);
+    }
   };
 
   const aufnahmeEntfernen = async (a: Aufnahme) => {
@@ -835,7 +935,7 @@ const Scannen = () => {
     aufnahmeNeu(aufnahmeId, zuschnittDrehen(a.zuschnitt, grad), { ausgerichtet: true });
     // Lag nur der Text dieser Seite quer (von der Aufbereitung gedreht), gilt
     // das nicht für die Kamera.
-    if (!a.seiten.some((x) => x.befund?.quer)) kameraMitdrehen(a.zuschnitt, grad);
+    if (!a.dateien && !a.seiten.some((x) => x.befund?.quer)) kameraMitdrehen(a.zuschnitt, grad);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   /** Eine Aufnahme von Hand umdrehen: Beide Hälften einer Doppelseite drehen und tauschen dabei die Plätze. */
@@ -917,6 +1017,7 @@ const Scannen = () => {
     sicherungLoeschen(sitzung?.projekt);
     await allesLoeschen();
     bilderVergessen([...bilder.keys()]);
+    setAuswahl(null);
     setSitzung(leereSitzung(sitzung?.weiche?.art === "ersetzen" ? gemerkterZuschnitt() : sitzung?.zuschnitt ?? gemerkterZuschnitt()));
     setFehler(null);
   };
@@ -967,6 +1068,7 @@ const Scannen = () => {
       sicherungLoeschen(s.projekt);
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
+      setUebernahme(null);
       setSitzung(leereSitzung(gemerkterZuschnitt()));
       queryClient.invalidateQueries({ queryKey: quellenSchluessel.alle });
     } catch (err) {
@@ -1005,6 +1107,7 @@ const Scannen = () => {
       setFertig({ name: buchTitel(weiche, s.angaben), eingang: weiche.art === "eingang", beimServer: true });
       await allesLoeschen();
       bilderVergessen([...bilder.keys()]);
+      setUebernahme(null);
       setSitzung(leereSitzung(s.zuschnitt));
     } catch (err) {
       setFehler(`${err instanceof Error ? err.message : String(err)} – Die Seiten bleiben erhalten; der Knopf versucht es noch einmal.`);
@@ -1016,7 +1119,7 @@ const Scannen = () => {
   const alleSeiten = sitzung ? seitenInReihenfolge(sitzung) : [];
   // Seiten, die gleich beim Fotografieren unscharf waren, mit Seitenzahl und Aufnahme.
   const unscharf = sitzung
-    ? sitzung.aufnahmen.flatMap((a) => a.seiten.map((x) => ({ aufnahmeId: a.id, pruefung: pruefungFuer(x.befund) })))
+    ? sitzung.aufnahmen.flatMap((a) => a.seiten.map((x) => ({ aufnahmeId: a.id, bildId: x.bildId, pruefung: pruefungFuer(x.befund) })))
       .map((x, i) => ({ ...x, nummer: i + 1 }))
       .filter((x) => x.pruefung?.art === "pruefen")
     : [];
@@ -1230,9 +1333,9 @@ const Scannen = () => {
           <div className="flex flex-wrap items-center gap-2 text-sm">
             {/* `hidden` nahm die Felder aus der Tabulatorreihenfolge: Mit der
                 Tastatur war kein Bild zu übernehmen. */}
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+            <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-md border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${uebernimmt ? "opacity-50" : "hover:bg-muted cursor-pointer"}`}>
               <ImagePlus size={16} /> Bilder übernehmen
-              <input type="file" accept="image/*" multiple className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
+              <input type="file" accept="image/*" multiple disabled={uebernimmt} className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
             </label>
             <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
               <Smartphone size={16} /> Foto mit der Kamera-App
@@ -1253,12 +1356,25 @@ const Scannen = () => {
             </label>
           </div>
           <p className="text-xs text-muted-foreground -mt-4">
-            „Bilder übernehmen“ nimmt fertige Seiten – etwa aus der Software eines Buchscanners oder Fotos vom Handy – in diese Reihe auf.
+            „Bilder übernehmen“ nimmt ein ganzes Buch auf einmal auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
           </p>
+
+          <BilderUebernahme
+            auswahl={auswahl}
+            onStarten={(doppelseite) => void uebernahmeStarten(doppelseite)}
+            onAbbrechen={() => setAuswahl(null)}
+            uebernahme={uebernahme}
+            onAnhalten={() => { uebernahmeAnhalten.current = true; }}
+            onSchliessen={() => setUebernahme(null)}
+            unscharf={unscharf.filter((x) => uebernahme?.aufnahmen.includes(x.aufnahmeId))}
+            bilder={bilder}
+            onBilderNoetig={bilderNachladen}
+            onZeigen={setMarkiert}
+          />
 
           <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />
 
-          {inArbeit > 0 && (
+          {inArbeit > 0 && !uebernimmt && (
             <p className="text-sm text-muted-foreground"><Loader2 className="inline animate-spin mr-2" size={14} />{inArbeit} {inArbeit === 1 ? "Aufnahme wird" : "Aufnahmen werden"} verarbeitet …</p>
           )}
 

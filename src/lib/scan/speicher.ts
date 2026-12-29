@@ -41,6 +41,8 @@ export interface Aufnahme {
   ausgerichtet?: boolean;
   /** Mit welchem Stand der Bildverarbeitung die Seiten gemacht sind (fehlt: vor dem ersten). */
   stand?: number;
+  /** Aus welchen Bilddateien sie übernommen ist (`dateiKennung`) – auch aus ersetzten. */
+  dateien?: string[];
 }
 
 export interface Sitzung {
