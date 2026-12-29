@@ -41,7 +41,10 @@ name: Quellen nachbearbeiten
 #            zum PDF machen und als Quelle eintragen, dann neu fotografierte
 #            Seiten in ihre Quelle einsetzen, dann Scans vom Handy lesen, deren Text der Scanner
 #            dem Server aufgetragen hat: Textebene auf die Seiten ohne Text,
-#            Suchtext, Auftrag erledigt.
+#            Suchtext, Auftrag erledigt. Zum Schluss bis zu drei Lesefassungen.
+#   lesefassungen  grossen Büchern (ab 40 MB) eine kleinere zweite Datei
+#            fürs Handy danebenlegen, wo sie fehlt oder veraltet ist. Das
+#            Original bleibt unberührt.
 #   doppelt  die genannten Quellen löschen, wenn es eine ältere mit gleichem
 #            Titel und gleicher Grösse gibt (Datei in den Papierkorb).
 #
@@ -77,7 +80,7 @@ on:
       modus:
         description: "pruefen = nur nachsehen, text = durchsuchbar machen, probe = neue PDFs zum Ansehen, verbessern = PDFs ersetzen"
         type: choice
-        options: [pruefen, text, probe, verbessern, auftraege, zurueck, doppelt, austauschen-probe, austauschen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
+        options: [pruefen, text, probe, verbessern, auftraege, zurueck, doppelt, austauschen-probe, austauschen, lesefassungen, txt-pruefen, txt-loeschen, kopie-loeschen, leeren, angaben, aufraeumen-probe, aufraeumen]
         default: pruefen
       quellen:
         description: "Nur diese Quellen (Kennungen, durch Komma getrennt; leer = alle)"
@@ -144,7 +147,7 @@ jobs:
             exit 0
           fi
           echo "$antwort"
-          zahl=$(echo "$antwort" | jq '(.text // 0) + (.seiten // 0) + (.buecher // 0)')
+          zahl=$(echo "$antwort" | jq '(.text // 0) + (.seiten // 0) + (.buecher // 0) + (.lesefassungen // 0)')
           if [ "$zahl" -gt 0 ]; then echo "los=ja" >> "$GITHUB_OUTPUT"; fi
 
   nachbearbeiten:
@@ -164,7 +167,7 @@ jobs:
           cache: npm
 
       - name: Werkzeuge für PDFs
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils imagemagick
 
       - name: Abhängigkeiten
         run: npm ci

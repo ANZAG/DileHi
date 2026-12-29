@@ -682,6 +682,28 @@ Am Stein-Buch (12 Seiten): alle als Scans erkannt und neu gelesen, 2948
 Wörter, S. 14 vollständig, die quer liegende S. 27 aufrecht; ein am
 Rechner erstelltes PDF behält seinen Text, ohne gelesen zu werden.
 
+## Kleine Fassung fürs Handy
+
+Ein Buch mit 700 Seiten hat rund 500 MB; am Handy lädt das schlecht. Der Lauf
+„Quellen nachbearbeiten“ legt deshalb zu jedem PDF ab 40 MB eine kleinere
+Fassung daneben (`Quellensammlung/Lesefassungen`, Tabelle
+`source_reading_copies`). **Das Original bleibt unverändert.**
+
+- Nur die Bilder werden kleiner gerechnet (`lesefassung.ts`: längste Seite
+  1600 Punkte, JPEG 60). Textebene, Drehung, Seitenzahlen und Angaben
+  bleiben. Vor dem Hochladen prüft das Skript, dass Seitenzahl und Text
+  gleich sind.
+- Eigene Scans kommen so auf etwa ein Fünftel. Wird die Datei nicht
+  mindestens 40 % kleiner (Schwarzweiss-Scans sind es meist nicht), gibt es
+  keine; auch das ist vermerkt, damit der Lauf es nicht jedes Mal versucht.
+- `of_size` ist die Grösse des Originals. Sind Seiten ersetzt oder ist die
+  Datei sonst neu, passt sie nicht mehr: Die App nimmt das Original, und der
+  nächste Lauf baut die kleine Fassung neu.
+- Im Lauf alle Viertelstunde höchstens drei; alle auf einmal mit dem Modus
+  **lesefassungen**. Ein Fehler steht in `error`, neuer Versuch nach 7 Tagen.
+- Ghostscript wäre einfacher, zerstört aber unsere Textebene (die Suche im
+  PDF findet danach nichts mehr).
+
 ## Seiten neu fotografieren
 
 Ist eine Seite einer Quelle schlecht (unscharf, Finger, abgeschnitten),
@@ -830,7 +852,7 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
 `src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
 `src/test/scanSicherung.test.ts`, `src/test/scanZusammenfuehren.test.ts`,
-`src/test/scanVerarbeitung.test.ts`.
+`src/test/scanVerarbeitung.test.ts`, `src/test/lesefassung.test.ts`.
 
 ## Später
 

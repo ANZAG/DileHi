@@ -5,6 +5,7 @@ import { Seitenkopf } from "@/components/intern/Seitenkopf";
 import { useQueryClient } from "@tanstack/react-query";
 import { useDateiablage } from "@/daten/einstellungen";
 import { ladeQuelleFuerVorschau, quellenSchluessel } from "@/daten/quellen";
+import { amHandy } from "@/lib/handy";
 import { Camera, CheckCircle2, FileUp, ImagePlus, Loader2, Pencil, RotateCcw, RotateCw, Smartphone } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { SEITE } from "@/lib/layout";
@@ -154,9 +155,7 @@ const Scannen = () => {
   // Am Handy läuft die Kamera im Vollbild: Dort verdeckt das Kamerabild sonst
   // alle Knöpfe. Ausserhalb steht statt der Vorschau nur ein Knopf, damit die
   // Seitenliste zu sehen ist.
-  const [istHandy] = useState(() => {
-    try { return window.matchMedia("(pointer: coarse) and (max-width: 900px)").matches; } catch { return false; }
-  });
+  const [istHandy] = useState(amHandy);
   const [vollbild, setVollbild] = useState(istHandy);
   const [zuschneiden, setZuschneiden] = useState<{ aufnahmeId: string; roh: Blob; zuschnitt: Zuschnitt } | null>(null);
   const [lauf, setLauf] = useState<{ schritt: LaufSchritt; anteil: number } | null>(null);

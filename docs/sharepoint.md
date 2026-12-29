@@ -184,10 +184,14 @@ lassen sie sich hier auch nicht.
   legt danach die Quelle an. Deshalb gilt die Grenze von Supabase nicht.
 - **Vorschau** über die Vorschau von SharePoint: Sie blättert seitenweise und
   kann PDF, Word, Excel und PowerPoint. Die Adresse gilt nur kurz.
+- **Kleine Fassung:** Zu PDFs ab 40 MB legt der Server eine kleinere zweite
+  Datei in „Quellensammlung/Lesefassungen“ (docs/scannen.md). Am Handy zeigt
+  die Vorschau sie von selbst, zum Herunterladen stehen beide Fassungen da.
 - **Herunterladen** über eine Adresse, die Microsoft für Minuten ausstellt.
   Wer die Quelle nicht sehen darf, bekommt keine.
 - **Löschen** einer Quelle schiebt die Datei in den Papierkorb der
-  SharePoint-Website. Dort lässt sie sich 93 Tage wiederherstellen.
+  SharePoint-Website. Dort lässt sie sich 93 Tage wiederherstellen. Eine
+  kleine Fassung geht mit.
 - **Jede Datei wird geprüft**, ob sie im Ordner „Quellensammlung" liegt.
   Sonst liesse sich über eine erfundene Kennung jede Datei der Website
   abrufen.

@@ -5,15 +5,16 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
-  benenneQuelleUm, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
-  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type NeuFotografieren, type SeitenAuftrag,
+  benenneQuelleUm, gueltigeLesefassung, ladeLesefassungen, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
+  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type Lesefassung, type NeuFotografieren, type SeitenAuftrag,
 } from "@/daten/quellen";
 import { nachfotografierenText, seitenLesen, seitenText, TAUSCH_MAX } from "@/lib/scan/seitentausch";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera } from "lucide-react";
+import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
 import {
   attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
+import { amHandy } from "@/lib/handy";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -54,6 +55,7 @@ interface SourceRow {
   drive_item_id?: string | null;
   file_name?: string | null;
   file_missing?: boolean;
+  file_size?: number | null;
   folder_id: string | null;
   created_by: string;
 }
@@ -72,6 +74,8 @@ const kannVorschau = (s: SourceRow) =>
   s.drive_item_id
     ? SHAREPOINT_PREVIEW.includes(getFileExtension(fileLabel(s)))
     : isPreviewable(fileLabel(s));
+
+const megabyte = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
 interface UploadProgress {
   fileName: string;
@@ -123,6 +127,10 @@ const Sources = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: quellenSchluessel.seitenAuftraege() }),
   });
 
+  const { data: lesefassungen = new Map<string, Lesefassung>() } = useQuery({
+    queryKey: quellenSchluessel.lesefassungen(),
+    queryFn: ladeLesefassungen,
+  });
   const { data: neuFotografieren = [] } = useQuery({
     queryKey: quellenSchluessel.nachfotografieren(),
     queryFn: ladeNachfotografieren,
@@ -398,7 +406,7 @@ const Sources = () => {
         }
         // Alles andere über die Vorschau von SharePoint: Sie blättert seitenweise,
         // auch bei grossen Scans, die der Browser nicht ganz laden könnte.
-        const { url } = await sharePointPreview(s.id);
+        const { url } = await sharePointPreview(s.id, amHandy());
         setPreviewTitle(s.title);
         setPreviewIsImage(false);
         setPreviewUrl(url);
@@ -421,11 +429,11 @@ const Sources = () => {
     setPreviewUrl(data.signedUrl);
   };
 
-  const downloadSourceFile = async (s: SourceRow) => {
+  const downloadSourceFile = async (s: SourceRow, lesefassung = false) => {
     const title = s.title;
     if (s.drive_item_id) {
       try {
-        const d = await downloadUrl(s.id);
+        const d = await downloadUrl(s.id, lesefassung);
         // Die Adresse gilt ohne Anmeldung und nur Minuten; SharePoint schickt
         // die Datei als Download, die Seite bleibt stehen.
         const a = document.createElement("a");
@@ -629,7 +637,7 @@ const Sources = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{searchResults.length} Ergebnis{searchResults.length !== 1 ? "se" : ""}</p>
             {searchResults.map((s: SourceRow) => (
-              <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
+              <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
             ))}
             <TextTrefferListe
               suche={search}
@@ -711,7 +719,7 @@ const Sources = () => {
                   </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
-                    <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
+                    <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
                   ))
                 )}
               </div>
@@ -799,8 +807,10 @@ interface SourceItemProps {
   source: SourceRow;
   user: { id: string } | null;
   onDelete: (id: string) => void;
-  onDownload: (s: SourceRow) => void;
+  onDownload: (s: SourceRow, lesefassung?: boolean) => void;
   onPreview: (s: SourceRow) => void;
+  /** Kleinere Fassung neben dem Original, wenn es eine gibt. */
+  lesefassung: Lesefassung | null;
   /** Bestellte Austausche von Seiten dieser Quelle. */
   auftraege: SeitenAuftrag[];
   onAuftragVerwerfen: (id: string) => void;
@@ -832,7 +842,7 @@ const WischenWennErlaubt = ({ onWischen, children }: { onWischen?: () => void; c
     <>{children}</>
   );
 
-const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotografieren, onNeuFotografieren, onVorschlagVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
+const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfen, neuFotografieren, onNeuFotografieren, onVorschlagVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
   const [loeschenOffen, setLoeschenOffen] = useState(false);
   const hasFile = !!(s.drive_item_id || s.file_path) && !s.file_missing;
@@ -940,7 +950,12 @@ const SourceItem = ({ source: s, user, auftraege, onAuftragVerwerfen, neuFotogra
           )}
           {hasFile && (
             <button onClick={() => onDownload(s)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <FileText size={12} /> Herunterladen
+              <FileText size={12} /> Herunterladen{lesefassung && ` (${megabyte(s.file_size ?? 0)})`}
+            </button>
+          )}
+          {hasFile && lesefassung && (
+            <button onClick={() => onDownload(s, true)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+              <Smartphone size={12} /> Kleine Fassung ({megabyte(lesefassung.groesse)})
             </button>
           )}
           {auftraege.map((a) => a.fehler ? (

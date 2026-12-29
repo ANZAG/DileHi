@@ -4131,6 +4131,41 @@ export type Database = {
         }
         Relationships: []
       }
+      source_reading_copies: {
+        Row: {
+          error: string | null
+          file_size: number | null
+          item_id: string | null
+          of_size: number
+          source_id: string
+          tried_at: string
+        }
+        Insert: {
+          error?: string | null
+          file_size?: number | null
+          item_id?: string | null
+          of_size: number
+          source_id: string
+          tried_at?: string
+        }
+        Update: {
+          error?: string | null
+          file_size?: number | null
+          item_id?: string | null
+          of_size?: number
+          source_id?: string
+          tried_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "source_reading_copies_source_id_fkey"
+            columns: ["source_id"]
+            isOneToOne: true
+            referencedRelation: "sources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sources: {
         Row: {
           content: string | null
