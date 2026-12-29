@@ -1,4 +1,5 @@
 import type { Pixel } from "./geometrie";
+import { textOderBild } from "./textzeilen";
 import { luekenFuellen } from "./finger";
 
 /**
@@ -47,6 +48,8 @@ export interface Befund {
    * erkannt" von „hier steht kein Text“ unterscheiden.
    */
   zeilen: number;
+  /** Auf der Seite steht Text in Zeilen. Fehlt bei älteren Aufnahmen, dann zählt `zeilen`. */
+  textzeilen?: boolean;
   /**
    * Bildseite (Karte, Tafel, Einband): wenig Zeilen oder viel Farbe. Sie
    * bleibt farbig und wird nur sanft aufgehellt, damit der Ton des
@@ -1354,6 +1357,11 @@ function abbildungenEinsetzen(ziel: Pixel, foto: Pixel, rechtecke: Rechteck[]): 
   return gesetzt;
 }
 
+/** Unter diesem Anteil Tinte ist die Seite leer – oder so verwackelt, dass die Schrift grau verschwimmt. */
+export const LEER_TINTE = 0.004;
+/** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
+export const TEXTSEITE_ZEILEN = 2;
+
 /**
  * Alles zusammen: Lage prüfen (quer → drehen, schräg → gerade), Beleuchtung
  * ausgleichen, Befund erheben. Gibt das fertige Bild zurück.
@@ -1390,7 +1398,14 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Bildseite: dunkel (Einband), kaum Zeilen bei viel Tinte (Karte), oder
   // zu einem guten Teil Abbildung (Tafel, Foto). Für sie gelten die
   // Warnungen zur Texterkennung nicht.
-  const bildseite = dunkel || (lage.zeilen < 2 && lage.tinte > 0.02) || buntAnteil > 0.15 || bildAnteil > 0.3;
+  //
+  // `zeilen` misst über die ganze Seite und versagt bei Wölbung und
+  // ungleichen Spalten; im Zweifel entscheiden die Zeilen der einzelnen Felder.
+  const unklar = !dunkel && (lage.zeilen < 2 || lage.tinte < LEER_TINTE || bildAnteil > 0.15);
+  const inhalt = unklar ? textOderBild(fertig) : null;
+  const bildseite = dunkel || buntAnteil > 0.15 || bildAnteil > 0.3
+    || (bildAnteil > 0.15 && inhalt === "bild")
+    || (lage.zeilen < 2 && lage.tinte > 0.02 && inhalt !== "text");
   // Farbig gespeichert wird mehr: auch eine Textseite mit etwas Farbe
   // (rote Überschrift, kleine farbige Abbildung). Ihr Papier wird trotzdem
   // geweisst (siehe `aufbereiten`).
@@ -1416,8 +1431,8 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   return {
     bild,
     befund: {
-      dunkel, leer: !dunkel && lage.tinte < 0.004, tinte: lage.tinte, schaerfe: sm.text, schaerfeBild: sm.bild, schaerfeFelder: sm.felder,
-      schraeg: lage.schraeg, quer: lage.quer, zeilen: lage.zeilen, bildseite, farbig,
+      dunkel, leer: !dunkel && lage.tinte < LEER_TINTE && inhalt !== "text", tinte: lage.tinte, schaerfe: sm.text, schaerfeBild: sm.bild, schaerfeFelder: sm.felder,
+      schraeg: lage.schraeg, quer: lage.quer, zeilen: lage.zeilen, textzeilen: lage.zeilen >= TEXTSEITE_ZEILEN || inhalt === "text", bildseite, farbig,
       ...(aufrecht && aufrecht.zeilen >= AUFRECHT_MIN_ZEILEN ? { aufrecht: Math.round(aufrecht.wert * 100) / 100 } : {}),
     },
   };

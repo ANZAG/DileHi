@@ -218,7 +218,7 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    ist, liest die Texterkennung gleich nach der Aufnahme an zwei Streifen der
    Seite (ein bis drei Sekunden). Kommt der Hinweis erst nach der nächsten
    Aufnahme, nennt er die Seitenzahlen. Karten, Abbildungen und Einbände
-   gelten nicht als Textseiten: Bei ihnen zählt nur die Bildschärfe, und
+   gelten nicht als Textseiten: Bei ihnen zählt die Bildschärfe, und
    gewarnt wird nur bei grober Unschärfe.
 
 5. **Fertig – an den Server geben.** Das PDF baut der Server, nicht das
@@ -342,6 +342,16 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Weissabgleich (`farbAnteil`). Text- und Tabellenseiten liegen bei 0,0 bis
   0,1 %, auch vergilbte und mit getönten Tabellenzeilen; ab 0,3 % bleibt
   die Seite farbig, eine kleine Tafel auf dem Rückumschlag hat 3,8 %.
+- **Text oder Bild?** Deutliche Zeilen über die ganze Seite (`textLage`,
+  ab 2) heissen Text. Gewölbte Seiten, zwei ungleiche Spalten oder Tabellen
+  erreichen das nicht; dann zählt `zeilenAnteil` (`textzeilen.ts`), in wie
+  vielen bedruckten Feldern (80 × 180 Punkte bei 800 Breite) sich Zeilen in
+  gleichem Abstand wiederholen. Gemessen an 113 Seiten aus zehn Büchern:
+  Textseiten 0,67–1, Karten, Fotos und Zeichnungen 0–0,34, dazwischen
+  Seiten mit Text und grossen Abbildungen. Ab 0,6 ist es eine Textseite;
+  unter 0,3 eine Bildseite, wenn schon ein Teil als Abbildung erkannt ist.
+  Zeilen ohne dunkle Tinte (unter 0,4 %) sind keine leere Seite, sondern so
+  stark verwackelt, dass die Schrift grau verschwimmt: Sie gilt als unscharf.
 - **Abbildungen auf grauen Textseiten** (Fotos, Porträts, Stiche): Die
   Textseite wird auf Schwarz und Weiss getrimmt; in den erkannten
   Bildrechtecken gilt stattdessen die schonende Aufbereitung der Bildseiten,
@@ -602,7 +612,11 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   diese waagrecht liegen – Tesseract liest Quertext auch ungedreht, dann
   aber Buchstabe für Buchstabe senkrecht (Stein S. 27). Eine Zeichnung mit
   senkrechten Messern (Schleswig S. 30) bleibt so aufrecht, eine im Buch
-  quer gedruckte Tafel mit senkrechter Unterschrift (S. 29) wird gedreht. Der
+  quer gedruckte Tafel mit senkrechter Unterschrift (S. 29) wird gedreht.
+  Bevor eine Seite als unscharf gilt, wird sie auch um 90° und 270° gedreht
+  gelesen: Quer gedruckte Tabellen lesen sich aufrecht wie verwackelt.
+  Liest sie sich quer klar, bekommt sie eine quer liegende Textebene, die
+  Seite selbst bleibt, wie sie im Buch steht. Der
   erste Probelauf hatte alles neu gebaut: IR87 wurde von 15 auf 208 MB,
   Knötel von 31 auf 190 MB grösser – ersetzt wurde zum Glück nichts.
 - **probe (Stufe 2 zum Ansehen):** Für reine Scans (jede Seite ein grosses

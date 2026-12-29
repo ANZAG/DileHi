@@ -54,7 +54,8 @@ import { pipeline } from "node:stream/promises";
 import { createScheduler, createWorker, OEM, PSM, type Scheduler } from "tesseract.js";
 import jpeg from "jpeg-js";
 import { PDFDocument, PDFName } from "pdf-lib";
-import { aufbereiten, seiteAufbereiten, textLage, vierteldrehen } from "../src/lib/scan/aufbereitung";
+import { aufbereiten, LEER_TINTE, seiteAufbereiten, TEXTSEITE_ZEILEN, textLage, vierteldrehen } from "../src/lib/scan/aufbereitung";
+import { textOderBild } from "../src/lib/scan/textzeilen";
 import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
@@ -466,6 +467,14 @@ async function seiteLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
 /** Grund, aus dem eine Seite neu fotografiert werden sollte (source_page_checks). */
 type Nachfotografieren = "unscharf";
 
+const mitSicherheit = (w: Wort) => ({ text: w.text, sicherheit: w.sicher ?? 0 });
+
+/** Lesbarkeit der oberen und der unteren Hälfte einer gelesenen Seite. */
+function haelftenLesbarkeit(r: Pick<Lesung, "woerter">, bild: Pixel): [number | null, number | null] {
+  const oben = (w: Wort) => (w.y0 + w.y1) / 2 < bild.hoehe / 2;
+  return [lesbarkeit(r.woerter.filter(oben).map(mitSicherheit)), lesbarkeit(r.woerter.filter((w) => !oben(w)).map(mitSicherheit))];
+}
+
 /**
  * Wie in der App (`streifenLesbarkeit`): Lesbarkeit je Hälfte der Seite,
  * die schlechtere zählt – verwackelt ist oft nur ein Teil. Findet die
@@ -475,16 +484,40 @@ type Nachfotografieren = "unscharf";
  * @param bild Das gelesene Bild (für Höhe, Tinte und Zeilen).
  */
 function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
-  const mitte = bild.hoehe / 2;
-  const mitSicherheit = (oben?: boolean) => r.woerter
-    .filter((w) => oben === undefined || ((w.y0 + w.y1) / 2 < mitte) === oben)
-    .map((w) => ({ text: w.text, sicherheit: w.sicher ?? 0 }));
-  const wert = streifenLesbarkeit([lesbarkeit(mitSicherheit(true)), lesbarkeit(mitSicherheit(false))]);
+  const wert = streifenLesbarkeit(haelftenLesbarkeit(r, bild));
   if (wert !== null) return wert;
   // Karten und Abbildungen haben viel Tinte und wenig Wörter: nur auf
   // Seiten mit Zeilen heisst das „unscharf“.
   const lage = textLage(bild);
-  return lage.zeilen >= 2 ? lesbarkeitOhneText(mitSicherheit(), lage.tinte) : null;
+  const text = lage.zeilen >= TEXTSEITE_ZEILEN || textOderBild(bild) === "text";
+  if (!text) return null;
+  // Zeilen ohne Tinte: zu Grau verwischt.
+  return lage.tinte < LEER_TINTE ? 0 : lesbarkeitOhneText(r.woerter.map(mitSicherheit), lage.tinte);
+}
+
+/**
+ * Eine quer gedruckte Tabelle liest sich aufrecht wie eine verwackelte
+ * Seite. Bevor eine Seite als unscharf gilt, wird sie deshalb auch um 90°
+ * und 270° gedreht gelesen; quer gilt nur, wenn sie sich so klar liest
+ * (`streifenLesbarkeit`).
+ *
+ * @returns Die Lesung mit dem Bild, auf dem ihre Wörter liegen; `quer` ist
+ *          dessen Drehung im Uhrzeigersinn, 0 heisst unverändert.
+ */
+async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<{ r: Lesung; bild: Pixel; quer: 0 | 90 | 270 }> {
+  if (r.kopf || !nachfotografieren(r, bild)) return { r, bild, quer: 0 };
+  const rechts = vierteldrehen(bild);
+  let beste: { r: Lesung; bild: Pixel; quer: 0 | 90 | 270 } = { r, bild, quer: 0 };
+  let wert = 0;
+  for (const [quer, gedreht] of [[90, rechts], [270, vierteldrehen(vierteldrehen(rechts))]] as const) {
+    const q = await lesen(pgm(gedreht), schrift);
+    const w = streifenLesbarkeit([0], [haelftenLesbarkeit(q, gedreht)]) ?? 0;
+    if (w > wert && waagrecht(q.woerter) >= 0.6 && echteWoerter(q.text) > echteWoerter(r.text)) {
+      wert = w;
+      beste = { r: q, bild: gedreht, quer };
+    }
+  }
+  return beste;
 }
 
 /** Soll die Seite neu fotografiert werden? Kopfstehende nicht: Die dreht der Server im PDF um. */
@@ -713,6 +746,11 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             if (process.env.DEBUG_QUER) console.log(`  S${i}: ungedreht ${echteWoerter(rg.text)} Wörter, waagrecht ${waagrecht(rg.woerter).toFixed(2)}; gedreht waagrecht ${waagrecht(r.woerter).toFixed(2)}`);
             if (echteWoerter(rg.text) >= echteWoerter(r.text) && waagrecht(rg.woerter) >= 0.6) { r = rg; bild = g.bild; pdfBild = g.pdfBild; }
           }
+          const q = await auchQuerLesen(r, bild, wahl.schrift ?? "antiqua");
+          if (q.quer) {
+            ({ r, bild } = q);
+            for (let n = 0; n < q.quer; n += 90) pdfBild = vierteldrehen(pdfBild);
+          }
           if (stufe.nachts) {
             const grund = nachfotografieren(r, bild);
             if (grund) pruefung.push({ seite: i, grund });
@@ -736,7 +774,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           if (text.split(/\s+/).filter(Boolean).length < 5) bericht.leer++;
           else if (r.sicherheit < 70) bericht.unsicher++;
           if (bauen) pdfSeiten[i - 1] = fuersPdf(r.kopf ? vierteldrehen(vierteldrehen(pdfBild)) : pdfBild, r.woerter, dpi, scanPpi(datei, i));
-          if (ebene.has(i) && text && text !== imPdf[i - 1]) textSeiten.push({ seite: i, woerter: r.woerter, bildBreite: bild.breite, bildHoehe: bild.hoehe, kopf: r.kopf });
+          if (ebene.has(i) && text && text !== imPdf[i - 1]) textSeiten.push({ seite: i, woerter: r.woerter, bildBreite: bild.breite, bildHoehe: bild.hoehe, kopf: r.kopf, quer: q.quer || undefined });
         }));
         process.stdout.write(`  ${Math.min(k + parallel, zuLesen.length)}/${zuLesen.length} Seiten gelesen\r`);
       }
@@ -976,14 +1014,18 @@ async function austauschen(
       r = await sorgfaeltigLesen(z.bild, beste.schrift);
       if (beste.text.trim().length >= 200) buchSchrift = beste.schrift;
     } else r = await sorgfaeltigLesen(z.bild, buchSchrift);
-    const { dpi: _dpi, ...seite } = fuersPdf(r.kopf ? vierteldrehen(vierteldrehen(z.pdfBild)) : z.pdfBild, r.woerter, roh.dpi, scanPpi(neuDatei, k + 1));
+    // Die ausgetauschte Seite behält ihre Lage im Buch: Zu einer quer
+    // gedruckten Tabelle kommt der Text nur in die Suche.
+    const lage = await auchQuerLesen(r, z.bild, buchSchrift ?? "antiqua");
+    if (lage.quer) r = lage.r;
+    const { dpi: _dpi, ...seite } = fuersPdf(r.kopf ? vierteldrehen(vierteldrehen(z.pdfBild)) : z.pdfBild, lage.quer ? [] : r.woerter, roh.dpi, scanPpi(neuDatei, k + 1));
     const groesse = alt.getPage(n - 1).getSize();
     const einzel = await PDFDocument.load(await pdfBauen([seite], { titel: q.title, schrift, format: { breite: groesse.width, hoehe: groesse.height } }));
     const [kopie] = await alt.copyPages(einzel, [0]);
     alt.removePage(n - 1);
     alt.insertPage(n - 1, kopie);
     texte[String(n)] = lesetext(seitentextAufraeumen(r.text));
-    const grund = nachfotografieren(r, z.bild);
+    const grund = nachfotografieren(r, lage.bild);
     if (grund) pruefung.push({ seite: n, grund });
     console.log(`  Seite ${n}: ${echteWoerter(r.text)} Wörter (Sicherheit ${Math.round(r.sicherheit)}), gelesen ${z.bild.breite}×${z.bild.hoehe} bei ${roh.dpi} dpi, Schrift ${buchSchrift ?? "?"}`);
     if (process.env.DEBUG_BILD) {
