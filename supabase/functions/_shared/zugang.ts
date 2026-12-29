@@ -1,3 +1,5 @@
+// Wer ruft auf, und mit welchem Schlüssel wird gearbeitet?
+
 /**
  * Trägt der Aufruf den Zugangsschlüssel einer Anwendung, die sich über OAuth
  * verbunden hat (etwa Claude), statt den einer Anmeldung in der Website?
@@ -13,4 +15,19 @@ export function istAnwendungsSchluessel(authorization: string): boolean {
   } catch {
     return true;
   }
+}
+
+/**
+ * Vergleicht ein mitgeschicktes Geheimnis mit dem hinterlegten.
+ *
+ * Ohne hinterlegtes Geheimnis stimmt keines. Der Vergleich dauert immer gleich
+ * lang, damit sich das Geheimnis nicht Zeichen für Zeichen erraten lässt.
+ */
+export function geheimnisStimmt(geschickt: unknown, hinterlegt: string | undefined): boolean {
+  if (!hinterlegt || typeof geschickt !== "string") return false;
+  const a = new TextEncoder().encode(geschickt);
+  const b = new TextEncoder().encode(hinterlegt);
+  let unterschied = a.length ^ b.length;
+  for (let i = 0; i < b.length; i++) unterschied |= (a[i] ?? 0) ^ b[i];
+  return unterschied === 0;
 }

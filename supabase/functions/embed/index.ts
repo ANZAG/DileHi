@@ -1,5 +1,7 @@
-import { createClient, type SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { corsHeaders } from "../_shared/http.ts";
+import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
+import { bediene, corsHeaders, json } from "../_shared/http.ts";
+import { calendarTimeZone } from "../_shared/ical.ts";
+import { escapeHtml } from "../_shared/text.ts";
 
 /**
  * Einbindung nach außen: Veranstaltungen, Darstellungen und Galerie.
@@ -21,19 +23,15 @@ import { corsHeaders } from "../_shared/http.ts";
 
 type Resource = "events" | "personas" | "gallery";
 
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
-   .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
-
 /** Verhindert, dass ein Wert aus der Datenbank ein <script> beendet. */
 const toJsonLiteral = (value: unknown) =>
   JSON.stringify(value)
-    .replace(/</g, "\u003c")
+    .replace(/</g, "\\u003c")
     .replace(/\u2028/g, "\\u2028")
     .replace(/\u2029/g, "\\u2029");
 
 const formatDateRange = (start: string, end: string | null, allDay: boolean) => {
-  const tz = Deno.env.get("CALENDAR_TIMEZONE") || "Europe/Berlin";
+  const tz = calendarTimeZone();
   const fmt = (iso: string, withTime: boolean) =>
     new Intl.DateTimeFormat("de-DE", {
       timeZone: tz,
@@ -61,7 +59,7 @@ interface Item {
  * seines letzten Tages angezeigt werden, nicht bis zum Beginn.
  */
 const heuteBeginn = (): string => {
-  const tz = Deno.env.get("CALENDAR_TIMEZONE") || "Europe/Berlin";
+  const tz = calendarTimeZone();
   const jetzt = new Date();
   const teile = Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {
@@ -83,7 +81,7 @@ async function loadItems(
 ): Promise<Item[]> {
   if (resource === "events") {
     const grenze = heuteBeginn();
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("events")
       .select("title, description, location, start_date, end_date, all_day")
       .eq("is_public", true)
@@ -91,8 +89,9 @@ async function loadItems(
       .or(`end_date.gte.${grenze},and(end_date.is.null,start_date.gte.${grenze})`)
       .order("start_date", { ascending: true })
       .limit(limit);
+    if (error) throw error;
 
-    return (data ?? []).map((e) => ({
+    return data.map((e) => ({
       title: e.title as string,
       subtitle: formatDateRange(e.start_date as string, e.end_date as string | null, !!e.all_day),
       text: [e.location, e.description].filter(Boolean).join(" · ") || undefined,
@@ -101,7 +100,8 @@ async function loadItems(
 
   if (resource === "personas") {
     // Gibt bewusst keinen Personenbezug heraus – siehe get_public_personas.
-    const { data } = await supabase.rpc("get_public_personas");
+    const { data, error } = await supabase.rpc("get_public_personas");
+    if (error) throw error;
     const rows = (data ?? []) as {
       period: string; portrayal: string; expertise: string; images: string[];
     }[];
@@ -115,13 +115,14 @@ async function loadItems(
     }));
   }
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("gallery_images")
     .select("storage_path, alt_text, epoch")
     .order("created_at", { ascending: false })
     .limit(limit);
+  if (error) throw error;
 
-  return (data ?? []).map((g) => ({
+  return data.map((g) => ({
     title: (g.alt_text as string) || "Bild",
     subtitle: (g.epoch as string) || undefined,
     image: supabase.storage.from("gallery").getPublicUrl(g.storage_path as string).data.publicUrl,
@@ -167,9 +168,7 @@ const STYLE = `
 @media(max-width:480px){.dlh-embed__item{flex-direction:column}.dlh-embed__img{width:100%;height:140px}}
 `;
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
+bediene("embed", async (req) => {
   const url = new URL(req.url);
   const segments = url.pathname.split("/").filter(Boolean);
   // …/functions/v1/embed/<resource>[.js]
@@ -181,30 +180,13 @@ Deno.serve(async (req) => {
     ?? (url.pathname.endsWith(".js") ? "js" : url.pathname.endsWith(".html") ? "html" : "json");
   const limit = Math.min(Math.max(Number(url.searchParams.get("limit")) || 3, 1), 24);
 
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-
-  let items: Item[];
-  try {
-    items = await loadItems(supabase, resource, limit);
-  } catch (err) {
-    return new Response(JSON.stringify({ error: (err as Error).message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  const items = await loadItems(dienstzugang(), resource, limit);
 
   // Eine Viertelstunde Zwischenspeicher: Termine ändern sich selten, und die
   // fremde Seite soll nicht bei jedem Besucher hier anfragen.
   const cache = "public, max-age=900, s-maxage=900";
 
-  if (format === "json") {
-    return new Response(JSON.stringify({ resource, items }), {
-      headers: { ...corsHeaders, "Content-Type": "application/json; charset=utf-8", "Cache-Control": cache },
-    });
-  }
+  if (format === "json") return json({ resource, items }, 200, { "Cache-Control": cache });
 
   if (format === "js") {
     const script = `(function(){
@@ -240,4 +222,4 @@ Deno.serve(async (req) => {
       "Content-Security-Policy": "frame-ancestors *",
     },
   });
-});
+}, { oeffentlich: true });

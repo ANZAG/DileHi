@@ -1,5 +1,5 @@
-import { anmeldung } from "../_shared/authz.ts";
-import { corsHeaders } from "../_shared/http.ts";
+import { angemeldet, requireMember } from "../_shared/authz.ts";
+import { Abweisung, bediene, json } from "../_shared/http.ts";
 
 /**
  * Titel, Autor und Jahr eines Buches zu einer ISBN – für den Buchscanner.
@@ -8,8 +8,7 @@ import { corsHeaders } from "../_shared/http.ts";
  * direkt aus dem Browser fremder Seiten nicht zusichern (CORS).
  *
  * POST { isbn } → { titel?, autor?, jahr?, quelle } oder 404.
- * Nur für Mitglieder. `verify_jwt` allein genügt dafür nicht: Es lässt auch
- * den öffentlichen Schlüssel der Website durch.
+ * Nur für Mitglieder.
  */
 
 interface Angaben {
@@ -18,9 +17,6 @@ interface Angaben {
   jahr?: string;
   quelle: string;
 }
-
-const antwort = (status: number, daten: unknown) =>
-  new Response(JSON.stringify(daten), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
 
 const entities = (s: string) =>
   s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&");
@@ -63,23 +59,16 @@ async function openLibrary(isbn: string): Promise<Angaben | null> {
   };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  if (req.method !== "POST") return antwort(405, { error: "Nur POST." });
-  try {
-    const wer = await anmeldung(req);
-    if (!wer) return antwort(401, { error: "Nicht angemeldet." });
-    const { data: mitglied } = await wer.admin.rpc("is_member", { _user_id: wer.user.id });
-    if (mitglied !== true) return antwort(403, { error: "Nur für Mitglieder." });
-    const { isbn } = await req.json().catch(() => ({}));
-    const nummer = String(isbn ?? "").replace(/[^0-9X]/gi, "").toUpperCase();
-    if (nummer.length !== 10 && nummer.length !== 13) return antwort(400, { error: "Keine gültige ISBN." });
-    for (const katalog of [dnb, openLibrary]) {
-      const treffer = await katalog(nummer).catch(() => null);
-      if (treffer) return antwort(200, treffer);
-    }
-    return antwort(404, { error: "Kein Katalog kennt diese ISBN." });
-  } catch (e) {
-    return antwort(500, { error: e instanceof Error ? e.message : "Unbekannter Fehler" });
+bediene("buchangaben", async (req) => {
+  if (req.method !== "POST") throw new Abweisung("Nur POST.", 405);
+  await requireMember(await angemeldet(req));
+
+  const { isbn } = await req.json().catch(() => ({}));
+  const nummer = String(isbn ?? "").replace(/[^0-9X]/gi, "").toUpperCase();
+  if (nummer.length !== 10 && nummer.length !== 13) throw new Abweisung("Keine gültige ISBN.", 400);
+  for (const katalog of [dnb, openLibrary]) {
+    const treffer = await katalog(nummer).catch(() => null);
+    if (treffer) return json(treffer);
   }
+  throw new Abweisung("Kein Katalog kennt diese ISBN.", 404);
 });

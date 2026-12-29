@@ -1,7 +1,10 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { dienstzugang } from "../_shared/datenbank.ts";
+import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
+import { alleKonten } from "../_shared/konto.ts";
 import { mitMailversand, seitenAdresse } from "../_shared/mail.ts";
-import { baueMail, escapeHtml } from "../_shared/vorlagen.ts";
-import { corsHeaders } from "../_shared/http.ts";
+import { escapeHtml } from "../_shared/text.ts";
+import { baueMail } from "../_shared/vorlagen.ts";
+import { geheimnisStimmt } from "../_shared/zugang.ts";
 
 /**
  * Tägliche Zusammenfassung ungelesener Benachrichtigungen für alle, die die
@@ -14,6 +17,9 @@ import { corsHeaders } from "../_shared/http.ts";
  * gemeinsamen Geheimnis, weil ein Zeitplandienst keine Sitzung hat.
  */
 
+/** Legen Erinnerungen an, die in derselben Abendmail stehen sollen. */
+const ERINNERUNGEN = ["certificate_reminders", "inventory_reminders", "club_deadline_reminders"];
+
 interface DigestItem {
   title: string;
   body: string | null;
@@ -21,42 +27,27 @@ interface DigestItem {
   created_at: string;
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
-  const expected = Deno.env.get("DIGEST_SECRET");
-  const provided = req.headers.get("x-digest-secret");
-  if (!expected || provided !== expected) {
-    return new Response(JSON.stringify({ error: "Nicht berechtigt" }), {
-      status: 401,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
+bediene("notify-digest", async (req) => {
+  if (!geheimnisStimmt(req.headers.get("x-digest-secret"), Deno.env.get("DIGEST_SECRET"))) {
+    throw new Abweisung("Nicht berechtigt", 401);
   }
+  const admin = dienstzugang();
 
-  const admin = createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-
-  // Erinnerungen zuerst anlegen, damit sie in derselben Abendmail stehen.
-  // Scheitert das, geht die Zusammenfassung trotzdem raus.
-  const { error: erinnerungsFehler } = await admin.rpc("certificate_reminders");
-  if (erinnerungsFehler) console.error("certificate_reminders:", erinnerungsFehler.message);
-  const { error: inventarFehler } = await admin.rpc("inventory_reminders");
-  if (inventarFehler) console.error("inventory_reminders:", inventarFehler.message);
-  const { error: fristenFehler } = await admin.rpc("club_deadline_reminders");
-  if (fristenFehler) console.error("club_deadline_reminders:", fristenFehler.message);
+  for (const erinnerung of ERINNERUNGEN) {
+    const { error } = await admin.rpc(erinnerung);
+    // Scheitert eine, geht die Zusammenfassung trotzdem raus.
+    if (error) console.error(`${erinnerung}:`, error.message);
+  }
 
   const { data: digests, error } = await admin.rpc("pending_digests");
-  if (error) {
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { ...corsHeaders, "Content-Type": "application/json" },
-    });
-  }
+  if (error) throw error;
 
   const siteUrl = await seitenAdresse();
   const rows = (digests ?? []) as { user_id: string; display_name: string; items: DigestItem[] }[];
+
+  // Die Adresse steht beim Konto, nicht im Profil.
+  const adressen = new Map<string, string>();
+  if (rows.length > 0) for await (const konto of alleKonten(admin)) if (konto.email) adressen.set(konto.id, konto.email);
 
   let sent = 0;
   const failed: string[] = [];
@@ -64,9 +55,7 @@ Deno.serve(async (req) => {
   // Eine Verbindung fuer alle Empfaenger (siehe mitMailversand).
   await mitMailversand(async (sende) => {
     for (const row of rows) {
-      // Die Adresse steht in auth.users, nicht im Profil.
-      const { data: authUser } = await admin.auth.admin.getUserById(row.user_id);
-      const email = authUser?.user?.email;
+      const email = adressen.get(row.user_id);
       if (!email) continue;
 
       const list = row.items
@@ -99,12 +88,10 @@ Deno.serve(async (req) => {
         await admin.from("profiles").update({ digest_sent_at: new Date().toISOString() }).eq("id", row.user_id);
         sent++;
       } catch (err) {
-        failed.push(`${row.user_id}: ${(err as Error).message}`);
+        failed.push(`${row.user_id}: ${fehlertext(err)}`);
       }
     }
   });
 
-  return new Response(JSON.stringify({ empfaenger: rows.length, versendet: sent, fehler: failed }), {
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
+  return json({ empfaenger: rows.length, versendet: sent, fehler: failed });
 });

@@ -1,8 +1,8 @@
-import { anmeldung, requirePermission } from "../_shared/authz.ts";
+import { angemeldet, requirePermission } from "../_shared/authz.ts";
 import {
   graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
-import { corsHeaders } from "../_shared/http.ts";
+import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
 
 /**
  * Der Ordner der Wissensbibliothek in SharePoint.
@@ -26,15 +26,6 @@ import { corsHeaders } from "../_shared/http.ts";
  *           für Minuten. Wer die Bibliothek nicht lesen darf, bekommt keine –
  *           die Pfade werden mit dem Schlüssel des Aufrufers nachgeschlagen.
  */
-
-const json = (status: number, body: Record<string, unknown>) =>
-  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, "Content-Type": "application/json" } });
-
-class Refusal extends Error {
-  constructor(message: string, readonly status = 403) {
-    super(message);
-  }
-}
 
 interface Item {
   id: string;
@@ -125,107 +116,98 @@ async function auflisten(
   return { dateien, downloads };
 }
 
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
+bediene("library-files", async (req) => {
+  const { user, alsNutzer: asUser, admin } = await angemeldet(req);
 
-  try {
-    const wer = await anmeldung(req);
-    if (!wer) throw new Refusal("Nicht angemeldet.", 401);
-    const { user, alsNutzer: asUser, admin } = wer;
+  const body = await req.json().catch(() => ({}));
+  const action = String(body.action ?? "");
 
-    const body = await req.json().catch(() => ({}));
-    const action = String(body.action ?? "");
+  const { data: einstellung } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
+  const siteUrl = (einstellung?.site_url as string | null) ?? "";
+  const folder = String(einstellung?.folder ?? "Bibliothek").replace(/^\/+|\/+$/g, "");
 
-    const { data: einstellung } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
-    const siteUrl = (einstellung?.site_url as string | null) ?? "";
-    const folder = String(einstellung?.folder ?? "Bibliothek").replace(/^\/+|\/+$/g, "");
-
-    const target = async () => {
-      if (!siteUrl) throw new Refusal("Für die Wissensbibliothek ist noch keine SharePoint-Website eingetragen (Pflege → Ablage).", 409);
-      const fehlt = missingSecrets();
-      if (fehlt.length) throw new Refusal(`SharePoint ist nicht eingerichtet. Es fehlt: ${fehlt.join(", ")}.`, 409);
-      try {
-        return await resolveTarget(siteUrl);
-      } catch (e) {
-        const meldung = e instanceof Error ? e.message : String(e);
-        throw new Refusal(
-          /access denied|forbidden|403/i.test(meldung)
-            ? "DING darf diese Website nicht lesen. Sie muss für die App eigens freigegeben werden (docs/wissensbibliothek-standard.md, Abschnitt 6)."
-            : meldung,
-          502
-        );
-      }
-    };
-    const pflege = () =>
-      requirePermission(admin, user.id, "library.manage", "Dafür braucht es das Recht „Wissensbibliothek pflegen“.");
-
-    switch (action) {
-      case "status": {
-        await pflege();
-        const t = await target();
-        const resp = await graph(`/drives/${t.driveId}/root:/${ordnerweg(folder)}`);
-        if (resp.status === 404) {
-          return json(200, { ok: false, site: t.siteName, folder, meldung: `Den Ordner „${folder}“ gibt es in „${t.driveName}“ nicht.` });
-        }
-        if (!resp.ok) throw new Error(`SharePoint: ${await graphReason(resp)}`);
-        const item = await resp.json() as Item;
-        return json(200, { ok: true, site: t.siteName, library: t.driveName, folder, entries: item.folder?.childCount ?? null });
-      }
-
-      case "scan": {
-        await pflege();
-        const t = await target();
-        const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true);
-        // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
-        // der Browser braucht sie alle, um zu wissen, was es gibt.
-        await nebenlaeufig(dateien.filter((d) => downloads.has(d.id)), 8, async (d) => {
-          const resp = await fetch(downloads.get(d.id)!);
-          if (resp.ok) d.text = await resp.text();
-        });
-        return json(200, { site: t.siteName, folder, files: dateien });
-      }
-
-      case "urls": {
-        const pfade = (Array.isArray(body.paths) ? body.paths : []).map(String).slice(0, 100);
-        if (!pfade.length) return json(200, { urls: {} });
-        // Mit dem Schlüssel des Aufrufers: Ohne Leserecht kommt hier nichts zurück.
-        const { data: bilder, error } = await asUser.from("library_images").select("path, item_id").in("path", pfade);
-        if (error) throw new Error(error.message);
-        if (!bilder?.length) return json(200, { urls: {} });
-        const t = await target();
-        const urls: Record<string, { full: string; preview: string | null }> = {};
-
-        for (let i = 0; i < bilder.length; i += 20) {
-          const teil = bilder.slice(i, i + 20) as { path: string; item_id: string }[];
-          const antwort = await graphJson<{ responses: { id: string; status: number; body: Item }[] }>("/$batch", {
-            method: "POST",
-            body: JSON.stringify({
-              requests: teil.map((b, n) => ({
-                id: String(n),
-                method: "GET",
-                url: `/drives/${t.driveId}/items/${encodeURIComponent(b.item_id)}?$expand=thumbnails`,
-              })),
-            }),
-          });
-          for (const r of antwort.responses) {
-            const b = teil[Number(r.id)];
-            const item = r.body;
-            // Die Kennung stammt aus der Datenbank, aber geprüft wird trotzdem:
-            // Nur was im Ordner der Bibliothek liegt, bekommt eine Adresse.
-            if (r.status !== 200 || !isInFolder(item.parentReference?.path, folder)) continue;
-            const full = item["@microsoft.graph.downloadUrl"];
-            if (!full) continue;
-            urls[b.path] = { full, preview: item.thumbnails?.[0]?.large?.url ?? null };
-          }
-        }
-        return json(200, { urls });
-      }
-
-      default:
-        throw new Refusal(`Unbekannte Aktion „${action}“.`, 400);
+  const target = async () => {
+    if (!siteUrl) throw new Abweisung("Für die Wissensbibliothek ist noch keine SharePoint-Website eingetragen (Pflege → Ablage).", 409);
+    const fehlt = missingSecrets();
+    if (fehlt.length) throw new Abweisung(`SharePoint ist nicht eingerichtet. Es fehlt: ${fehlt.join(", ")}.`, 409);
+    try {
+      return await resolveTarget(siteUrl);
+    } catch (e) {
+      const meldung = fehlertext(e);
+      throw new Abweisung(
+        /access denied|forbidden|403/i.test(meldung)
+          ? "DING darf diese Website nicht lesen. Sie muss für die App eigens freigegeben werden (docs/wissensbibliothek-standard.md, Abschnitt 6)."
+          : meldung,
+        502
+      );
     }
-  } catch (e) {
-    const status = e instanceof Refusal ? e.status : 500;
-    return json(status, { error: e instanceof Error ? e.message : String(e) });
+  };
+  const pflege = () =>
+    requirePermission(admin, user.id, "library.manage", "Dafür braucht es das Recht „Wissensbibliothek pflegen“.");
+
+  switch (action) {
+    case "status": {
+      await pflege();
+      const t = await target();
+      const resp = await graph(`/drives/${t.driveId}/root:/${ordnerweg(folder)}`);
+      if (resp.status === 404) {
+        return json({ ok: false, site: t.siteName, folder, meldung: `Den Ordner „${folder}“ gibt es in „${t.driveName}“ nicht.` });
+      }
+      if (!resp.ok) throw new Error(`SharePoint: ${await graphReason(resp)}`);
+      const item = await resp.json() as Item;
+      return json({ ok: true, site: t.siteName, library: t.driveName, folder, entries: item.folder?.childCount ?? null });
+    }
+
+    case "scan": {
+      await pflege();
+      const t = await target();
+      const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true);
+      // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
+      // der Browser braucht sie alle, um zu wissen, was es gibt.
+      await nebenlaeufig(dateien.filter((d) => downloads.has(d.id)), 8, async (d) => {
+        const resp = await fetch(downloads.get(d.id)!);
+        if (resp.ok) d.text = await resp.text();
+      });
+      return json({ site: t.siteName, folder, files: dateien });
+    }
+
+    case "urls": {
+      const pfade = (Array.isArray(body.paths) ? body.paths : []).map(String).slice(0, 100);
+      if (!pfade.length) return json({ urls: {} });
+      // Mit dem Schlüssel des Aufrufers: Ohne Leserecht kommt hier nichts zurück.
+      const { data: bilder, error } = await asUser.from("library_images").select("path, item_id").in("path", pfade);
+      if (error) throw error;
+      if (!bilder?.length) return json({ urls: {} });
+      const t = await target();
+      const urls: Record<string, { full: string; preview: string | null }> = {};
+
+      for (let i = 0; i < bilder.length; i += 20) {
+        const teil = bilder.slice(i, i + 20) as { path: string; item_id: string }[];
+        const antwort = await graphJson<{ responses: { id: string; status: number; body: Item }[] }>("/$batch", {
+          method: "POST",
+          body: JSON.stringify({
+            requests: teil.map((b, n) => ({
+              id: String(n),
+              method: "GET",
+              url: `/drives/${t.driveId}/items/${encodeURIComponent(b.item_id)}?$expand=thumbnails`,
+            })),
+          }),
+        });
+        for (const r of antwort.responses) {
+          const b = teil[Number(r.id)];
+          const item = r.body;
+          // Die Kennung stammt aus der Datenbank, aber geprüft wird trotzdem:
+          // Nur was im Ordner der Bibliothek liegt, bekommt eine Adresse.
+          if (r.status !== 200 || !isInFolder(item.parentReference?.path, folder)) continue;
+          const full = item["@microsoft.graph.downloadUrl"];
+          if (!full) continue;
+          urls[b.path] = { full, preview: item.thumbnails?.[0]?.large?.url ?? null };
+        }
+      }
+      return json({ urls });
+    }
+
+    default:
+      throw new Abweisung(`Unbekannte Aktion „${action}“.`, 400);
   }
 });

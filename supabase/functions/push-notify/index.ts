@@ -1,7 +1,7 @@
 import webpush from "npm:web-push@3";
 import { seitenAdresse, vereinsAdresse } from "../_shared/mail.ts";
-import { corsHeaders } from "../_shared/http.ts";
-import { anmeldung } from "../_shared/authz.ts";
+import { Abweisung, bediene, json } from "../_shared/http.ts";
+import { angemeldet } from "../_shared/authz.ts";
 
 /**
  * Push-Meldungen für Forumsbeiträge.
@@ -14,15 +14,7 @@ import { anmeldung } from "../_shared/authz.ts";
  * Gegen Missbrauch: nur zu einem eigenen Beitrag, der jünger als eine Minute ist.
  */
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), {
-    status,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-
+bediene("push-notify", async (req) => {
   const publicKey = Deno.env.get("VAPID_PUBLIC_KEY");
   const privateKey = Deno.env.get("VAPID_PRIVATE_KEY");
   // Der Push-Dienst verlangt eine Kontaktadresse des Absenders.
@@ -32,20 +24,18 @@ Deno.serve(async (req) => {
   // Den öffentlichen Schlüssel braucht der Browser zum Anmelden; hier
   // ausgeliefert, muss er nicht in den Build.
   if (req.method === "GET") {
-    if (!publicKey) return json({ error: "VAPID_PUBLIC_KEY fehlt" }, 500);
+    if (!publicKey) throw new Error("VAPID_PUBLIC_KEY fehlt");
     return json({ publicKey });
   }
 
   if (!publicKey || !privateKey) {
-    return json({ error: "VAPID-Schlüssel nicht hinterlegt" }, 500);
+    throw new Error("VAPID-Schlüssel nicht hinterlegt");
   }
 
-  const wer = await anmeldung(req);
-  if (!wer) return json({ error: "Nicht angemeldet" }, 401);
-  const { user, admin } = wer;
+  const { user, admin } = await angemeldet(req);
 
   const { postId } = await req.json().catch(() => ({ postId: null }));
-  if (!postId) return json({ error: "postId fehlt" }, 400);
+  if (!postId) throw new Abweisung("postId fehlt", 400);
 
   const { data: post } = await admin
     .from("forum_posts")
@@ -53,10 +43,10 @@ Deno.serve(async (req) => {
     .eq("id", postId)
     .maybeSingle();
 
-  if (!post) return json({ error: "Beitrag nicht gefunden" }, 404);
-  if (post.created_by !== user.id) return json({ error: "Nicht der Verfasser" }, 403);
+  if (!post) throw new Abweisung("Beitrag nicht gefunden", 404);
+  if (post.created_by !== user.id) throw new Abweisung("Nicht der Verfasser", 403);
   if (Date.now() - new Date(post.created_at as string).getTime() > 60_000) {
-    return json({ error: "Beitrag zu alt" }, 400);
+    throw new Abweisung("Beitrag zu alt", 400);
   }
 
   const { data: thread } = await admin
@@ -72,7 +62,7 @@ Deno.serve(async (req) => {
     _thread_id: post.thread_id,
     _exclude: user.id,
   });
-  if (error) return json({ error: error.message }, 500);
+  if (error) throw error;
 
   webpush.setVapidDetails(subject, publicKey, privateKey);
 

@@ -5,4 +5,5 @@
 // Zur Laufzeit stellen die Tests das Objekt selbst bereit (vi.stubGlobal).
 declare const Deno: {
   env: { get(key: string): string | undefined };
+  serve(bearbeite: (req: Request) => Promise<Response> | Response): unknown;
 };

@@ -6,11 +6,11 @@
 // Inline-Styles an jedem Absatz, und die soll niemand beim Umformulieren
 // pflegen muessen. Die Gestaltung macht diese Datei, den Text die Verwaltung.
 
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { dienstzugang } from "./datenbank.ts";
 import { marke, anschrift, type Marke } from "./einstellungen.ts";
-import { escapeHtml } from "./ms-email.ts";
+import { eineMinute } from "./merken.ts";
+import { escapeHtml } from "./text.ts";
 
-export { escapeHtml };
 export type { Marke };
 
 interface MailVorlage {
@@ -27,55 +27,29 @@ interface PdfVorlage {
   body: string;
 }
 
-const mailGemerkt = new Map<string, { stand: MailVorlage; bis: number }>();
-const pdfGemerkt = new Map<string, { stand: PdfVorlage; bis: number }>();
-
-function adminClient() {
-  return createClient(
-    Deno.env.get("SUPABASE_URL")!,
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!
-  );
-}
-
-async function mailVorlage(key: string): Promise<MailVorlage> {
-  const gemerkt = mailGemerkt.get(key);
-  if (gemerkt && Date.now() < gemerkt.bis) return gemerkt.stand;
-
-  const { data, error } = await adminClient()
+const mailVorlage = eineMinute(async (key): Promise<MailVorlage> => {
+  const { data, error } = await dienstzugang()
     .from("mail_templates")
     .select("subject, eyebrow, heading, body, button_label, footnote")
     .eq("key", key)
     .maybeSingle();
-
   if (error) throw new Error(`Mailvorlage ${key} nicht lesbar: ${error.message}`);
   // Keine stille Notfassung: Eine Einladung ohne Text waere schlimmer als eine
   // Fehlermeldung, die sagt, was zu tun ist.
-  if (!data) {
-    throw new Error(
-      `Die Mailvorlage "${key}" fehlt. Wurde die Migration 20260909100000_vorlagen eingespielt?`
-    );
-  }
+  if (!data) throw new Error(`Die Mailvorlage "${key}" fehlt. Sind alle Migrationen eingespielt?`);
+  return data as MailVorlage;
+});
 
-  const stand = data as MailVorlage;
-  mailGemerkt.set(key, { stand, bis: Date.now() + 60_000 });
-  return stand;
-}
+const pdfVorlage = eineMinute(async (key): Promise<PdfVorlage> => {
+  const { data, error } = await dienstzugang().from("pdf_texts").select("title, body").eq("key", key).maybeSingle();
+  if (error) throw new Error(`Antragstext ${key} nicht lesbar: ${error.message}`);
+  if (!data) throw new Error(`Der Antragstext "${key}" fehlt. Sind alle Migrationen eingespielt?`);
+  return data as PdfVorlage;
+});
 
 /** Liest einen Text des Aufnahmeantrags und setzt die Werte ein. */
 export async function pdfText(key: string, werte: Record<string, string> = {}): Promise<PdfVorlage> {
-  const gemerkt = pdfGemerkt.get(key);
-  const roh = gemerkt && Date.now() < gemerkt.bis
-    ? gemerkt.stand
-    : await (async () => {
-        const { data, error } = await adminClient()
-          .from("pdf_texts").select("title, body").eq("key", key).maybeSingle();
-        if (error) throw new Error(`Antragstext ${key} nicht lesbar: ${error.message}`);
-        if (!data) throw new Error(`Der Antragstext "${key}" fehlt. Migration eingespielt?`);
-        const stand = data as PdfVorlage;
-        pdfGemerkt.set(key, { stand, bis: Date.now() + 60_000 });
-        return stand;
-      })();
-
+  const roh = await pdfVorlage(key);
   const m = await marke();
   const alle = { verein: m.name, webseite: m.web, vereinsmail: m.mail, ...werte };
   return { title: fuelle(roh.title, alle), body: fuelle(roh.body, alle) };
@@ -131,6 +105,23 @@ export function knopfHtml(ziel: string, beschriftung: string, m: Marke): string 
       </a>
     </div>
   `;
+}
+
+/**
+ * Eine Tabelle aus Bezeichnung und Angabe, wie sie in Mails über einem Text steht.
+ *
+ * @param zeilen Paare aus Bezeichnung und fertigem HTML; leere Angaben fallen weg.
+ */
+export function angabenTabelle(zeilen: [string, string][]): string {
+  const zelle = `padding: 10px 0; border-bottom: 1px solid ${RAND};`;
+  return `
+    <table cellpadding="0" cellspacing="0" border="0" width="100%" style="margin-bottom: 20px;">
+      ${zeilen.filter(([, html]) => html).map(([name, html]) => `
+        <tr>
+          <td style="${zelle} font-size: 13px; color: ${STILL}; width: 80px; vertical-align: top;">${escapeHtml(name)}</td>
+          <td style="${zelle} font-size: 14px; color: ${TEXT};">${html}</td>
+        </tr>`).join("")}
+    </table>`;
 }
 
 export interface Unterschrift {
@@ -320,7 +311,8 @@ export async function baueMail(
   const fussnote = [fuelle(vorlage.footnote, sicher), ersatz].filter(Boolean).join("<br><br>");
 
   return {
-    betreff: fuelle(vorlage.subject, alle),
+    // Eine Zeile: Ein Umbruch aus einem Formularfeld begänne sonst eine neue Kopfzeile.
+    betreff: fuelle(vorlage.subject, alle).replace(/\s+/g, " ").trim(),
     html: rahmen(
       {
         kennzeile: fuelle(vorlage.eyebrow, alle),

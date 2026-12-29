@@ -16,14 +16,17 @@ export type Database = {
     Tables: {
       anfragen_bremse: {
         Row: {
+          id: number
           schluessel: string
           zeit: string
         }
         Insert: {
+          id?: number
           schluessel: string
           zeit?: string
         }
         Update: {
+          id?: number
           schluessel?: string
           zeit?: string
         }
@@ -1594,6 +1597,7 @@ export type Database = {
         Row: {
           body: string
           category_id: string | null
+          id: string
           thread_id: string | null
           title: string | null
           updated_at: string
@@ -1602,6 +1606,7 @@ export type Database = {
         Insert: {
           body?: string
           category_id?: string | null
+          id?: string
           thread_id?: string | null
           title?: string | null
           updated_at?: string
@@ -1610,6 +1615,7 @@ export type Database = {
         Update: {
           body?: string
           category_id?: string | null
+          id?: string
           thread_id?: string | null
           title?: string | null
           updated_at?: string
@@ -1811,18 +1817,21 @@ export type Database = {
       forum_subscriptions: {
         Row: {
           category_id: string | null
+          id: string
           level: Database["public"]["Enums"]["forum_watch_level"]
           thread_id: string | null
           user_id: string
         }
         Insert: {
           category_id?: string | null
+          id?: string
           level?: Database["public"]["Enums"]["forum_watch_level"]
           thread_id?: string | null
           user_id: string
         }
         Update: {
           category_id?: string | null
+          id?: string
           level?: Database["public"]["Enums"]["forum_watch_level"]
           thread_id?: string | null
           user_id?: string
@@ -4582,6 +4591,15 @@ export type Database = {
         Returns: boolean
       }
       import_paid_contributions: { Args: { _year: number }; Returns: number }
+      may_assign_role: {
+        Args: { _role: string; _user_id: string }
+        Returns: boolean
+      }
+      may_manage_member: {
+        Args: { _member_id: string; _user_id: string }
+        Returns: boolean
+      }
+      may_moderate_event_form: { Args: { _form_id: string }; Returns: boolean }
       inventory_available: {
         Args: {
           _except?: string

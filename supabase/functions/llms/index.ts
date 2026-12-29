@@ -1,4 +1,5 @@
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
+import { dienstzugang } from "../_shared/datenbank.ts";
+import { bediene, corsHeaders } from "../_shared/http.ts";
 
 /**
  * llms.txt aus der Datenbank: sagt Sprachmodellen in einem Absatz, worum es
@@ -11,20 +12,9 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.4";
  * _redirects, wie bei der Sitemap.
  */
 
-const KOPF = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
-};
-
-Deno.serve(async (req) => {
-  if (req.method === "OPTIONS") return new Response(null, { headers: KOPF });
-
-  const supabase = createClient(
-    Deno.env.get("SUPABASE_URL") ?? "",
-    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? ""
-  );
-
-  const [{ data: einstellungen }, { data: seiten }] = await Promise.all([
+bediene("llms", async () => {
+  const supabase = dienstzugang();
+  const [{ data: einstellungen }, { data: seiten, error }] = await Promise.all([
     supabase
       .from("app_settings")
       .select("org_name, org_tagline, seo_description, org_city, website_url")
@@ -36,6 +26,7 @@ Deno.serve(async (req) => {
       .eq("is_published", true)
       .order("slug"),
   ]);
+  if (error) throw error;
 
   const name = (einstellungen?.org_name ?? "").trim();
   // Ohne Namen keine Auskunft: „Mein Verein e. V." in einer Datei für
@@ -43,7 +34,7 @@ Deno.serve(async (req) => {
   if (!name || name === "Mein Verein e. V.") {
     return new Response(
       "Noch keine Angaben hinterlegt. Verwaltung → Erscheinungsbild.",
-      { status: 404, headers: { ...KOPF, "Content-Type": "text/plain; charset=utf-8" } }
+      { status: 404, headers: { ...corsHeaders, "Content-Type": "text/plain; charset=utf-8" } }
     );
   }
 
@@ -72,9 +63,9 @@ Deno.serve(async (req) => {
 
   return new Response(zeilen.join("\n"), {
     headers: {
-      ...KOPF,
+      ...corsHeaders,
       "Content-Type": "text/plain; charset=utf-8",
       "Cache-Control": "public, max-age=3600",
     },
   });
-});
+}, { oeffentlich: true });

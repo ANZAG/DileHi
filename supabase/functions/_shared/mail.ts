@@ -8,8 +8,7 @@
 import { SMTPClient } from "https://deno.land/x/denomailer@1.6.0/mod.ts";
 import { sendEmailViaMsGraph } from "./ms-email.ts";
 import { einstellungen } from "./einstellungen.ts";
-
-export { escapeHtml } from "./ms-email.ts";
+import { fehlertext } from "./http.ts";
 
 export interface MailOptionen {
   bcc?: string | string[];
@@ -26,43 +25,20 @@ export interface Versandweg {
   seite: string | null;
 }
 
-// Eine Minute: kurz genug, dass eine Änderung in der Verwaltung gleich greift,
-// und die Abendzusammenfassung fragt nicht je Mail die Datenbank.
-let gemerkt: { stand: Versandweg; bis: number } | null = null;
-
 /** Liest den eingestellten Versandweg samt Absenderangaben. */
 export async function versandweg(): Promise<Versandweg> {
-  if (gemerkt && Date.now() < gemerkt.bis) return gemerkt.stand;
-
-  const vorgabe: Versandweg = {
-    weg: "microsoft_graph",
-    absender: null,
-    absenderName: null,
-    antwortAn: null,
-    vereinsMail: null,
-    seite: null,
+  const s = await einstellungen();
+  const angabe = (feld: string) => (s[feld] as string) || null;
+  return {
+    // Auch die Vorgabe, wenn die Einstellungen nicht lesbar sind: Eine nicht
+    // zustellbare Einladung ist schlimmer als eine über den zweitbesten Kanal.
+    weg: s.mail_transport === "smtp" ? "smtp" : "microsoft_graph",
+    absender: angabe("mail_from_address"),
+    absenderName: angabe("mail_from_name"),
+    antwortAn: angabe("mail_reply_to"),
+    vereinsMail: angabe("org_email") ?? angabe("mail_from_address"),
+    seite: (angabe("website_url") ?? "").replace(/\/$/, "") || null,
   };
-
-  try {
-    const s = await einstellungen();
-    if (!s.mail_transport && !s.org_email) return vorgabe;
-
-    const stand: Versandweg = {
-      weg: s.mail_transport === "smtp" ? "smtp" : "microsoft_graph",
-      absender: (s.mail_from_address as string) || null,
-      absenderName: (s.mail_from_name as string) || null,
-      antwortAn: (s.mail_reply_to as string) || null,
-      vereinsMail: (s.org_email as string) || (s.mail_from_address as string) || null,
-      seite: ((s.website_url as string) || "").replace(/\/$/, "") || null,
-    };
-
-    gemerkt = { stand, bis: Date.now() + 60_000 };
-    return stand;
-  } catch {
-    // Nicht lesbar: Microsoft 365 als Vorgabe – eine nicht zustellbare
-    // Einladung ist schlimmer als eine über den zweitbesten Kanal.
-    return vorgabe;
-  }
 }
 
 /**
@@ -220,7 +196,6 @@ async function ueberSmtp(
       content: "auto",
     });
   } catch (err) {
-    const grund = err instanceof Error ? err.message : String(err);
-    throw new Error(`E-Mail-Versand über SMTP fehlgeschlagen: ${grund}`);
+    throw new Error(`E-Mail-Versand über SMTP fehlgeschlagen: ${fehlertext(err)}`);
   }
 }

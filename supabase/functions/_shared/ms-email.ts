@@ -100,11 +100,3 @@ export async function sendEmailViaMsGraph(
     throw new Error(`E-Mail-Versand fehlgeschlagen: ${err}`);
   }
 }
-
-export function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
-}

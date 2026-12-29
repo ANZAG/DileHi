@@ -115,6 +115,9 @@ create table storage.objects (
   updated_at timestamptz default now()
 );
 alter table storage.objects enable row level security;
+-- Bei Supabase dürfen die Rollen der Schnittstelle beide Schemas benutzen.
+grant usage on schema auth, storage to anon, authenticated, service_role;
+grant select, insert, update, delete on storage.objects to anon, authenticated, service_role;
 create function storage.foldername(name text) returns text[] language sql immutable as
   $$ select (string_to_array(name, '/'))[1:array_length(string_to_array(name, '/'), 1) - 1] $$;
 `;
@@ -209,6 +212,34 @@ export function installation(): Promise<PGlite> {
     return db;
   })();
   return installed;
+}
+
+/**
+ * Führt eine Abfrage so aus, wie die Datenbank-Schnittstelle sie stellte: mit
+ * dem Konto und der Rolle des Aufrufers, also unter allen Regeln (RLS).
+ *
+ * @param wer Kennung des Kontos; `null` für Besucher ohne Anmeldung.
+ */
+export async function abfragenAls<T>(db: PGlite, wer: string | null, sql: string, werte: unknown[] = []): Promise<T[]> {
+  await db.query("select set_config('request.jwt.claim.sub', $1, false)", [wer ?? ""]);
+  await db.exec(`set role ${wer ? "authenticated" : "anon"}`);
+  try {
+    return (await db.query<T>(sql, werte)).rows;
+  } finally {
+    await db.exec("reset role");
+    await db.query("select set_config('request.jwt.claim.sub', '', false)");
+  }
+}
+
+/** Legt ein Konto samt Profil an und gibt ihm, wenn genannt, eine Rolle. */
+export async function kontoAnlegen(db: PGlite, id: string, rolle: string | null, name = "Probe"): Promise<void> {
+  await db.query("insert into auth.users (id, email) values ($1, $2) on conflict (id) do nothing", [id, `${id}@example.org`]);
+  await db.query(
+    `insert into public.profiles (id, display_name, is_active, entry_date) values ($1, $2, true, '2020-01-01')
+     on conflict (id) do update set display_name = excluded.display_name, is_active = true, entry_date = excluded.entry_date`,
+    [id, name],
+  );
+  if (rolle) await db.query("insert into public.user_roles (user_id, role) values ($1, $2) on conflict do nothing", [id, rolle]);
 }
 
 /** Was eine Tabelle nach dem Aufsetzen enthält. */

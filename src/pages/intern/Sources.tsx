@@ -86,7 +86,7 @@ interface UploadProgress {
 
 const Sources = () => {
   const { user, hasPermission } = useAuth();
-  const isVorstand = hasPermission("admin.access"); // darf auch fremde Ordner löschen
+  const darfFremdeOrdnerLoeschen = hasPermission("epoch_sources.manage");
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const kategorien = useKategorien();
@@ -687,11 +687,11 @@ const Sources = () => {
                           >
                             <Folder size={18} className="text-primary shrink-0" /> <span className="truncate">{f.name}</span>
                           </button>
-                          {(f.created_by === user?.id || isVorstand) && (
+                          {(f.created_by === user?.id || darfFremdeOrdnerLoeschen) && (
                             <button
                               onClick={() => {
                                 // Mitglieder dürfen eigene Ordner nur ohne fremde Dateien darin löschen.
-                                if (!isVorstand && f.created_by === user?.id) {
+                                if (!darfFremdeOrdnerLoeschen && f.created_by === user?.id) {
                                   const folderSources = sources.filter(s => s.folder_id === f.id);
                                   const hasForeignFiles = folderSources.some(s => s.created_by !== user?.id);
                                   if (hasForeignFiles) {

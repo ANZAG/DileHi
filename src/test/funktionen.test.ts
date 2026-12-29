@@ -68,4 +68,18 @@ describe("Edge Functions", () => {
       .map((e) => e.name);
     expect(ordner.filter((o) => !existsSync(join(WURZEL, o, "index.ts")))).toEqual([]);
   });
+
+  it("nutzt überall denselben Rahmen und denselben Zugang zur Datenbank", () => {
+    // Sonst antwortet eine Funktion ohne CORS-Kopf, gibt Interna in ihrer
+    // Fehlermeldung preis oder vergleicht ein Geheimnis Zeichen für Zeichen.
+    const eigenes: [RegExp, string][] = [
+      [/Deno\.serve\(/, "_shared/http.ts"],
+      [/createClient\(/, "_shared/datenbank.ts"],
+      [/, "&quot;"\)/, "_shared/text.ts"],
+    ];
+    const verstoesse = DATEIEN.flatMap((f) =>
+      eigenes.filter(([muster, ort]) => relative(WURZEL, f) !== ort && muster.test(readFileSync(f, "utf-8")))
+        .map(([, ort]) => `${relative(WURZEL, f)}: gehört nach ${ort}`));
+    expect(verstoesse).toEqual([]);
+  });
 });
