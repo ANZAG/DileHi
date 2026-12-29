@@ -5,7 +5,12 @@ import { restzeit, type Uebernahme } from "@/lib/scan/uebernahme";
 
 interface Props {
   /** Ausgewählt, aber noch nicht begonnen: Erst muss klar sein, was auf den Bildern ist. */
-  auswahl: { neu: { length: number }; schonDa: number } | null;
+  auswahl: {
+    neu: { length: number };
+    schonDa: number;
+    /** Aufnahmen des angefangenen Buchs, wenn die Bilder von anderswo mitgebracht sind. */
+    zuBuchMit?: number;
+  } | null;
   onStarten: (doppelseite: boolean) => void;
   onAbbrechen: () => void;
   uebernahme: Uebernahme | null;
@@ -49,6 +54,11 @@ export function BilderUebernahme({ auswahl, onStarten, onAbbrechen, uebernahme: 
           <p>
             <span className="font-medium">{bilderText(auswahl.neu.length)} ausgewählt. Was ist auf jedem Bild?</span>
             {auswahl.schonDa > 0 && <span className="block text-muted-foreground">{bilderText(auswahl.schonDa)} {auswahl.schonDa === 1 ? "ist" : "sind"} schon im Buch und {auswahl.schonDa === 1 ? "bleibt" : "bleiben"} weg.</span>}
+            {!!auswahl.zuBuchMit && (
+              <span className="block">
+                Sie kommen zu dem Buch, das hier schon angefangen ist. Gehören sie zu einem anderen, brich ab und mach das angefangene zuerst fertig.
+              </span>
+            )}
           </p>
           <button type="button" onClick={onAbbrechen} aria-label="Abbrechen" className="p-1 text-muted-foreground hover:text-foreground"><X size={18} /></button>
         </div>

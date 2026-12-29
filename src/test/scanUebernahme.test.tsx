@@ -1,9 +1,10 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
-import { bilderAuswaehlen, dateiKennung, restzeit, type Uebernahme } from "@/lib/scan/uebernahme";
+import { bilderAuswaehlen, bilderMitgeben, dateiKennung, einreihen, mitgebrachteBilder, restzeit, type Uebernahme } from "@/lib/scan/uebernahme";
 import { ersetzenIn } from "@/lib/scan/ersetzen";
 import type { Aufnahme } from "@/lib/scan/speicher";
 import { BilderUebernahme } from "@/components/scan/BilderUebernahme";
+import { BilderWaehlen } from "@/components/scan/BilderWaehlen";
 
 const bild = (name: string, size = 100, type = "image/jpeg") => ({ name, size, type });
 
@@ -21,6 +22,54 @@ describe("bilderAuswaehlen", () => {
     const r = bilderAuswaehlen([bild("1.jpg"), bild("1.jpg", 200), bild("2.jpg")], aufnahmen);
     expect(r.neu.map((x) => [x.name, x.size])).toEqual([["1.jpg", 200], ["2.jpg", 100]]);
     expect(r.schonDa).toBe(1);
+  });
+});
+
+describe("einreihen", () => {
+  const aufnahme = (name?: string) => ({ id: name ?? "kamera", ...(name ? { dateien: [`${name}|100`] } : {}) }) as unknown as Aufnahme;
+  const folge = (...namen: (string | undefined)[]) => namen.reduce<Aufnahme[]>((s, n) => einreihen(s, aufnahme(n)), []).map((a) => a.id);
+
+  it("ordnet eine spätere Portion mit früheren Seiten davor ein", () => {
+    expect(folge("IMG_0200.jpeg", "IMG_0201.jpeg", "IMG_0099.jpeg", "IMG_0100.jpeg", "IMG_0202.jpeg"))
+      .toEqual(["IMG_0099.jpeg", "IMG_0100.jpeg", "IMG_0200.jpeg", "IMG_0201.jpeg", "IMG_0202.jpeg"]);
+  });
+
+  it("hängt an, was sich nicht vergleichen lässt", () => {
+    expect(folge("IMG_9.jpg", undefined, "scan_2.jpg", "image.jpg", "image.jpg")).toEqual(["IMG_9.jpg", "kamera", "scan_2.jpg", "image.jpg", "image.jpg"]);
+  });
+});
+
+describe("mitgebrachteBilder", () => {
+  it("gibt die Bilder nur einmal heraus", () => {
+    const datei = new File(["x"], "1.jpg", { type: "image/jpeg" });
+    bilderMitgeben([datei]);
+    expect(mitgebrachteBilder()).toEqual([datei]);
+    expect(mitgebrachteBilder()).toEqual([]);
+  });
+});
+
+describe("BilderWaehlen", () => {
+  afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
+  const feld = () => screen.getByLabelText("Bilder übernehmen");
+
+  it("rät am iPhone zu kleinen Portionen und meldet, wenn nach langem Warten nichts ankommt", () => {
+    vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)");
+    vi.useFakeTimers();
+    render(<BilderWaehlen onBilder={() => undefined} />);
+    expect(screen.getByText(/höchstens 30 Bilder/)).toBeInTheDocument();
+    fireEvent.click(feld());
+    vi.advanceTimersByTime(3_000);
+    fireEvent(feld(), new Event("cancel", { bubbles: true }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    fireEvent.click(feld());
+    vi.advanceTimersByTime(90_000);
+    fireEvent(feld(), new Event("cancel", { bubbles: true }));
+    expect(screen.getByRole("alert")).toHaveTextContent("keine Bilder angekommen");
+  });
+
+  it("zeigt am Rechner keinen Hinweis", () => {
+    render(<BilderWaehlen onBilder={() => undefined} />);
+    expect(screen.queryByText(/höchstens 30 Bilder/)).toBeNull();
   });
 });
 
@@ -45,6 +94,11 @@ describe("BilderUebernahme", () => {
     expect(screen.getByText(/1 Bild ist schon im Buch/)).toBeInTheDocument();
     fireEvent.click(screen.getByText("Aufgeschlagenes Buch"));
     expect(starten).toHaveBeenCalledWith(true);
+  });
+
+  it("warnt, wenn mitgebrachte Bilder auf ein angefangenes Buch treffen", () => {
+    zeigen({ auswahl: { neu: [1, 2], schonDa: 0, zuBuchMit: 12 } });
+    expect(screen.getByText(/das hier schon angefangen ist/)).toBeInTheDocument();
   });
 
   it("nennt am Ende unscharfe Seiten und Bilder, die nicht zu lesen waren", () => {

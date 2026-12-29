@@ -8,6 +8,7 @@ import {
   loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type Lesefassung, type NeuFotografieren, type SeitenAuftrag,
 } from "@/daten/quellen";
 import { nachfotografierenText, seitenLesen, seitenText, TAUSCH_MAX } from "@/lib/scan/seitentausch";
+import { bilderMitgeben } from "@/lib/scan/uebernahme";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
 import {
@@ -296,6 +297,16 @@ const Sources = () => {
     setShowUploadDialog(true);
   };
 
+  const scannenAdresse = `/intern/quellen/scannen?epoche=${encodeURIComponent(activeEpoch)}${currentFolderId ? `&ordner=${currentFolderId}` : ""}`;
+  const seitenEinesBuchs = fileStorage === "sharepoint" && pendingFiles.length > 1 && pendingFiles.every((f) => f.type.startsWith("image/"));
+
+  const alsBuchUebernehmen = () => {
+    bilderMitgeben(pendingFiles);
+    setPendingFiles([]);
+    setShowUploadDialog(false);
+    navigate(scannenAdresse);
+  };
+
   const uploadSourceFiles = async () => {
     setShowUploadDialog(false);
     const fileArray = pendingFiles;
@@ -487,7 +498,7 @@ const Sources = () => {
               ? [{
                   label: "Buch scannen",
                   icon: ScanLine,
-                  to: `/intern/quellen/scannen?epoche=${encodeURIComponent(activeEpoch)}${currentFolderId ? `&ordner=${currentFolderId}` : ""}`,
+                  to: scannenAdresse,
                 }]
               : []),
           ]}
@@ -710,6 +721,15 @@ const Sources = () => {
               <DialogTitle>Dateien hochladen</DialogTitle>
             </DialogHeader>
             <div className="space-y-3 max-h-[60vh] overflow-y-auto">
+              {seitenEinesBuchs && (
+                <div className="rounded-md border border-primary/40 bg-primary/5 p-3 space-y-2 text-sm">
+                  <p>Sind das Seiten aus einem Buch? Dann wird daraus eine einzige Quelle mit durchsuchbarem Text.</p>
+                  <Button size="sm" onClick={alsBuchUebernehmen}>
+                    <ScanLine size={16} /> Zu einem Buch zusammenfügen
+                  </Button>
+                  <p className="text-xs text-muted-foreground">Sonst wird jedes Bild eine eigene Quelle:</p>
+                </div>
+              )}
               {pendingFiles.map((f) => (
                 <div key={f.name} className="space-y-1">
                   <label className="text-xs text-muted-foreground truncate block">{f.name}</label>
