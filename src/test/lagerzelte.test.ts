@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FormAnswer, FormField } from "@/lib/formularfelder";
+import { mitArt, zeltAus } from "@/components/evaluation/freierPlan";
 import { sammleZelte, vereinszelt, type Profilzelt } from "@/components/evaluation/lagerzelte";
 
 const feld = { id: "zelt", type: "tent" } as FormField;
@@ -49,4 +50,25 @@ describe("sammleZelte", () => {
 it("vereinszelt rechnet die Seile auf beiden Seiten dazu", () => {
   expect(vereinszelt("scheune")).toMatchObject({ w: 11, h: 11, category: "group_tent" });
   expect(vereinszelt("gibt-es-nicht")).toBeNull();
+});
+
+describe("Von Hand eingetragene Zelte", () => {
+  const eingabe = { art: "rund", name: "", laenge: "4,5", breite: "", seile: "1" };
+
+  it("stehen neben den angemeldeten im Plan", () => {
+    const eigenes = zeltAus({ ...eingabe, name: " Gastgruppe " }, "g1", 1)!;
+    expect(sammle([], { eigene: [eigenes] }).zelte).toMatchObject([{ id: "eigen-g1", label: "Gastgruppe", innerW: 4.5, w: 6.5, shape: "circle" }]);
+  });
+
+  it("brauchen beim eckigen Zelt beide Maße", () => {
+    const eckig = mitArt(eingabe, "eckig");
+    expect(eckig.laenge).toBe("4,5");
+    expect(zeltAus(eckig, "g1", 1)).toBeNull();
+    expect(zeltAus({ ...eckig, breite: "3" }, "g1", 1)).toMatchObject({ length: 4.5, width: 3, guyRope: 0.5 });
+  });
+
+  it("bekommen ohne Namen Art und Nummer", () => {
+    expect(zeltAus(eingabe, "g1", 3)?.name).toBe("Zelt rund 3");
+    expect(zeltAus({ ...eingabe, art: "speichenrad" }, "g1", 1)?.name).toBe("Speichenrad 1");
+  });
 });

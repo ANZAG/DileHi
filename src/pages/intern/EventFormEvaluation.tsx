@@ -36,11 +36,13 @@ import {
   type ZeltAntwort, type AnwesenheitsAntwort,
   alsAntwort
 } from "@/lib/formularfelder";
-import { sammleZelte } from "@/components/evaluation/lagerzelte";
+import { sammleZelte, type EigenesZelt } from "@/components/evaluation/lagerzelte";
 import EventMapSettings from "@/components/evaluation/EventMapSettings";
 import { useModule } from "@/hooks/useModule";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
+import EigeneZelte from "@/components/evaluation/EigeneZelte";
 import EvalAreaCalculator from "@/components/evaluation/EvalAreaCalculator";
+import Gemeinschaftszelte from "@/components/evaluation/Gemeinschaftszelte";
 import EvalResponsesTable from "@/components/evaluation/EvalResponsesTable";
 import { SEITE } from "@/lib/layout";
 import { SeitenTitel } from "@/components/onboarding/NeuHier";
@@ -105,10 +107,13 @@ export default function EventFormEvaluation({
   const [newProgPoint, setNewProgPoint] = useState("");
   const [newProgPerson, setNewProgPerson] = useState("");
   const [poolTentIds, setPoolTentIds] = useState<string[]>([]);
+  const [eigeneZelte, setEigeneZelte] = useState<EigenesZelt[]>([]);
   const [eventLeadId, setEventLeadId] = useState<string>("");
   const [groupLink, setGroupLink] = useState("");
 
   const { data: event } = useVeranstaltung(eventId);
+  /** Wer die Veranstaltung angelegt hat, darf sie auch ohne Moderationsrecht planen. */
+  const darfAendern = canModerate || event?.created_by === user?.id;
   const { data: form, isLoading: formularLaedt } = useFormular(eventId);
 
   // Lokalen Zustand einmal je Formular aus den Einstellungen übernehmen, auch aus dem Cache.
@@ -123,6 +128,7 @@ export default function EventFormEvaluation({
     setKitchenLead(s.kitchen_lead ?? "");
     setProgramItems(s.program_items ?? []);
     setPoolTentIds(s.pool_tent_ids ?? []);
+    setEigeneZelte(s.own_tents ?? []);
     setEventLeadId(s.event_lead_id ?? "");
     // whatsapp_link weiterlesen, damit bestehende Links bleiben; geschrieben
     // wird nur group_link.
@@ -177,6 +183,7 @@ export default function EventFormEvaluation({
 
     const { zelte: tentItems, ohneGroesse, angemeldet: zeltzahl, schlafplaetze: totalCapacity } = sammleZelte({
       responses, tentField, profilzelte: allMemberTents, poolIds: poolTentIds, vereinszelte: selectedClubTents,
+      eigene: eigeneZelte,
     });
     const dayCount: Record<string, number> = {};
     let carsCount = 0;
@@ -277,7 +284,7 @@ export default function EventFormEvaluation({
       dietOptions: dietField?.options ?? [],
       hasDiet: !!dietField,
       hasTransportFields, hasKitchenFields, ohneGroesse, zeltzahl, totalCapacity, dayCount, carsCount, totalSeats, trailerCount, canTowCount, kitchenHelpers, shoppers, tentItems, helperResults };
-  }, [responses, fields, selectedClubTents, poolTentIds, allMemberTents]);
+  }, [responses, fields, selectedClubTents, poolTentIds, eigeneZelte, allMemberTents]);
 
   const exportCSV = () => {
     const dataFields = fields.filter((f) => f.type !== "section");
@@ -554,18 +561,32 @@ export default function EventFormEvaluation({
       {moduleOn(module, "camp_logistics") && <EvalAreaCalculator
         spacing={spacing}
         setSpacing={setSpacing}
-        selectedClubTents={selectedClubTents}
-        setSelectedClubTents={setSelectedClubTents}
         saveSettings={doSaveSettings}
         zelte={summary.tentItems}
         ohneGroesse={summary.ohneGroesse}
         standorte={readFormSettings(form).tent_positions}
         wiese={readFormSettings(form).wiese}
-        aenderbar={canModerate || event?.created_by === user?.id}
+        aenderbar={darfAendern}
         eventTitle={event?.title}
         mapImagePath={readFormSettings(form).map_image_path}
         mapScale={readFormSettings(form).map_scale}
-      />}
+        leer="Noch keine Zelte. Sie kommen mit den Anmeldungen dazu, oder du stellst sie unten selbst dazu."
+      >
+        {darfAendern && (
+          <div className="mb-6">
+            <EigeneZelte
+              zelte={eigeneZelte}
+              hinweis="Nur für diese Veranstaltung, etwa für eine befreundete Gruppe."
+              onWechsel={(zelte) => { setEigeneZelte(zelte); doSaveSettings({ own_tents: zelte }); }}
+            />
+          </div>
+        )}
+        <Gemeinschaftszelte
+          gewaehlt={selectedClubTents}
+          aenderbar={darfAendern}
+          onWechsel={(ids) => { setSelectedClubTents(ids); doSaveSettings({ club_tents: ids }); }}
+        />
+      </EvalAreaCalculator>}
 
       {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
         <div className="border rounded-lg p-4 mb-6">
@@ -588,11 +609,11 @@ export default function EventFormEvaluation({
     <EvalResponsesTable
       fields={fields}
       responses={responses}
-      canDelete={canModerate || event?.created_by === user?.id}
+      canDelete={darfAendern}
       onDelete={(id) => deleteResponse.mutate(id)}
       members={members}
       formId={form?.id}
-      canAssign={canModerate || event?.created_by === user?.id}
+      canAssign={darfAendern}
     />
   );
 

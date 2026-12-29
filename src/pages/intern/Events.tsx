@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileText, X } from "lucide-react";
+import { FileText, Tent, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
@@ -18,9 +18,12 @@ import Sichtbarkeitsfilter from "@/components/events/Sichtbarkeitsfilter";
 import type { TerminAktionen } from "@/components/events/types";
 import { SEITE } from "@/lib/layout";
 import { nachMuster } from "@/lib/datumsmuster";
+import { useModule } from "@/hooks/useModule";
+import { moduleOn } from "@/lib/module";
 
 const EventsPage = () => {
   const ev = useEvents();
+  const { data: module } = useModule();
   const terminAktionen: TerminAktionen = {
     eventAttendees: ev.eventAttendees,
     isAttending: ev.isAttending,
@@ -101,6 +104,7 @@ const EventsPage = () => {
         <Seitenkopf
           titel="Veranstaltungen"
           tour="veranstaltungen"
+          weitere={moduleOn(module, "camp_logistics") ? [{ label: "Zeltplaner", icon: Tent, to: "/intern/zeltplaner" }] : []}
           aktion={
             <>
               <Button data-tour="knopf-kalender" variant="outline" size="sm" onClick={() => ev.setShowCalendarSync(true)}>

@@ -88,22 +88,37 @@ export function vereinszelt(id: string): TentItem | null {
   return { id: `club-${id}`, label: zelt.label, typeName: "", category: VEREINSZONEN[id] ?? "club", ...m };
 }
 
+/** Ein von Hand eingetragenes Zelt, etwa das einer befreundeten Gruppe, die sich selbst anmeldet. */
+export interface EigenesZelt extends Masse {
+  id: string;
+  name: string;
+  /** Länge der Abspannseile in Metern. */
+  guyRope: number;
+}
+
+/** Ein von Hand eingetragenes Zelt für den Plan; `null` ohne brauchbare Maße. */
+export function eigenesZelt(zelt: EigenesZelt): TentItem | null {
+  const m = masse(zelt, zelt.guyRope);
+  return m && { id: `eigen-${zelt.id}`, label: zelt.name, typeName: "", category: "member", ...m };
+}
+
 /**
  * Sammelt alle Zelte, die auf den Platz sollen: angemeldete, von der Leitung
- * dazugenommene und die des Vereins.
+ * dazugenommene, von Hand eingetragene und die des Vereins.
  *
  * Ein Profilzelt zählt nur einmal, auch wenn es zwei Personen angeben, die
  * darin gemeinsam schlafen. Die Länge der Abspannseile kommt aus dem Profil;
  * nur wo es keines gibt, gilt der übliche Wert der Zeltart.
  */
 export function sammleZelte({
-  responses, tentField, profilzelte, poolIds, vereinszelte,
+  responses, tentField, profilzelte, poolIds, vereinszelte, eigene = [],
 }: {
   responses: (Pick<FormResponse, "id" | "respondent_name"> & { answers?: FormAnswer[] })[];
   tentField?: FormField;
   profilzelte: Profilzelt[];
   poolIds: string[];
   vereinszelte: string[];
+  eigene?: EigenesZelt[];
 }): Lagerzelte {
   const zelte: TentItem[] = [];
   const ohneGroesse: string[] = [];
@@ -154,6 +169,11 @@ export function sammleZelte({
     const m = masse(pt, zahl(pt.guy_rope));
     if (m) zelte.push({ id: `pool-${id}`, label: name, typeName: pt.name || pt.tent_type, category: "member", ...m });
     else ohneGroesse.push(name);
+  }
+
+  for (const eintrag of eigene) {
+    const zelt = eigenesZelt(eintrag);
+    if (zelt) zelte.push(zelt);
   }
 
   for (const id of vereinszelte) {

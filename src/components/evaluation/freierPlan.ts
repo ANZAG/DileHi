@@ -1,0 +1,84 @@
+import { TENT_TYPES } from "@/lib/formularfelder";
+import { zahlAus } from "@/lib/geld";
+import { merker } from "@/lib/merker";
+import type { GespeicherterPlatz, Wiese } from "./lagerflaeche";
+import type { EigenesZelt } from "./lagerzelte";
+
+/** Ein Lagerplan ohne Veranstaltung. Er liegt nur auf dem Gerät, auf dem er entsteht. */
+export interface FreierPlan {
+  titel: string;
+  zelte: EigenesZelt[];
+  spacing_m: number;
+  wiese: Wiese | null;
+  tent_positions: Record<string, GespeicherterPlatz> | null;
+}
+
+export const LEERER_PLAN: FreierPlan = { titel: "", zelte: [], spacing_m: 1, wiese: null, tent_positions: null };
+
+const SCHLUESSEL = "zeltplaner";
+
+export const liesPlan = (): FreierPlan => ({ ...LEERER_PLAN, ...merker.liesJson<Partial<FreierPlan>>(SCHLUESSEL) });
+
+/** Merkt sich den Plan; ein leerer wird vergessen. */
+export const merkePlan = (plan: FreierPlan) =>
+  merker.setze(SCHLUESSEL, plan.titel || plan.zelte.length > 0 || plan.wiese ? JSON.stringify(plan) : null);
+
+/** Eine Zeltart zur Auswahl; Form und übliche Seillänge füllen das Formular vor. */
+export interface Zeltart {
+  value: string;
+  label: string;
+  shape: "circle" | "rect";
+  guyRope: number;
+}
+
+/** Die Zeltarten des Vereins und zwei allgemeine für alles, was nicht historisch ist. */
+export const ZELTARTEN: Zeltart[] = [
+  ...TENT_TYPES,
+  { value: "eckig", label: "Anderes Zelt, eckig", shape: "rect", guyRope: 0.5 },
+  { value: "rund", label: "Anderes Zelt, rund", shape: "circle", guyRope: 0.5 },
+];
+
+/** Das Formular für ein Zelt, wie es getippt wird. */
+export interface Zelteingabe {
+  art: string;
+  name: string;
+  /** Durchmesser oder Länge. */
+  laenge: string;
+  breite: string;
+  seile: string;
+}
+
+const alsText = (n: number) => String(n).replace(".", ",");
+
+/** Übernimmt Form und Seillänge der gewählten Zeltart; Name und Maße bleiben stehen. */
+export const mitArt = (eingabe: Zelteingabe, value: string): Zelteingabe => {
+  const art = ZELTARTEN.find((a) => a.value === value) ?? ZELTARTEN[0];
+  return { ...eingabe, art: art.value, seile: alsText(art.guyRope) };
+};
+
+export const NEUES_ZELT: Zelteingabe = mitArt({ art: "", name: "", laenge: "", breite: "", seile: "" }, ZELTARTEN[0].value);
+
+const meter = (text: string) => {
+  const n = zahlAus(text);
+  return Number.isFinite(n) && n > 0 ? n : 0;
+};
+
+/**
+ * Macht aus der Eingabe ein Zelt.
+ *
+ * @param nummer Zählt namenlose Zelte durch, damit der Plan sie unterscheidet.
+ * @returns `null`, solange ein Maß fehlt.
+ */
+export function zeltAus(eingabe: Zelteingabe, id: string, nummer: number): EigenesZelt | null {
+  const art = ZELTARTEN.find((a) => a.value === eingabe.art);
+  const laenge = meter(eingabe.laenge);
+  const breite = meter(eingabe.breite);
+  if (!art || !laenge || (art.shape === "rect" && !breite)) return null;
+  return {
+    id,
+    name: eingabe.name.trim() || `${art.label.replace("Anderes Zelt, ", "Zelt ")} ${nummer}`,
+    shape: art.shape,
+    guyRope: meter(eingabe.seile),
+    ...(art.shape === "circle" ? { diameter: laenge } : { length: laenge, width: breite }),
+  };
+}
