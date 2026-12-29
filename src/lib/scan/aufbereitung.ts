@@ -1312,6 +1312,8 @@ const STREIFEN_DICHT = 0.9;
 const BUCHSTABE_HOCH = 0.025;
 /** Eine graue Linie ohne Schwarz ist ab dieser Länge (Anteil der Seitenhöhe) die Kante eines Blattes. */
 const KANTE_LANG = 0.4;
+/** So dick (Anteil der kürzeren Seite) ist eine gezeichnete Linie oder der Balken eines Buchstabens höchstens. */
+const LINIE_DICK = 0.012;
 /** So tief (Anteil der kürzeren Seite) darf ein Fleck reichen, in dem gar nichts Schwarzes ist. */
 const FLECK_TIEFE = 0.2;
 /** So nah am Bildrand (in Zellen) gilt etwas als am Rand: Nach dem Glätten bleibt dort oft ein weisser Keil. */
@@ -1327,7 +1329,9 @@ const RAND_SPALT = 4;
  *   - eine lange graue Linie dort: die Kante der Nachbarseite;
  *   - ein weicher Fleck ohne schwarze Striche, der den Bildrand berührt und
  *     nicht weit hineinreicht.
- * Reicht das Graue über das Randband hinaus, ist es eine Abbildung.
+ * Reicht das Graue über das Randband hinaus, ist es eine Abbildung. Dünnes
+ * Schwarz ohne grauen Hof ist gedruckt und bleibt: Zeichnungen mit schrägen
+ * Linien liegen sonst wie ein Streifen am Rand.
  *
  * @param bild   Die aufbereitete Seite mit weissem Papier.
  * @param schutz Rechtecke der Abbildungen in Bildpunkten.
@@ -1359,9 +1363,28 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
     if (y - oben > gh * BUCHSTABE_HOCH) for (let yy = oben; yy < y; yy++) strich[yy * gw + x] = 0;
   }
   const weg = new Uint8Array(gw * gh);
+  const linieDick = Math.max(3, Math.round(kurz * LINIE_DICK));
+  // Neben Druck wird das Papier sofort weiss, ein Schatten läuft aus.
+  const amSchwarz = (k: number) => {
+    const x = k % gw, y = (k / gw) | 0;
+    for (let yy = Math.max(0, y - 1); yy <= Math.min(gh - 1, y + 1); yy++) for (let xx = Math.max(0, x - 1); xx <= Math.min(gw - 1, x + 1); xx++) {
+      if (schwarz[yy * gw + xx]) return true;
+    }
+    return false;
+  };
 
   const streifen = (zelleAn: (i: number, tiefe: number) => number) => {
     const von = new Int32Array(gh).fill(-1), bis = new Int32Array(gh), schrift = new Int32Array(gh);
+    const istDruck = (i: number, a: number, b: number) => {
+      let lauf = 0, laengster = 0;
+      for (let t = a; t < b; t++) {
+        const k = zelleAn(i, t);
+        if (grau[k] && !amSchwarz(k)) return false;
+        lauf = schwarz[k] ? lauf + 1 : 0;
+        laengster = Math.max(laengster, lauf);
+      }
+      return laengster > 0 && laengster <= linieDick;
+    };
     for (let i = 0; i < gh; i++) {
       let t = 0;
       while (t < tief && !grau[zelleAn(i, t)]) t++;
@@ -1373,6 +1396,7 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
         t++;
       }
       bis[i] = t;
+      if (istDruck(i, von[i], t)) von[i] = -1;
     }
     const kante = new Uint8Array(gh);
     for (let i = 0; i < gh; i++) {
@@ -1601,8 +1625,9 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Linien in Abbildungen (Siegelreihen, Mauern, Säbel) täuschen Zeilen vor:
   // Schräglage und Richtung nur am Text messen. Tinte und Zeilen gelten für
   // die ganze Seite, sie entscheiden über leer und Bildseite.
-  if (!dunkel && bildAnteil > 0.02) {
-    const nurText = textLage(ohneAbbildungen(probe, maske));
+  const schrift = !dunkel && bildAnteil > 0.02 ? ohneAbbildungen(probe, maske) : probe;
+  if (schrift !== probe) {
+    const nurText = textLage(schrift);
     // Neben einem Vollbild bleibt oft nur ein Rest unter 1 % Tinte, dessen
     // Profil zufällig scharf wirkt; eine Bildunterschrift liegt darüber. Ohne
     // deutliche Zeilen im Text gilt die Schräglage der ganzen Seite, aber
@@ -1611,7 +1636,8 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
     lage = verlaesslich ? { ...lage, schraeg: nurText.schraeg, quer: nurText.quer } : { ...lage, quer: false };
   }
   const gedreht = lage.quer && !o.nichtVierteln ? vierteldrehen(probe) : null;
-  const querText = gedreht !== null && stehtQuer(probe, gedreht);
+  // Säulen und Fenster einer Abbildung kehren wieder wie Zeilen: Es zählt nur die Schrift.
+  const querText = gedreht !== null && stehtQuer(schrift, schrift === probe ? gedreht : vierteldrehen(schrift));
   // Die Schräglage ist dann an den senkrechten Linien gemessen und gilt nicht.
   if (lage.quer && !querText) lage = { ...lage, quer: false, schraeg: 0 };
   let fertig = probe;

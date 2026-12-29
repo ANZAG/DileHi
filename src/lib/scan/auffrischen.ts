@@ -22,15 +22,17 @@ export interface Auffrischung {
  *
  * @param alt Die bisherigen Seiten.
  * @param neu Die neu gerechneten Seiten in derselben Reihenfolge.
+ * @param stelltSichAuf Bilder neuer Seiten, die die Schärfeprüfung gleich danach
+ *            selbst dreht. Sie ersetzen auch eine von Hand gedrehte Seite.
  */
-export function seitenAuffrischen(alt: ScanSeite[], neu: ScanSeite[]): Auffrischung {
+export function seitenAuffrischen(alt: ScanSeite[], neu: ScanSeite[], stelltSichAuf: ReadonlySet<string> = new Set()): Auffrischung {
   if (alt.length !== neu.length) return { seiten: alt, getauscht: [], verworfen: neu };
   const vonHandGedreht = (s: ScanSeite) => liegtQuer(s) !== (s.befund?.quer === true);
   const getauscht: Auffrischung["getauscht"] = [];
   const verworfen: ScanSeite[] = [];
   const seiten = alt.map((a, i) => {
     const n = neu[i];
-    if (liegtQuer(a) !== liegtQuer(n) && vonHandGedreht(a)) {
+    if (liegtQuer(a) !== liegtQuer(n) && vonHandGedreht(a) && !stelltSichAuf.has(n.bildId)) {
       verworfen.push(n);
       return a;
     }

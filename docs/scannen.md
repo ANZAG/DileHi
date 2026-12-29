@@ -403,7 +403,9 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Kante der Nachbarseite, Reste neben einem Finger. Weiss wird links und
   rechts ein Streifen, der ohne Lücke entlangläuft, und ein weicher Fleck
   ohne schwarze Striche, der den Rand berührt. Vor Buchstaben ist Schluss,
-  auch wenn der Schatten bis an sie reicht. Auf Bildseiten muss der Streifen
+  auch wenn der Schatten bis an sie reicht. Dünnes Schwarz ohne grauen Hof
+  ist gedruckt und bleibt: Die schrägen Linien einer Zeichnung liegen sonst
+  wie ein Streifen am Rand. Auf Bildseiten muss der Streifen
   direkt am Bildrand liegen und an leeres Papier grenzen, sonst fehlte ein
   Stück der Abbildung.
 - **Dunkle Seiten** (Einband, helle Schrift auf dunklem Grund) werden nicht
@@ -431,7 +433,8 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   gelesen sind (ab 80) und ein Drittel der gefundenen ausmachen
   (`klarLesbar`): Linien einer Zeichnung und Tabellenzellen drücken sonst den
   Schnitt. Steht die Schrift erst um 90° oder 270° gedreht klar und
-  waagrecht da (`querGedruckt`), wird die Seite aufgestellt. Findet die
+  waagrecht da (`querGedruckt`), wird die Seite aufgestellt und dabei nach
+  ihren Zeilen gerade gerichtet. Findet die
   Erkennung bei viel Tinte kaum Wörter, ist die Seite unscharf, ausser ihre
   Kanten sind gestochen scharf (Zeichnung). Ohne Schrift fürs Buch versucht eine schlecht
   lesbare Seite auch Fraktur. Nach „Neu zuschneiden“ und dem Neurechnen
@@ -808,7 +811,9 @@ Wird die Bildverarbeitung besser (`VERARBEITUNG_STAND` in
 `verarbeitungKern.ts`), rechnet der Scanner ältere Aufnahmen von selbst aus
 ihrem Foto neu – eine nach der anderen, nur wenn gerade keine neue Aufnahme
 wartet, am Handy nicht bei offener Kamera. Die Seiten behalten ihre Kennung
-und ihren gelesenen Text; eine von Hand gedrehte Seite bleibt, wie sie ist.
+und ihren gelesenen Text; eine von Hand gedrehte Seite bleibt, wie sie ist,
+ausser die neue Fassung stellt sich als quer gedruckte Tabelle selbst auf. Nach
+dem Drehen von Hand wird die Schärfe neu geprüft.
 Über der Seitenliste steht, wie viele Aufnahmen noch offen sind.
 
 Ein Buch mit 200 Doppelseiten aus einer 4K-Kamera braucht im Browser grob

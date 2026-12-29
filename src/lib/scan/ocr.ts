@@ -1,5 +1,5 @@
-import { aufbereiten } from "./aufbereitung";
-import { leinwandFreigeben } from "./leinwand";
+import { aufbereiten, textLage } from "./aufbereitung";
+import { gedrehtZeichnen, leinwandFreigeben } from "./leinwand";
 import { createWorker, OEM, PSM, type Worker } from "tesseract.js";
 import type { Befund } from "./aufbereitung";
 import type { Wort } from "./pdf";
@@ -285,34 +285,20 @@ export async function erkennenMitGegenprobe(bild: Blob, breite: number, schrift:
  */
 const SCHAERFE_STREIFEN: [number, number][] = [[0.28, 0.46], [0.64, 0.82]];
 
-/**
- * Ein Streifen der Seite als Leinwand, wahlweise gedreht (bei 90° und 270°
- * ein Streifen über die Breite der Seite).
- */
-function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 | 180 | 270): HTMLCanvasElement {
+/** Ein Streifen der Seite als Leinwand, von oben gezählt (Anteile der Höhe). */
+function streifen(bmp: ImageBitmap, [von, bis]: [number, number]): HTMLCanvasElement {
   const { width: b, height: h } = bmp;
+  const y0 = Math.round(h * von), y1 = Math.round(h * bis);
   const c = document.createElement("canvas");
-  const ctx = () => c.getContext("2d")!;
-  if (grad === 0 || grad === 180) {
-    const y0 = Math.round(h * von), y1 = Math.round(h * bis);
-    c.width = b; c.height = y1 - y0;
-    if (grad === 180) ctx().setTransform(-1, 0, 0, -1, b, y1 - y0);
-    ctx().drawImage(bmp, 0, y0, b, y1 - y0, 0, 0, b, y1 - y0);
-    return c;
-  }
-  const x0 = Math.round(b * von), x1 = Math.round(b * bis);
-  c.width = h; c.height = x1 - x0;
-  const k = ctx();
-  // 90° im Uhrzeigersinn: (x, y) → (h − y, x − x0); 270°: (x, y) → (y, b − x0 − x).
-  if (grad === 90) k.setTransform(0, 1, -1, 0, h, -x0);
-  else k.setTransform(0, -1, 1, 0, 0, b - b * von);
-  k.drawImage(bmp, 0, 0);
+  c.width = b;
+  c.height = y1 - y0;
+  c.getContext("2d")!.drawImage(bmp, 0, y0, b, y1 - y0, 0, 0, b, y1 - y0);
   return c;
 }
 
-/** Einen Bereich der Seite lesen, wahlweise gedreht. */
-async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<WortMitLage[]> {
-  const c = streifen(bmp, bereich, grad);
+/** Einen Streifen der Seite lesen, oder die ganze Seite gedreht (`grad` im Uhrzeigersinn). */
+async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number] | { grad: number }): Promise<WortMitLage[]> {
+  const c = Array.isArray(bereich) ? streifen(bmp, bereich) : gedrehtZeichnen(bmp, bereich.grad);
   try {
     const data = await lesenLassen(schrift, 0, c, false);
     const woerter: WortMitLage[] = [];
@@ -337,9 +323,9 @@ export async function kopfstandBestaetigen(bild: Blob, schrift: Schrift): Promis
   const bmp = await createImageBitmap(bild);
   try {
     const mittel = (w: WortMitLage[]) => sicherheitKurz(w) ?? 0;
-    const aufrecht = mittel(await bereichLesen(schrift, bmp, [0, 1], 0));
+    const aufrecht = mittel(await bereichLesen(schrift, bmp, [0, 1]));
     if (aufrecht >= KOPF_SICHER) return false;
-    const gedreht = mittel(await bereichLesen(schrift, bmp, [0, 1], 180));
+    const gedreht = mittel(await bereichLesen(schrift, bmp, { grad: 180 }));
     return gedreht >= LESBAR_GRENZE && gedreht >= aufrecht + KOPF_VORSPRUNG;
   } finally {
     bmp.close();
@@ -354,8 +340,24 @@ const KOPF_VORSPRUNG = 15;
 export interface Schaerfe {
   /** Lesbarkeit 0–100, `null`: scharf, aber zu wenig Text für eine Zahl. */
   wert: number | null;
-  /** Um so viel Grad im Uhrzeigersinn ist die Seite zu drehen, damit ihr Text aufrecht steht. */
-  drehen: 0 | 90 | 270;
+  /**
+   * Um so viel Grad im Uhrzeigersinn ist die Seite zu drehen, damit ihr Text
+   * aufrecht und gerade steht: 0, sonst nahe 90 oder 270.
+   */
+  drehen: number;
+}
+
+/**
+ * Um wie viel Grad steht eine quer gedruckte Seite nach der Vierteldrehung
+ * noch schief? Die Aufbereitung hat sie an den senkrechten Linien
+ * ausgerichtet, und die laufen auf einem gewölbten Blatt anders als die Zeilen.
+ */
+function neigungGedreht(bmp: ImageBitmap): number {
+  const c = gedrehtZeichnen(bmp, 90, 1000);
+  const { width: breite, height: hoehe } = c;
+  const { schraeg } = textLage({ breite, hoehe, daten: c.getContext("2d")!.getImageData(0, 0, breite, hoehe).data });
+  leinwandFreigeben(c);
+  return schraeg;
 }
 
 /**
@@ -372,16 +374,18 @@ export async function schaerfeLesen(bild: Blob, schrift: Schrift, befund: Pick<B
   const bmp = await createImageBitmap(bild);
   try {
     const streifenWerte: (number | null)[] = [];
-    for (const s of SCHAERFE_STREIFEN) streifenWerte.push(lesbarkeit(await bereichLesen(schrift, bmp, s, 0)));
+    for (const s of SCHAERFE_STREIFEN) streifenWerte.push(lesbarkeit(await bereichLesen(schrift, bmp, s)));
     const ausStreifen = streifenLesbarkeit(streifenWerte);
     if (ausStreifen !== null && ausStreifen >= LESBAR_GRENZE) return { wert: ausStreifen, drehen: 0 };
 
-    const aufrecht = await bereichLesen(schrift, bmp, [0, 1], 0);
+    const aufrecht = await bereichLesen(schrift, bmp, [0, 1]);
     const ganz = lesbarkeit(aufrecht);
     if (ausStreifen === null && ganz !== null && ganz >= LESBAR_GRENZE && stehtWaagrecht(aufrecht)) return { wert: ganz, drehen: 0 };
     if (klarLesbar(aufrecht) && stehtWaagrecht(aufrecht)) return { wert: null, drehen: 0 };
-    for (const grad of [90, 270] as const) {
-      const gedreht = await bereichLesen(schrift, bmp, [0, 1], grad);
+    const neigung = neigungGedreht(bmp);
+    for (const viertel of [90, 270]) {
+      const grad = viertel - neigung;
+      const gedreht = await bereichLesen(schrift, bmp, { grad });
       if (querGedruckt(aufrecht, gedreht)) {
         const wert = lesbarkeit(gedreht);
         return { wert: wert !== null && wert >= LESBAR_GRENZE ? wert : null, drehen: grad };
@@ -406,14 +410,7 @@ export async function ocrBeenden(): Promise<void> {
 /** Ein Bild drehen (im Uhrzeigersinn), als PNG. */
 async function bildDrehen(bild: Blob, grad: 90 | 180 | 270): Promise<Blob> {
   const bmp = await createImageBitmap(bild);
-  const quer = grad !== 180;
-  const c = document.createElement("canvas");
-  c.width = quer ? bmp.height : bmp.width;
-  c.height = quer ? bmp.width : bmp.height;
-  const ctx = c.getContext("2d")!;
-  ctx.translate(c.width / 2, c.height / 2);
-  ctx.rotate((grad * Math.PI) / 180);
-  ctx.drawImage(bmp, -bmp.width / 2, -bmp.height / 2);
+  const c = gedrehtZeichnen(bmp, grad);
   bmp.close();
   const gedreht = await new Promise<Blob>((ok, fehler) => c.toBlob((b) => (b ? ok(b) : fehler(new Error("Drehen fehlgeschlagen."))), "image/png"));
   leinwandFreigeben(c);

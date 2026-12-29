@@ -601,15 +601,17 @@ const Scannen = () => {
    * @param seiten Die eben gemachten Seiten. Sie kommen mit, weil die
    *               Sitzung sie erst nach dem nächsten Zeichnen kennt.
    * @param melden Unscharfe Seiten gleich anzeigen (nicht beim Nachholen).
+   * @param aufrichten Quer gedruckte Seiten drehen. Nicht, wenn jemand die
+   *                   Lage gerade selbst bestimmt hat.
    */
-  const schaerfePruefen = (aufnahmeId: string, seiten: Aufnahme["seiten"], melden = true) => {
+  const schaerfePruefen = (aufnahmeId: string, seiten: Aufnahme["seiten"], melden = true, aufrichten = true) => {
     schaerfeKette.current = schaerfeKette.current.then(async () => {
       const s = sitzungRef.current;
       if (!s) return;
       const buchSchrift = s.schriftWahl && s.schriftWahl !== "auto" ? s.schriftWahl : s.schrift;
       // Je Bild: Ist die Seite inzwischen neu gemacht, gilt der Wert nicht für sie.
       const werte = new Map<string, number | null>();
-      const querGedruckt: { seite: Aufnahme["seiten"][number]; grad: 90 | 270 }[] = [];
+      const querGedruckt: { seite: Aufnahme["seiten"][number]; grad: number }[] = [];
       for (const seite of seiten) {
         if (!seite.befund || !seitePruefen(seite.befund).textseite) continue;
         const bild = await seiteLaden(seite.bildId);
@@ -623,7 +625,7 @@ const Scannen = () => {
           if (zweit.wert !== null && zweit.wert > wert) { ({ wert, drehen } = zweit); schaerfeSchrift.current = andere; }
         }
         werte.set(seite.bildId, wert);
-        if (drehen) querGedruckt.push({ seite, grad: drehen });
+        if (drehen && aufrichten) querGedruckt.push({ seite, grad: drehen });
       }
       if (!werte.size) return;
       aendern((x) => ({
@@ -917,12 +919,25 @@ const Scannen = () => {
     const jetzt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
     // Unterdessen von Hand geändert (neu zugeschnitten, gedreht, gelöscht): Das gilt.
     const unveraendert = jetzt && jetzt.seiten.map((x) => x.bildId).join() === alt.seiten.map((x) => x.bildId).join();
-    const r = unveraendert ? seitenAuffrischen(alt.seiten, neu) : { seiten: jetzt?.seiten ?? [], getauscht: [], verworfen: neu };
+    // Eine Tabelle, die jemand von Hand aufgestellt hat, stellt die Schärfeprüfung
+    // heute vielleicht selbst auf: Dann muss das alte Bild nicht bleiben.
+    const stelltSichAuf = new Set<string>();
+    if (unveraendert && alt.seiten.length === neu.length) {
+      for (const n of seitenAuffrischen(alt.seiten, neu).verworfen) {
+        const bild = n.befund && (await seiteLaden(n.bildId).catch(() => undefined));
+        if (!bild || !n.befund) continue;
+        const { drehen } = await schaerfeLesen(bild, sitzungRef.current?.schrift ?? schaerfeSchrift.current, n.befund).catch(() => ({ drehen: 0 }));
+        if (drehen) stelltSichAuf.add(n.bildId);
+      }
+    }
+    const r = unveraendert ? seitenAuffrischen(alt.seiten, neu, stelltSichAuf) : { seiten: jetzt?.seiten ?? [], getauscht: [], verworfen: neu };
     aendern((s) => ({
       ...s,
       aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, seiten: unveraendert ? r.seiten : a.seiten, stand: VERARBEITUNG_STAND } : a)),
     }));
     if (r.getauscht.length) schaerfePruefen(aufnahmeId, r.getauscht.map((g) => ({ ...g.alt, bildId: g.neu.bildId, befund: g.neu.befund })), false);
+    const behalten = r.seiten.filter((x) => alt.seiten.includes(x));
+    if (neu.length && behalten.length) schaerfePruefen(aufnahmeId, behalten, false, false);
     for (const { alt: a, neu: n } of r.getauscht) {
       // Der Text gilt weiter, solange die Seite gleich liegt.
       const text = await textLaden(a.id);
@@ -1025,6 +1040,8 @@ const Scannen = () => {
         await dateiLoeschen(seite.bildId);
         bilderVergessen([seite.bildId]);
         await ocr.seiteNeu(seiteId);
+        // Quer gelesen galt sie womöglich als unscharf.
+        schaerfePruefen(aufnahmeId, [{ ...seite, bildId, breite: seite.hoehe, hoehe: seite.breite }], false, false);
       } catch (err) {
         setFehler(`Drehen ging nicht: ${err instanceof Error ? err.message : String(err)}`);
       } finally {
@@ -1038,7 +1055,7 @@ const Scannen = () => {
    * Schärfeprüfung sie so erkannt hat. Ist die Seite inzwischen neu gemacht
    * oder von Hand gedreht, geschieht nichts.
    */
-  const querSeiteDrehen = (aufnahmeId: string, seite: Aufnahme["seiten"][number], grad: 90 | 270) => {
+  const querSeiteDrehen = (aufnahmeId: string, seite: Aufnahme["seiten"][number], grad: number) => {
     setInArbeit((n) => n + 1);
     kette.current = kette.current.then(async () => {
       try {
