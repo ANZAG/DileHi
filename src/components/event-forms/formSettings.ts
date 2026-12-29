@@ -1,3 +1,4 @@
+import type { GespeicherterPlatz, Wiese } from "@/components/evaluation/lagerflaeche";
 import { useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ausJson } from "@/lib/json";
@@ -71,7 +72,9 @@ export interface FormSettings {
   kitchen_lead?: string;
   event_lead_id?: string;
   program_items?: { point: string; person: string }[];
-  tent_positions?: Record<string, { x: number; y: number; rotated?: boolean }>;
+  tent_positions?: Record<string, GespeicherterPlatz> | null;
+  /** Größe der vorhandenen Wiese in Metern, wenn sie jemand ausgemessen hat. */
+  wiese?: Wiese | null;
   map_image_path?: string | null;
   map_scale?: number | null;
 }

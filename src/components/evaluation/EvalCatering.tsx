@@ -67,12 +67,12 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
       >
         <table className="w-full text-sm min-w-[320px]">
           <thead>
-            <tr className="text-xs text-muted-foreground border-b">
+            <tr className="text-xs text-muted-foreground border-b align-bottom" lang="de">
               <th scope="col" className="text-left font-medium py-1.5 pr-3">Tag</th>
-              <th scope="col" className="text-right font-medium py-1.5 px-2">Personen</th>
+              <th scope="col" className="text-right font-medium py-1.5 px-1 sm:px-2">Personen</th>
               {showDiets &&
                 usedDiets.map((d) => (
-                  <th key={d} scope="col" className="text-right font-medium py-1.5 px-2 whitespace-nowrap">
+                  <th key={d} scope="col" className="text-right font-medium py-1.5 px-1 sm:px-2 hyphens-auto sm:whitespace-nowrap">
                     {d === NO_ANSWER ? "ohne Angabe" : d}
                   </th>
                 ))}
@@ -85,7 +85,7 @@ export default function EvalCatering({ days, dietOptions, allergies, hasDiet }: 
                 <td className="py-1.5 px-2 text-right tabular-nums font-semibold">
                   {day.total}
                   {day.total === maxTotal && maxTotal > 0 && days.length > 1 && (
-                    <span className="text-xs font-normal text-muted-foreground"> · stärkster Tag</span>
+                    <span className="block sm:inline text-xs font-normal text-muted-foreground"><span className="hidden sm:inline"> · </span>stärkster Tag</span>
                   )}
                 </td>
                 {showDiets &&

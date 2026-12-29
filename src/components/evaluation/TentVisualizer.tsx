@@ -1,434 +1,363 @@
-import { useRef, useState, useEffect } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { RotateCw } from "lucide-react";
+import type { Umriss, Wiese, Zeltplatz } from "./lagerflaeche";
+import { zeltgroesse, type TentItem } from "./lagerzelte";
+import type { Platzbild } from "./useLagerplan";
 
-export interface TentItem {
-  id: string;
-  label: string;
-  typeName: string;
-  area: number;
-  w: number;
-  h: number;
-  innerW: number;
-  innerH: number;
-  guyRope: number;
-  shape: string;
-  category: string;
-  x: number;
-  y: number;
-  rotated?: boolean;
+const FARBE = { mitglied: "#ffc124", mitgliedRand: "#c99200", verein: "#ffffff", rand: "#121212", mass: "#5a554b", eng: "#b42318" };
+const RAND = 34;
+const SCHRIFT = 13;
+const ZEILE = 16;
+
+const meter = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
+
+/** Ausschnitt des Platzes in Metern und wie viele Bildpunkte ein Meter bekommt. */
+interface Ansicht {
+  minX: number;
+  minY: number;
+  breite: number;
+  tiefe: number;
+  jeMeter: number;
 }
 
-/** Ordnet die Zelte an; die Umsetzung steht in campLayout.ts. */
-export { layoutCamp as autoLayout } from "./campLayout";
-
-interface TentVisualizerProps {
-  items: TentItem[];
-  spacing: number;
-  maxHeight: number;
-  onPositionsChange?: (positions: Record<string, { x: number; y: number; rotated?: boolean; angle?: number }>) => void;
-  savedPositions?: Record<string, { x: number; y: number; rotated?: boolean; angle?: number }>;
-  layoutVersion: number;
-  mapImageUrl?: string;
-  mapScale?: number;
+function ansichtFuer(umriss: Umriss, platz: Wiese | undefined, breitePx: number, hoechstensPx: number): Ansicht {
+  const minX = platz ? Math.min(0, umriss.minX) : umriss.minX;
+  const minY = platz ? Math.min(0, umriss.minY) : umriss.minY;
+  const breite = Math.max(4, Math.max(platz?.breite ?? 0, umriss.minX + umriss.breite) - minX);
+  const tiefe = Math.max(3, Math.max(platz?.tiefe ?? 0, umriss.minY + umriss.tiefe) - minY);
+  const jeMeter = Math.max(1, Math.min((breitePx - 2 * RAND) / breite, (hoechstensPx - 2 * RAND) / tiefe, 60));
+  return { minX, minY, breite, tiefe, jeMeter };
 }
 
-type PositionState = { x: number; y: number; rotated?: boolean; angle?: number };
+const textbreite = (text: string, groesse = SCHRIFT) => text.length * groesse * 0.56;
 
-// Gespeicherte Positionen können statt `angle` nur `rotated: true` tragen – das sind 90°.
-function getAngle(pos?: PositionState): number {
-  if (!pos) return 0;
-  if (typeof pos.angle === "number") return pos.angle;
-  return pos.rotated ? 90 : 0;
+interface Text {
+  zeilen: string[];
+  /** Ob die letzte Zeile die Größe nennt; sie steht etwas kleiner. */
+  groesse: boolean;
+  /** Bei schmalen, tiefen Zelten läuft der Text von unten nach oben. */
+  hochkant: boolean;
 }
 
-/** Der Lagerplan als SVG: Zelte verschieben und drehen, auf Wunsch über einem Kartenbild im echten Maßstab. */
-export default function TentVisualizer({
-  items, spacing, maxHeight,
-  onPositionsChange, savedPositions, layoutVersion,
-  mapImageUrl, mapScale,
-}: TentVisualizerProps) {
-  const svgRef = useRef<SVGSVGElement>(null);
-  const [dragging, setDragging] = useState<{ id: string; mode: "move" | "rotate" } | null>(null);
-  const [dragOffset, setDragOffset] = useState({ dx: 0, dy: 0 });
-  const [positions, setPositions] = useState<Record<string, PositionState>>({});
-  const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
-
-  const lastLayoutVersion = useRef(layoutVersion);
-
-  const itemsKey = items.map((i) => i.id).join(",");
-
-  useEffect(() => {
-    const isAutoLayout = layoutVersion !== lastLayoutVersion.current;
-    lastLayoutVersion.current = layoutVersion;
-
-    const pos: Record<string, PositionState> = {};
-    for (const item of items) {
-      if (!isAutoLayout && savedPositions?.[item.id]) {
-        pos[item.id] = savedPositions[item.id];
-      } else {
-        pos[item.id] = { x: item.x, y: item.y };
-      }
+/** So viel vom Namen, wie ins Zelt passt; sonst `null`, dann steht eine Nummer im Plan und der Name darunter. */
+function beschrifte(z: TentItem, winkel: number, jeMeter: number): Text | null {
+  const quer = Math.abs((winkel % 180) - 90) < 1;
+  const schraeg = winkel % 90 !== 0;
+  let b = (quer ? z.innerH : z.innerW) * jeMeter - 6;
+  let h = (quer ? z.innerW : z.innerH) * jeMeter - 6;
+  if (z.shape === "circle") b = h = z.innerW * jeMeter * 0.86;
+  else if (schraeg) b = h = Math.min(b, h);
+  const worte = z.label.split(/\s+/);
+  const groesse = zeltgroesse(z);
+  const passt = (zeilen: string[], breite: number, hoehe: number) =>
+    zeilen.length * ZEILE <= hoehe && zeilen.every((t) => textbreite(t) <= breite);
+  for (const hochkant of z.shape === "rect" && !schraeg && h > b ? [false, true] : [false]) {
+    const [breite, hoehe] = hochkant ? [h, b] : [b, h];
+    for (const zeilen of [[z.label], worte, ...(hochkant || h <= b ? [[worte[0]]] : [])]) {
+      if (!passt(zeilen, breite, hoehe)) continue;
+      const mit = passt([...zeilen, ""], breite, hoehe) && textbreite(groesse, 12) <= breite;
+      return { zeilen: mit ? [...zeilen, groesse] : zeilen, groesse: mit, hochkant };
     }
-    setPositions(pos);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [itemsKey, savedPositions, layoutVersion]);
-
-  useEffect(() => {
-    setPositions((prev) => {
-      const next = { ...prev };
-      let changed = false;
-      for (const item of items) {
-        if (!next[item.id]) {
-          next[item.id] = { x: item.x, y: item.y };
-          changed = true;
-        }
-      }
-      return changed ? next : prev;
-    });
-  }, [items]);
-
-  useEffect(() => {
-    if (!mapImageUrl || !mapScale) {
-      setImageSize(null);
-      return;
-    }
-    let cancelled = false;
-    const img = new Image();
-    img.onload = () => {
-      if (cancelled) return;
-      setImageSize({ width: img.naturalWidth, height: img.naturalHeight });
-    };
-    img.onerror = () => {
-      if (!cancelled) setImageSize(null);
-    };
-    img.src = mapImageUrl;
-    return () => { cancelled = true; };
-  }, [mapImageUrl, mapScale]);
-
-  if (items.length === 0 && !mapImageUrl) {
-    return <div className="border-2 border-dashed rounded flex items-center justify-center text-sm text-muted-foreground" style={{ height: maxHeight }}>Keine Zelte</div>;
   }
+  return null;
+}
 
-  // Basismaße (ohne Rotation) – freie Rotation erfolgt per SVG-Transform um die Mitte
-  const getBaseDimensions = (item: TentItem) => ({
-    w: item.w, h: item.h, innerW: item.innerW, innerH: item.innerH,
-  });
+interface ZeichnungProps {
+  zelte: TentItem[];
+  plaetze: Record<string, Zeltplatz>;
+  umriss: Umriss;
+  ansicht: Ansicht;
+  wiese?: Wiese;
+  bild?: Platzbild;
+  eng: Set<string>;
+  gewaehlt?: string | null;
+  onZelt?: (id: string, e: PointerEvent<SVGGElement>) => void;
+  onWaehle?: (id: string) => void;
+}
 
-  // Achsengerichtete Bounding-Box eines um `angleDeg` um die Mitte gedrehten Rechtecks
-  const rotatedAABB = (x: number, y: number, w: number, h: number, angleDeg: number) => {
-    const rad = (angleDeg * Math.PI) / 180;
-    const cos = Math.abs(Math.cos(rad));
-    const sin = Math.abs(Math.sin(rad));
-    const newW = w * cos + h * sin;
-    const newH = w * sin + h * cos;
-    const cx = x + w / 2;
-    const cy = y + h / 2;
-    return { minX: cx - newW / 2, minY: cy - newH / 2, maxX: cx + newW / 2, maxY: cy + newH / 2 };
-  };
+/** Die Zeichnung selbst, in Bildpunkten, damit Schrift am Handy so groß bleibt wie am Rechner. */
+function Zeichnung({ zelte, plaetze, umriss, ansicht, wiese, bild, eng, gewaehlt, onZelt, onWaehle }: ZeichnungProps) {
+  const { jeMeter: s } = ansicht;
+  const X = (m: number) => (m - ansicht.minX) * s + RAND;
+  const Y = (m: number) => (m - ansicht.minY) * s + RAND;
+  const breite = ansicht.breite * s + 2 * RAND;
+  const hoehe = ansicht.tiefe * s + 2 * RAND;
+  let nummer = 0;
+  const links = X(umriss.minX);
+  const rechts = X(umriss.minX + umriss.breite);
+  const oben = Y(umriss.minY);
+  const unten = Y(umriss.minY + umriss.tiefe);
+  const schrift = { fontFamily: "inherit", textAnchor: "middle" as const, dominantBaseline: "central" as const, style: { userSelect: "none" as const, pointerEvents: "none" as const } };
+  const masslinie = { stroke: FARBE.mass, strokeWidth: 1, fill: "none" };
+  const mass = { ...schrift, fill: FARBE.mass, fontSize: SCHRIFT, stroke: "#fff", strokeWidth: 4, paintOrder: "stroke" };
 
-  const computeBoundsRotated = () => {
-    let minX = 0, minY = 0, maxX = 10, maxY = 10;
-    if (items.length > 0) {
-      minX = Infinity; minY = Infinity; maxX = -Infinity; maxY = -Infinity;
-      for (const item of items) {
-        const pos = positions[item.id] || { x: item.x, y: item.y };
-        const dims = getBaseDimensions(item);
-        const angle = item.shape === "rect" ? getAngle(pos) : 0;
-        const box = rotatedAABB(pos.x, pos.y, dims.w, dims.h, angle);
-        minX = Math.min(minX, box.minX);
-        minY = Math.min(minY, box.minY);
-        maxX = Math.max(maxX, box.maxX);
-        maxY = Math.max(maxY, box.maxY);
-      }
-    }
-    // Kartenbild in den Bounds berücksichtigen (echter Maßstab: px / scale = m)
-    if (imageSize && mapScale) {
-      const imgW = imageSize.width / mapScale;
-      const imgH = imageSize.height / mapScale;
-      minX = Math.min(minX, 0);
-      minY = Math.min(minY, 0);
-      maxX = Math.max(maxX, imgW);
-      maxY = Math.max(maxY, imgH);
-    }
-    return { minX: minX - 1, minY: minY - 1, maxX: maxX + 1, maxY: maxY + 1 };
-  };
+  return (
+    <svg
+      width={breite} height={hoehe} viewBox={`0 0 ${breite} ${hoehe}`}
+      style={{ display: "block", margin: "0 auto", overflow: "visible" }}
+      role="group" aria-label={`Lagerplan, ${meter(umriss.breite)} mal ${meter(umriss.tiefe)} Meter`}
+    >
+      {bild && <image href={bild.url} x={X(0)} y={Y(0)} width={bild.breite * s} height={bild.tiefe * s} preserveAspectRatio="none" opacity={0.6} />}
+      {!bild && wiese && <rect x={X(0)} y={Y(0)} width={wiese.breite * s} height={wiese.tiefe * s} rx={6} fill="#eef1e4" stroke="#b9c39b" />}
 
-  const bounds = computeBoundsRotated();
-  const vbW = bounds.maxX - bounds.minX;
-  const vbH = bounds.maxY - bounds.minY;
+      {zelte.length > 0 && (
+        <>
+          <path {...masslinie} d={`M${links} ${oben - 14}H${rechts}M${links} ${oben - 18}v8M${rechts} ${oben - 18}v8`} />
+          <text {...mass} x={(links + rechts) / 2} y={oben - 14}>{meter(umriss.breite)} m</text>
+          <path {...masslinie} d={`M${rechts + 14} ${oben}V${unten}M${rechts + 10} ${oben}h8M${rechts + 10} ${unten}h8`} />
+          <text {...mass} transform={`translate(${rechts + 14} ${(oben + unten) / 2}) rotate(90)`}>{meter(umriss.tiefe)} m</text>
+        </>
+      )}
 
-  /**
-   * Der Punkt unter dem Zeiger, im Koordinatensystem der Zeichnung.
-   *
-   * Zeigerereignisse statt Mausereignisse, damit sich Zelte auch mit Finger
-   * und Stift verschieben lassen – auf dem Tablet, wenn jemand auf dem Platz
-   * steht und umplant.
-   */
-  const getSVGPoint = (e: React.PointerEvent) => {
-    const svg = svgRef.current;
-    if (!svg) return { x: 0, y: 0 };
-    const rect = svg.getBoundingClientRect();
-    const x = ((e.clientX - rect.left) / rect.width) * vbW + bounds.minX;
-    const y = ((e.clientY - rect.top) / rect.height) * vbH + bounds.minY;
-    return { x, y };
-  };
+      {zelte.map((z) => {
+        const p = plaetze[z.id];
+        const verein = z.category !== "member";
+        const rand = eng.has(z.id) ? FARBE.eng : verein ? FARBE.rand : FARBE.mitgliedRand;
+        const text = beschrifte(z, p.winkel, s);
+        const zeilen = text?.zeilen ?? [String(++nummer)];
+        const form = (w: number, h: number, stil: React.SVGProps<SVGRectElement & SVGEllipseElement>) =>
+          z.shape === "circle"
+            ? <ellipse rx={(w * s) / 2} ry={(h * s) / 2} {...stil} />
+            : <rect x={(-w * s) / 2} y={(-h * s) / 2} width={w * s} height={h * s} rx={3} {...stil} />;
+        return (
+          <g
+            key={z.id}
+            data-zelt={z.id}
+            transform={`translate(${X(p.cx)} ${Y(p.cy)})`}
+            onPointerDown={onZelt && ((e) => onZelt(z.id, e))}
+            onClick={onWaehle && (() => onWaehle(z.id))}
+            style={onWaehle && { cursor: "grab" }}
+            opacity={gewaehlt && gewaehlt !== z.id ? 0.75 : 1}
+          >
+            <g transform={`rotate(${p.winkel})`}>
+              {z.guyRope > 0 && form(z.w, z.h, { fill: "transparent", stroke: rand, strokeDasharray: "4 3", opacity: 0.8 })}
+              {form(z.innerW, z.innerH, { fill: verein ? FARBE.verein : FARBE.mitglied, stroke: rand, strokeWidth: eng.has(z.id) ? 2.5 : 1.25 })}
+            </g>
+            {zeilen.map((zeile, i) => (
+              <text
+                key={i} {...schrift} y={(i - (zeilen.length - 1) / 2) * ZEILE} fill="#121212"
+                fontSize={text?.groesse && i === zeilen.length - 1 ? 12 : SCHRIFT}
+                fontWeight={!text || verein ? 600 : 400}
+                transform={text?.hochkant ? "rotate(-90)" : undefined}
+              >
+                {zeile}
+              </text>
+            ))}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
 
-  const beginneZiehen = (id: string, e: React.PointerEvent) => {
-    e.preventDefault();
-    // Der Finger bleibt am Zelt, auch wenn er die Flaeche kurz verlaesst.
-    (e.target as Element).setPointerCapture?.(e.pointerId);
-    const pt = getSVGPoint(e);
-    const pos = positions[id] || { x: 0, y: 0 };
-    setDragOffset({ dx: pt.x - pos.x, dy: pt.y - pos.y });
-    setDragging({ id, mode: "move" });
-  };
+/** Die Zelte, die im Plan nur eine Nummer tragen – in derselben Reihenfolge wie dort gezählt. */
+function nummerierte(zelte: TentItem[], plaetze: Record<string, Zeltplatz>, jeMeter: number) {
+  return zelte.filter((z) => !beschrifte(z, plaetze[z.id]?.winkel ?? 0, jeMeter));
+}
 
-  const beginneDrehen = (id: string, e: React.PointerEvent) => {
+interface Props {
+  zelte: TentItem[];
+  plaetze: Record<string, Zeltplatz>;
+  umriss: Umriss;
+  wiese?: Wiese;
+  bild?: Platzbild;
+  /** Kennungen der Zelte, an denen der Weg fehlt oder die über den Rand stehen. */
+  eng: Set<string>;
+  /** Größte Höhe in Bildpunkten. */
+  hoechstens: number;
+  /** Ohne diese Funktion lässt sich der Plan nur ansehen. */
+  onVersetzt?: (id: string, platz: Zeltplatz) => void;
+}
+
+/**
+ * Der Lagerplan von oben, mit Maus, Finger und Tastatur zu bedienen.
+ *
+ * Ein Finger auf dem Plan soll die Seite weiter scrollen können. Deshalb wählt
+ * ein Tipp das Zelt erst aus; nur das gewählte folgt dem Finger. Die Maus darf
+ * jedes Zelt sofort ziehen.
+ */
+export default function TentVisualizer({ zelte, plaetze, umriss, wiese, bild, eng, hoechstens, onVersetzt }: Props) {
+  const huelle = useRef<HTMLDivElement>(null);
+  const [breitePx, setBreitePx] = useState(0);
+  const [gewaehlt, setGewaehlt] = useState<string | null>(null);
+  const [zug, setZug] = useState<{ id: string; platz: Zeltplatz; ansicht: Ansicht } | null>(null);
+  const abbruch = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const el = huelle.current;
+    if (!el) return;
+    const beobachter = new ResizeObserver(([eintrag]) => setBreitePx(eintrag.contentRect.width));
+    beobachter.observe(el);
+    return () => beobachter.disconnect();
+  }, []);
+  useEffect(() => () => abbruch.current?.(), []);
+
+  const platz = bild ?? wiese;
+  const ruhend = useMemo(() => ansichtFuer(umriss, platz, breitePx || 600, hoechstens), [umriss, platz, breitePx, hoechstens]);
+  // Beim Ziehen bleibt der Ausschnitt stehen, sonst liefe der Plan unter dem Finger weg.
+  const ansicht = zug?.ansicht ?? ruhend;
+  const stand = zug ? { ...plaetze, [zug.id]: zug.platz } : plaetze;
+  const auswahl = zelte.find((z) => z.id === gewaehlt);
+
+  const beginne = useCallback((id: string, art: "schieben" | "drehen", e: PointerEvent) => {
+    if (!onVersetzt || (e.pointerType === "mouse" && e.button !== 0)) return;
     e.preventDefault();
     e.stopPropagation();
-    setDragging({ id, mode: "rotate" });
-  };
+    const anfang = plaetze[id];
+    const flaeche = huelle.current!.querySelector("svg")!.getBoundingClientRect();
+    const mitte = {
+      x: flaeche.left + RAND + (anfang.cx - ruhend.minX) * ruhend.jeMeter,
+      y: flaeche.top + RAND + (anfang.cy - ruhend.minY) * ruhend.jeMeter,
+    };
+    const start = { x: e.clientX, y: e.clientY };
+    let ziel = anfang;
+    let bewegt = false;
 
-  const beimZiehen = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!dragging) return;
-    const pt = getSVGPoint(e);
-    const shiftKey = e.shiftKey;
-    setPositions((prev) => {
-      const cur = prev[dragging.id];
-      if (!cur) return prev;
-      if (dragging.mode === "move") {
-        return { ...prev, [dragging.id]: { ...cur, x: pt.x - dragOffset.dx, y: pt.y - dragOffset.dy } };
+    const bewege = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      if (!bewegt && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 4) return;
+      bewegt = true;
+      if (art === "schieben") {
+        const grenze = (wert: number, von: number, laenge: number) =>
+          Math.min(von + laenge + RAND / ruhend.jeMeter, Math.max(von - RAND / ruhend.jeMeter, wert));
+        ziel = {
+          ...anfang,
+          cx: Math.round(grenze(anfang.cx + (ev.clientX - start.x) / ruhend.jeMeter, ruhend.minX, ruhend.breite) * 10) / 10,
+          cy: Math.round(grenze(anfang.cy + (ev.clientY - start.y) / ruhend.jeMeter, ruhend.minY, ruhend.tiefe) * 10) / 10,
+        };
+      } else {
+        const grad = (Math.atan2(ev.clientY - mitte.y, ev.clientX - mitte.x) * 180) / Math.PI + 90;
+        const schritt = ev.shiftKey ? 1 : 5;
+        ziel = { ...anfang, winkel: (((Math.round(grad / schritt) * schritt) % 360) + 360) % 360 };
       }
-      const item = items.find((i) => i.id === dragging.id);
-      if (!item) return prev;
-      const dims = getBaseDimensions(item);
-      const cx = cur.x + dims.w / 2;
-      const cy = cur.y + dims.h / 2;
-      // Griff sitzt oberhalb der Mitte -> +90°, damit 0° = nach oben
-      let deg = (Math.atan2(pt.y - cy, pt.x - cx) * 180) / Math.PI + 90;
-      const step = shiftKey ? 1 : 5;
-      deg = Math.round(deg / step) * step;
-      deg = ((deg % 360) + 360) % 360;
-      return { ...prev, [dragging.id]: { ...cur, angle: deg, rotated: undefined } };
-    });
+      setZug({ id, platz: ziel, ansicht: ruhend });
+    };
+    const ende = (ev: globalThis.PointerEvent) => {
+      if (ev.pointerId !== e.pointerId) return;
+      abbruch.current?.();
+      if (ev.type === "pointercancel") return;
+      if (!bewegt && art === "drehen") ziel = { ...anfang, winkel: (anfang.winkel + 45) % 360 };
+      if (ziel !== anfang) onVersetzt(id, ziel);
+    };
+    abbruch.current?.();
+    abbruch.current = () => {
+      window.removeEventListener("pointermove", bewege);
+      window.removeEventListener("pointerup", ende);
+      window.removeEventListener("pointercancel", ende);
+      abbruch.current = null;
+      setZug(null);
+    };
+    window.addEventListener("pointermove", bewege);
+    window.addEventListener("pointerup", ende);
+    window.addEventListener("pointercancel", ende);
+    setGewaehlt(id);
+  }, [onVersetzt, plaetze, ruhend]);
+
+  const perTaste = (z: TentItem) => (e: KeyboardEvent) => {
+    const p = plaetze[z.id];
+    const schritt = e.shiftKey ? 0.1 : 0.5;
+    const ziel: Record<string, Zeltplatz> = {
+      ArrowLeft: { ...p, cx: p.cx - schritt }, ArrowRight: { ...p, cx: p.cx + schritt },
+      ArrowUp: { ...p, cy: p.cy - schritt }, ArrowDown: { ...p, cy: p.cy + schritt },
+      ...(z.shape === "rect" && { r: { ...p, winkel: (p.winkel + 15) % 360 } }),
+    };
+    if (e.key === "Escape") setGewaehlt(null);
+    else if (ziel[e.key]) onVersetzt?.(z.id, ziel[e.key]);
+    else return;
+    e.preventDefault();
   };
 
-  const endeZiehen = () => {
-    if (dragging && onPositionsChange) {
-      onPositionsChange(positions);
-    }
-    setDragging(null);
-  };
-
-  const totalW = (bounds.maxX - bounds.minX - 2).toFixed(1);
-  const totalH = (bounds.maxY - bounds.minY - 2).toFixed(1);
+  const liste = nummerierte(zelte, plaetze, ruhend.jeMeter);
+  const p = auswahl && stand[auswahl.id];
 
   return (
     <div>
-      <svg
-        ref={svgRef}
-        viewBox={`${bounds.minX} ${bounds.minY} ${vbW} ${vbH}`}
-        className="w-full border rounded bg-muted/30 cursor-crosshair select-none tent-visualizer-svg"
-        // touch-none: Ohne das scrollt die Seite mit, statt das Zelt zu ziehen.
-        style={{ maxHeight, touchAction: dragging ? "none" : undefined }}
-        onPointerMove={beimZiehen}
-        onPointerUp={endeZiehen}
-        onPointerLeave={endeZiehen}
-        onPointerCancel={endeZiehen}
+      <div
+        ref={huelle}
+        className="lagerplan-flaeche"
+        style={{ position: "relative" }}
+        onPointerDown={(e) => { if (!(e.target as Element).closest("[data-zelt]")) setGewaehlt(null); }}
       >
-        <rect
-          x={bounds.minX} y={bounds.minY} width={vbW} height={vbH}
-          fill="none" stroke="hsl(var(--border))" strokeWidth={0.2} strokeDasharray="1 1"
+        <Zeichnung
+          zelte={zelte} plaetze={stand} umriss={umriss} ansicht={ansicht} wiese={wiese} bild={bild} eng={eng} gewaehlt={gewaehlt}
+          onWaehle={onVersetzt && setGewaehlt}
+          onZelt={onVersetzt && ((id, e) => { if (e.pointerType !== "touch") beginne(id, "schieben", e); })}
         />
-        {mapImageUrl && imageSize && mapScale && (
-          <image
-            href={mapImageUrl}
-            x={0}
-            y={0}
-            width={imageSize.width / mapScale}
-            height={imageSize.height / mapScale}
-            preserveAspectRatio="none"
-            className="pointer-events-none"
-            opacity={0.55}
-          />
-        )}
-        <text
-          x={bounds.minX + vbW / 2} y={bounds.minY + 0.6}
-          textAnchor="middle" fontSize={Math.max(0.4, vbW / 40)}
-          fill="hsl(var(--muted-foreground))"
-          className="select-none pointer-events-none"
-        >
-          ~{totalW}m
-        </text>
-        <text
-          x={bounds.maxX - 0.3} y={bounds.minY + vbH / 2}
-          textAnchor="middle" dominantBaseline="central"
-          fontSize={Math.max(0.4, vbH / 40)}
-          fill="hsl(var(--muted-foreground))"
-          className="select-none pointer-events-none"
-          transform={`rotate(90, ${bounds.maxX - 0.3}, ${bounds.minY + vbH / 2})`}
-        >
-          ~{totalH}m
-        </text>
-
-        {items.map((item) => {
-          const pos = positions[item.id] || { x: item.x, y: item.y };
-          const dims = getBaseDimensions(item);
-          const px = pos.x;
-          const py = pos.y;
-          const pw = dims.w;
-          const ph = dims.h;
-          const innerW = dims.innerW;
-          const innerH = dims.innerH;
-          const guyRope = item.guyRope;
-          const spacingVal = spacing;
-          const isDragged = dragging?.id === item.id;
-          const isClub = item.category !== "member";
-          const fillColor = isClub ? "hsl(var(--primary) / 0.15)" : "hsl(var(--accent) / 0.3)";
-          const strokeColor = isClub ? "hsl(var(--primary))" : "hsl(var(--accent-foreground) / 0.5)";
-          const canRotate = item.shape === "rect";
-          const angle = item.shape === "rect" ? getAngle(pos) : 0;
-          const cx = px + pw / 2;
-          const cy = py + ph / 2;
-          const fontSize = Math.max(0.4, Math.min(0.7, Math.min(pw, ph) / 8));
-          const groupTransform = angle !== 0 ? `rotate(${angle} ${cx} ${cy})` : undefined;
-
-          return (
-            <g
-              key={item.id}
-              transform={groupTransform}
-              onPointerDown={(e) => beginneZiehen(item.id, e)}
-              style={{ cursor: isDragged ? "grabbing" : "grab" }}
-            >
-              {item.shape === "circle" ? (
-                <>
-                  <ellipse
-                    cx={px + pw / 2} cy={py + ph / 2}
-                    rx={pw / 2} ry={ph / 2}
-                    fill="none" stroke="hsl(var(--border))" strokeWidth={0.15} strokeDasharray="0.5 0.5"
-                  />
-                  {guyRope > 0 && (
-                    <ellipse
-                      cx={px + pw / 2} cy={py + ph / 2}
-                      rx={(pw / 2) - spacingVal} ry={(ph / 2) - spacingVal}
-                      fill="none" stroke={strokeColor} strokeWidth={0.2} strokeDasharray="0.8 0.5" opacity={0.5}
-                    />
-                  )}
-                  <ellipse
-                    cx={px + pw / 2} cy={py + ph / 2}
-                    rx={innerW / 2} ry={innerH / 2}
-                    fill={fillColor} stroke={strokeColor} strokeWidth={0.2}
-                  />
-                </>
-              ) : (
-                <>
-                  <rect
-                    x={px} y={py} width={pw} height={ph}
-                    fill="none" stroke="hsl(var(--border))" strokeWidth={0.15} strokeDasharray="0.5 0.5" rx={0.2}
-                  />
-                  {guyRope > 0 && (
-                    <rect
-                      x={px + spacingVal} y={py + spacingVal}
-                      width={pw - 2 * spacingVal} height={ph - 2 * spacingVal}
-                      fill="none" stroke={strokeColor} strokeWidth={0.2} strokeDasharray="0.8 0.5" opacity={0.5} rx={0.2}
-                    />
-                  )}
-                  <rect
-                    x={px + guyRope + spacingVal} y={py + guyRope + spacingVal}
-                    width={innerW} height={innerH}
-                    fill={fillColor} stroke={strokeColor} strokeWidth={0.2} rx={0.3}
-                  />
-                </>
-              )}
-
-              <text
-                x={px + pw / 2} y={py + ph / 2 - fontSize * 0.3}
-                textAnchor="middle" dominantBaseline="central"
-                fontSize={fontSize} fill="hsl(var(--foreground))"
-                fontWeight={isClub ? "600" : "400"} className="select-none pointer-events-none"
-              >
-                {item.label.length > 16 ? item.label.slice(0, 14) + "…" : item.label}
-              </text>
-              <text
-                x={px + pw / 2} y={py + ph / 2 + fontSize * 0.9}
-                textAnchor="middle" dominantBaseline="central"
-                fontSize={fontSize * 0.8} fill="hsl(var(--muted-foreground))"
-                className="select-none pointer-events-none"
-              >
-                ({item.area.toFixed(1)} m²)
-              </text>
-
-              {item.shape === "rect" && innerW > 1.5 && (
-                <>
-                  <text
-                    x={px + pw / 2} y={py + guyRope + spacingVal - 0.2}
-                    textAnchor="middle" fontSize={Math.max(0.3, fontSize * 0.6)}
-                    fill="hsl(var(--muted-foreground))" className="select-none pointer-events-none"
-                  >
-                    {innerW}m
-                  </text>
-                  <text
-                    x={px + guyRope + spacingVal + innerW + 0.3} y={py + ph / 2}
-                    textAnchor="start" dominantBaseline="central"
-                    fontSize={Math.max(0.3, fontSize * 0.6)}
-                    fill="hsl(var(--muted-foreground))"
-                    className="select-none pointer-events-none"
-                    transform={`rotate(90, ${px + guyRope + spacingVal + innerW + 0.3}, ${py + ph / 2})`}
-                  >
-                    {innerH}m
-                  </text>
-                </>
-              )}
-
-              {item.shape === "circle" && innerW > 1.5 && (
-                <>
-                  <line
-                    x1={px + pw / 2 - innerW / 2} y1={py + ph / 2 + innerH / 2 + 0.2}
-                    x2={px + pw / 2 + innerW / 2} y2={py + ph / 2 + innerH / 2 + 0.2}
-                    stroke="hsl(var(--muted-foreground))" strokeWidth={0.1}
-                  />
-                  <text
-                    x={px + pw / 2} y={py + ph / 2 + innerH / 2 + 0.7}
-                    textAnchor="middle" fontSize={Math.max(0.3, fontSize * 0.6)}
-                    fill="hsl(var(--muted-foreground))" className="select-none pointer-events-none"
-                  >
-                    Ø{innerW}m
-                  </text>
-                </>
-              )}
-
-              {canRotate && (
-                <g
-                  onPointerDown={(e) => beginneDrehen(item.id, e)}
-                  style={{ cursor: "grab" }}
+        {onVersetzt && zelte.length > 0 && (
+          // So groß wie die Zeichnung und mittig wie sie: Darin liegt der Griff genau über dem Zelt.
+          <div
+            style={{
+              position: "absolute", top: 0, left: "50%", transform: "translateX(-50%)", pointerEvents: "none",
+              width: ansicht.breite * ansicht.jeMeter + 2 * RAND, height: ansicht.tiefe * ansicht.jeMeter + 2 * RAND,
+            }}
+          >
+            {zelte.map((z) => {
+              const da = z.id === gewaehlt && p;
+              const ort = da ? p : stand[z.id];
+              const breite = Math.max(44, z.w * ansicht.jeMeter);
+              const hoehe = Math.max(44, z.h * ansicht.jeMeter);
+              return (
+                <div
+                  key={z.id}
+                  data-zelt={z.id}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`${z.label}, ${zeltgroesse(z)}. Pfeiltasten verschieben${z.shape === "rect" ? ", R dreht" : ""}.`}
+                  aria-pressed={!!da}
+                  onFocus={() => setGewaehlt(z.id)}
+                  onKeyDown={perTaste(z)}
+                  onPointerDown={da ? (e) => beginne(z.id, "schieben", e) : undefined}
+                  style={{
+                    position: "absolute", width: breite, height: hoehe,
+                    left: (ort.cx - ansicht.minX) * ansicht.jeMeter + RAND - breite / 2,
+                    top: (ort.cy - ansicht.minY) * ansicht.jeMeter + RAND - hoehe / 2,
+                    transform: `rotate(${ort.winkel}deg)`,
+                    borderRadius: z.shape === "circle" ? "50%" : 6,
+                    pointerEvents: da ? "auto" : "none", touchAction: "none", cursor: zug ? "grabbing" : "grab",
+                    outline: da ? "2px solid #121212" : "none", outlineOffset: 2,
+                  }}
                 >
-                  {/* Griff-Linie von der Mitte nach oben */}
-                  <line
-                    x1={cx} y1={py}
-                    x2={cx} y2={py - 1.2}
-                    stroke="hsl(var(--primary))" strokeWidth={0.12}
-                  />
-                  <circle
-                    cx={cx} cy={py - 1.4}
-                    r={0.5} fill="hsl(var(--background))" stroke="hsl(var(--primary))" strokeWidth={0.15}
-                  />
-                  <text
-                    x={cx} y={py - 1.35}
-                    textAnchor="middle" dominantBaseline="central"
-                    fontSize={0.55} fill="hsl(var(--primary))"
-                    className="select-none pointer-events-none"
-                  >
-                    ↻
-                  </text>
-                </g>
-              )}
-            </g>
-          );
-        })}
+                  {da && z.shape === "rect" && (
+                    <span
+                      onPointerDown={(e) => beginne(z.id, "drehen", e)}
+                      title="Drehen: tippen oder ziehen"
+                      style={{ position: "absolute", left: "50%", top: -46, width: 44, height: 44, marginLeft: -22, display: "grid", placeItems: "center", touchAction: "none", cursor: "grab" }}
+                    >
+                      <span style={{ display: "grid", placeItems: "center", width: 32, height: 32, borderRadius: "50%", background: "#121212", color: "#fff" }}>
+                        <RotateCw size={17} aria-hidden />
+                      </span>
+                    </span>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
-      </svg>
-      <p className="text-xs text-muted-foreground mt-1 text-center">
-        Gesamtfläche: ~{totalW}×{totalH}m = ~{(Number(totalW) * Number(totalH)).toFixed(0)} m²
-      </p>
+      {onVersetzt && zelte.length > 0 && (
+        <p className="lagerplan-hilfe mt-2 text-center text-sm" aria-live="polite">
+          {auswahl
+            ? <><b>{auswahl.label}</b> {zeltgroesse(auswahl)}{auswahl.guyRope > 0 && `, Seile ${meter(auswahl.guyRope)} m`}</>
+            : "Zelt antippen, dann verschieben oder drehen."}
+        </p>
+      )}
+      {liste.length > 0 && (
+        <ol className="lagerplan-liste mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+          {liste.map((z, i) => <li key={z.id}><b>{i + 1}</b> {z.label}, {zeltgroesse(z)}</li>)}
+        </ol>
+      )}
+
+      {/* Fester Maßstab fürs Papier, unabhängig von der Breite des Geräts. */}
+      <div hidden data-druckplan>
+        <Zeichnung zelte={zelte} plaetze={plaetze} umriss={umriss} wiese={wiese} bild={bild} eng={new Set()} ansicht={ansichtFuer(umriss, platz, DRUCK.breite, DRUCK.hoehe)} />
+        <ol>
+          {nummerierte(zelte, plaetze, ansichtFuer(umriss, platz, DRUCK.breite, DRUCK.hoehe).jeMeter)
+            .map((z) => <li key={z.id}>{z.label}, {zeltgroesse(z)}</li>)}
+        </ol>
+      </div>
     </div>
   );
 }
+
+const DRUCK = { breite: 980, hoehe: 600 };

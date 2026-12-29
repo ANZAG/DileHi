@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { layoutCamp, DEFAULT_LAYOUT_PROFILE } from "@/components/evaluation/campLayout";
-import type { TentItem } from "@/components/evaluation/TentVisualizer";
+import { layoutCamp, DEFAULT_LAYOUT_PROFILE, type Stellflaeche } from "@/components/evaluation/campLayout";
 
 // Das Gruppenzelt wird gegen den Platz zentriert, nicht gegen die Hoehe der
 // Kuechenspalte – sonst landet es bei rund einem Viertel der Breite.
 
-const tent = (id: string, category: string, w: number, h: number): TentItem =>
-  ({ id, label: id, typeName: "", area: w * h, w, h, innerW: w, innerH: h,
-     guyRope: 0, shape: "rect", category, x: 0, y: 0 }) as TentItem;
+const tent = (id: string, category: string, w: number, h: number): Stellflaeche =>
+  ({ id, w, h, category, x: 0, y: 0 });
 
 const camp = () => [
   tent("kueche", "kitchen", 8, 5),
@@ -16,8 +14,8 @@ const camp = () => [
   ...Array.from({ length: 10 }, (_, i) => tent(`zelt${i}`, "member", 5, 5)),
 ];
 
-const byId = (items: TentItem[], id: string) => items.find((i) => i.id === id)!;
-const overlap = (a: TentItem, b: TentItem) =>
+const byId = (items: Stellflaeche[], id: string) => items.find((i) => i.id === id)!;
+const overlap = (a: Stellflaeche, b: Stellflaeche) =>
   a.x < b.x + b.w - 0.001 && a.x + a.w > b.x + 0.001 &&
   a.y < b.y + b.h - 0.001 && a.y + a.h > b.y + 0.001;
 

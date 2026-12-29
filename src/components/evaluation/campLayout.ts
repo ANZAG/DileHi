@@ -1,4 +1,12 @@
-import type { TentItem } from "./TentVisualizer";
+/** Ein Rechteck, das einen Platz bekommen soll; `x` und `y` setzt die Anordnung. */
+export interface Stellflaeche {
+  id: string;
+  category: string;
+  w: number;
+  h: number;
+  x: number;
+  y: number;
+}
 
 /**
  * Anordnung des Lagers.
@@ -22,6 +30,8 @@ export interface LayoutProfile {
   zones: Record<string, ZonePlacement>;
   /** Verhältnis Breite zu Höhe des angestrebten Platzes. */
   aspect: number;
+  /** Feste Breite des Platzes in Metern; geht vor `aspect`. */
+  fieldWidth?: number;
 }
 
 /**
@@ -55,12 +65,12 @@ const uniqueSorted = (values: number[]) => {
 
 /** Verteilt die Zelte auf dem Platz; verändert dabei die x/y-Werte der übergebenen Objekte. */
 export function layoutCamp(
-  items: TentItem[],
+  items: Stellflaeche[],
   profile: LayoutProfile = DEFAULT_LAYOUT_PROFILE
 ): void {
   if (items.length === 0) return;
 
-  const placementOf = (item: TentItem): ZonePlacement =>
+  const placementOf = (item: Stellflaeche): ZonePlacement =>
     profile.zones[item.category] ?? "around";
 
   const leftFront = items.filter((i) => placementOf(i) === "left-front");
@@ -74,7 +84,7 @@ export function layoutCamp(
   // Zelte stehen nie lückenlos; der Zuschlag bildet die Wege dazwischen ab.
   const totalArea = items.reduce((sum, t) => sum + t.w * t.h, 0) * 1.25;
   const widest = Math.max(...items.map((t) => t.w));
-  const fieldWidth = Math.max(Math.sqrt(totalArea * profile.aspect), widest);
+  const fieldWidth = Math.max(profile.fieldWidth ?? Math.sqrt(totalArea * profile.aspect), widest);
 
   const placed: Rect[] = [];
 
