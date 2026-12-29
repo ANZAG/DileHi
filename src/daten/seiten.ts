@@ -1,6 +1,6 @@
 import type { Data } from "@puckeditor/core";
 import { supabase } from "@/integrations/supabase/client";
-import { ausJson } from "@/lib/json";
+import { alsJson, ausJson } from "@/lib/json";
 import type { Tables } from "@/integrations/supabase/types";
 
 /**
@@ -19,7 +19,6 @@ export interface SitePage {
   slug: string;
   title: string;
   content: Data | null;
-  draft_content: Data | null;
   seo_description: string | null;
   seo_image_path: string | null;
   /** Titel in der Trefferliste. Leer = „Seitenname – Kurzname des Vereins“. */
@@ -33,11 +32,16 @@ export interface SitePage {
   updated_at: string;
 }
 
-/** Eine Zeile aus `site_pages`; Inhalt und Entwurf sind JSON in der Form des Editors. */
+/** Eine Seite, wie der Editor sie braucht. */
+export interface SeiteMitEntwurf extends SitePage {
+  /** Der noch nicht veröffentlichte Stand; `null`, wenn es keinen gibt oder das Recht dazu fehlt. */
+  entwurf: Data | null;
+}
+
+/** Eine Zeile aus `site_pages`; der Inhalt ist JSON in der Form des Editors. */
 const alsSeite = (z: Tables<"site_pages">): SitePage => ({
   ...z,
   content: ausJson<Data | null>(z.content),
-  draft_content: ausJson<Data | null>(z.draft_content),
 });
 
 /** Eine leere Seite – kein null, damit der Editor immer etwas zu zeigen hat. */
@@ -65,20 +69,28 @@ export async function ladeSeiteNachAdresse(slug: string): Promise<SitePage | nul
   return alt ? alsSeite(alt) : null;
 }
 
-export async function ladeSeite(id: string): Promise<SitePage | null> {
-  const { data, error } = await supabase.from("site_pages").select("*").eq("id", id).maybeSingle();
+/** Eine Seite samt Entwurf, für den Editor. */
+export async function ladeSeite(id: string): Promise<SeiteMitEntwurf | null> {
+  const { data, error } = await supabase
+    .from("site_pages")
+    .select("*, site_page_drafts(content)")
+    .eq("id", id)
+    .maybeSingle();
   if (error) throw error;
-  return data ? alsSeite(data) : null;
+  if (!data) return null;
+  const { site_page_drafts: entwurf, ...zeile } = data;
+  return { ...alsSeite(zeile), entwurf: entwurf ? ausJson<Data>(entwurf.content) : null };
 }
 
 /**
  * Zwischenstand sichern, ohne zu veröffentlichen.
  *
  * Wer eine Seite umbaut, soll sie in Ruhe umbauen können, ohne dass Besucher
- * dabei zusehen. Deshalb liegen Entwurf und Veröffentlichtes nebeneinander.
+ * dabei zusehen. Der Entwurf liegt in einer eigenen Tabelle: Eine
+ * veröffentlichte Zeile in `site_pages` liest jeder Besucher ganz.
  */
 export async function sichereEntwurf(id: string, content: Data) {
-  const { error } = await supabase.from("site_pages").update({ draft_content: content }).eq("id", id);
+  const { error } = await supabase.from("site_page_drafts").upsert({ page_id: id, content: alsJson(content) });
   if (error) throw error;
 }
 
@@ -87,12 +99,14 @@ export async function veroeffentlicheSeite(id: string, content: Data) {
     .from("site_pages")
     .update({
       content,
-      draft_content: content,
       is_published: true,
       published_at: new Date().toISOString(),
     })
     .eq("id", id);
   if (error) throw error;
+  // Sonst zeigte der Editor beim nächsten Öffnen wieder den überholten Entwurf.
+  const { error: entwurfFehler } = await supabase.from("site_page_drafts").delete().eq("page_id", id);
+  if (entwurfFehler) throw entwurfFehler;
 }
 
 export async function nimmSeiteZurueck(id: string) {
@@ -161,7 +175,6 @@ export async function legeSeiteAn(input: { slug: string; title: string }) {
     .insert({
       slug: input.slug,
       title: input.title,
-      draft_content: LEERE_SEITE,
       is_published: false,
     })
     .select()

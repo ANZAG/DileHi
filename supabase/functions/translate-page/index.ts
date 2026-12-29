@@ -73,7 +73,7 @@ Deno.serve(async (req) => {
       if (typeof body?.pageId !== "string" || !body.pageId) throw new Error("pageId erforderlich");
       const { data: seite, error } = await adminClient
         .from("site_pages")
-        .select("id, title, content, draft_content, seo_title, seo_description")
+        .select("id, title, content, seo_title, seo_description, site_page_drafts(content)")
         .eq("id", body.pageId)
         .maybeSingle();
       if (error) throw new Error(error.message);
@@ -81,7 +81,8 @@ Deno.serve(async (req) => {
 
       // Übersetzt wird, was online steht. Eine Seite, die noch nie
       // veröffentlicht wurde, hat nur ihren Entwurf.
-      const deutsch = { ...seite, content: seite.content ?? seite.draft_content };
+      const entwurf = seite.site_page_drafts as unknown as { content: unknown } | null;
+      const deutsch = { ...seite, content: seite.content ?? entwurf?.content };
       const texte = seiteZerlegen(deutsch) as Uebersetzbar[];
       const original = Object.fromEntries(texte.map((t) => [t.schluessel, t.text]));
       const bericht: Record<string, { texte: number; zeichen: number }> = {};
