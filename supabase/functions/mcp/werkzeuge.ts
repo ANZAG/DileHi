@@ -117,7 +117,8 @@ const terminAnlegen: Werkzeug<Anmeldung> = {
 const ankuendigungSchreiben: Werkzeug<Anmeldung> = {
   name: "ankuendigung_schreiben",
   description:
-    "Stellt eine Ankündigung auf die Pinnwand des Mitgliederbereichs. Alle Mitglieder sehen sie sofort, " +
+    "Stellt eine Ankündigung auf die Pinnwand des Mitgliederbereichs; das darf nur, wer die Pinnwand betreut. " +
+    "Alle Mitglieder sehen sie sofort, " +
     "deshalb den Text vorher zeigen und bestätigen lassen. Der Text darf Markdown enthalten.",
   inputSchema: {
     type: "object",
@@ -129,6 +130,11 @@ const ankuendigungSchreiben: Werkzeug<Anmeldung> = {
   },
   annotations: { readOnlyHint: false, destructiveHint: false },
   async ausfuehren(e, k) {
+    // Die Datenbank lehnt es ohne das Recht ebenfalls ab; so bekommt Claude
+    // eine Antwort, die es dem Mitglied erklären kann.
+    if (!(await hatEinesDerRechte(k.admin, k.user.id, ["announcements.moderate"]))) {
+      throw new Error("Ankündigungen schreibt nur, wer die Pinnwand betreuen darf (meist der Vorstand).");
+    }
     const titel = text(e, "titel", ANKUENDIGUNG.titel);
     const { error } = await k.alsNutzer.from("announcements").insert({
       title: titel,
