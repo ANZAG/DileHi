@@ -3,7 +3,7 @@ import { leinwandFreigeben } from "./leinwand";
 import { createWorker, OEM, PSM, type Worker } from "tesseract.js";
 import type { Wort } from "./pdf";
 import { seitentextAufraeumen, spracheRaten } from "./text";
-import { lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, streifenLesbarkeit, zaehltFuerLesbarkeit } from "./pruefung";
+import { lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, sicherheitKurz, streifenLesbarkeit } from "./pruefung";
 
 /**
  * Texterkennung im Browser, mit Tesseract.
@@ -269,16 +269,17 @@ export async function erkennenMitGegenprobe(bild: Blob, breite: number, schrift:
 const SCHAERFE_STREIFEN: [number, number][] = [[0.28, 0.46], [0.64, 0.82]];
 
 /**
- * Ein Streifen der Seite als Leinwand, wahlweise um 90° oder 270° gedreht
- * (dann ein Streifen über die Breite der Seite).
+ * Ein Streifen der Seite als Leinwand, wahlweise gedreht (bei 90° und 270°
+ * ein Streifen über die Breite der Seite).
  */
-function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 | 270): HTMLCanvasElement {
+function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 | 180 | 270): HTMLCanvasElement {
   const { width: b, height: h } = bmp;
   const c = document.createElement("canvas");
   const ctx = () => c.getContext("2d")!;
-  if (grad === 0) {
+  if (grad === 0 || grad === 180) {
     const y0 = Math.round(h * von), y1 = Math.round(h * bis);
     c.width = b; c.height = y1 - y0;
+    if (grad === 180) ctx().setTransform(-1, 0, 0, -1, b, y1 - y0);
     ctx().drawImage(bmp, 0, y0, b, y1 - y0, 0, 0, b, y1 - y0);
     return c;
   }
@@ -291,6 +292,49 @@ function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 |
   k.drawImage(bmp, 0, 0);
   return c;
 }
+
+type GelesenesWort = { text: string; sicherheit: number };
+
+/** Einen Bereich der Seite lesen, wahlweise gedreht. */
+async function bereichLesen(worker: Worker, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<GelesenesWort[]> {
+  const c = streifen(bmp, bereich, grad);
+  try {
+    const { data } = await worker.recognize(c, {}, { text: false, blocks: true });
+    const woerter: GelesenesWort[] = [];
+    for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
+      if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence });
+    }
+    return woerter;
+  } finally {
+    leinwandFreigeben(c);
+  }
+}
+
+/**
+ * Bestätigt den Verdacht aus `stehtAufDemKopf`, indem es die Seite aufrecht
+ * und gedreht liest. Die Messung an den Zeilen irrt sich auf verwackelten
+ * Seiten und solchen mit wenigen Zeilen; ein falsches Drehen nähme alle
+ * folgenden Aufnahmen mit.
+ *
+ * @returns `true` nur, wenn sich die Seite gedreht deutlich besser liest.
+ */
+export async function kopfstandBestaetigen(bild: Blob, schrift: Schrift): Promise<boolean> {
+  const worker = await arbeiterFuer(schrift, 0);
+  const bmp = await createImageBitmap(bild);
+  try {
+    const mittel = (w: GelesenesWort[]) => sicherheitKurz(w) ?? 0;
+    const aufrecht = mittel(await bereichLesen(worker, bmp, [0, 1], 0));
+    if (aufrecht >= KOPF_SICHER) return false;
+    const gedreht = mittel(await bereichLesen(worker, bmp, [0, 1], 180));
+    return gedreht >= LESBAR_GRENZE && gedreht >= aufrecht + KOPF_VORSPRUNG;
+  } finally {
+    bmp.close();
+  }
+}
+
+/** Wer aufrecht so gut liest, steht nicht auf dem Kopf. */
+const KOPF_SICHER = 70;
+const KOPF_VORSPRUNG = 15;
 
 /**
  * Wie gut liest sich eine aufbereitete Textseite – schnell genug für jede
@@ -306,24 +350,9 @@ export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number)
   const worker = await arbeiterFuer(schrift, 0);
   const bmp = await createImageBitmap(bild);
   try {
-    let gefunden = 0;
-    const lies = async (grad: 0 | 90 | 270, bereiche = SCHAERFE_STREIFEN) => {
+    const lies = async (grad: 0 | 90 | 270) => {
       const werte: (number | null)[] = [];
-      gefunden = 0;
-      for (const s of bereiche) {
-        const c = streifen(bmp, s, grad);
-        try {
-          const { data } = await worker.recognize(c, {}, { text: false, blocks: true });
-          const woerter: { text: string; sicherheit: number }[] = [];
-          for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
-            if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence });
-          }
-          werte.push(lesbarkeit(woerter));
-          gefunden += woerter.filter(zaehltFuerLesbarkeit).length;
-        } finally {
-          leinwandFreigeben(c);
-        }
-      }
+      for (const s of SCHAERFE_STREIFEN) werte.push(lesbarkeit(await bereichLesen(worker, bmp, s, grad)));
       return werte;
     };
     let aufrecht = await lies(0);
@@ -331,8 +360,9 @@ export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number)
     // oder so verwackelt, dass die Erkennung fast nichts findet. Dann die
     // ganze Seite.
     if (aufrecht.every((w) => w === null)) {
-      aufrecht = await lies(0, [[0, 1]]);
-      if (aufrecht[0] === null) return lesbarkeitOhneText(gefunden, tinte);
+      const ganz = await bereichLesen(worker, bmp, [0, 1], 0);
+      aufrecht = [lesbarkeit(ganz)];
+      if (aufrecht[0] === null) return lesbarkeitOhneText(ganz, tinte);
     }
     const wert = streifenLesbarkeit(aufrecht);
     if (wert === null || wert >= LESBAR_GRENZE) return wert;

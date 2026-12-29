@@ -1,9 +1,11 @@
 import { anmeldung } from "../_shared/authz.ts";
+import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { corsHeaders } from "../_shared/http.ts";
 
 /**
  * Stösst die GitHub-Action „Quellen nachbearbeiten“ sofort an, wenn der
- * Scanner einen Auftrag hinterlegt hat (Seiten ersetzen, Text lesen).
+ * Scanner einen Auftrag hinterlegt hat (PDF eines Buches
+ * bauen, Seiten ersetzen, Text lesen).
  * Geplante Läufe startet GitHub oft erst Stunden zu spät; der Zeitplan in
  * quellen.yml bleibt nur der Rückhalt.
  *
@@ -34,11 +36,13 @@ Deno.serve(async (req) => {
   if (!token || !repo) return antwort(200, { angestossen: false, grund: "nicht eingerichtet" });
 
   // Ohne Auftrag kein Lauf: Sonst liesse sich die Action beliebig oft starten.
-  const [seiten, text] = await Promise.all([
+  const [seiten, text, buecher] = await Promise.all([
     wer.admin.from("source_page_jobs").select("id", { count: "exact", head: true }).is("error", null),
     wer.admin.from("source_text_jobs").select("file_key", { count: "exact", head: true }).is("tried_at", null),
+    wer.admin.from("scan_projects").select("finish_requested_at, finish_failed_at").not("finish_requested_at", "is", null),
   ]);
-  if ((seiten.count ?? 0) + (text.count ?? 0) === 0) return antwort(200, { angestossen: false, grund: "kein Auftrag" });
+  const wartet = (seiten.count ?? 0) + (text.count ?? 0) > 0 || ((buecher.data ?? []) as Buchabgabe[]).some(buchWartet);
+  if (!wartet) return antwort(200, { angestossen: false, grund: "kein Auftrag" });
 
   const github = (pfad: string, init: RequestInit = {}) =>
     fetch(`https://api.github.com/repos/${repo}/actions/workflows/${WORKFLOW}${pfad}`, {

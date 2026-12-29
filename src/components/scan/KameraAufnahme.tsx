@@ -48,6 +48,8 @@ interface Props {
   auftrag?: { text: string; onAbbrechen?: () => void };
   /** Die letzte Aufnahme ist unscharf: anbieten, sie gleich zu ersetzen. */
   warnung?: { text: string; onErsetzen: () => void; onSchliessen: () => void };
+  /** Im Vollbild verdeckt die Kamera die Seite: Was dort als Fehler steht, muss hier zu sehen sein. */
+  meldung?: { text: string; onSchliessen?: () => void };
 }
 
 /** Was Chrome und Edge bei vielen Webcams zusätzlich können; nicht in lib.dom. */
@@ -101,6 +103,34 @@ function useSichtbarerBereich(an: boolean) {
   return sicht;
 }
 
+/**
+ * Hält den Bildschirm an, solange die Kamera im Vollbild läuft. Der Browser
+ * gibt die Sperre beim Wechsel der App von selbst frei, deshalb wird sie
+ * danach neu geholt.
+ */
+function useWachBleiben(an: boolean) {
+  useEffect(() => {
+    if (!an || !("wakeLock" in navigator)) return;
+    let aktiv = true;
+    let sperre: WakeLockSentinel | null = null;
+    const holen = async () => {
+      if (document.visibilityState !== "visible") return;
+      try {
+        const neu = await navigator.wakeLock.request("screen");
+        if (aktiv) sperre = neu;
+        else void neu.release();
+      } catch { /* etwa im Stromsparmodus: dann ohne */ }
+    };
+    void holen();
+    document.addEventListener("visibilitychange", holen);
+    return () => {
+      aktiv = false;
+      document.removeEventListener("visibilitychange", holen);
+      void sperre?.release().catch(() => undefined);
+    };
+  }, [an]);
+}
+
 /** Seitenverhältnis b:h in w × h einpassen – ganz sichtbar (contain) oder füllend (cover). */
 function einpassen(b: number, h: number, w: number, hh: number, fuellen: boolean) {
   if (!b || !h || !w || !hh) return null;
@@ -131,13 +161,15 @@ function Umschalter<T extends string>({ wert, optionen, onWahl }: {
   );
 }
 
-export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl, letzteSeite, vollbild, onVollbild, handy = false, auftrag, warnung }: Props) {
+export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl, letzteSeite, vollbild, onVollbild, handy = false, auftrag, warnung, meldung }: Props) {
   const video = useRef<HTMLVideoElement>(null);
   const vorschau = useRef<HTMLCanvasElement>(null);
   const buehne = useRef<HTMLDivElement>(null);
   const [geraete, setGeraete] = useState<MediaDeviceInfo[]>([]);
   const [geraet, setGeraet] = useState<string>(() => erinnern(KAMERA_MERKER) ?? "");
   const [strom, setStrom] = useState<MediaStream | null>(null);
+  /** Hochgezählt, um die Kamera neu zu öffnen, wenn das System sie beendet hat. */
+  const [anlauf, setAnlauf] = useState(0);
   const [fehler, setFehler] = useState<string | null>(null);
   const [aufloesung, setAufloesung] = useState<string>("");
   const [automatisch, setAutomatisch] = useState(false);
@@ -232,7 +264,28 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
       offen?.getTracks().forEach((t) => t.stop());
       setStrom(null);
     };
-  }, [geraet]);
+  }, [geraet, anlauf]);
+
+  // Nach einem Anruf, einer anderen App oder dem Sperrbildschirm ist die
+  // Kamera oft beendet oder angehalten; das letzte Bild bliebe sonst stehen.
+  useEffect(() => {
+    const spur = strom?.getVideoTracks()[0];
+    if (!spur) return;
+    const neu = () => { if (document.visibilityState === "visible") setAnlauf((n) => n + 1); };
+    const zurueck = () => {
+      if (document.visibilityState !== "visible") return;
+      if (spur.readyState === "ended") neu();
+      else void video.current?.play().catch(() => undefined);
+    };
+    spur.addEventListener("ended", neu);
+    document.addEventListener("visibilitychange", zurueck);
+    return () => {
+      spur.removeEventListener("ended", neu);
+      document.removeEventListener("visibilitychange", zurueck);
+    };
+  }, [strom]);
+
+  useWachBleiben(vollbild && strom !== null);
 
   useEffect(() => {
     const v = video.current;
@@ -365,7 +418,8 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     ausloeser.current.aufgenommen();
     const roh = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
     leinwandFreigeben(c);
-    if (roh) onAufnahme(roh);
+    if (roh) { setFehler(null); onAufnahme(roh); }
+    else setFehler("Das letzte Foto ging verloren, der Speicher des Geräts reichte nicht. Schliesse andere Programme und nimm die Seite noch einmal auf.");
   }, [onAufnahme]);
 
   useEffect(() => {
@@ -445,7 +499,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     onZuschnitt(lageAuto ? { ...z, drehungVersatz: ((zuschnitt.drehungVersatz ?? 0) + 90) % 360 } : z);
   };
 
-  const randText = !randAuto ? null : randGefunden === null ? "Suche Buch …" : randGefunden ? "Buch gefunden" : "Kein Buch erkannt – Rahmen von Hand ziehen";
+  const randText = !randAuto ? null : randGefunden === null ? "Suche Buch …" : randGefunden ? "Buch gefunden" : "Kein Buch erkannt – dunkles Tuch unterlegen oder Rahmen ziehen";
   /**
    * Hochkant füllt das Kamerabild den Bildschirm wie beim iPhone. Quer wäre
    * dann oben und unten ein Stück vom Buch abgeschnitten (mit den Ecken des
@@ -595,6 +649,14 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
                 <button type="button" onClick={auftrag.onAbbrechen} className="rounded-full bg-black/25 px-2 py-0.5 text-xs">Abbrechen</button>
               )}
             </span>
+          )}
+          {meldung && (
+            <div role="alert" className="pointer-events-auto mx-3 flex items-start gap-2 rounded-xl bg-red-700 text-white text-sm px-3 py-2 shadow max-w-md">
+              <span>{meldung.text}</span>
+              {meldung.onSchliessen && (
+                <button type="button" onClick={meldung.onSchliessen} aria-label="Meldung schliessen" className="shrink-0 px-1.5">✕</button>
+              )}
+            </div>
           )}
           {warnung && (
             <span className="pointer-events-auto inline-flex items-center gap-2 rounded-full bg-amber-500 text-black text-sm font-medium pl-3 pr-1 py-1 shadow">

@@ -13,7 +13,7 @@ import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchAbgeben, buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
-import { buchHolen, buchLoeschen, dateienHolen, eigenerStand, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
+import { buchHolen, buchLoeschen, dateienHolen, rohHolen, Sicherung, type SicherungsStand } from "@/lib/scan/sicherung";
 import { LESBAR_GRENZE, pruefungFuer, seitePruefen } from "@/lib/scan/pruefung";
 import { WeicheWahl } from "@/components/scan/WeicheWahl";
 import { useTexterkennung } from "@/components/scan/useTexterkennung";
@@ -24,11 +24,11 @@ import { buchTitel } from "@/lib/scan/buchPdf";
 import { STANDARD_VIERECK, type Viereck } from "@/lib/scan/geometrie";
 import { seitenFinden } from "@/lib/scan/seitenFinden";
 import { leinwandFreigeben, vorschauBild } from "@/lib/scan/leinwand";
-import { ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
+import { kopfstandBestaetigen, ocrBeenden, schaerfeLesen, SCHRIFT_NAME, type Schrift, type SchriftWahl } from "@/lib/scan/ocr";
 import { nachName } from "@/lib/scan/ordner";
 import { ersetzenIn, seitenBezeichnung, type ErsetzenZiel } from "@/lib/scan/ersetzen";
 import {
-  allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, textLaden, textLoeschen, textSpeichern,
+  allesLoeschen, dateiLaden, dateiLoeschen, dateiSpeichern, neueKennung, sitzungLaden, sitzungSpeichern, speicherBehalten, textLaden, textLoeschen, textSpeichern, verwaisteLoeschen,
   type Aufnahme, type Sitzung, type Weiche,
 } from "@/lib/scan/speicher";
 import { seitenAusAufnahme, type Zuschnitt } from "@/lib/scan/verarbeitung";
@@ -166,6 +166,12 @@ const Scannen = () => {
   /** Die letzte Aufnahme ist unscharf: in der Kamera gleich anbieten, sie zu ersetzen. */
   const [warnung, setWarnung] = useState<{ aufnahmeId: string; text: string } | null>(null);
   const kette = useRef<Promise<void>>(Promise.resolve());
+  /**
+   * Zählt weiter, sobald ein anderes Buch an die Stelle des bisherigen tritt.
+   * Aufnahmen, die dann noch verarbeitet werden, gehören zum alten Buch und
+   * dürfen nicht im neuen landen.
+   */
+  const buchRunde = useRef(0);
   /** Die Schärfeprüfung liest eine Aufnahme nach der anderen, neben der Verarbeitung her. */
   const schaerfeKette = useRef<Promise<void>>(Promise.resolve());
   /** Schrift, in der sich das Buch bei der Schärfeprüfung lesen liess, solange die Texterkennung keine bestimmt hat. */
@@ -265,35 +271,52 @@ const Scannen = () => {
 
   useEffect(() => () => sicherung.current?.beenden(), []);
 
-  // Angefangene Bücher anbieten, solange hier keines liegt; liegt eines hier,
-  // nachsehen, ob es auf einem anderen Gerät weiterging.
+  // Angefangene Bücher anbieten, solange hier keines liegt.
   const leer = sitzung !== null && sitzung.aufnahmen.length === 0;
-  const projektHier = sitzung?.projekt;
   useEffect(() => {
     if (fileStorage !== "sharepoint" || sitzung === null) return;
+    if (!leer) { setBuecher([]); return; }
     let aktiv = true;
-    void (async () => {
-      const alle = await offeneBuecher().catch(() => [] as OffenesBuch[]);
-      if (!aktiv) return;
-      if (leer) return setBuecher(alle);
-      setBuecher([]);
-      if (!projektHier) return;
-      const dort = alle.find((b) => b.id === projektHier);
-      const hier = await eigenerStand(projektHier);
-      if (aktiv && dort && hier && dort.geaendert > hier) setAnderswo(dort);
-    })();
+    void offeneBuecher().catch(() => [] as OffenesBuch[]).then((alle) => { if (aktiv) setBuecher(alle); });
     return () => { aktiv = false; };
-  }, [fileStorage, leer, projektHier]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [fileStorage, leer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (sitzung && !leer) void speicherBehalten(); }, [leer]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Die Sicherung merkt, wenn es auf einem anderen Gerät weiterging.
+  const projektHier = sitzung?.projekt;
+  const gingWeiter = sicherungsStand?.anderswo === true;
+  useEffect(() => {
+    if (!gingWeiter || !projektHier) { setAnderswo(null); return; }
+    let aktiv = true;
+    void offeneBuecher().catch(() => [] as OffenesBuch[]).then((alle) => {
+      const ohneNetz: OffenesBuch = { id: projektHier, titel: "", seiten: 0, geraet: null, geaendert: "", abgegeben: false, fehler: null };
+      if (aktiv) setAnderswo(alle.find((b) => b.id === projektHier) ?? ohneNetz);
+    });
+    return () => { aktiv = false; };
+  }, [gingWeiter, projektHier]);
+
+  const hierWeitermachen = async () => {
+    try {
+      await sicherung.current?.hierWeiter();
+      setAnderswo(null);
+    } catch (err) {
+      setFehler(`Das ging gerade nicht: ${err instanceof Error ? err.message : String(err)}`);
+    }
+  };
 
   const buchFortsetzen = async (projekt: string) => {
     setBuchLaedt(0);
-    setAnderswo(null);
     try {
+      const geholt = await buchHolen(projekt, setBuchLaedt);
+      buchRunde.current++;
       sicherung.current?.beenden();
       sicherung.current = null;
-      await allesLoeschen();
+      setSicherungsStand(null);
+      setAnderswo(null);
+      await sitzungSpeichern(geholt).catch(() => undefined);
+      await verwaisteLoeschen(geholt);
       bilderVergessen([...bilder.keys()]);
-      const geholt = await buchHolen(projekt, setBuchLaedt);
       setBuecher([]);
       setFertig(null);
       setSitzung(geholt);
@@ -448,13 +471,31 @@ const Scannen = () => {
     });
   };
 
+  /** Bestätigt die Texterkennung den Kopfstand? Gelesen wird die Seite mit den deutlichsten Zeilen. */
+  const kopfstandGelesen = async (seiten: Aufnahme["seiten"]) => {
+    const messbar = seiten.filter((x) => x.befund?.aufrecht !== undefined);
+    const seite = messbar.sort((a, b) => a.befund!.aufrecht! - b.befund!.aufrecht!)[0];
+    const bild = seite && (await dateiLaden(seite.bildId));
+    if (!bild) return false;
+    const s = sitzungRef.current;
+    const schrift = s?.schriftWahl && s.schriftWahl !== "auto" ? s.schriftWahl : s?.schrift;
+    return kopfstandBestaetigen(bild, schrift ?? schaerfeSchrift.current).catch(() => false);
+  };
+
+  /** Dateien einer Aufnahme löschen, deren Buch inzwischen verworfen ist. */
+  const nichtMehrGebraucht = async (rohId: string, seiten: Aufnahme["seiten"]) => {
+    await dateiLoeschen(rohId);
+    for (const x of seiten) await dateiLoeschen(x.bildId);
+    bilderVergessen(seiten.map((x) => x.bildId));
+  };
+
   /**
    * Seiten einer frischen Aufnahme, die auf dem Kopf steht, gleich gedreht
-   * neu machen – ohne auf die Texterkennung zu warten. Bei einer Doppelseite
-   * stimmt damit auch die Reihenfolge der beiden Hälften wieder.
+   * neu machen. Bei einer Doppelseite stimmt damit auch die Reihenfolge der
+   * beiden Hälften wieder.
    */
   const aufrechtMachen = async (roh: Blob, zuschnitt: Zuschnitt, seiten: Aufnahme["seiten"]) => {
-    if (!stehtAufDemKopf(seiten.map((x) => x.befund))) return { zuschnitt, seiten, ausgerichtet: false };
+    if (!stehtAufDemKopf(seiten.map((x) => x.befund)) || !(await kopfstandGelesen(seiten))) return { zuschnitt, seiten, ausgerichtet: false };
     const gedreht = zuschnittDrehen(zuschnitt, 180);
     const neu = await seitenMachen(roh, gedreht);
     for (const x of seiten) await dateiLoeschen(x.bildId);
@@ -467,13 +508,16 @@ const Scannen = () => {
   /** `vorher`: den Zuschnitt erst in der Reihe bestimmen (Rand eines übernommenen Fotos). */
   const aufnahmeHinzufuegen = (roh: Blob, zuschnittFest: Zuschnitt, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>) => {
     setInArbeit((n) => n + 1);
+    const runde = buchRunde.current;
     kette.current = kette.current.then(async () => {
       try {
+        if (runde !== buchRunde.current) return;
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
         const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
         const { seiten } = fertig;
+        if (runde !== buchRunde.current) return await nichtMehrGebraucht(rohId, seiten);
         const id = neueKennung();
         const aufnahme: Aufnahme = { id, rohId, zuschnitt: fertig.zuschnitt, seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
         aendern((s) => ({ ...s, aufnahmen: [...s.aufnahmen, aufnahme] }));
@@ -543,13 +587,16 @@ const Scannen = () => {
   /** Eine neue Aufnahme an die Stelle einer alten (oder einer ihrer Seiten) setzen. */
   const aufnahmeErsetzen = (roh: Blob, zuschnittFest: Zuschnitt, ziel: ErsetzenZiel, vorher?: (z: Zuschnitt) => Promise<Zuschnitt>) => {
     setInArbeit((n) => n + 1);
+    const runde = buchRunde.current;
     kette.current = kette.current.then(async () => {
       try {
+        if (runde !== buchRunde.current) return;
         const zuschnitt = vorher ? await vorher(zuschnittFest) : zuschnittFest;
         const rohId = neueKennung();
         await dateiSpeichern(rohId, roh);
         const fertig = await aufrechtMachen(roh, zuschnitt, await seitenMachen(roh, zuschnitt));
         const neu: Aufnahme = { id: neueKennung(), rohId, zuschnitt: fertig.zuschnitt, seiten: fertig.seiten, stand: VERARBEITUNG_STAND, ...(fertig.ausgerichtet ? { ausgerichtet: true } : {}) };
+        if (runde !== buchRunde.current) return await nichtMehrGebraucht(rohId, fertig.seiten);
         const s = sitzungRef.current;
         const e = s ? ersetzenIn(s.aufnahmen, ziel, neu) : null;
         if (!e) {
@@ -867,6 +914,7 @@ const Scannen = () => {
 
   const neuAnfangen = async () => {
     setVerwerfenFragen(false);
+    buchRunde.current++;
     sicherungLoeschen(sitzung?.projekt);
     await allesLoeschen();
     bilderVergessen([...bilder.keys()]);
@@ -1020,7 +1068,7 @@ const Scannen = () => {
       {anderswo && (
         <div className="mb-6 p-3 rounded-lg border border-primary/40 bg-primary/5 text-sm flex flex-wrap items-center gap-3">
           <span className="flex-1">
-            Mit diesem Buch ging es auf einem anderen Gerät weiter ({anderswo.seiten} {anderswo.seiten === 1 ? "Seite" : "Seiten"}).
+            Mit diesem Buch ging es auf einem anderen Gerät weiter{anderswo.seiten > 0 && ` (${anderswo.seiten} ${anderswo.seiten === 1 ? "Seite" : "Seiten"})`}.
           </span>
           {buchLaedt !== null ? (
             <span><Loader2 className="inline animate-spin mr-2" size={14} />Wird geholt … {Math.round(buchLaedt * 100)} %</span>
@@ -1029,7 +1077,7 @@ const Scannen = () => {
               <button type="button" onClick={() => void buchFortsetzen(anderswo.id)} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground">
                 Diesen Stand holen
               </button>
-              <button type="button" onClick={() => setAnderswo(null)} className="underline text-muted-foreground">Hier weitermachen</button>
+              <button type="button" onClick={() => void hierWeitermachen()} className="underline text-muted-foreground">Hier weitermachen</button>
             </>
           )}
         </div>
@@ -1101,6 +1149,8 @@ const Scannen = () => {
                 <span className="block text-xs text-muted-foreground">
                   {sicherungsStand.fehler
                     ? "Sicherung in SharePoint wartet auf Netz."
+                    : sicherungsStand.anderswo
+                      ? "Die Sicherung wartet: Wähle oben, welcher Stand gilt."
                     : sicherungsStand.offen > 0
                       ? `Wird in SharePoint gesichert … (${sicherungsStand.offen} offen)`
                       : "In SharePoint gesichert – auch an einem anderen Gerät fortsetzbar."}
@@ -1167,6 +1217,11 @@ const Scannen = () => {
               onErsetzen: () => { const w = warnung; setWarnung(null); ersetzenStarten(w.aufnahmeId); },
               onSchliessen: () => setWarnung(null),
             } : undefined}
+            meldung={fehler
+              ? { text: fehler, onSchliessen: () => setFehler(null) }
+              : anderswo
+                ? { text: "Mit diesem Buch ging es auf einem anderen Gerät weiter. Schliesse die Kamera und wähle, welcher Stand gilt." }
+                : undefined}
             vollbild={vollbild}
             onVollbild={setVollbild}
             handy={istHandy}

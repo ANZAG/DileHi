@@ -98,9 +98,12 @@ async function auftrag<T>(ablage: Ablage, modus: IDBTransactionMode, tun: (s: ID
   return new Promise((ok, fehler) => {
     const t = db.transaction(ablage, modus);
     const r = tun(t.objectStore(ablage));
+    const gescheitert = () => fehler(t.error?.name === "QuotaExceededError"
+      ? new Error("Der Speicher des Geräts ist voll. Mach etwas Platz und nimm die Seite noch einmal auf.")
+      : t.error ?? new Error("Der Zwischenspeicher nimmt nichts an."));
     t.oncomplete = () => ok(r.result);
-    t.onerror = () => fehler(t.error ?? new Error("Zwischenspeicher: Fehler beim Schreiben."));
-    t.onabort = () => fehler(t.error ?? new Error("Zwischenspeicher: abgebrochen (Speicher voll?)."));
+    t.onerror = gescheitert;
+    t.onabort = gescheitert;
   });
 }
 
@@ -140,6 +143,29 @@ export const merkerSpeichern = (schluessel: string, wert: unknown) =>
   auftrag("merker", "readwrite", (a) => a.put(wert, schluessel)).catch(() => undefined);
 export const merkerLoeschen = (schluessel: string) =>
   auftrag("merker", "readwrite", (a) => a.delete(schluessel)).catch(() => undefined);
+
+/**
+ * Löscht Bilder und Texte, auf die diese Sitzung nicht verweist – was vom
+ * vorigen Stand übrig ist, nachdem ein anderer geholt wurde.
+ */
+export async function verwaisteLoeschen(s: Sitzung): Promise<void> {
+  const gebraucht = new Set(s.aufnahmen.flatMap((a) => [a.rohId, ...a.seiten.flatMap((x) => [x.id, x.bildId])]));
+  for (const ablage of ["dateien", "text"] as const) {
+    const da = await auftrag(ablage, "readonly", (a) => a.getAllKeys()).catch(() => []);
+    for (const k of da) {
+      if (!gebraucht.has(String(k))) await auftrag(ablage, "readwrite", (a) => a.delete(k)).catch(() => undefined);
+    }
+  }
+}
+
+/**
+ * Bittet den Browser, den Zwischenspeicher nicht von sich aus zu leeren.
+ * Safari löscht sonst nach Tagen ohne Besuch, andere bei vollem Gerät – samt
+ * Seiten, die noch nicht gesichert sind.
+ */
+export async function speicherBehalten(): Promise<void> {
+  try { await navigator.storage?.persist?.(); } catch { /* dann ohne Zusage */ }
+}
 
 /** Alles weg – nach dem Hochladen oder wenn man neu anfängt. Der Merker bleibt. */
 export async function allesLoeschen(): Promise<void> {
