@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { druckeLagerplan } from "./druckeLagerplan";
 import { passtAuf, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
 import type { TentItem } from "./lagerzelte";
+import type { Bildadresse } from "./platzbild";
 import TentVisualizer from "./TentVisualizer";
 import Wiesenmass from "./Wiesenmass";
 import { hinweiseZumPlan, useLagerplan } from "./useLagerplan";
@@ -22,6 +23,7 @@ interface Props {
   /** Ob die angemeldete Person den Plan ändern darf; sonst ist er nur zum Ansehen. */
   aenderbar: boolean;
   eventTitle?: string;
+  bildadresse: Bildadresse;
   mapImagePath?: string | null;
   mapScale?: number | null;
   /** Steht statt des Plans, solange er leer ist. */
@@ -33,13 +35,13 @@ interface Props {
 /** Flächenrechner und verschiebbarer Lagerplan, in der Auswertung einer Veranstaltung und im freien Zeltplaner. */
 export default function EvalAreaCalculator({
   spacing, setSpacing, saveSettings,
-  zelte, ohneGroesse, standorte, wiese, aenderbar, eventTitle, mapImagePath, mapScale, leer, children,
+  zelte, ohneGroesse, standorte, wiese, aenderbar, eventTitle, bildadresse, mapImagePath, mapScale, leer, children,
 }: Props) {
   const blatt = useRef<HTMLDivElement>(null);
   const [gross, setGross] = useState(false);
   const hoehe = useVollbildEbene(gross, () => setGross(false));
   const plan = useLagerplan({
-    zelte, gespeichert: standorte, weg: spacing, wiese, bildPfad: mapImagePath, massstab: mapScale,
+    zelte, gespeichert: standorte, weg: spacing, wiese, bildadresse, bildPfad: mapImagePath, massstab: mapScale,
     speichere: (tent_positions) => saveSettings({ tent_positions }),
   });
   const eng = useMemo(

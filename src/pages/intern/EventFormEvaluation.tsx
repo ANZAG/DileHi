@@ -17,7 +17,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  ArrowLeft, Download, Tent, Plus, Trash2, MapPin, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup,
+  ArrowLeft, Download, Tent, Plus, Trash2, MessageCircle, Link as LinkIcon, LayoutDashboard, Users, Soup,
   FileText,
 } from "lucide-react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
@@ -37,7 +37,8 @@ import {
   alsAntwort
 } from "@/lib/formularfelder";
 import { sammleZelte, type EigenesZelt } from "@/components/evaluation/lagerzelte";
-import EventMapSettings from "@/components/evaluation/EventMapSettings";
+import Platzbildwahl from "@/components/evaluation/Platzbildwahl";
+import { ablageBeimVerein, adresseBeimVerein } from "@/components/evaluation/platzbild";
 import { useModule } from "@/hooks/useModule";
 import EvalLogistics from "@/components/evaluation/EvalLogistics";
 import EigeneZelte from "@/components/evaluation/EigeneZelte";
@@ -153,6 +154,8 @@ export default function EventFormEvaluation({
 
   // Nur die Änderung senden, nicht den ganzen settings-Blob aus dem Browser-Cache.
   const saveSettings = useFormSettings(form?.id, eventId);
+  const formId = form?.id;
+  const platzbildablage = useMemo(() => (eventId && formId ? ablageBeimVerein(eventId, formId) : null), [eventId, formId]);
 
   const doSaveSettings = (patch: Record<string, unknown>) => saveSettings.mutate(patch);
 
@@ -568,6 +571,7 @@ export default function EventFormEvaluation({
         wiese={readFormSettings(form).wiese}
         aenderbar={darfAendern}
         eventTitle={event?.title}
+        bildadresse={adresseBeimVerein}
         mapImagePath={readFormSettings(form).map_image_path}
         mapScale={readFormSettings(form).map_scale}
         leer="Noch keine Zelte. Sie kommen mit den Anmeldungen dazu, oder du stellst sie unten selbst dazu."
@@ -588,19 +592,13 @@ export default function EventFormEvaluation({
         />
       </EvalAreaCalculator>}
 
-      {moduleOn(module, "camp_logistics") && canModerate && eventId && form?.id && (
-        <div className="border rounded-lg p-4 mb-6">
-          <h2 className="font-semibold mb-3 flex items-center gap-2 text-sm sm:text-base">
-            <MapPin size={18} /> Bild vom Platz
-          </h2>
-          <EventMapSettings
-            eventId={eventId}
-            formId={form.id}
-            mapImagePath={readFormSettings(form).map_image_path}
-            mapScale={readFormSettings(form).map_scale}
-            onChange={(patch) => doSaveSettings(patch)}
-          />
-        </div>
+      {moduleOn(module, "camp_logistics") && canModerate && platzbildablage && (
+        <Platzbildwahl
+          ablage={platzbildablage}
+          mapImagePath={readFormSettings(form).map_image_path}
+          mapScale={readFormSettings(form).map_scale}
+          onChange={(patch) => doSaveSettings(patch)}
+        />
       )}
     </>
   );

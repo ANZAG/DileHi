@@ -4,7 +4,7 @@ import {
   type GespeicherterPlatz, type Wiese, type Zeltplatz,
 } from "./lagerflaeche";
 import type { TentItem } from "./lagerzelte";
-import { ladeKurzadresse } from "@/daten/ablage";
+import type { Bildadresse } from "./platzbild";
 
 /** Bild vom Platz im echten Maßstab; Breite und Tiefe in Metern. */
 export interface Platzbild extends Wiese {
@@ -19,14 +19,14 @@ const alsStandorte = (plaetze: Record<string, Zeltplatz>): Standorte =>
   );
 
 /** Das Bild vom Platz samt Größe in Metern; ohne Maßstab bleibt es weg, weil es sonst eine falsche Größe zeigte. */
-function usePlatzbild(pfad?: string | null, massstab?: number | null): Platzbild | undefined {
+function usePlatzbild(adresse: Bildadresse, pfad?: string | null, massstab?: number | null): Platzbild | undefined {
   const [bild, setBild] = useState<{ url: string; breite: number; hoehe: number } | undefined>();
   useEffect(() => {
     setBild(undefined);
     if (!pfad) return;
     let abgebrochen = false;
     (async () => {
-      const url = await ladeKurzadresse("internal-files", pfad).catch(() => null);
+      const url = await adresse(pfad).catch(() => null);
       if (!url || abgebrochen) return;
       const img = new Image();
       img.onload = () => {
@@ -35,7 +35,7 @@ function usePlatzbild(pfad?: string | null, massstab?: number | null): Platzbild
       img.src = url;
     })();
     return () => { abgebrochen = true; };
-  }, [pfad]);
+  }, [adresse, pfad]);
   return useMemo(
     () => (bild && massstab ? { url: bild.url, breite: bild.breite / massstab, tiefe: bild.hoehe / massstab } : undefined),
     [bild, massstab]
@@ -47,13 +47,14 @@ function usePlatzbild(pfad?: string | null, massstab?: number | null): Platzbild
  * Zahlen gehören zum Plan, wie er gerade zu sehen ist – auch nach dem Verschieben.
  */
 export function useLagerplan({
-  zelte, gespeichert, weg, wiese, bildPfad, massstab, speichere,
+  zelte, gespeichert, weg, wiese, bildadresse, bildPfad, massstab, speichere,
 }: {
   zelte: TentItem[];
   gespeichert?: Standorte | null;
   /** Gewünschter Weg zwischen zwei Zelten in Metern. */
   weg: number;
   wiese?: Wiese | null;
+  bildadresse: Bildadresse;
   bildPfad?: string | null;
   massstab?: number | null;
   speichere: (standorte: Standorte | null) => void;
@@ -62,7 +63,7 @@ export function useLagerplan({
   // das Zelt sonst kurz an die alte Stelle.
   const [eigene, setEigene] = useState<Standorte | null | undefined>(undefined);
   const standorte = eigene === undefined ? gespeichert : eigene;
-  const bild = usePlatzbild(bildPfad, massstab);
+  const bild = usePlatzbild(bildadresse, bildPfad, massstab);
   const platz = bild ?? wiese ?? undefined;
 
   const plaetze = useMemo(() => stelleAuf(zelte, standorte, weg, platz), [zelte, standorte, weg, platz]);

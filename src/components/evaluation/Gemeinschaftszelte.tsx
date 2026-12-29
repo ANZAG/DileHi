@@ -4,7 +4,7 @@ import { CLUB_TENTS } from "@/lib/formularfelder";
 import { standflaeche } from "./lagerflaeche";
 import { vereinszelt } from "./lagerzelte";
 
-/** Auswahl der Zelte des Vereins für den Lagerplan einer Veranstaltung. */
+/** Auswahl der Zelte des Vereins für einen Lagerplan. */
 export default function Gemeinschaftszelte({ gewaehlt, aenderbar, onWechsel }: {
   gewaehlt: string[];
   aenderbar: boolean;
