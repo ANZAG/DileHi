@@ -5,7 +5,9 @@ import { Ausloeser, unterschied } from "@/lib/scan/ausloeser";
 import { viereckAusAnzeige, viereckDrehenUm, viereckZurAnzeige, type Drehung, type Viereck } from "@/lib/scan/geometrie";
 import { seitenNeigung, wasserwaage, buchForm, fotoDrehung, lageAus, lageBrauchtErlaubnis, lageErlauben, lageGrob, lageMitBild, lageMitOberflaeche, oberflaechenDrehung } from "@/lib/scan/lage";
 import { abstandVierecke, seitenFinden } from "@/lib/scan/seitenFinden";
-import { leinwandFreigeben } from "@/lib/scan/leinwand";
+import { Fotokamera, fotoMoeglich } from "@/lib/scan/fotokamera";
+import { FOTOLAGE_KANTE, fotolageFinden, zuschnittZumFoto } from "@/lib/scan/fotolage";
+import { graubild, leinwandFreigeben } from "@/lib/scan/leinwand";
 import { zuschnittDrehen, type Zuschnitt } from "@/lib/scan/verarbeitungKern";
 import { ViereckEditor } from "./ViereckEditor";
 
@@ -30,12 +32,17 @@ import { ViereckEditor } from "./ViereckEditor";
  * schickt meist eine Taste) oder von selbst nach dem Umblättern. Jede
  * Aufnahme bestätigt ein Blitz, ein Haken, ein Ton und – wo das Gerät es
  * kann – ein kurzes Vibrieren. (Den Ton schluckt am iPhone der Stummschalter.)
+ *
+ * Aufgenommen wird das Videobild oder, am Handy auf Wunsch, ein echtes Foto
+ * (lib/scan/fotokamera.ts). Das Videobild vom selben Moment liegt immer
+ * bereit: Kommt kein brauchbares Foto, gilt das Videobild.
  */
 
 interface Props {
   zuschnitt: Zuschnitt;
   onZuschnitt: (z: Zuschnitt) => void;
-  onAufnahme: (roh: Blob) => void;
+  /** Das Bild und der Zuschnitt, der dazu gehört – bei einem Foto ein anderer als in der Vorschau. */
+  onAufnahme: (roh: Blob, zuschnitt: Zuschnitt) => void;
   /** Seiten bisher, für die Anzeige im Vollbild. */
   seitenZahl: number;
   /** Vorschau der zuletzt fertigen Seite. */
@@ -61,15 +68,55 @@ interface Erweitert {
 
 const KAMERA_MERKER = "scan-kamera";
 const AUSRICHTUNG_MERKER = "scan-ausrichtung";
+const FOTO_MERKER = "scan-foto";
+/** Steht nur, solange die Kamera fotografiert: Findet er sich beim Öffnen, hat das Foto die Seite mitgerissen. */
+const FOTO_LAEUFT_MERKER = "scan-foto-laeuft";
+/** So lange zählt nach einem Foto keine Bewegung: Die Vorschau läuft mit einem Ruck wieder an. */
+const RUHE_NACH_FOTO_MS = 600;
 const merken = (k: string, v: string) => { try { localStorage.setItem(k, v); } catch { /* ohne Merker */ } };
 const erinnern = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
+const vergessen = (k: string) => { try { localStorage.removeItem(k); } catch { /* ohne Merker */ } };
+
+/** Sind echte Fotos gewünscht? Nach einem Absturz beim Fotografieren nicht mehr. */
+function fotoGewuenscht(): boolean {
+  if (erinnern(FOTO_LAEUFT_MERKER)) {
+    vergessen(FOTO_LAEUFT_MERKER);
+    merken(FOTO_MERKER, "abgestuerzt");
+  }
+  return erinnern(FOTO_MERKER) === "an";
+}
+
+/**
+ * Ein Foto auf das Videobild vom selben Moment beziehen.
+ *
+ * @returns Masse und Zuschnitt des Fotos, oder ein Text, warum das Videobild die bessere Wahl ist.
+ */
+async function fotoEinpassen(foto: Blob, videobild: HTMLCanvasElement, z: Zuschnitt): Promise<{ masse: string; zuschnitt: Zuschnitt } | string> {
+  let bmp: ImageBitmap;
+  try { bmp = await createImageBitmap(foto); } catch { return "Das Foto liess sich nicht lesen"; }
+  const { width, height } = bmp;
+  const grau = graubild(bmp, width, height, FOTOLAGE_KANTE);
+  bmp.close();
+  const lage = fotolageFinden(graubild(videobild, videobild.width, videobild.height, FOTOLAGE_KANTE), grau);
+  if (!lage) return "Foto und Vorschau zeigen nicht dasselbe";
+  if (width * height * lage.breite * lage.hoehe < videobild.width * videobild.height * 0.9) return `Das Foto ist gröber als das Videobild (${width} × ${height})`;
+  const zuschnitt = zuschnittZumFoto(z, lage);
+  return zuschnitt ? { masse: `${width} × ${height}`, zuschnitt } : "Das Foto zeigt nicht das ganze Buch";
+}
 
 let tonKontext: AudioContext | null = null;
-function bestaetigen() {
+/** Safari lässt Ton nur zu, wenn er direkt beim Antippen freigegeben wird – nicht erst, wenn das Foto da ist. */
+function tonBereitmachen() {
   try {
     tonKontext ??= new AudioContext();
-    const ctx = tonKontext;
-    void ctx.resume();
+    void tonKontext.resume();
+  } catch { /* ohne Ton */ }
+}
+
+function bestaetigen() {
+  tonBereitmachen();
+  try {
+    const ctx = tonKontext!;
     const o = ctx.createOscillator();
     const g = ctx.createGain();
     o.frequency.value = 880;
@@ -192,6 +239,15 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
   const formVorher = useRef<"hoch" | "quer" | null>(null);
   const sicht = useSichtbarerBereich(vollbild);
   const ausloeser = useRef(new Ausloeser());
+  /** Echte Fotos statt Videobilder; gemerkt je Gerät. */
+  const [echtesFoto, setEchtesFoto] = useState(fotoGewuenscht);
+  const [fotoAbgestuerzt] = useState(() => erinnern(FOTO_MERKER) === "abgestuerzt");
+  const fotokamera = useRef<Fotokamera | null>(null);
+  const [fotografiert, setFotografiert] = useState(false);
+  const nimmtAuf = useRef(false);
+  const ruheBis = useRef(0);
+  /** Woraus die letzte Aufnahme entstand – zum Nachsehen in den Einstellungen. */
+  const [letzteQuelle, setLetzteQuelle] = useState<string | null>(null);
   const zuschnittRef = useRef(zuschnitt);
   zuschnittRef.current = zuschnitt;
   const randAuto = zuschnitt.randAuto !== false;
@@ -342,6 +398,13 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
   }, [vollbild]);
 
   useEffect(() => {
+    const spur = strom?.getVideoTracks()[0];
+    fotokamera.current = null;
+    if (!spur || !handy || !echtesFoto || !fotoMoeglich()) return;
+    try { fotokamera.current = new Fotokamera(spur); } catch { /* dann Videobilder */ }
+  }, [strom, handy, echtesFoto]);
+
+  useEffect(() => {
     if (!vollbild) return;
     const vorher = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -406,19 +469,54 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
 
   const ausloesen = useCallback(async () => {
     const v = video.current;
-    if (!v || !v.videoWidth) return;
+    if (!v || !v.videoWidth || nimmtAuf.current) return;
+    nimmtAuf.current = true;
+    tonBereitmachen();
+    // Bis ein Foto da ist, kann die Automatik den Rahmen verschoben haben: Es gilt der von jetzt.
+    const z = zuschnittRef.current;
     const c = document.createElement("canvas");
     c.width = v.videoWidth;
     c.height = v.videoHeight;
     c.getContext("2d")!.drawImage(v, 0, 0);
     setBlitz(true);
     setTimeout(() => setBlitz(false), 180);
+
+    const kamera = fotokamera.current;
+    let foto: Blob | null = null;
+    const beginn = performance.now();
+    if (kamera && !kamera.grund) {
+      setFotografiert(true);
+      merken(FOTO_LAEUFT_MERKER, "1");
+      foto = await kamera.fotografieren();
+      vergessen(FOTO_LAEUFT_MERKER);
+      setFotografiert(false);
+      ruheBis.current = performance.now() + RUHE_NACH_FOTO_MS;
+    }
+    const dauer = ((performance.now() - beginn) / 1000).toFixed(1).replace(".", ",");
+    // Erst jetzt darf man umblättern.
     setHaken((n) => n + 1);
     bestaetigen();
     ausloeser.current.aufgenommen();
-    const roh = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
+    nimmtAuf.current = false;
+
+    if (kamera && foto) {
+      const passend = await fotoEinpassen(foto, c, z);
+      if (typeof passend !== "string") {
+        leinwandFreigeben(c);
+        kamera.gelungen();
+        setLetzteQuelle(`Foto ${passend.masse} in ${dauer} s`);
+        setFehler(null);
+        onAufnahme(foto, passend.zuschnitt);
+        return;
+      }
+      kamera.fehlgeschlagen(passend);
+      setLetzteQuelle(`Videobild (${passend})`);
+    } else if (kamera) {
+      setLetzteQuelle(`Videobild (${kamera.grund ?? "Die Kamera hat kein Foto geliefert"})`);
+    }
+    const videobild = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.92));
     leinwandFreigeben(c);
-    if (roh) { setFehler(null); onAufnahme(roh); }
+    if (videobild) { setFehler(null); onAufnahme(videobild, z); }
     else setFehler("Das letzte Foto ging verloren, der Speicher des Geräts reichte nicht. Schliesse andere Programme und nimm die Seite noch einmal auf.");
   }, [onAufnahme]);
 
@@ -453,6 +551,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
     const takt = setInterval(() => {
       const v = video.current;
       if (!v || !v.videoWidth) return;
+      if (nimmtAuf.current || performance.now() < ruheBis.current) { vorher = null; return; }
       ctx.drawImage(v, 0, 0, 64, 36);
       const d = ctx.getImageData(0, 0, 64, 36).data;
       const grau = new Uint8ClampedArray(64 * 36);
@@ -576,6 +675,14 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
           <Focus size={16} /> Schärfe festhalten
         </button>
       )}
+      {handy && fotoMoeglich() && (
+        <label className="inline-flex items-center gap-2">
+          <input type="checkbox" checked={echtesFoto} onChange={(e) => { setEchtesFoto(e.target.checked); setLetzteQuelle(null); merken(FOTO_MERKER, e.target.checked ? "an" : "aus"); }} />
+          Echte Fotos statt Videobilder (Versuch: schärfer, dauert je Seite etwas länger)
+        </label>
+      )}
+      {fotoAbgestuerzt && !echtesFoto && <span className={dunkel ? "text-white/60" : "text-muted-foreground"}>Beim letzten echten Foto wurde die Seite unterbrochen. Deshalb nimmt die Kamera wieder Videobilder auf.</span>}
+      {letzteQuelle && <span className={dunkel ? "text-white/60" : "text-muted-foreground"}>Letzte Aufnahme: {letzteQuelle}</span>}
       {aufloesung && <span className={dunkel ? "text-white/60" : "text-muted-foreground"}>Kamera liefert {aufloesung}</span>}
     </div>
   );
@@ -665,6 +772,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
               <button type="button" onClick={warnung.onSchliessen} aria-label="Hinweis schliessen" className="rounded-full px-1.5 text-xs">✕</button>
             </span>
           )}
+          {fotografiert && <span role="status" className="rounded-full bg-white text-black text-sm font-medium px-4 py-1.5 shadow">Stillhalten …</span>}
           {randText && <span className="rounded-full bg-black/55 text-xs px-3 py-1">{randText}</span>}
           {automatisch && <span className="rounded-full bg-primary/90 text-primary-foreground text-xs px-3 py-1">Löst nach dem Umblättern selbst aus – Hand aus dem Bild</span>}
           {roh && lageAuto && !lageBereit && (
@@ -730,7 +838,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
               <button
                 type="button"
                 onClick={() => { void lageAnfragen(); void ausloesen(); }}
-                disabled={!strom}
+                disabled={!strom || fotografiert}
                 aria-label="Aufnehmen"
                 className={`${quer ? "h-[4.25rem] w-[4.25rem]" : "justify-self-center h-[4.75rem] w-[4.75rem]"} rounded-full border-[5px] border-white/90 bg-white disabled:opacity-50 active:scale-95 transition-transform`}
               />

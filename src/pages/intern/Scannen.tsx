@@ -638,9 +638,8 @@ const Scannen = () => {
     if (e && z && z.doppelseite !== e.doppelVorher) zuschnittSetzen({ ...z, doppelseite: e.doppelVorher });
   };
 
-  const vonKamera = useCallback((roh: Blob) => {
+  const vonKamera = useCallback((roh: Blob, z: Zuschnitt) => {
     setWarnung(null);
-    const z = sitzungRef.current?.zuschnitt ?? STANDARD_ZUSCHNITT;
     const e = ersetzenRef.current;
     if (e) {
       aufnahmeErsetzen(roh, z, e);
