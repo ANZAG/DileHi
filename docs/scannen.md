@@ -122,14 +122,15 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    Fällen schlechter und wurde verworfen.
 
    *Finger am Rand entfernen* (eingeschaltet): Hautfarbene Flächen, die vom
-   Bildrand in einen Streifen am Seitenrand hereinragen, werden übermalt.
+   Bildrand hereinragen, werden übermalt, egal wie weit ein Daumen reicht.
    Haut hat deutlich mehr Rot als Papier, auch vergilbtes (gemessen: Papier
    Cr 127–133, Daumen 146–149, Grenze 140). Gefüllt wird mit dem, was das
    Papier rings um den Finger zeigt, samt Licht und Schatten (Push-Pull aus
    den hellen Papierfeldern – Schrift oder eine Buchkante daneben gäben
    sonst einen grauen Fleck); Nagel und Schatten sind ganz bedeckt, danach
-   läuft die Füllung weich aus. Die erste Fassung setzte eine flache Farbe in
-   groben Kästchen ein, das sah man. Rötliche Abbildungen mitten auf der
+   läuft die Füllung weich aus. Auch das leere Papier ringsum (8 % der
+   Breite) wird ersetzt, dort liegt der Schatten des Fingers; Schrift hält
+   die Fläche auf. Rötliche Abbildungen mitten auf der
    Seite bleiben unberührt; reicht eine farbige Tafel bis an den Rand, für
    diese Aufnahme ausschalten (Neu zuschneiden).
 
@@ -163,9 +164,10 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    Bilder vor (umwandeln, notfalls aus iCloud laden) und zeigen dabei nichts
    an. Jeder weitere Tipp auf den Haken beginnt von vorn, und scheitert ein
    Bild, kommt keines an ([WebKit 325067](https://bugs.webkit.org/show_bug.cgi?id=325067)).
-   Die Seite kann das nicht ändern. Sie rät dort zu höchstens 30 Bildern auf
-   einmal und sagt Bescheid, wenn die Auswahl nach längerem Warten leer
-   zurückkommt (`BilderWaehlen`).
+   Die Seite kann das nicht ändern. 242 Fotos auf einmal gingen am iPhone
+   durch, es dauerte nur Minuten. Sie rät dort deshalb zu Geduld und einem
+   einzigen Tipp und sagt Bescheid, wenn die Auswahl nach längerem Warten
+   leer zurückkommt (`BilderWaehlen`).
 
    Wer die Bilder über *Quelle hinzufügen* auswählt, wird gefragt, ob es
    Seiten eines Buchs sind. Dann gehen sie hierher, statt dass aus jedem Bild
@@ -316,7 +318,10 @@ zu rahmen.
 Kamera auf das Buch zugeschnitten: Tisch und Nachbarseite fallen weg.
 Findet sich nichts Sicheres – etwa weil das Bild schon zugeschnitten ist –,
 bleibt es ganz. Seiten aus der Software eines Buchscanners („Ordner
-beobachten") werden nicht zugeschnitten. Für die beste Auflösung (12 MP
+beobachten") werden nicht zugeschnitten. Hält man das iPhone flach über das
+Buch, schreibt es manchmal eine falsche Drehung ins Foto, und die Doppelseite
+liegt quer. Das verrät ihre Form (höher als breit); dann wird die Drehung
+zurückgenommen, bevor am Bund geteilt wird (`buchImFoto.ts`). Für die beste Auflösung (12 MP
 statt Videobild) am iPhone *Foto mit der Kamera-App* nehmen.
 
 
@@ -337,13 +342,18 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Sonst würden diese Flächen weiss gewaschen. Ein Feld, das nur dunkler
   ist, als die Beleuchtung es erwartet (sonst ohne Merkmal einer
   Abbildung), zählt nur, wenn es an eine sichere Abbildung grenzt: Für sich
-  allein ist es ein Schatten im Rand (Ecke am Bund, Daumen) und blieb als
-  grauer Fleck stehen. Das Bild wird durch diese Papierhelligkeit geteilt: Papier
+  allein ist es ein Schatten im Rand (Ecke am Bund, Daumen). Auch dunkle
+  Stücke im Randband und die Kante der Blätter darunter machen einen
+  Schatten nicht zum Bild (`abbildungsFelder`). Das Bild wird durch diese Papierhelligkeit geteilt: Papier
   überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
   Prozent der Seite – blasse Seiten werden so kräftiger.
 - **Lage:** Die Tinte steht in Zeilen; quer zu ihnen hat ihr Profil scharfe
   Spitzen. Laufen die Zeilen senkrecht, wird die Seite um 90° gedreht (ob
   sie dann auf dem Kopf steht, prüft die Texterkennung und dreht zurück).
+  Auch Türme, Gerüste und Tabellenspalten geben solche Spitzen; gedreht wird
+  nur, wenn die Zeilen auf der gedrehten Seite in gleichem Abstand
+  wiederkehren (`stehtQuer`). Quer gedruckte Tabellen mit Gitter erkennt
+  danach die Schärfeprüfung an ihrer Schrift und stellt sie auf.
   Eine Schräglage bis 5° wird gerade gedreht. Auf Seiten mit Abbildungen
   zählt dafür nur der Text daneben: Siegelreihen oder Bildkanten sind keine
   Zeilen. Bleibt daneben kaum Text (unter 1 % Tinte) oder stehen seine
@@ -389,6 +399,13 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   einem Streifen Papier: Stehen sie frei (keine Schrift dicht daneben) und
   übereinander, zusammen über ein Fünftel der Seite lang, fallen sie auch
   weg.
+- **Graue Schatten am Rand** (`randSchattenWeissen`): die Falte am Bund, die
+  Kante der Nachbarseite, Reste neben einem Finger. Weiss wird links und
+  rechts ein Streifen, der ohne Lücke entlangläuft, und ein weicher Fleck
+  ohne schwarze Striche, der den Rand berührt. Vor Buchstaben ist Schluss,
+  auch wenn der Schatten bis an sie reicht. Auf Bildseiten muss der Streifen
+  direkt am Bildrand liegen und an leeres Papier grenzen, sonst fehlte ein
+  Stück der Abbildung.
 - **Dunkle Seiten** (Einband, helle Schrift auf dunklem Grund) werden nicht
   aufgehellt; Tesseract dreht helle Schrift beim Lesen selbst um.
 - **Schärfe:** feldweise (30 × 30 Punkte auf 600 Punkten Breite), nur in
@@ -409,10 +426,14 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Sicherheit der Wörter aus mindestens drei Zeichen mit Buchstaben; der
   schlechtere Streifen zählt, unter 45 ist die Seite unscharf (scharf
   51–90, verwackelt 11–47). Haben beide Streifen keine 15 solcher Wörter,
-  wird die ganze Seite gelesen; findet die Erkennung dort bei viel Tinte
-  kaum Wörter, ist sie unscharf. Liest sich eine Seite schlecht, werden die
-  Streifen auch quer gelesen: Ist es dort klar (ein Streifen ab 70), ist es
-  eine quer gedruckte Tabelle. Ohne Schrift fürs Buch versucht eine schlecht
+  oder liest sich einer schlecht, wird die ganze Seite gelesen. Eine Seite
+  mit wenig Text ist scharf, wenn mindestens fünf Wörter oder Zahlen sicher
+  gelesen sind (ab 80) und ein Drittel der gefundenen ausmachen
+  (`klarLesbar`): Linien einer Zeichnung und Tabellenzellen drücken sonst den
+  Schnitt. Steht die Schrift erst um 90° oder 270° gedreht klar und
+  waagrecht da (`querGedruckt`), wird die Seite aufgestellt. Findet die
+  Erkennung bei viel Tinte kaum Wörter, ist die Seite unscharf, ausser ihre
+  Kanten sind gestochen scharf (Zeichnung). Ohne Schrift fürs Buch versucht eine schlecht
   lesbare Seite auch Fraktur. Nach „Neu zuschneiden“ und dem Neurechnen
   älterer Aufnahmen wird neu gelesen. Textseiten ohne Wert (sehr alte
   Aufnahmen) bekommen auf dem Gerät keine Warnung; sie prüft der Server.

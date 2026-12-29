@@ -79,6 +79,18 @@ describe("Finger entfernen", () => {
     expect(Math.abs(g - SCHATTEN[1])).toBeLessThan(12);
   });
 
+  it("nimmt einen Daumen, der weit hereinragt, samt seinem Schatten weg und lässt die Schrift daneben stehen", () => {
+    const SCHATTEN: [number, number, number] = [150, 143, 130], TINTE: [number, number, number] = [40, 38, 35];
+    const b = seite(800, 1000, [
+      { x0: 0, y0: 400, x1: 160, y1: 520, farbe: HAUT },
+      { x0: 230, y0: 440, x1: 234, y1: 460, farbe: TINTE },
+      { x0: 0, y0: 520, x1: 180, y1: 550, farbe: SCHATTEN },
+    ]);
+    fingerEntfernen(b);
+    for (const [x, y] of [[40, 460], [150, 460], [40, 535], [150, 535]]) expect(farbe(b, x, y)[0]).toBeGreaterThan(215);
+    expect(farbe(b, 232, 450)).toEqual(TINTE);
+  });
+
   it("lässt einen farbigen Einband in Ruhe (die Farbe taugt dort nicht)", () => {
     // Bunte Felder wie auf einem Gemälde, am Rand eines in Hautfarbe.
     const farben: [number, number, number][] = [[170, 115, 85], [120, 135, 90], [70, 90, 140], [200, 180, 60], [150, 60, 50]];

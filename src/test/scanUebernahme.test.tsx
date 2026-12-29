@@ -52,11 +52,11 @@ describe("BilderWaehlen", () => {
   afterEach(() => { vi.restoreAllMocks(); vi.useRealTimers(); });
   const feld = () => screen.getByLabelText("Bilder übernehmen");
 
-  it("rät am iPhone zu kleinen Portionen und meldet, wenn nach langem Warten nichts ankommt", () => {
+  it("rät am iPhone zu Geduld nach dem Haken und meldet, wenn nach langem Warten nichts ankommt", () => {
     vi.spyOn(navigator, "userAgent", "get").mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X)");
     vi.useFakeTimers();
     render(<BilderWaehlen onBilder={() => undefined} />);
-    expect(screen.getByText(/höchstens 30 Bilder/)).toBeInTheDocument();
+    expect(screen.getByText(/Tippe nur einmal/)).toBeInTheDocument();
     fireEvent.click(feld());
     vi.advanceTimersByTime(3_000);
     fireEvent(feld(), new Event("cancel", { bubbles: true }));
@@ -69,7 +69,7 @@ describe("BilderWaehlen", () => {
 
   it("zeigt am Rechner keinen Hinweis", () => {
     render(<BilderWaehlen onBilder={() => undefined} />);
-    expect(screen.queryByText(/höchstens 30 Bilder/)).toBeNull();
+    expect(screen.queryByText(/Tippe nur einmal/)).toBeNull();
   });
 });
 

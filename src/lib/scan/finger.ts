@@ -10,8 +10,8 @@ import type { Pixel } from "./geometrie";
  * 146–149. Die Grenze liegt bei 140.
  *
  * Damit eine rötliche Abbildung nicht verschwindet, gilt nur als Finger, was
- *   - in einem Streifen am Rand liegt (dort, wo man ein Buch hält) und
- *   - vom Bildrand her zusammenhängend hereinragt.
+ * vom Bildrand her zusammenhängend hereinragt und nicht über einen grossen
+ * Teil der Seite reicht.
  *
  * Gefüllt wird nicht mit einer Farbe, sondern mit dem, was das Papier rings
  * um den Finger zeigt – samt Verlauf von Licht und Schatten (Push-Pull: Die
@@ -28,6 +28,7 @@ export interface FingerErgebnis {
   anteil: number;
 }
 
+/** Ohne diesen Rand (Anteil) wird die Farbe der Seite gemessen: Dort liegen Finger. */
 const RAND_SEITE = 0.14;
 const RAND_OBEN_UNTEN = 0.1;
 /** Kleinere Flecken sind kein Finger, sondern Rauschen oder ein roter Buchstabe. */
@@ -131,6 +132,112 @@ export function luekenFuellen(farbe: Float32Array, gewicht: Float32Array, w: num
   }
 }
 
+/** Kantenlänge einer Kachel, in der die Helligkeit des Papiers gemessen wird. */
+const KACHEL = 24;
+/** So hell muss ein Feld gegenüber dem Papier ringsum sein, um selbst als Papier zu gelten. */
+const PAPIER_AB = 0.5;
+
+/**
+ * Helligkeit des Papiers rings um ein Feld. Örtlich, weil der Rand oft im
+ * Schatten der Hand liegt: Gemessen am hellsten Papier der Seite käme die
+ * Füllung von weit her und stünde als heller Fleck im Schatten.
+ *
+ * @param maske Felder, die nicht zählen (der Finger selbst).
+ */
+function papierRingsum(hell: (k: number) => number, maske: Uint8Array, gw: number, gh: number): (k: number) => number {
+  const kw = Math.ceil(gw / KACHEL), kh = Math.ceil(gh / KACHEL);
+  const wert = new Float32Array(kw * kh);
+  for (let ky = 0; ky < kh; ky++) for (let kx = 0; kx < kw; kx++) {
+    const werte: number[] = [];
+    for (let y = Math.max(0, (ky - 1) * KACHEL); y < Math.min(gh, (ky + 2) * KACHEL); y += 2) {
+      for (let x = Math.max(0, (kx - 1) * KACHEL); x < Math.min(gw, (kx + 2) * KACHEL); x += 2) if (!maske[y * gw + x]) werte.push(hell(y * gw + x));
+    }
+    werte.sort((a, b) => a - b);
+    wert[ky * kw + kx] = werte[Math.floor(werte.length * 0.8)] ?? 0;
+  }
+  return (k) => wert[Math.floor(Math.floor(k / gw) / KACHEL) * kw + Math.floor((k % gw) / KACHEL)];
+}
+
+/** Hellster (richtung 1) oder dunkelster (−1) Wert im Umkreis von r Feldern (quadratisch). */
+function umkreis(v: Float32Array, w: number, h: number, r: number, richtung: 1 | -1): Float32Array {
+  const lauf = (ein: Float32Array, anzahl: number, laenge: number, sprung: number, zeilenSprung: number) => {
+    const aus = new Float32Array(ein.length);
+    for (let z = 0; z < anzahl; z++) for (let i = 0; i < laenge; i++) {
+      let beste = -Infinity;
+      for (let j = Math.max(0, i - r); j <= Math.min(laenge - 1, i + r); j++) beste = Math.max(beste, ein[z * zeilenSprung + j * sprung] * richtung);
+      aus[z * zeilenSprung + i * sprung] = beste * richtung;
+    }
+    return aus;
+  };
+  return lauf(lauf(v, h, w, 1, w), w, h, w, 1);
+}
+
+/** Dickster Strich, der als Schrift gilt, in Feldern (halbe Breite). */
+const STRICH = 5;
+/** So viel dunkler als seine Umgebung ist ein Strich mindestens. */
+const STRICH_AB = 0.1;
+/** So weit reicht der Schatten eines Fingers auf das Papier (Anteil der Seitenbreite). */
+const SCHATTEN_WEITE = 0.08;
+
+/** Grösste Kerbe zwischen Finger und Schatten (Anteil der Fläche). */
+const KERBE_MAX = 0.003;
+
+/**
+ * Wo der Finger aufliegt, ist der Schatten schmal und dunkel wie ein Strich
+ * und bliebe als Fleck stehen. Anders als Schrift berührt er den Finger und
+ * ist ringsum von ihm und leerem Papier eingeschlossen.
+ *
+ * @param papier Felder rings um den Finger; wird ergänzt.
+ */
+function kerbenFuellen(papier: Uint8Array, maske: Uint8Array, gw: number, gh: number): void {
+  const gesehen = new Uint8Array(gw * gh);
+  const nachbarn = (k: number) => [k % gw > 0 ? k - 1 : -1, k % gw < gw - 1 ? k + 1 : -1, k - gw, k + gw].filter((n) => n >= 0 && n < gw * gh);
+  const frei = (k: number) => !papier[k] && !maske[k] && !gesehen[k];
+  for (let k = 0; k < maske.length; k++) {
+    if (!maske[k]) continue;
+    for (const start of nachbarn(k)) {
+      if (!frei(start)) continue;
+      const kerbe = [start];
+      gesehen[start] = 1;
+      for (let i = 0; i < kerbe.length; i++) for (const n of nachbarn(kerbe[i])) if (frei(n)) { gesehen[n] = 1; kerbe.push(n); }
+      if (kerbe.length <= gw * gh * KERBE_MAX) for (const n of kerbe) papier[n] = 1;
+    }
+  }
+}
+
+/**
+ * Leeres Papier rings um den Finger. Neben ihm liegt sein Schatten, oft
+ * dunkler als der Finger selbst; er wird mit ihm überdeckt. Schrift hält
+ * die Fläche auf: Sie ist dünn und hat auf beiden Seiten helles Papier, der
+ * Schatten geht breit in den Finger über.
+ *
+ * @param abstand So viele Felder bleiben zur Schrift hin frei.
+ * @returns `papier`: die Felder rings um den Finger; `schrift`: die Schrift der ganzen Seite samt Abstand.
+ */
+function papierAmFinger(hell: (k: number) => number, maske: Uint8Array, gw: number, gh: number, abstand: number): { papier: Uint8Array; schrift: Uint8Array } {
+  const v = new Float32Array(gw * gh);
+  for (let k = 0; k < v.length; k++) v[k] = maske[k] ? 0 : hell(k);
+  const ohneStriche = umkreis(umkreis(v, gw, gh, STRICH, 1), gw, gh, STRICH, -1);
+  const strich = new Uint8Array(gw * gh);
+  for (let k = 0; k < v.length; k++) strich[k] = !maske[k] && v[k] < ohneStriche[k] * (1 - STRICH_AB) ? 1 : 0;
+  const schrift = wachsen(strich, gw, gh, abstand);
+  const aus = new Uint8Array(gw * gh);
+  let front: number[] = [];
+  for (let k = 0; k < maske.length; k++) if (maske[k]) front.push(k);
+  for (let weit = Math.round(gw * SCHATTEN_WEITE); weit > 0 && front.length; weit--) {
+    const naechste: number[] = [];
+    for (const k of front) {
+      const x = k % gw;
+      for (const n of [x > 0 ? k - 1 : -1, x < gw - 1 ? k + 1 : -1, k - gw, k + gw]) {
+        if (n >= 0 && n < aus.length && !maske[n] && !aus[n] && !schrift[n]) { aus[n] = 1; naechste.push(n); }
+      }
+    }
+    front = naechste;
+  }
+  kerbenFuellen(aus, maske, gw, gh);
+  return { papier: aus, schrift };
+}
+
 /** Entfernt Finger am Seitenrand; ändert das Bild (RGBA) selbst. */
 export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   const { breite: w, hoehe: h, daten: d } = bild;
@@ -139,7 +246,6 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   const gh = Math.ceil(h / schritt);
   const randX = Math.round(gw * RAND_SEITE);
   const randY = Math.round(gh * RAND_OBEN_UNTEN);
-  const imRand = (x: number, y: number) => x < randX || x >= gw - randX || y < randY || y >= gh - randY;
 
   // Mittlere Farbe je Feld – für die Erkennung und als Vorlage der Füllung.
   const farbe = new Float32Array(gw * gh * 3);
@@ -184,11 +290,11 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
   for (const v of innen) if (v >= grenze) innenHaut++;
   if (innen.length && innenHaut > innen.length * 0.2) return { anteil: 0 };
 
-  // Haut im Randstreifen …
+  // Haut …
   const haut = new Uint8Array(gw * gh);
   for (let y = 0; y < gh; y++) for (let x = 0; x < gw; x++) {
     const k = y * gw + x;
-    if (imRand(x, y) && cr(k) >= grenze && istHaut(ohneStich[k * 3], ohneStich[k * 3 + 1], ohneStich[k * 3 + 2])) haut[k] = 1;
+    if (cr(k) >= grenze && istHaut(ohneStich[k * 3], ohneStich[k * 3 + 1], ohneStich[k * 3 + 2])) haut[k] = 1;
   }
   // … die vom Bildrand her zusammenhängend hereinragt – Stück für Stück:
   // Ein Finger ist ein Fleck. Was sich über mehr als 40 % einer Seitenlänge
@@ -224,20 +330,20 @@ export function fingerEntfernen(bild: Pixel): FingerErgebnis {
 
   // Füllung aus der Umgebung – aber nur aus Papier: Schrift oder eine
   // dunkle Buchkante neben dem Finger gäbe sonst einen grauen Schmierfleck.
-  // Papier ist, was im Randstreifen zu den hellen Feldern gehört.
   const hell = (k: number) => 0.299 * farbe[k * 3] + 0.587 * farbe[k * 3 + 1] + 0.114 * farbe[k * 3 + 2];
-  const randHell: number[] = [];
-  for (let y = 0; y < gh; y += 2) for (let x = 0; x < gw; x += 2) if (imRand(x, y) && !maske[y * gw + x]) randHell.push(hell(y * gw + x));
-  randHell.sort((a, b) => a - b);
-  const papier = randHell[Math.floor(randHell.length * 0.8)] ?? 255;
+  const auslauf = Math.max(2, r >> 1);
+  const { papier: umgebung, schrift } = papierAmFinger(hell, maske, gw, gh, auslauf + 1);
+  const weg = maske.map((m, k) => m | umgebung[k]);
+  const papier = papierRingsum(hell, weg, gw, gh);
   const gewicht = new Float32Array(gw * gh);
-  for (let k = 0; k < gewicht.length; k++) gewicht[k] = !maske[k] && hell(k) >= papier * 0.82 ? 1 : 0;
+  for (let k = 0; k < gewicht.length; k++) gewicht[k] = !weg[k] && !schrift[k] && hell(k) >= papier(k) * PAPIER_AB ? 1 : 0;
   const fuellung = farbe.slice();
   luekenFuellen(fuellung, gewicht, gw, gh);
   // … mit weichem Rand, der erst ausserhalb des Fingers beginnt: Der Finger
-  // samt Nagel und Schatten ist ganz bedeckt, danach läuft es aus.
-  const auslauf = Math.max(2, r >> 1);
+  // samt Nagel ist ganz bedeckt, danach läuft es aus.
   const deckung = weich(wachsen(maske, gw, gh, auslauf), gw, gh, auslauf);
+  const deckungUmgebung = weich(weg, gw, gh, auslauf);
+  for (let k = 0; k < deckung.length; k++) deckung[k] = Math.max(deckung[k], deckungUmgebung[k]);
 
   // Nur dort rechnen, wo die Füllung hinreicht: Ein Daumen bedeckt nur ein
   // paar Prozent der Seite.

@@ -58,13 +58,13 @@ import { pipeline } from "node:stream/promises";
 import { createScheduler, createWorker, OEM, PSM, type Scheduler } from "tesseract.js";
 import jpeg from "jpeg-js";
 import { PDFDocument, PDFName } from "pdf-lib";
-import { aufbereiten, LEER_TINTE, seiteAufbereiten, TEXTSEITE_ZEILEN, textLage, vierteldrehen } from "../src/lib/scan/aufbereitung";
+import { aufbereiten, LEER_TINTE, schaerfeMessen, seiteAufbereiten, TEXTSEITE_ZEILEN, textLage, vierteldrehen } from "../src/lib/scan/aufbereitung";
 import { textOderBild } from "../src/lib/scan/textzeilen";
 import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
-import { LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
+import { klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
 import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "../src/lib/scan/buchPdf";
@@ -499,7 +499,7 @@ function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
   const text = lage.zeilen >= TEXTSEITE_ZEILEN || textOderBild(bild) === "text";
   if (!text) return null;
   // Zeilen ohne Tinte: zu Grau verwischt.
-  return lage.tinte < LEER_TINTE ? 0 : lesbarkeitOhneText(r.woerter.map(mitSicherheit), lage.tinte);
+  return lage.tinte < LEER_TINTE ? 0 : lesbarkeitOhneText(r.woerter.map(mitSicherheit), lage.tinte, schaerfeMessen(bild).text);
 }
 
 /**
@@ -512,7 +512,7 @@ function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
  *          dessen Drehung im Uhrzeigersinn, 0 heisst unverändert.
  */
 async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<{ r: Lesung; bild: Pixel; quer: 0 | 90 | 270 }> {
-  if (r.kopf || !nachfotografieren(r, bild)) return { r, bild, quer: 0 };
+  if (r.kopf || !schlechtGelesen(r, bild)) return { r, bild, quer: 0 };
   const rechts = vierteldrehen(bild);
   let beste: { r: Lesung; bild: Pixel; quer: 0 | 90 | 270 } = { r, bild, quer: 0 };
   let wert = 0;
@@ -527,10 +527,14 @@ async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<
   return beste;
 }
 
+function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
+  const wert = seiteLesbar(r, bild);
+  return wert !== null && wert < LESBAR_GRENZE;
+}
+
 /** Soll die Seite neu fotografiert werden? Kopfstehende nicht: Die dreht der Server im PDF um. */
 function nachfotografieren(r: Lesung, bild: Pixel): Nachfotografieren | null {
-  const wert = seiteLesbar(r, bild);
-  return wert !== null && wert < LESBAR_GRENZE ? "unscharf" : null;
+  return schlechtGelesen(r, bild) && !klarLesbar(r.woerter.map(mitSicherheit)) ? "unscharf" : null;
 }
 
 /**

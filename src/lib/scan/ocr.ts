@@ -1,9 +1,12 @@
 import { aufbereiten } from "./aufbereitung";
 import { leinwandFreigeben } from "./leinwand";
 import { createWorker, OEM, PSM, type Worker } from "tesseract.js";
+import type { Befund } from "./aufbereitung";
 import type { Wort } from "./pdf";
 import { seitentextAufraeumen, spracheRaten } from "./text";
-import { lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, sicherheitKurz, streifenLesbarkeit } from "./pruefung";
+import {
+  klarLesbar, lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, querGedruckt, sicherheitKurz, stehtWaagrecht, streifenLesbarkeit, type WortMitLage,
+} from "./pruefung";
 
 /**
  * Texterkennung im Browser, mit Tesseract.
@@ -307,16 +310,14 @@ function streifen(bmp: ImageBitmap, [von, bis]: [number, number], grad: 0 | 90 |
   return c;
 }
 
-type GelesenesWort = { text: string; sicherheit: number };
-
 /** Einen Bereich der Seite lesen, wahlweise gedreht. */
-async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<GelesenesWort[]> {
+async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number], grad: 0 | 90 | 180 | 270): Promise<WortMitLage[]> {
   const c = streifen(bmp, bereich, grad);
   try {
     const data = await lesenLassen(schrift, 0, c, false);
-    const woerter: GelesenesWort[] = [];
+    const woerter: WortMitLage[] = [];
     for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
-      if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence });
+      if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence, waagrecht: w.bbox.x1 - w.bbox.x0 > w.bbox.y1 - w.bbox.y0 });
     }
     return woerter;
   } finally {
@@ -335,7 +336,7 @@ async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number
 export async function kopfstandBestaetigen(bild: Blob, schrift: Schrift): Promise<boolean> {
   const bmp = await createImageBitmap(bild);
   try {
-    const mittel = (w: GelesenesWort[]) => sicherheitKurz(w) ?? 0;
+    const mittel = (w: WortMitLage[]) => sicherheitKurz(w) ?? 0;
     const aufrecht = mittel(await bereichLesen(schrift, bmp, [0, 1], 0));
     if (aufrecht >= KOPF_SICHER) return false;
     const gedreht = mittel(await bereichLesen(schrift, bmp, [0, 1], 180));
@@ -349,36 +350,45 @@ export async function kopfstandBestaetigen(bild: Blob, schrift: Schrift): Promis
 const KOPF_SICHER = 70;
 const KOPF_VORSPRUNG = 15;
 
+/** Was `schaerfeLesen` über eine Seite sagt. */
+export interface Schaerfe {
+  /** Lesbarkeit 0–100, `null`: scharf, aber zu wenig Text für eine Zahl. */
+  wert: number | null;
+  /** Um so viel Grad im Uhrzeigersinn ist die Seite zu drehen, damit ihr Text aufrecht steht. */
+  drehen: 0 | 90 | 270;
+}
+
 /**
  * Wie gut liest sich eine aufbereitete Textseite – schnell genug für jede
  * Aufnahme, auch am Handy neben der Kamera: Gelesen werden nur zwei
- * Streifen (`SCHAERFE_STREIFEN`). Liest sich einer schlecht, auch quer
- * gedreht, für quer gedruckte Tabellen (`streifenLesbarkeit`).
+ * Streifen (`SCHAERFE_STREIFEN`). Erst wenn sie nichts oder Schlechtes
+ * sagen, wird die ganze Seite gelesen, auch gedreht: Dahinter steckt oft
+ * keine verwackelte Seite, sondern eine Zeichnung mit Unterschrift, eine
+ * Zahlenliste oder eine quer gedruckte Tabelle.
  *
- * @param tinte Anteil der Tinte auf der Seite (Befund), für Seiten, auf denen
- *              die Erkennung fast nichts findet (`lesbarkeitOhneText`).
- * @returns Lesbarkeit 0–100, `null` bei zu wenig Text.
+ * @param befund Für Seiten, auf denen die Erkennung fast nichts findet (`lesbarkeitOhneText`).
  */
-export async function schaerfeLesen(bild: Blob, schrift: Schrift, tinte: number): Promise<number | null> {
+export async function schaerfeLesen(bild: Blob, schrift: Schrift, befund: Pick<Befund, "tinte" | "schaerfe">): Promise<Schaerfe> {
   const bmp = await createImageBitmap(bild);
   try {
-    const lies = async (grad: 0 | 90 | 270) => {
-      const werte: (number | null)[] = [];
-      for (const s of SCHAERFE_STREIFEN) werte.push(lesbarkeit(await bereichLesen(schrift, bmp, s, grad)));
-      return werte;
-    };
-    let aufrecht = await lies(0);
-    // Kaum Wörter in den Streifen: eine kurze Seite (Widmung, Kapitelende) –
-    // oder so verwackelt, dass die Erkennung fast nichts findet. Dann die
-    // ganze Seite.
-    if (aufrecht.every((w) => w === null)) {
-      const ganz = await bereichLesen(schrift, bmp, [0, 1], 0);
-      aufrecht = [lesbarkeit(ganz)];
-      if (aufrecht[0] === null) return lesbarkeitOhneText(ganz, tinte);
+    const streifenWerte: (number | null)[] = [];
+    for (const s of SCHAERFE_STREIFEN) streifenWerte.push(lesbarkeit(await bereichLesen(schrift, bmp, s, 0)));
+    const ausStreifen = streifenLesbarkeit(streifenWerte);
+    if (ausStreifen !== null && ausStreifen >= LESBAR_GRENZE) return { wert: ausStreifen, drehen: 0 };
+
+    const aufrecht = await bereichLesen(schrift, bmp, [0, 1], 0);
+    const ganz = lesbarkeit(aufrecht);
+    if (ausStreifen === null && ganz !== null && ganz >= LESBAR_GRENZE && stehtWaagrecht(aufrecht)) return { wert: ganz, drehen: 0 };
+    if (klarLesbar(aufrecht) && stehtWaagrecht(aufrecht)) return { wert: null, drehen: 0 };
+    for (const grad of [90, 270] as const) {
+      const gedreht = await bereichLesen(schrift, bmp, [0, 1], grad);
+      if (querGedruckt(aufrecht, gedreht)) {
+        const wert = lesbarkeit(gedreht);
+        return { wert: wert !== null && wert >= LESBAR_GRENZE ? wert : null, drehen: grad };
+      }
     }
-    const wert = streifenLesbarkeit(aufrecht);
-    if (wert === null || wert >= LESBAR_GRENZE) return wert;
-    return streifenLesbarkeit(aufrecht, [await lies(90), await lies(270)]);
+    if (klarLesbar(aufrecht)) return { wert: null, drehen: 0 };
+    return { wert: ausStreifen ?? ganz ?? lesbarkeitOhneText(aufrecht, befund.tinte, befund.schaerfe), drehen: 0 };
   } finally {
     bmp.close();
   }

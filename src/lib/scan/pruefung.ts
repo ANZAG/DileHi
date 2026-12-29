@@ -106,6 +106,58 @@ export function streifenLesbarkeit(aufrecht: (number | null)[], quer: (number | 
   return wert;
 }
 
+/** Ab dieser Sicherheit ist ein Wort richtig gelesen, nicht geraten. */
+const WORT_KLAR = 80;
+/** So viele klare Wörter beweisen, dass eine Seite mit wenig Text scharf ist … */
+const KLAR_MIN = 5;
+/** … wenn sie mindestens diesen Anteil der gefundenen Wörter ausmachen … */
+const KLAR_ANTEIL = 0.3;
+/** … und die Seite höchstens so viele hat: Auf einer verwackelten Textseite bleiben immer ein paar Wörter klar. */
+const WENIG_TEXT = 60;
+
+/** Die richtig gelesenen Wörter: aus mindestens drei Buchstaben oder zwei Ziffern. */
+const klareWoerter = <T extends { text: string; sicherheit: number }>(woerter: T[]) =>
+  woerter.filter((w) => w.sicherheit >= WORT_KLAR && /^\P{L}*\p{L}{3,}\P{L}*$|^\d{2,}$/u.test(w.text.trim()));
+
+/**
+ * Ist eine Seite mit wenig Text sicher scharf? Neben Zeichnungen, in
+ * Tabellen und Zahlenlisten hält die Erkennung Linien und Ziffern für
+ * unsichere Wörter; das drückt die Lesbarkeit, obwohl die Unterschrift
+ * gestochen scharf ist. Auf einer verwackelten Seite ist kein Wort klar.
+ *
+ * @param woerter Gefundene Wörter auf der ganzen Seite.
+ */
+export function klarLesbar(woerter: { text: string; sicherheit: number }[]): boolean {
+  const alle = woerter.filter(zaehltFuerLesbarkeit).length, klar = klareWoerter(woerter).length;
+  return alle < WENIG_TEXT && klar >= KLAR_MIN && klar >= alle * KLAR_ANTEIL;
+}
+
+/** Ein gelesenes Wort und ob es waagrecht steht (breiter als hoch). */
+export interface WortMitLage { text: string; sicherheit: number; waagrecht: boolean }
+
+/** So viele klare Wörter müssen gedreht waagrecht stehen … */
+const QUER_MIN = 6;
+/** … und so viel mal mehr als ungedreht. */
+const QUER_FAKTOR = 3;
+
+const klarWaagrecht = (woerter: WortMitLage[]) => klareWoerter(woerter).filter((w) => w.waagrecht && /\p{L}/u.test(w.text)).length;
+
+/**
+ * Ist eine Seite quer gedruckt? Tesseract findet auch senkrechte Zeilen;
+ * deshalb zählen nur klare Wörter, die waagrecht stehen. Nötig für Tabellen
+ * mit Gitter, deren Linien die Messung am Bild (`textLage`) stören.
+ */
+export function querGedruckt(aufrecht: WortMitLage[], gedreht: WortMitLage[]): boolean {
+  const klar = klarWaagrecht(gedreht);
+  return klar >= QUER_MIN && klar > QUER_FAKTOR * klarWaagrecht(aufrecht);
+}
+
+/** Stehen die klaren Wörter überwiegend waagrecht? Ohne klare Wörter: ja. */
+export function stehtWaagrecht(woerter: WortMitLage[]): boolean {
+  const klar = klareWoerter(woerter).filter((w) => /\p{L}/u.test(w.text));
+  return klarWaagrecht(woerter) >= klar.length / 2;
+}
+
 /** So viele Wörter braucht es, damit ihre Sicherheit auch auf einer kurzen Seite etwas sagt. */
 const KURZ_WOERTER = 4;
 
@@ -115,17 +167,23 @@ export function sicherheitKurz(woerter: { text: string; sicherheit: number }[]):
   return werte.length < KURZ_WOERTER ? null : werte.reduce((a, b) => a + b, 0) / werte.length;
 }
 
+/** Schärfe, die keine verwackelte Seite erreicht. Gemessen: völlig unlesbar bis 3900, Strichzeichnungen ab 4600. */
+const KANTEN_SCHARF = 4300;
+
 /**
  * Lesbarkeit, wenn die Erkennung auf der ganzen Seite kaum Wörter fand
  * (`lesbarkeit` ist dann `null`): Steht viel Tinte auf der Seite, ist sie
  * so verwackelt, dass nichts mehr zu lesen ist. Auch die wenigen Wörter
  * verraten es: Eine kurze Seite (Widmung, Kapitelende) liest sich sicher,
- * aus verwackeltem Text kommen nur unsichere Bruchstücke.
+ * aus verwackeltem Text kommen nur unsichere Bruchstücke. Sind die Kanten
+ * gestochen scharf, ist es eine Zeichnung, in der die Erkennung nichts fand.
  *
- * @param woerter Gefundene Wörter auf der ganzen Seite.
- * @param tinte   Anteil der Tinte (Befund).
+ * @param woerter  Gefundene Wörter auf der ganzen Seite.
+ * @param tinte    Anteil der Tinte (Befund).
+ * @param schaerfe Schärfe der Textfelder (Befund).
  */
-export function lesbarkeitOhneText(woerter: { text: string; sicherheit: number }[], tinte: number): number | null {
+export function lesbarkeitOhneText(woerter: { text: string; sicherheit: number }[], tinte: number, schaerfe: number): number | null {
+  if (schaerfe >= KANTEN_SCHARF) return null;
   if (woerter.filter(zaehltFuerLesbarkeit).length < tinte * WOERTER_JE_TINTE) return 0;
   const sicherheit = sicherheitKurz(woerter);
   return sicherheit !== null && sicherheit < LESBAR_GRENZE ? sicherheit : null;

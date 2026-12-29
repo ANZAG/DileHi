@@ -19,6 +19,12 @@ describe("Vorschauen auffrischen", () => {
     expect(r.verworfen.map((s) => s.bildId)).toEqual(["neu1"]);
   });
 
+  it("übernimmt die neue Lage, wenn die Aufbereitung die Seite selbst gedreht hatte", () => {
+    const alt = { ...seite("a", "alt1", 1400, 1000), befund: { quer: true } as ScanSeite["befund"] };
+    const r = seitenAuffrischen([alt], [seite("x", "neu1")]);
+    expect(r.seiten.map((s) => [s.bildId, s.breite, s.hoehe])).toEqual([["neu1", 1000, 1400]]);
+  });
+
   it("ändert nichts, wenn die Zahl der Seiten nicht stimmt", () => {
     const alt = [seite("a", "alt1")];
     const r = seitenAuffrischen(alt, [seite("x", "neu1"), seite("y", "neu2")]);
