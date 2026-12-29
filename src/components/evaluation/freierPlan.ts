@@ -70,6 +70,21 @@ export const mitArt = (eingabe: Zelteingabe, value: string): Zelteingabe => {
 
 export const NEUES_ZELT: Zelteingabe = mitArt({ art: "", name: "", laenge: "", breite: "", seile: "" }, ZELTARTEN[0].value);
 
+/** Ein eingetragenes Zelt zurück ins Formular, zum Ändern. */
+export const eingabeAus = (zelt: EigenesZelt): Zelteingabe => {
+  const art = ZELTARTEN.find((a) => a.value === zelt.art) ?? ZELTARTEN.find((a) => a.value === (zelt.shape === "circle" ? "rund" : "eckig"))!;
+  return {
+    art: art.value, name: zelt.name, laenge: alsText(Number(zelt.diameter ?? zelt.length)), breite: zelt.width ? alsText(Number(zelt.width)) : "",
+    seile: alsText(zelt.guyRope),
+  };
+};
+
+/** Setzt das Zelt anstelle dessen mit derselben Kennung ein, sonst ans Ende. */
+export const mitZelt = (zelte: EigenesZelt[], zelt: EigenesZelt) =>
+  zelte.some((z) => z.id === zelt.id) ? zelte.map((z) => (z.id === zelt.id ? zelt : z)) : [...zelte, zelt];
+
+export const ohneZelt = (zelte: EigenesZelt[], id: string) => zelte.filter((z) => z.id !== id);
+
 const meter = (text: string) => {
   const n = zahlAus(text);
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -89,6 +104,7 @@ export function zeltAus(eingabe: Zelteingabe, id: string, nummer: number): Eigen
   return {
     id,
     name: eingabe.name.trim() || `${art.label.replace("Anderes Zelt, ", "Zelt ")} ${nummer}`,
+    art: art.value,
     shape: art.shape,
     guyRope: meter(eingabe.seile),
     ...(art.shape === "circle" ? { diameter: laenge } : { length: laenge, width: breite }),

@@ -4,12 +4,12 @@ import {
   abstandZwischen, findeEngstellen, lesePlatz, ordneLager, passtAuf, standflaeche, stehenDrueber, stelleAuf, umrissDesLagers,
 } from "@/components/evaluation/lagerflaeche";
 
-const eckig = (id: string, w: number, h: number, category = "member"): TentItem =>
-  ({ id, label: id, typeName: "", w, h, innerW: w, innerH: h, guyRope: 0, shape: "rect", category });
+const eckig = (id: string, w: number, h: number): TentItem =>
+  ({ id, label: id, typeName: "", w, h, innerW: w, innerH: h, guyRope: 0, shape: "rect", category: "member" });
 const rund = (id: string, d: number): TentItem => ({ ...eckig(id, d, d), shape: "circle" });
 
 const lager = () => [
-  eckig("kueche", 5, 8, "kitchen"), rund("versorgung", 5), eckig("scheune", 11, 11, "group_tent"),
+  eckig("kueche", 5, 8), rund("versorgung", 5), eckig("scheune", 11, 11),
   rund("a", 6), rund("b", 5), rund("c", 5), eckig("d", 3, 4), eckig("e", 2.5, 3), rund("f", 8),
 ];
 
@@ -20,9 +20,9 @@ describe("Weg zwischen den Zelten", () => {
     expect(abstandZwischen(zelte[0], p.a, zelte[1], p.b)).toBeCloseTo(1);
   });
 
-  it("zählt außen nicht mit: zwei Zelte 3 × 4 m mit 1 m Weg brauchen 28 m²", () => {
+  it("zählt außen nicht mit: zwei Zelte 3 × 4 m mit 1 m Weg brauchen hintereinander 27 m²", () => {
     const zelte = [eckig("a", 3, 4), eckig("b", 3, 4)];
-    expect(umrissDesLagers(zelte, ordneLager(zelte, 1)).flaeche).toBeCloseTo(28);
+    expect(umrissDesLagers(zelte, ordneLager(zelte, 1)).flaeche).toBeCloseTo(27);
   });
 
   it.each([0, 0.5, 1, 2])("fehlt nach dem Anordnen nirgends (%s m)", (weg) => {
@@ -87,6 +87,65 @@ describe("gespeicherte Standorte", () => {
   });
 });
 
+describe("Standardaufbau", () => {
+  const kueche = eckig("kueche", 5, 8);
+  const scheune = eckig("scheune", 11, 11);
+  const versorgung = eckig("versorgung", 4, 6);
+  const standard = [
+    { zelt: kueche, platz: { cx: 2.5, cy: 4, winkel: 0 } },
+    { zelt: scheune, platz: { cx: 11.5, cy: 5.5, winkel: 0 } },
+    { zelt: versorgung, platz: { cx: 2, cy: 12, winkel: 0 } },
+  ];
+  const vereinszelte = standard.map((s) => s.zelt);
+  const mitglieder = [rund("a", 6), rund("b", 5), eckig("c", 3, 4), eckig("d", 2.5, 3)];
+
+  it("stellt die Zelte des Vereins genau so auf und alle weiteren daneben", () => {
+    const zelte = [...mitglieder, ...vereinszelte];
+    const p = ordneLager(zelte, 1, undefined, standard);
+    expect(p.scheune.cx - p.kueche.cx).toBeCloseTo(9);
+    expect(p.versorgung.cy - p.kueche.cy).toBeCloseTo(8);
+    expect(findeEngstellen(zelte, p, 1, standard)).toEqual([]);
+  });
+
+  it("füllt mit weiteren Zelten den Platz eines Vereinszelts, das nicht mitkommt", () => {
+    const zelte = [kueche, versorgung, rund("gast", 9)];
+    const p = ordneLager(zelte, 1, undefined, standard);
+    expect(p.versorgung.cy - p.kueche.cy).toBeCloseTo(8);
+    expect(Math.abs(p.gast.cx - p.kueche.cx - 9)).toBeLessThanOrEqual(1);
+    expect(p.gast.cy - p.kueche.cy).toBeLessThanOrEqual(2.5);
+    expect(findeEngstellen(zelte, p, 1, standard)).toEqual([]);
+  });
+
+  it("dreht den ganzen Aufbau, wenn er nur so auf die Wiese passt", () => {
+    const wiese = { breite: 15.5, tiefe: 17.5 };
+    const p = ordneLager(vereinszelte, 1, wiese, standard);
+    expect(stehenDrueber(vereinszelte, p, wiese)).toEqual([]);
+    expect(Math.abs(p.scheune.cy - p.kueche.cy)).toBeCloseTo(9);
+    expect(p.kueche.winkel).toBe(90);
+  });
+
+  it("gibt den Aufbau auf, wenn das Lager sonst nicht auf die Wiese passt", () => {
+    const zelte = [kueche, scheune];
+    const lang = [{ zelt: kueche, platz: { cx: 0, cy: 0, winkel: 0 } }, { zelt: scheune, platz: { cx: 30, cy: 0, winkel: 0 } }];
+    const wiese = { breite: 18, tiefe: 12 };
+    expect(stehenDrueber(zelte, ordneLager(zelte, 1, wiese, lang), wiese)).toEqual([]);
+  });
+
+  it("meldet nicht, was im Aufbau enger stehen soll, aber was hineingeschoben wird", () => {
+    const eng = [{ zelt: kueche, platz: { cx: 0, cy: 0, winkel: 0 } }, { zelt: versorgung, platz: { cx: 4.7, cy: 0, winkel: 0 } }];
+    const zelte = eng.map((s) => s.zelt);
+    const p = ordneLager(zelte, 1, undefined, eng);
+    expect(findeEngstellen(zelte, p, 1)).toHaveLength(1);
+    expect(findeEngstellen(zelte, p, 1, eng)).toEqual([]);
+    expect(findeEngstellen(zelte, { ...p, versorgung: p.kueche }, 1, eng)).toHaveLength(1);
+  });
+
+  it("rührt verschobene Zelte nicht an", () => {
+    const fest = { kueche: { cx: 40, cy: 40, angle: 15 } };
+    expect(stelleAuf(vereinszelte, fest, 1, undefined, standard).kueche).toEqual({ cx: 40, cy: 40, winkel: 15 });
+  });
+});
+
 describe("Platzbedarf", () => {
   it("rechnet ein rundes Zelt als Kreis, seinen Bedarf auf der Wiese aber als Quadrat", () => {
     const zelte = [rund("a", 4)];
@@ -101,11 +160,10 @@ describe("Platzbedarf", () => {
     expect(stehenDrueber(zelte, p, wiese)).toEqual([]);
   });
 
-  it("löst die Ordnung der Zonen auf, wenn das Lager nur so auf die Wiese passt", () => {
-    const zelte = [eckig("kueche", 5, 8, "kitchen"), eckig("scheune", 11, 11, "group_tent")];
-    const wiese = { breite: 12, tiefe: 21 };
+  it("stellt das größte Zelt an den Rand, wenn daneben sonst nichts mehr passt", () => {
+    const zelte = [eckig("kueche", 5, 8), eckig("scheune", 11, 11)];
+    const wiese = { breite: 17, tiefe: 11 };
     expect(stehenDrueber(zelte, ordneLager(zelte, 1, wiese), wiese)).toEqual([]);
-    expect(stehenDrueber(zelte, ordneLager(zelte, 1), wiese)).not.toEqual([]);
   });
 
   it("nennt Zelte, die über den Rand der Wiese stehen", () => {

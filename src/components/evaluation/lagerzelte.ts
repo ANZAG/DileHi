@@ -1,7 +1,8 @@
 import {
-  CLUB_TENTS, TENT_TYPES, alsAntwort,
+  TENT_TYPES, alsAntwort,
   type FormAnswer, type FormField, type FormResponse, type ZeltAntwort,
 } from "@/lib/formularfelder";
+import type { Vereinszelt } from "@/daten/vereinszelte";
 import { zahlAus } from "@/lib/geld";
 
 /** Ein Zelt im Lagerplan. */
@@ -19,7 +20,7 @@ export interface TentItem {
   innerH: number;
   guyRope: number;
   shape: string;
-  category: string;
+  category: "member" | "club";
 }
 
 const meter = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
@@ -53,13 +54,6 @@ export interface Lagerzelte {
   schlafplaetze: number;
 }
 
-const VEREINSZONEN: Record<string, string> = {
-  kuechenzelt: "kitchen",
-  versorgung_klein: "supply",
-  versorgung_gross: "supply",
-  scheune: "group_tent",
-};
-
 const zahl = (w: Zahlwert) => {
   const n = zahlAus(String(w ?? ""));
   return Number.isFinite(n) && n > 0 ? n : 0;
@@ -80,21 +74,28 @@ function masse(z: Masse, seil: number): Pick<TentItem, "w" | "h" | "innerW" | "i
   return { innerW, innerH, w: innerW + 2 * seil, h: innerH + 2 * seil, guyRope: seil, shape: z.shape };
 }
 
-/** Ein Vereinszelt für den Plan; `null` bei unbekannter Kennung. */
-export function vereinszelt(id: string): TentItem | null {
-  const zelt = CLUB_TENTS.find((t) => t.id === id);
-  const m = zelt && masse(zelt, zelt.guyRope);
-  if (!zelt || !m) return null;
-  return { id: `club-${id}`, label: zelt.label, typeName: "", category: VEREINSZONEN[id] ?? "club", ...m };
+/** Kennung eines Vereinszelts im Lagerplan. */
+export const planId = (vereinszeltId: string) => `club-${vereinszeltId}`;
+
+/** Ein Zelt des Vereins für den Plan; `null` ohne brauchbare Maße. */
+export function vereinszelt(zelt: Vereinszelt): TentItem | null {
+  const m = masse(zelt, zelt.guy_rope);
+  return m && { id: planId(zelt.id), label: zelt.name, typeName: "", category: "club", ...m };
 }
 
 /** Ein von Hand eingetragenes Zelt, etwa das einer befreundeten Gruppe, die sich selbst anmeldet. */
 export interface EigenesZelt extends Masse {
   id: string;
   name: string;
+  /** Die gewählte Zeltart; fehlt bei älteren Einträgen und bei Zelten des Vereins. */
+  art?: string;
   /** Länge der Abspannseile in Metern. */
   guyRope: number;
 }
+
+/** Ein Vereinszelt in der Form, die das Formular zum Eintragen kennt. */
+export const alsEintrag = ({ id, name, shape, diameter, length, width, guy_rope }: Vereinszelt): EigenesZelt =>
+  ({ id, name, shape, diameter, length, width, guyRope: guy_rope });
 
 /** Ein von Hand eingetragenes Zelt für den Plan; `null` ohne brauchbare Maße. */
 export function eigenesZelt(zelt: EigenesZelt): TentItem | null {
@@ -111,13 +112,15 @@ export function eigenesZelt(zelt: EigenesZelt): TentItem | null {
  * nur wo es keines gibt, gilt der übliche Wert der Zeltart.
  */
 export function sammleZelte({
-  responses, tentField, profilzelte, poolIds, vereinszelte, eigene = [],
+  responses, tentField, profilzelte, poolIds, vereinszelte, vereinszeltIds, eigene = [],
 }: {
   responses: (Pick<FormResponse, "id" | "respondent_name"> & { answers?: FormAnswer[] })[];
   tentField?: FormField;
   profilzelte: Profilzelt[];
   poolIds: string[];
-  vereinszelte: string[];
+  /** Alle Zelte des Vereins; mit kommen die aus `vereinszeltIds`. */
+  vereinszelte: Vereinszelt[];
+  vereinszeltIds: string[];
   eigene?: EigenesZelt[];
 }): Lagerzelte {
   const zelte: TentItem[] = [];
@@ -176,8 +179,8 @@ export function sammleZelte({
     if (zelt) zelte.push(zelt);
   }
 
-  for (const id of vereinszelte) {
-    const zelt = vereinszelt(id);
+  for (const eintrag of vereinszelte) {
+    const zelt = vereinszeltIds.includes(eintrag.id) ? vereinszelt(eintrag) : null;
     if (zelt) zelte.push(zelt);
   }
 

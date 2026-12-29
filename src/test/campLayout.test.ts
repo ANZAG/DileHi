@@ -1,106 +1,52 @@
 import { describe, expect, it } from "vitest";
-import { layoutCamp, DEFAULT_LAYOUT_PROFILE, type Stellflaeche } from "@/components/evaluation/campLayout";
+import { layoutCamp, type Stellflaeche } from "@/components/evaluation/campLayout";
 
-// Das Gruppenzelt wird gegen den Platz zentriert, nicht gegen die Hoehe der
-// Kuechenspalte – sonst landet es bei rund einem Viertel der Breite.
+const zelt = (id: string, w: number, h: number): Stellflaeche => ({ id, w, h, x: 0, y: 0 });
+const PROFIL = { aspect: 4 / 3 };
 
-const tent = (id: string, category: string, w: number, h: number): Stellflaeche =>
-  ({ id, w, h, category, x: 0, y: 0 });
-
-const camp = () => [
-  tent("kueche", "kitchen", 8, 5),
-  tent("versorgung", "supply", 6, 4),
-  tent("gruppenzelt", "group_tent", 11, 11),
-  ...Array.from({ length: 10 }, (_, i) => tent(`zelt${i}`, "member", 5, 5)),
+const lager = () => [
+  zelt("kueche", 8, 5),
+  zelt("gross", 11, 11),
+  ...Array.from({ length: 10 }, (_, i) => zelt(`zelt${i}`, 5, 5)),
 ];
 
-const byId = (items: Stellflaeche[], id: string) => items.find((i) => i.id === id)!;
-const overlap = (a: Stellflaeche, b: Stellflaeche) =>
-  a.x < b.x + b.w - 0.001 && a.x + a.w > b.x + 0.001 &&
-  a.y < b.y + b.h - 0.001 && a.y + a.h > b.y + 0.001;
+const nach = (zelte: Stellflaeche[], id: string) => zelte.find((z) => z.id === id)!;
+const ueberlappt = (a: Stellflaeche, b: Stellflaeche) =>
+  a.x < b.x + b.w - 0.001 && a.x + a.w > b.x + 0.001 && a.y < b.y + b.h - 0.001 && a.y + a.h > b.y + 0.001;
 
 describe("layoutCamp", () => {
-  it("stellt die Küche an die linke Kante, vorne", () => {
-    const items = camp();
-    layoutCamp(items);
-    const kueche = byId(items, "kueche");
-    expect(kueche.x).toBe(0);
-    expect(kueche.y).toBe(0);
+  it("stellt das größte Zelt nach vorne in die Mitte", () => {
+    const zelte = lager();
+    layoutCamp(zelte, PROFIL);
+    const gross = nach(zelte, "gross");
+    const breite = Math.max(...zelte.map((z) => z.x + z.w));
+    expect(gross.y).toBe(0);
+    expect(Math.abs(gross.x + gross.w / 2 - breite / 2)).toBeLessThan(breite * 0.2);
   });
 
-  it("stellt die Versorgung direkt unter die Küche", () => {
-    const items = camp();
-    layoutCamp(items);
-    const kueche = byId(items, "kueche");
-    const versorgung = byId(items, "versorgung");
-    expect(versorgung.x).toBe(0);
-    expect(versorgung.y).toBe(kueche.y + kueche.h);
+  it("stellt die übrigen ringsum, nicht in eine Reihe dahinter", () => {
+    const zelte = lager();
+    layoutCamp(zelte, PROFIL);
+    const gross = nach(zelte, "gross");
+    const mitten = zelte.filter((z) => z !== gross).map((z) => z.x + z.w / 2);
+    expect(mitten.some((x) => x < gross.x)).toBe(true);
+    expect(mitten.some((x) => x > gross.x + gross.w)).toBe(true);
   });
 
-  it("stellt das Gruppenzelt vorne an den Weg", () => {
-    // Nur die X-Achse wird zentriert – in der Y-Achse steht es vorne.
-    const items = camp();
-    layoutCamp(items);
-    expect(byId(items, "gruppenzelt").y).toBe(0);
+  it("stellt auf einer engen Wiese auch das größte Zelt an den Rand", () => {
+    const zelte = lager();
+    layoutCamp(zelte, { ...PROFIL, amRand: true });
+    expect(nach(zelte, "gross").x).toBe(0);
   });
 
-  it("zentriert das Gruppenzelt waagerecht im Platz", () => {
-    const items = camp();
-    layoutCamp(items);
-    const gz = byId(items, "gruppenzelt");
-    const maxX = Math.max(...items.map((i) => i.x + i.w));
-    const mitteZelt = gz.x + gz.w / 2;
-    const mittePlatz = maxX / 2;
-    // Grosszuegige Schranke: Es muss ersichtlich mittig liegen, nicht exakt.
-    expect(Math.abs(mitteZelt - mittePlatz)).toBeLessThan(maxX * 0.2);
-  });
-
-  it("hält das Gruppenzelt aus der Küchenspalte heraus", () => {
-    const items = camp();
-    layoutCamp(items);
-    expect(byId(items, "gruppenzelt").x).toBeGreaterThanOrEqual(byId(items, "kueche").w);
-  });
-
-  it("stellt kein Zelt auf ein anderes", () => {
-    const items = camp();
-    layoutCamp(items);
-    for (let i = 0; i < items.length; i++) {
-      for (let j = i + 1; j < items.length; j++) {
-        expect(overlap(items[i], items[j]), `${items[i].id} überlappt ${items[j].id}`).toBe(false);
-      }
-    }
-  });
-
-  it("legt die Schlafzelte um das Gruppenzelt herum, nicht in eine Reihe dahinter", () => {
-    const items = camp();
-    layoutCamp(items);
-    const gz = byId(items, "gruppenzelt");
-    const member = items.filter((i) => i.category === "member");
-    // Ringsum heisst: Es liegen Zelte links und rechts der Gruppenzeltmitte.
-    const mitte = gz.x + gz.w / 2;
-    expect(member.some((m) => m.x + m.w / 2 < mitte)).toBe(true);
-    expect(member.some((m) => m.x + m.w / 2 > mitte)).toBe(true);
-  });
-
-  it("kommt ohne Gruppenzelt und ohne Küche aus", () => {
-    const items = Array.from({ length: 4 }, (_, i) => tent(`z${i}`, "member", 4, 4));
-    expect(() => layoutCamp(items)).not.toThrow();
-    for (let i = 0; i < items.length; i++)
-      for (let j = i + 1; j < items.length; j++)
-        expect(overlap(items[i], items[j])).toBe(false);
-  });
-
-  it("lässt sich über ein anderes Profil umstellen", () => {
-    // Fuer die eigenstaendige Fassung: andere Vereine, andere Aufstellung.
-    const items = camp();
-    layoutCamp(items, {
-      ...DEFAULT_LAYOUT_PROFILE,
-      zones: { ...DEFAULT_LAYOUT_PROFILE.zones, group_tent: "left-front", kitchen: "around" },
-    });
-    expect(byId(items, "gruppenzelt").x).toBe(0);
+  it.each([{ amRand: false }, { amRand: true }, { fieldWidth: 12 }])("stellt kein Zelt auf ein anderes (%o)", (rest) => {
+    const zelte = lager();
+    layoutCamp(zelte, { ...PROFIL, ...rest });
+    const paare = zelte.flatMap((a, i) => zelte.slice(i + 1).map((b) => [a, b]));
+    expect(paare.filter(([a, b]) => ueberlappt(a, b))).toEqual([]);
   });
 
   it("verkraftet ein leeres Lager", () => {
-    expect(() => layoutCamp([])).not.toThrow();
+    expect(() => layoutCamp([], PROFIL)).not.toThrow();
   });
 });

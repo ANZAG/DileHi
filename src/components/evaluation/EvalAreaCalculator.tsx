@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { Maximize2, Minus, Plus, Printer, RefreshCw, Tent, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { druckeLagerplan } from "./druckeLagerplan";
-import { passtAuf, type GespeicherterPlatz, type Wiese } from "./lagerflaeche";
+import { passtAuf, type GespeicherterPlatz, type Standardplatz, type Wiese } from "./lagerflaeche";
 import type { TentItem } from "./lagerzelte";
 import type { Bildadresse } from "./platzbild";
 import TentVisualizer from "./TentVisualizer";
@@ -17,6 +17,7 @@ interface Props {
   setSpacing: (v: number) => void;
   saveSettings: (patch: Record<string, unknown>) => void;
   zelte: TentItem[];
+  standard: Standardplatz[];
   ohneGroesse: string[];
   standorte?: Record<string, GespeicherterPlatz> | null;
   wiese?: Wiese | null;
@@ -35,13 +36,13 @@ interface Props {
 /** Flächenrechner und verschiebbarer Lagerplan, in der Auswertung einer Veranstaltung und im freien Zeltplaner. */
 export default function EvalAreaCalculator({
   spacing, setSpacing, saveSettings,
-  zelte, ohneGroesse, standorte, wiese, aenderbar, eventTitle, bildadresse, mapImagePath, mapScale, leer, children,
+  zelte, standard, ohneGroesse, standorte, wiese, aenderbar, eventTitle, bildadresse, mapImagePath, mapScale, leer, children,
 }: Props) {
   const blatt = useRef<HTMLDivElement>(null);
   const [gross, setGross] = useState(false);
   const hoehe = useVollbildEbene(gross, () => setGross(false));
   const plan = useLagerplan({
-    zelte, gespeichert: standorte, weg: spacing, wiese, bildadresse, bildPfad: mapImagePath, massstab: mapScale,
+    zelte, standard, gespeichert: standorte, weg: spacing, wiese, bildadresse, bildPfad: mapImagePath, massstab: mapScale,
     speichere: (tent_positions) => saveSettings({ tent_positions }),
   });
   const eng = useMemo(

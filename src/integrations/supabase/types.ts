@@ -567,6 +567,45 @@ export type Database = {
           },
         ]
       }
+      club_tents: {
+        Row: {
+          created_at: string
+          diameter: number | null
+          guy_rope: number
+          id: string
+          length: number | null
+          name: string
+          place: Json | null
+          retired: boolean
+          shape: string
+          width: number | null
+        }
+        Insert: {
+          created_at?: string
+          diameter?: number | null
+          guy_rope?: number
+          id?: string
+          length?: number | null
+          name: string
+          place?: Json | null
+          retired?: boolean
+          shape: string
+          width?: number | null
+        }
+        Update: {
+          created_at?: string
+          diameter?: number | null
+          guy_rope?: number
+          id?: string
+          length?: number | null
+          name?: string
+          place?: Json | null
+          retired?: boolean
+          shape?: string
+          width?: number | null
+        }
+        Relationships: []
+      }
       consent_types: {
         Row: {
           created_at: string
@@ -4761,6 +4800,7 @@ export type Database = {
           sort_order: number
         }[]
       }
+      save_club_tent_places: { Args: { _places: Json }; Returns: undefined }
       seo_organization_pages: {
         Args: never
         Returns: {
