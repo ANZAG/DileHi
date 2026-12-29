@@ -19,6 +19,13 @@ describe("Seite mit wenig Text", () => {
   it("gilt nicht für volle Textseiten: Dort bleiben immer ein paar Wörter klar", () => {
     expect(klarLesbar([...woerter(100, 85), ...woerter(200, 30)])).toBe(false);
   });
+
+  it("gilt für eine volle Tabelle, wenn ihre Kanten gestochen scharf sind", () => {
+    const tabelle = [...woerter(27, 90), ...woerter(35, 30)];
+    expect(klarLesbar(tabelle, 6600)).toBe(true);
+    expect(klarLesbar(tabelle, 3000)).toBe(false);
+    expect(klarLesbar([...woerter(8, 85), ...woerter(240, 25)], 6600)).toBe(false);
+  });
 });
 
 describe("Quer gedruckte Seite", () => {

@@ -1,8 +1,9 @@
 import {
   bundTeile, inPixel, kontrastStrecken, seiteAbtasten, seitenrahmen, viereckDrehen, type Drehung, type Gitter,
-  type Viereck,
+  type Pixel, type Viereck,
 } from "./geometrie";
 import { fingerEntfernen } from "./finger";
+import { farbigesBlatt } from "./papierfarbe";
 import { seiteAufbereiten, type Befund } from "./aufbereitung";
 import { gitterBerechnen, MODELL_BREITE, MODELL_HOEHE } from "./glaetten";
 
@@ -100,7 +101,7 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
  * Seiten sichtbar besser machen: Aufnahmen mit älterem Stand rechnet der
  * Scanner dann im Hintergrund aus ihrem Foto neu.
  */
-export const VERARBEITUNG_STAND = 6;
+export const VERARBEITUNG_STAND = 7;
 
 /** In so viele Bänder übereinander wird die Doppelseite für die Suche nach dem Bund geteilt. */
 const BUND_BAENDER = 3;
@@ -179,7 +180,7 @@ export async function verarbeiten(
   const mitFinger = z.finger !== false;
   let hinweis: string | undefined;
 
-  const seiten: FertigeSeite[] = [];
+  const rohe: Pixel[] = [];
   for (const [x0, teilBreite] of teile) {
     let gitter: Gitter | null = null;
     if (z.glaetten === true && !hinweis) {
@@ -192,9 +193,15 @@ export async function verarbeiten(
     }
     // Viereck, Bund und Glätten in einer Abtastung – farbig, denn Finger
     // und Abbildungen erkennt man an der Farbe.
-    const roh = seiteAbtasten(kamera, rahmen, { x0, breite: teilBreite, gitter, farbig: true });
-    if (mitFinger) fingerEntfernen(roh);
-    const { bild: seite, befund } = seiteAufbereiten(roh, { farbig: z.farbig });
+    const seite = seiteAbtasten(kamera, rahmen, { x0, breite: teilBreite, gitter, farbig: true });
+    rohe.push(seite);
+  }
+  const blatt = rohe.length === 2 ? farbigesBlatt(rohe[0], rohe[1]) : null;
+  const seiten: FertigeSeite[] = [];
+  for (const [i, ungeputzt] of rohe.entries()) {
+    const weiss = blatt?.seite === i ? blatt.weiss : undefined;
+    if (mitFinger) fingerEntfernen(ungeputzt, weiss);
+    const { bild: seite, befund } = seiteAufbereiten(ungeputzt, { farbig: z.farbig, farbigesBlatt: weiss });
     // Einband: nicht aufhellen, nur den Kontrast strecken (farbig).
     if (befund.dunkel) kontrastStrecken(seite);
     const l = leinwand(seite.breite, seite.hoehe);

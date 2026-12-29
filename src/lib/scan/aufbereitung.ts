@@ -726,11 +726,33 @@ function hellAn(hg: Hintergrund, x: number, y: number): number {
   return (h[y0 * hg.gw + x0] * (1 - ax) + h[y0 * hg.gw + x1] * ax) * (1 - ay) + (h[y1 * hg.gw + x0] * (1 - ax) + h[y1 * hg.gw + x1] * ax) * ay;
 }
 
+/** Das Papier einer Seite, wie es das Foto zeigt. */
+export interface Papier {
+  /** Faktoren für Rot und Blau, mit denen es farblos wird. */
+  rot: number;
+  blau: number;
+  /** Helligkeit, 0…255. */
+  hell: number;
+}
+
+/** Bringt ein farbiges Blatt auf das Licht der Nachbarseite: ihr Papier wäre damit weiss, seine eigene Farbe bleibt. */
+function anPapierAngleichen(bild: Pixel, weiss: Papier): void {
+  const { daten: d } = bild;
+  const f = 245 / Math.max(60, weiss.hell);
+  for (let i = 0; i < d.length; i += 4) {
+    d[i] *= weiss.rot * f;
+    d[i + 1] *= f;
+    d[i + 2] *= weiss.blau * f;
+  }
+}
+
 export interface AufbereitenOptionen {
   /** Farbig lassen (Bildtafeln): nur Weissabgleich und sanfte Korrektur. */
   farbig: boolean;
   /** Nicht um 90° drehen, auch wenn die Zeilen senkrecht zu laufen scheinen. */
   nichtVierteln?: boolean;
+  /** Die Seite ist ein randloses farbiges Bild; hier das weisse Papier der Nachbarseite (siehe `farbigesBlatt`). */
+  farbigesBlatt?: Papier;
 }
 
 /**
@@ -1640,8 +1662,10 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   const querText = gedreht !== null && stehtQuer(schrift, schrift === probe ? gedreht : vierteldrehen(schrift));
   // Die Schräglage ist dann an den senkrechten Linien gemessen und gilt nicht.
   if (lage.quer && !querText) lage = { ...lage, quer: false, schraeg: 0 };
+  // Ein Bild ohne weissen Rand hat keine Zeilen, die seine Lage verraten.
+  if (o.farbigesBlatt) lage = { ...lage, quer: false, schraeg: 0 };
   let fertig = probe;
-  if (gedreht && querText) {
+  if (gedreht && querText && !o.farbigesBlatt) {
     bild = vierteldrehen(bild);
     fertig = gedreht;
     lage = { ...textLage(fertig), quer: true };
@@ -1656,14 +1680,17 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // ungleichen Spalten; im Zweifel entscheiden die Zeilen der einzelnen Felder.
   const unklar = !dunkel && (lage.zeilen < 2 || lage.tinte < LEER_TINTE || bildAnteil > 0.15);
   const inhalt = unklar ? textOderBild(fertig) : null;
-  const bildseite = dunkel || buntAnteil > 0.15 || bildAnteil > 0.3
+  const bildseite = dunkel || !!o.farbigesBlatt || buntAnteil > 0.15 || bildAnteil > 0.3
     || (bildAnteil > 0.15 && inhalt === "bild")
     || (lage.zeilen < 2 && lage.tinte > 0.02 && inhalt !== "text");
   // Farbig gespeichert wird mehr: auch eine Textseite mit etwas Farbe
   // (rote Überschrift, kleine farbige Abbildung). Ihr Papier wird trotzdem
   // geweisst (siehe `aufbereiten`).
   const farbig = o.farbig || bildseite || farbe > FARB_GRENZE;
-  if (farbig) {
+  if (o.farbigesBlatt && !dunkel) {
+    bild = schwarzenRandAbschneiden(bild);
+    anPapierAngleichen(bild, o.farbigesBlatt);
+  } else if (farbig) {
     if (Math.abs(lage.schraeg) >= 0.3) bild = geradeDrehen(bild, -lage.schraeg);
     if (bildseite) bild = schwarzenRandAbschneiden(bild);
     const zweite = aufbereiten(bild, { farbig: true }).maske;
@@ -1678,7 +1705,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Nicht auf einer Seite, die fast ganz Bild ist (Einband): Dort gibt es
   // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse; es gäbe
   // helle Flecken in den Ecken.
-  if (!dunkel && bildAnteil <= 0.6) {
+  if (!dunkel && !o.farbigesBlatt && bildAnteil <= 0.6) {
     randSaeubern(bild, 0.06, abbildungen);
     randSchattenWeissen(bild, abbildungen, bildseite);
   }

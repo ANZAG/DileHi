@@ -321,7 +321,18 @@ bleibt es ganz. Seiten aus der Software eines Buchscanners („Ordner
 beobachten") werden nicht zugeschnitten. Hält man das iPhone flach über das
 Buch, schreibt es manchmal eine falsche Drehung ins Foto, und die Doppelseite
 liegt quer. Das verrät ihre Form (höher als breit); dann wird die Drehung
-zurückgenommen, bevor am Bund geteilt wird (`buchImFoto.ts`). Für die beste Auflösung (12 MP
+zurückgenommen, bevor am Bund geteilt wird (`buchImFoto.ts`). Sitzt ein
+hochkanter Rahmen im Querformat neben der Bildmitte, ist nur eine der beiden
+Seiten gefunden; dann bleibt das Bild ganz.
+
+**Farbige Seite neben einer Textseite:** Ein randloses Gemälde ist kein
+Papier, und seine dunklen Farben kommen auch am Tisch vor; der Rahmen endete
+am Bund oder mitten im Bild. Deshalb rückt jeder Rand einzeln hinaus, wenn
+der Streifen bis zu allem, was nicht Tisch ist, mindestens zur Hälfte mit
+etwas gefüllt ist, das sich deutlich von ihm abhebt (`buchRand.ts`). Eine
+Hand füllt höchstens 35 %, ein Bild ab 63 %. Schon übernommene Fotos
+schneidet ein neuer Stand der Bildverarbeitung nur dann neu zu, wenn ihr
+Rahmen vom Scanner stammt (`zuschnittVeraltet`). Für die beste Auflösung (12 MP
 statt Videobild) am iPhone *Foto mit der Kamera-App* nehmen.
 
 
@@ -369,6 +380,13 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Weissabgleich (`farbAnteil`). Text- und Tabellenseiten liegen bei 0,0 bis
   0,1 %, auch vergilbte und mit getönten Tabellenzeilen; ab 0,3 % bleibt
   die Seite farbig, eine kleine Tafel auf dem Rückumschlag hat 3,8 %.
+- **Farbiges Blatt:** Der vergilbte Grund eines randlosen Aquarells sieht für
+  sich allein aus wie Papier in warmem Licht und würde weiss. Die
+  Nachbarseite verrät es: Licht ändert sich über den Bund hinweg sanft, eine
+  bedruckte Seite springt (`papierfarbe.ts`; gleiches Papier bis 0,03,
+  farbiges ab 0,10). Dann gilt das weisse Papier der Nachbarseite als
+  Massstab, das Bild wird weder geweisst noch gedreht, und als Finger zählt
+  nur, was auf seinem weissen Rand liegt.
 - **Text oder Bild?** Deutliche Zeilen über die ganze Seite (`textLage`,
   ab 2) heissen Text. Gewölbte Seiten, zwei ungleiche Spalten oder Tabellen
   erreichen das nicht; dann zählt `zeilenAnteil` (`textzeilen.ts`), in wie
@@ -657,7 +675,9 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   Bevor eine Seite als unscharf gilt, wird sie auch um 90° und 270° gedreht
   gelesen: Quer gedruckte Tabellen lesen sich aufrecht wie verwackelt.
   Liest sie sich quer klar, bekommt sie eine quer liegende Textebene, die
-  Seite selbst bleibt, wie sie im Buch steht. Der
+  Seite selbst bleibt, wie sie im Buch steht. Ganzseitige Bilder meldet
+  der Server nie als unscharf: Aus Fenstern und Schraffuren liest die
+  Erkennung nur Bruchstücke, ihre Schärfe hat schon das Gerät gemessen. Der
   erste Probelauf hatte alles neu gebaut: IR87 wurde von 15 auf 208 MB,
   Knötel von 31 auf 190 MB grösser – ersetzt wurde zum Glück nichts.
 - **probe (Stufe 2 zum Ansehen):** Für reine Scans (jede Seite ein grosses

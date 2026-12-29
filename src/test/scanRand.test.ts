@@ -56,6 +56,33 @@ describe("Rand des Buches finden", () => {
     expect(v![3].y).toBeGreaterThan(0.83);
   });
 
+  describe("Doppelseite mit einer randlosen farbigen Seite", () => {
+    const TUCH: Farbe = [40, 38, 36], OCKER: Farbe = [165, 140, 70], HOLZ: Farbe = [92, 74, 48];
+    /** Links Text, rechts ein Gemälde; am linken Bildrand auf Wunsch eine Hand. */
+    const buch = (hand = false): Pixel => {
+      const b = szene(TUCH, { x0: 0.12, y0: 0.1, x1: 0.93, y1: 0.9 }, 800, 600);
+      for (let y = 0; y < 600; y++) for (let x = 0; x < 800; x++) {
+        const f = x >= 420 && x < 744 && y >= 60 && y < 540 ? ((x >> 4) + (y >> 4)) % 3 ? OCKER : HOLZ
+          : hand && x < 96 && y > 220 && y < 360 ? [150, 105, 85] as Farbe : null;
+        if (f) b.daten.set([...f, 255], (y * 800 + x) * 4);
+      }
+      // Etwas in der Farbe des Bildes ragt über den Bildrand: Ohne Gegenmittel gälte das Bild als Tisch.
+      for (let y = 560; y < 600; y++) for (let x = 0; x < 160; x++) b.daten.set([...(x % 32 < 16 ? OCKER : HOLZ), 255], (y * 800 + x) * 4);
+      return b;
+    };
+
+    it("rahmt das ganze Buch, nicht nur die Textseite", () => {
+      const v = seitenFinden(buch(), { doppel: true });
+      expect(v![1].x).toBeGreaterThan(0.9);
+      expect(v![0].x).toBeLessThan(0.13);
+    });
+
+    it("lässt eine Hand am Rand draussen", () => {
+      const v = seitenFinden(buch(true), { doppel: true });
+      expect(v![0].x).toBeGreaterThan(0.08);
+    });
+  });
+
   it("Einzelseite: lässt die Nachbarseite hinter dem Bund weg (dunklere Stufe am Rand)", () => {
     // Seite 0,05–0,85, dahinter bis zum Bildrand die Nachbarseite im Schatten.
     const bild = szene(KARTON, { x0: 0.05, y0: 0.15, x1: 0.85, y1: 0.85 });
