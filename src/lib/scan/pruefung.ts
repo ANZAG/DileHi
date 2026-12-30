@@ -106,6 +106,48 @@ export function streifenLesbarkeit(aufrecht: (number | null)[], quer: (number | 
   return wert;
 }
 
+/** In so viele Spalten nebeneinander wird eine Seite geteilt, um einseitige Unschärfe zu finden. */
+const SPALTEN = 4;
+/** Eine Spalte unter dieser Lesbarkeit ist verwackelt … */
+const SPALTE_UNLESBAR = 50;
+/** … ab so vielen Wörtern … */
+const SPALTE_WOERTER = 25;
+/** … und auf einer vollen Textseite schon unter diesem Wert: So viele Wörter schwanken kaum noch zufällig. */
+const SPALTE_SCHLECHT = 62;
+const SPALTE_VOLL = 50;
+/** So gut muss die beste Spalte sein. Sonst ist die Seite als ganze schwierig (Handschrift, Tabelle), nicht einseitig verwackelt. */
+const SPALTE_GUT = 60;
+
+/** Ein gelesenes Wort und seine Mitte in der Breite, in beliebiger Einheit. */
+export interface WortMitMitte { text: string; sicherheit: number; mitte: number }
+
+/**
+ * Findet eine Seite, die nur links oder rechts verwackelt ist: Dreht sich
+ * das Handy beim Auslösen, bleibt eine Seite des Blattes scharf und die
+ * andere verwischt. Über die ganze Zeile gemittelt fällt das nicht auf.
+ *
+ * Gemessen an 528 Seiten eines Bandes: verwackelte Spalten 37–59, die
+ * schlechteste Spalte scharfer Textseiten 70 und mehr.
+ *
+ * @returns Eine Lesbarkeit unter `LESBAR_GRENZE`, oder `null`, wenn die Seite gleichmässig scharf ist.
+ */
+export function einseitigUnscharf(woerter: WortMitMitte[]): number | null {
+  const gezaehlt = woerter.filter(zaehltFuerLesbarkeit).sort((a, b) => a.mitte - b.mitte);
+  if (gezaehlt.length < SPALTE_WOERTER) return null;
+  // Einzelne Randzahlen und Schmutz sollen die Spalten nicht verschieben.
+  const links = gezaehlt[Math.floor(gezaehlt.length * 0.02)].mitte, rechts = gezaehlt[Math.floor(gezaehlt.length * 0.98)].mitte;
+  const spalten: number[][] = Array.from({ length: SPALTEN }, () => []);
+  for (const w of gezaehlt) {
+    const i = Math.floor(((w.mitte - links) / (rechts - links || 1)) * SPALTEN);
+    spalten[Math.max(0, Math.min(SPALTEN - 1, i))].push(w.sicherheit);
+  }
+  const werte = spalten.filter((s) => s.length >= SPALTE_WOERTER)
+    .map((s) => ({ zahl: s.length, wert: s.reduce((a, b) => a + b, 0) / s.length }));
+  if (!werte.length || Math.max(...werte.map((s) => s.wert)) < SPALTE_GUT) return null;
+  const verwackelt = werte.filter((s) => s.wert < (s.zahl >= SPALTE_VOLL ? SPALTE_SCHLECHT : SPALTE_UNLESBAR)).map((s) => s.wert);
+  return verwackelt.length ? Math.min(LESBAR_GRENZE - 1, ...verwackelt) : null;
+}
+
 /** Ab dieser Sicherheit ist ein Wort richtig gelesen, nicht geraten. */
 const WORT_KLAR = 80;
 /** So viele klare Wörter beweisen, dass eine Seite mit wenig Text scharf ist … */

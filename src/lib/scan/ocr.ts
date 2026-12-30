@@ -5,7 +5,7 @@ import type { Befund } from "./aufbereitung";
 import type { Wort } from "./pdf";
 import { seitentextAufraeumen, spracheRaten } from "./text";
 import {
-  klarLesbar, lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, querGedruckt, sicherheitKurz, stehtWaagrecht, streifenLesbarkeit, type WortMitLage,
+  einseitigUnscharf, klarLesbar, lesbarkeit, LESBAR_GRENZE, lesbarkeitOhneText, querGedruckt, sicherheitKurz, stehtWaagrecht, streifenLesbarkeit, type WortMitLage, type WortMitMitte,
 } from "./pruefung";
 
 /**
@@ -297,13 +297,13 @@ function streifen(bmp: ImageBitmap, [von, bis]: [number, number]): HTMLCanvasEle
 }
 
 /** Einen Streifen der Seite lesen, oder die ganze Seite gedreht (`grad` im Uhrzeigersinn). */
-async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number] | { grad: number }): Promise<WortMitLage[]> {
+async function bereichLesen(schrift: Schrift, bmp: ImageBitmap, bereich: [number, number] | { grad: number }): Promise<(WortMitLage & WortMitMitte)[]> {
   const c = Array.isArray(bereich) ? streifen(bmp, bereich) : gedrehtZeichnen(bmp, bereich.grad);
   try {
     const data = await lesenLassen(schrift, 0, c, false);
-    const woerter: WortMitLage[] = [];
+    const woerter: (WortMitLage & WortMitMitte)[] = [];
     for (const block of data.blocks ?? []) for (const a of block.paragraphs) for (const z of a.lines) for (const w of z.words) {
-      if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence, waagrecht: w.bbox.x1 - w.bbox.x0 > w.bbox.y1 - w.bbox.y0 });
+      if (w.text.trim()) woerter.push({ text: w.text, sicherheit: w.confidence, waagrecht: w.bbox.x1 - w.bbox.x0 > w.bbox.y1 - w.bbox.y0, mitte: (w.bbox.x0 + w.bbox.x1) / 2 });
     }
     return woerter;
   } finally {
@@ -373,10 +373,10 @@ function neigungGedreht(bmp: ImageBitmap): number {
 export async function schaerfeLesen(bild: Blob, schrift: Schrift, befund: Pick<Befund, "tinte" | "schaerfe">): Promise<Schaerfe> {
   const bmp = await createImageBitmap(bild);
   try {
-    const streifenWerte: (number | null)[] = [];
-    for (const s of SCHAERFE_STREIFEN) streifenWerte.push(lesbarkeit(await bereichLesen(schrift, bmp, s)));
-    const ausStreifen = streifenLesbarkeit(streifenWerte);
-    if (ausStreifen !== null && ausStreifen >= LESBAR_GRENZE) return { wert: ausStreifen, drehen: 0 };
+    const gelesen: (WortMitLage & WortMitMitte)[][] = [];
+    for (const s of SCHAERFE_STREIFEN) gelesen.push(await bereichLesen(schrift, bmp, s));
+    const ausStreifen = streifenLesbarkeit(gelesen.map(lesbarkeit));
+    if (ausStreifen !== null && ausStreifen >= LESBAR_GRENZE) return { wert: einseitigUnscharf(gelesen.flat()) ?? ausStreifen, drehen: 0 };
 
     const aufrecht = await bereichLesen(schrift, bmp, [0, 1]);
     const ganz = lesbarkeit(aufrecht);

@@ -445,7 +445,12 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Streifen (28–46 % und 64–82 % der Höhe). Lesbarkeit = mittlere
   Sicherheit der Wörter aus mindestens drei Zeichen mit Buchstaben; der
   schlechtere Streifen zählt, unter 45 ist die Seite unscharf (scharf
-  51–90, verwackelt 11–47). Haben beide Streifen keine 15 solcher Wörter,
+  51–90, verwackelt 11–47). Dreht sich das Handy beim Auslösen, ist nur
+  der linke oder rechte Teil verwischt, und im Schnitt fällt das nicht auf.
+  Deshalb zählt auch jede von vier Spalten für sich (`einseitigUnscharf`):
+  unter 50 ab 25 Wörtern oder unter 62 ab 50 Wörtern gilt die Seite als
+  unscharf, wenn eine andere Spalte gut liest. Von 528 Seiten eines Bandes
+  fand das alle vier so verwackelten Textseiten, ohne Fehlalarm. Haben beide Streifen keine 15 solcher Wörter,
   oder liest sich einer schlecht, wird die ganze Seite gelesen. Eine Seite
   mit wenig Text ist scharf, wenn mindestens fünf Wörter oder Zahlen sicher
   gelesen sind (ab 80) und ein Drittel der gefundenen ausmachen
@@ -584,7 +589,8 @@ bis er einer Quelle zugeordnet ist.
 
 Dabei prüft der Server jede Seite: Lesbarkeit wie in der App (Mittel der
 Sicherheit über Wörter aus mindestens drei Zeichen), je Seitenhälfte, die
-schlechtere zählt; unter 45 ist sie unscharf. Findet er auf einer Seite mit
+schlechtere zählt; unter 45 ist sie unscharf. Wie in der App zählt auch
+jede Spalte für sich (`einseitigUnscharf`). Findet er auf einer Seite mit
 deutlichen Zeilen und viel Tinte kaum Wörter oder nur wenige unsichere
 Bruchstücke, ebenfalls. Liest sich eine
 Seite nur kopfüber, dreht der Server sie im PDF selbst um (`/Rotate`, das
@@ -824,7 +830,9 @@ zum Ablegen, `source_text_search()` zum Suchen
 (Kennung in SharePoint), nicht an der Quelle: Ein Scan im Posteingang hat
 noch keine Quelle, sein Text liegt trotzdem bereit und gehört ab dem
 Zuordnen im Eingangskorb zur Quelle. Wird die Quelle gelöscht, geht ihr
-Text mit.
+Text mit. Der Server schreibt neuen Text in Paketen von höchstens 50 Seiten
+über den alten (`_shared/suchtext.ts`): Nach 8 Sekunden bricht die Datenbank
+eine Anfrage ab, und der alte Text bleibt stehen, bis der neue da ist.
 
 ## Zwischenspeicher
 

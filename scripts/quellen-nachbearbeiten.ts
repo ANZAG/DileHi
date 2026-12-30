@@ -66,7 +66,7 @@ import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
-import { klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
+import { einseitigUnscharf, klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { inTeile } from "../src/lib/scan/pdfTeile";
 import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
@@ -546,7 +546,10 @@ function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
  * das Gerät am Bild gemessen (`seitePruefen`).
  */
 function nachfotografieren(r: Lesung, bild: Pixel, istBild: () => boolean): Nachfotografieren | null {
-  if (!schlechtGelesen(r, bild) || istBild()) return null;
+  const einseitig = einseitigUnscharf(r.woerter.map((w) => ({ ...mitSicherheit(w), mitte: (w.x0 + w.x1) / 2 }))) !== null;
+  if ((!einseitig && !schlechtGelesen(r, bild)) || istBild()) return null;
+  // Auf der scharfen Seite des Blattes stehen genug klare Wörter; das entlastet die andere nicht.
+  if (einseitig) return "unscharf";
   return klarLesbar(r.woerter.map(mitSicherheit), schaerfeMessen(bild).text) ? null : "unscharf";
 }
 
