@@ -164,6 +164,26 @@ describe("was Gäste lesen", () => {
       ["AAA/T1.jpg", "BBB/T1.jpg", "buch-a/s1.jpg", "buch-a/s1_a1.jpg", "buch-b/s9_a1.jpg"]);
   });
 
+  it("auf Wunsch nur Bilder mit freiem Rechtsstatus, als Liste und als Datei", async () => {
+    const [{ token }] = await als<{ token: string }>(PFLEGE,
+      "insert into public.library_shares (free_images_only) values (true) returning token");
+    try {
+      const pfade = (await lies<{ path: string }[]>(token, "images")).map((b) => b.path);
+      expect(pfade).toEqual(["AAA/T1.jpg", "buch-b/s9_a1.jpg"]);
+      const { rows } = await db.query(
+        "select path from public.library_share_files($1, '{AAA/T1.jpg,AAA/T2.jpg,BBB/T1.jpg,buch-a/s1.jpg}')", [token]);
+      expect(rows).toEqual([{ path: "AAA/T1.jpg" }]);
+      expect(await kennungen(token, "plates")).toHaveLength(3);
+    } finally {
+      await als(PFLEGE, "delete from public.library_shares where token = $1", [token]);
+    }
+  });
+
+  it("ohne Angabe zeigt ein Link alle Bilder", async () => {
+    const gewaehlt = await als<{ free_images_only: boolean }>(PFLEGE, "select free_images_only from public.library_shares");
+    expect(gewaehlt.map((z) => z.free_images_only)).toEqual([false, false, false]);
+  });
+
   it("die Datei zu einem Bild erfährt nur der Server, und nur im freigegebenen Teil", async () => {
     await expect(als(null, "select * from public.library_share_files($1, '{AAA/T1.jpg}')", [links.band])).rejects.toThrow("permission denied");
     const { rows } = await db.query<{ item_id: string }>(
