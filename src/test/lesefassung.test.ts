@@ -71,7 +71,7 @@ describe("lesefassungBauen", () => {
 
 describe("Welche Quelle eine Lesefassung braucht", () => {
   const gross = { file_name: "a.pdf", mime_type: null, file_size: LESEFASSUNG_AB + 5 };
-  const zeile = { item_id: "x", of_size: gross.file_size, error: null, tried_at: "2026-12-29T10:00:00Z" };
+  const zeile = { item_id: "x", of_size: gross.file_size, error: null, tried_at: "2026-12-29T10:00:00Z", parts_of_size: gross.file_size };
   const jetzt = Date.parse("2026-12-30T10:00:00Z");
 
   it("grosse PDFs ohne Fassung und solche, deren Datei sich geändert hat", () => {
@@ -87,6 +87,14 @@ describe("Welche Quelle eine Lesefassung braucht", () => {
     const fehler = { ...zeile, item_id: null, of_size: 0, error: "Netz" };
     expect(lesefassungFehlt(gross, fehler, jetzt)).toBe(false);
     expect(lesefassungFehlt(gross, fehler, jetzt + 8 * 86_400_000)).toBe(true);
+  });
+
+  it("auch, wenn nur die Teile fehlen; nach einem Fehler ruht das eine Woche", () => {
+    const ohneTeile = { ...zeile, parts_of_size: null };
+    expect(lesefassungFehlt(gross, ohneTeile, jetzt)).toBe(true);
+    const gescheitert = { ...ohneTeile, parts_tried_at: "2026-12-30T09:00:00Z" };
+    expect(lesefassungFehlt(gross, gescheitert, jetzt)).toBe(false);
+    expect(lesefassungFehlt(gross, gescheitert, jetzt + 8 * 86_400_000)).toBe(true);
   });
 
   it("eine veraltete Fassung wird nicht mehr gezeigt", () => {

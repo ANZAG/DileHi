@@ -199,7 +199,7 @@ bediene("sharepoint-files", async (req) => {
         .select("drive_item_id, file_path").eq("id", sourceId).maybeSingle();
       if (!source) throw new Abweisung("Diese Quelle gibt es nicht.", 404);
       // Vor dem Löschen: Der Eintrag verschwindet mit der Quelle.
-      const { data: klein } = await admin.from("source_reading_copies").select("item_id").eq("source_id", sourceId).maybeSingle();
+      const { data: klein } = await admin.from("source_reading_copies").select("item_id, parts_folder_id").eq("source_id", sourceId).maybeSingle();
       // Die Datenbank entscheidet, ob gelöscht werden darf – erst danach die Datei.
       const { data: deleted, error } = await asUser.from("sources").delete().eq("id", sourceId).select("id");
       if (error) throw error;
@@ -207,7 +207,7 @@ bediene("sharepoint-files", async (req) => {
       if (source.drive_item_id) {
         const t = await target();
         await deleteFile(t, source.drive_item_id);
-        if (klein?.item_id) await lesefassungLoeschen(t, klein.item_id);
+        for (const id of [klein?.item_id, klein?.parts_folder_id]) if (id) await lesefassungLoeschen(t, id);
       } else if (source.file_path) {
         await admin.storage.from("internal-files").remove([source.file_path]);
       }

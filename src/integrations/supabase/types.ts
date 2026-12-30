@@ -4185,6 +4185,9 @@ export type Database = {
           file_size: number | null
           item_id: string | null
           of_size: number
+          parts_folder_id: string | null
+          parts_of_size: number | null
+          parts_tried_at: string | null
           source_id: string
           tried_at: string
         }
@@ -4193,6 +4196,9 @@ export type Database = {
           file_size?: number | null
           item_id?: string | null
           of_size: number
+          parts_folder_id?: string | null
+          parts_of_size?: number | null
+          parts_tried_at?: string | null
           source_id: string
           tried_at?: string
         }
@@ -4201,6 +4207,9 @@ export type Database = {
           file_size?: number | null
           item_id?: string | null
           of_size?: number
+          parts_folder_id?: string | null
+          parts_of_size?: number | null
+          parts_tried_at?: string | null
           source_id?: string
           tried_at?: string
         }

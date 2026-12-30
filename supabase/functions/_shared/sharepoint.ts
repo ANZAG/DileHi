@@ -36,6 +36,9 @@ export const SCANNER = "Scanner";
  */
 export const LESEFASSUNGEN = "Lesefassungen";
 
+/** Grosse Bücher in kleinen Teilen, je Buch ein Ordner. Unter FOLDER aus demselben Grund. */
+export const TEILE = "In Teilen";
+
 /** Stückgrösse beim Hochladen. Graph verlangt ein Vielfaches von 320 KiB. */
 export const CHUNK = 320 * 1024 * 32; // 10 MiB
 
@@ -206,6 +209,19 @@ export async function ensureFolder(
     if (nochmal.ok) return await nochmal.json() as DriveItem;
   }
   throw new Error(`SharePoint: ${await graphReason(angelegt)}`);
+}
+
+/**
+ * Legt einen neuen Ordner an. Gibt es den Namen schon (zwei Quellen mit
+ * gleichem Titel), hängt SharePoint eine Nummer an.
+ *
+ * @param eltern Der Ordner, in den er kommt.
+ */
+export async function neuerOrdner(target: SharePointTarget, eltern: DriveItem, name: string): Promise<DriveItem> {
+  return await graphJson<DriveItem>(`/drives/${target.driveId}/items/${encodeURIComponent(eltern.id)}/children`, {
+    method: "POST",
+    body: JSON.stringify({ name, folder: {}, "@microsoft.graph.conflictBehavior": "rename" }),
+  });
 }
 
 /**
@@ -400,8 +416,8 @@ export async function deleteFile(target: SharePointTarget, itemId: string): Prom
 }
 
 /**
- * Löscht die Lesefassung einer Quelle. Sie lässt sich jederzeit neu bauen;
- * fehlt sie schon, soll daran nichts scheitern.
+ * Löscht die Lesefassung einer Quelle oder den Ordner mit ihren Teilen. Beides
+ * lässt sich jederzeit neu bauen; fehlt es schon, soll daran nichts scheitern.
  */
 export async function lesefassungLoeschen(target: SharePointTarget, itemId: string): Promise<void> {
   await deleteFile(target, itemId).catch((err) => console.warn("Lesefassung nicht gelöscht:", err));
