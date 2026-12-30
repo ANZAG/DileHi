@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -11,9 +11,12 @@ import {
   EINORDNUNG_LINK, RECHTE, STATUS, STUFE, belegeAlsFussnoten, datierungText, fuerLesende, kartenVerlinken,
   type KartenStatus, type Rechte, type Stufe, type Bild,
 } from "@/lib/bibliothek";
+import { rechnerAbtrennen } from "@/lib/laengenmasse";
 import {
   useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
+
+const Laengenrechner = lazy(() => import("@/components/bibliothek/Laengenrechner"));
 
 export type { Krume };
 
@@ -53,15 +56,33 @@ export function Rahmen({
  * „(Einordnung)“ noch, aber zurückgenommen –, Karten und Tafeln in Klammern
  * werden zu Fußnoten, es sei denn, die Person hat die Nummern eingeschaltet,
  * und Verweise auf Themenseiten zeigen deren Titel.
+ *
+ * Ein Block „```laengenrechner“ wird zum Längenrechner.
  */
-export function Text({ inhalt, className = "", lesetext = false }: {
+export function Text({ inhalt, ...darstellung }: TextProps) {
+  if (!inhalt) return null;
+  return (
+    <>
+      {rechnerAbtrennen(inhalt).map((teil, i) =>
+        teil.art === "rechner" ? (
+          <Suspense key={i} fallback={null}><Laengenrechner block={teil.inhalt} /></Suspense>
+        ) : (
+          <Fliesstext key={i} inhalt={teil.inhalt} {...darstellung} />
+        )
+      )}
+    </>
+  );
+}
+
+interface TextProps {
   inhalt: string | null | undefined;
   className?: string;
   lesetext?: boolean;
-}) {
+}
+
+function Fliesstext({ inhalt, className = "", lesetext = false }: TextProps & { inhalt: string }) {
   const [nummernZeigen] = useKartennummern();
   const { pflegen } = useBibliotheksrechte();
-  if (!inhalt) return null;
   const lesbar = lesetext ? fuerLesende(inhalt, { einordnungZeigen: pflegen }) : inhalt;
   const aufbereitet = lesetext && !nummernZeigen ? belegeAlsFussnoten(lesbar) : lesbar;
   return (

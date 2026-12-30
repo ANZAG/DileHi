@@ -512,6 +512,54 @@ ausser `stufe` ist gesetzt. Bewusste Abweichungen der Gruppe (Karten aus
 Bereich 9, z. B. PI21-0078 Tombakschloss) stehen als `variante` mit Verweis
 auf die Abweichungskarte. Varianten sind zulässig, keine Fehler.
 
+### Längenrechner
+
+Rechnet alte Längenmaße um und zeigt dieselbe Länge an anderen Orten. Er
+steht als Block im Text, am besten unter „Unsere Darstellung“, und braucht
+kein eigenes Feld in den Kopfdaten:
+
+````markdown
+```laengenrechner
+auswahl: Musterstadt, Werkschuh
+menge: 12
+einheit: fuss
+vorbehalt: Vorschlag, für 1300 nur angenommen.
+masse:
+  - ort: Musterstadt, Werkschuh
+    gebiet: Nassau
+    fuss: 28.75
+    elle: 55.55
+    zeit: Holzmuster von 1807
+    stufe: Q
+    quelle: Mustermann 1830, S. 346
+    karten: [NHT-0103]
+```
+````
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `masse` | ja | Liste der Maße |
+| `auswahl` | | `ort`, der am Anfang gewählt ist; sonst der erste |
+| `menge`, `einheit` | | Anfangswert; `einheit` ist `fuss`, `elle`, `zoll`, `hand`, `finger`, `m` oder `cm`. Sonst 1 Fuß |
+| `vorbehalt` | | steht bei jedem Ergebnis. Nötig, wenn ein Maß nicht aus der dargestellten Zeit stammt |
+
+Je Maß:
+
+| Feld | Pflicht | Inhalt |
+|---|---|---|
+| `ort` | ja | Name in der Auswahl, je Block nur einmal |
+| `fuss` | ja | Zentimeter, mit Punkt |
+| `elle` | | Zentimeter; fehlt sie, sagt der Rechner das |
+| `gebiet` | | Herrschaft |
+| `zeit` | ja | wofür der Beleg gilt |
+| `stufe` | ja | `Q`, `F` oder `A`, für die genannte Zeit |
+| `quelle` | ja | Fundstelle in Kurzform |
+| `karten` | | Belege. Ein Maß ohne Karte erscheint, das Einlesen gibt aber einen Hinweis |
+
+Ein Fuß hat im Rechner immer 12 Zoll, 4 Handbreit oder 16 Finger. Dezimal
+geteilte Maße des 19. Jahrhunderts gehören deshalb nicht hinein. Was an
+einem Block nicht stimmt, meldet das Einlesen als Hinweis.
+
 ### Belegstufen
 
 | Stufe | Name | wann |
