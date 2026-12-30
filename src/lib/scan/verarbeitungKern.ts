@@ -101,7 +101,7 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
  * Seiten sichtbar besser machen: Aufnahmen mit älterem Stand rechnet der
  * Scanner dann im Hintergrund aus ihrem Foto neu.
  */
-export const VERARBEITUNG_STAND = 7;
+export const VERARBEITUNG_STAND = 8;
 
 /** In so viele Bänder übereinander wird die Doppelseite für die Suche nach dem Bund geteilt. */
 const BUND_BAENDER = 3;
