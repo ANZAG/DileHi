@@ -52,6 +52,20 @@ describe("Finger entfernen", () => {
     expect(farbe(b, 400, 500)).toEqual(HAUT);
   });
 
+  it("hält ein Bild am Seitenrand nicht für einen Finger, in dem gemalte Haut den Rand berührt", () => {
+    const b = seite(800, 1000, [
+      { x0: 0, y0: 440, x1: 90, y1: 540, farbe: HAUT },
+      { x0: 0, y0: 380, x1: 200, y1: 640, farbe: [110, 105, 60] },
+    ]);
+    expect(fingerEntfernen(b).anteil).toBe(0);
+    expect(farbe(b, 40, 490)).toEqual(HAUT);
+  });
+
+  it("hält einen flachen Streifen, der weit in die Seite reicht, nicht für einen Finger", () => {
+    const b = seite(800, 1000, [{ x0: 0, y0: 600, x1: 250, y1: 640, farbe: HAUT }]);
+    expect(fingerEntfernen(b).anteil).toBe(0);
+  });
+
   it("lässt rote Flecken am Rand stehen, die zu klein für einen Finger sind", () => {
     const b = seite(800, 1000, [{ x0: 0, y0: 100, x1: 6, y1: 106, farbe: HAUT }]);
     expect(fingerEntfernen(b).anteil).toBe(0);

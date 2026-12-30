@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { aufbereiten, farbAnteil, FARB_GRENZE, geradeDrehen, randSaeubern, randSchattenWeissen, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
+import { abbildungenBisKante, aufbereiten, farbAnteil, farbigeAbbildung, FARB_GRENZE, geradeDrehen, randSaeubern, randSchattenWeissen, schaerfeMessen, schwarzenRandAbschneiden, seiteAufbereiten, textLage, vierteldrehen, type Befund } from "@/lib/scan/aufbereitung";
 import { lesbarkeit, lesbarkeitOhneText, pruefungFuer, seitePruefen, streifenLesbarkeit } from "@/lib/scan/pruefung";
 import type { Pixel } from "@/lib/scan/geometrie";
 
@@ -466,6 +466,37 @@ describe("Aufbereitung: Vollbild und Buchschnitt", () => {
   });
 });
 
+describe("Abbildungen bis an den Seitenrand", () => {
+  /** Weisse Seite mit einem gemusterten Bild von x = 0 bis 500 und glattem Buchschnitt rechts neben einem zweiten. */
+  function seiteMitBildern(faerben: (v: number) => [number, number, number]): Pixel {
+    const breite = 1000, hoehe = 1500, daten = new Uint8ClampedArray(breite * hoehe * 4).fill(255);
+    for (let y = 300; y < 900; y++) for (let x = 0; x < breite; x++) {
+      const muster = ((x >> 3) * 7 + (y >> 3) * 13) % 17;
+      if (x < 500) daten.set([...faerben(90 + muster * 8), 255], (y * breite + x) * 4);
+      else if (x >= 600 && x < 950) daten.set([...faerben(90 + muster * 8), 255], (y * breite + x) * 4);
+      else if (x >= 950) daten.set([190, 190, 190, 255], (y * breite + x) * 4);
+    }
+    return { breite, hoehe, daten };
+  }
+  const grau = (v: number): [number, number, number] => [v, v, v];
+
+  it("führt ein Rechteck bis an die Bildkante, aber nicht über Papier oder den Buchschnitt", () => {
+    const [links, rechts] = abbildungenBisKante(seiteMitBildern(grau), [{ x0: 120, y0: 330, x1: 460, y1: 860 }, { x0: 640, y0: 330, x1: 920, y1: 860 }]);
+    expect(links.x0).toBe(0);
+    expect(Math.abs(links.x1 - 500)).toBeLessThan(6);
+    expect(Math.abs(links.y0 - 300)).toBeLessThan(6);
+    expect(Math.abs(rechts.x0 - 600)).toBeLessThan(6);
+    expect(Math.abs(rechts.x1 - 950)).toBeLessThan(6);
+  });
+
+  it("erkennt matte Farben einer Abbildung, ein Schwarzweissbild aber nicht als farbig", () => {
+    const wo = [{ x0: 0, y0: 300, x1: 499, y1: 899 }];
+    expect(farbigeAbbildung(seiteMitBildern(grau), wo)).toBe(false);
+    expect(farbigeAbbildung(seiteMitBildern((v) => (v > 150 ? [v + 10, v, v - 16] : [v - 12, v, v + 10])), wo)).toBe(true);
+    expect(farbigeAbbildung(seiteMitBildern(grau), [])).toBe(false);
+  });
+});
+
 describe("Schatten am Rand", () => {
   type Flaeche = [x0: number, y0: number, x1: number, y1: number, wert: number];
   const weisseSeite = (...flaechen: Flaeche[]): Pixel => {
@@ -526,6 +557,13 @@ describe("Schatten am Rand", () => {
     randSchattenWeissen(b);
     expect(schwarze(b)).toBe(vorher);
     expect(hell(b, 985, 750)).toBe(255);
+  });
+
+  it("weisst Striche vom Buchschnitt mit, wenn neben ihnen kein Wort steht", () => {
+    const striche = Array.from({ length: 6 }, (_, i): Flaeche => [962, 150 + i * 220, 985, 156 + i * 220, 40]);
+    const b = weisseSeite([950, 0, 990, 1500, 180], ...striche, ...text(200).filter(([x]) => x < 800));
+    randSchattenWeissen(b);
+    for (const [, y] of striche) expect(hell(b, 970, y + 3)).toBe(255);
   });
 
   it("dreht eine Seite nicht nach den Säulen in einer Abbildung", () => {

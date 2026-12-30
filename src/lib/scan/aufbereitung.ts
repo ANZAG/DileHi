@@ -962,6 +962,38 @@ export function farbAnteil(bild: Pixel, stich: (x: number, y: number) => [number
 /** Ab diesem `farbAnteil` bleibt eine Seite farbig. */
 export const FARB_GRENZE = 0.003;
 
+/** So weit liegen in einer farbigen Abbildung die Kanäle im bunten Zehntel der Felder auseinander. */
+const BLASSE_FARBE = 14;
+
+/**
+ * Ist eine der Abbildungen farbig, auch wenn ihre Farben matt sind (Aquarell,
+ * nachgedunkeltes Gemälde)? `farbAnteil` zählt nur kräftige Farbe; matte geht
+ * im einzelnen Bildpunkt im Rauschen unter und zeigt sich erst im Mittel
+ * eines kleinen Feldes. Gemessen am bunten Zehntel: Schwarzweissbilder
+ * höchstens 10, matte Gemälde ab 20.
+ *
+ * @param rechtecke Die Abbildungen in Bildpunkten von `bild`.
+ */
+export function farbigeAbbildung(bild: Pixel, rechtecke: Rechteck[]): boolean {
+  if (!rechtecke.length) return false;
+  const { breite: w, daten: d } = bild, stich = farbstich(bild), feld = 16;
+  return rechtecke.some((r) => {
+    const abstand: number[] = [];
+    for (let y = r.y0; y + feld <= r.y1; y += feld) for (let x = r.x0; x + feld <= r.x1; x += feld) {
+      let R = 0, G = 0, B = 0;
+      for (let yy = y; yy < y + feld; yy += 2) for (let xx = x; xx < x + feld; xx += 2) {
+        const i = (yy * w + xx) * 4;
+        R += d[i]; G += d[i + 1]; B += d[i + 2];
+      }
+      const [fr, fb] = stich(x + feld / 2, y + feld / 2);
+      R *= fr; B *= fb;
+      abstand.push((Math.max(R, G, B) - Math.min(R, G, B)) / (feld * feld / 4));
+    }
+    abstand.sort((a, b) => a - b);
+    return (abstand[Math.floor((abstand.length - 1) * 0.9)] ?? 0) >= BLASSE_FARBE;
+  });
+}
+
 /**
  * Tinte (dunkle Punkte im aufbereiteten Bild), Schräglage und Richtung der
  * Zeilen. Die Zeilen ergeben im Profil quer zu ihnen scharfe Spitzen; die
@@ -1323,6 +1355,58 @@ export function randSaeubern(bild: Pixel, band = 0.06, schutz: Rechteck[] = []):
   return zahl / (w * h);
 }
 
+/** Eine Abbildung unter diesem Anteil der kürzeren Seite kann ein Stück Buchschnitt sein und wächst nicht. */
+const ANSATZ_BREITE = 0.12;
+/** Ab so viel Papier (Anteil einer Linie entlang der Bildkante) ist die Abbildung zu Ende. */
+const ANSATZ_PAPIER = 0.75;
+/** So stark wechselt die Helligkeit entlang der Bildkante mindestens; Buchschnitt und Schatten laufen glatt daran entlang. */
+const ANSATZ_WECHSEL = 2.5;
+
+/**
+ * Führt die Rechtecke der Abbildungen bis an die gedruckte Bildkante. Sie
+ * liegen auf einem groben Raster und lassen blasse Bildteile aus; bei einem
+ * Bild bis an den Seitenrand nähmen die Schritte, die den Rand säubern,
+ * diesen Rest sonst als Schatten weg.
+ *
+ * @param bild Die aufbereitete Seite mit weissem Papier.
+ */
+export function abbildungenBisKante(bild: Pixel, rechtecke: Rechteck[]): Rechteck[] {
+  const { breite: w, hoehe: h, daten: d } = bild;
+  const zelle = Math.max(1, Math.round(Math.max(w, h) / 500));
+  // Eine Linie aus Zellen, die bei (x, y) beginnt und in Richtung (dx, dy) läuft.
+  const istBild = (x: number, y: number, dx: number, dy: number, anzahl: number) => {
+    let papier = 0, wechsel = 0, vorher = -1;
+    for (let i = 0; i < anzahl; i++) {
+      let min = 255, summe = 0;
+      for (let yy = y + i * dy; yy < y + i * dy + zelle; yy++) for (let xx = x + i * dx; xx < x + i * dx + zelle; xx++) {
+        const k = (yy * w + xx) * 4;
+        const l = (d[k] * 77 + d[k + 1] * 150 + d[k + 2] * 29) >> 8;
+        summe += l;
+        if (l < min) min = l;
+      }
+      if (min >= 240) papier++;
+      const mittel = summe / (zelle * zelle);
+      if (vorher >= 0) wechsel += Math.abs(mittel - vorher);
+      vorher = mittel;
+    }
+    return papier < anzahl * ANSATZ_PAPIER && wechsel >= (anzahl - 1) * ANSATZ_WECHSEL;
+  };
+  return rechtecke.map((r) => {
+    if (Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 <= ANSATZ_BREITE * Math.min(w, h)) return r;
+    const hoch = Math.floor((r.y1 - r.y0 + 1) / zelle), quer = Math.floor((r.x1 - r.x0 + 1) / zelle);
+    let { x0, y0, x1, y1 } = r;
+    while (x0 >= zelle && istBild(x0 - zelle, r.y0, 0, zelle, hoch)) x0 -= zelle;
+    while (x1 + zelle < w && istBild(x1 + 1, r.y0, 0, zelle, hoch)) x1 += zelle;
+    while (y0 >= zelle && istBild(r.x0, y0 - zelle, zelle, 0, quer)) y0 -= zelle;
+    while (y1 + zelle < h && istBild(r.x0, y1 + 1, zelle, 0, quer)) y1 += zelle;
+    // Was bis auf eine Zelle an den Seitenrand reicht, reicht ganz heran.
+    return {
+      x0: x0 < zelle ? 0 : x0, y0: y0 < zelle ? 0 : y0,
+      x1: x1 + zelle >= w ? w - 1 : x1, y1: y1 + zelle >= h ? h - 1 : y1,
+    };
+  });
+}
+
 /** So tief wird am Rand nach Schatten gesucht (Anteil der kürzeren Seite). */
 const SCHATTEN_TIEFE = 0.12;
 /** So breit ist ein Schattenstreifen mindestens; darunter ist es eine gedruckte Linie. */
@@ -1338,6 +1422,9 @@ const KANTE_LANG = 0.4;
 const LINIE_DICK = 0.012;
 /** So tief (Anteil der kürzeren Seite) darf ein Fleck reichen, in dem gar nichts Schwarzes ist. */
 const FLECK_TIEFE = 0.2;
+/** Neben einem Strich ohne Druck in so vielen Zeilen (Zellen) und so weit (Vielfache von SCHATTEN_BREITE) steht kein Wort. */
+const ALLEIN_ZEILEN = 8;
+const ALLEIN_WEIT = 8;
 /** So nah am Bildrand (in Zellen) gilt etwas als am Rand: Nach dem Glätten bleibt dort oft ein weisser Keil. */
 const RAND_SPALT = 4;
 
@@ -1375,7 +1462,7 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
   const kurz = Math.min(gw, gh);
   const tief = Math.round(kurz * SCHATTEN_TIEFE), breit = Math.max(3, Math.round(kurz * SCHATTEN_BREITE));
   for (const r of schutz) {
-    if (Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 <= 2 * tief * zelle) continue;
+    if (Math.min(r.x1 - r.x0, r.y1 - r.y0) + 1 <= 1.5 * tief * zelle) continue;
     for (let y = Math.max(0, (r.y0 / zelle) | 0); y <= Math.min(gh - 1, (r.y1 / zelle) | 0); y++) grau.fill(0, y * gw + Math.max(0, (r.x0 / zelle) | 0), y * gw + Math.min(gw, ((r.x1 / zelle) | 0) + 1));
   }
   const strich = schwarz.slice();
@@ -1430,6 +1517,14 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
       for (let t = bis[j]; t < bis[j] + 2 * breit; t++) if (grau[zelleAn(j, t)]) return false;
       return true;
     };
+    // Schwarzes im Streifen ohne jeden Druck daneben ist die Kante eines
+    // Blattes; neben einem Buchstaben steht das Wort, zu dem er gehört.
+    const stehtAllein = (i: number) => {
+      for (let j = Math.max(0, i - ALLEIN_ZEILEN); j <= Math.min(gh - 1, i + ALLEIN_ZEILEN); j++) {
+        for (let t = bis[i]; t < bis[i] + ALLEIN_WEIT * breit; t++) if (schwarz[zelleAn(j, t)]) return false;
+      }
+      return true;
+    };
     const halb = Math.max(3, Math.round((gh * STREIFEN_FENSTER) / 2));
     const falte: number[] = [];
     for (let i = 0; i < gh; i++) for (let t = Math.max(0, von[i]); t < bis[i]; t++) if (schwarz[zelleAn(i, t)] && !strich[zelleAn(i, t)]) { falte.push(i); break; }
@@ -1455,7 +1550,8 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
       // Eine Textzeile, die bis an den Schatten reicht, bleibt: Ihre
       // Nachbarn zeigen, wo er endet.
       if (ende >= tief || (dicken[dicken.length >> 1] < breit && !kante[i])) continue;
-      for (let t = von[i]; t < Math.min(schluss(i), ende + 1); t++) weg[zelleAn(i, t)] = 1;
+      const bisHier = bis[i] <= ende + breit && stehtAllein(i) ? bis[i] : Math.min(schluss(i), ende + 1);
+      for (let t = von[i]; t < bisHier; t++) weg[zelleAn(i, t)] = 1;
     }
   };
   streifen((i, t) => i * gw + t);
@@ -1643,6 +1739,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   const farbe = farbAnteil(eingang);
   const { dunkel, buntAnteil, bildAnteil, maske } = aufbereiten(probe, { farbig: false });
   let abbildungen = maske.abbildungen.map((r) => inPunkten(r, maske.feld));
+  const matteFarbe = farbe <= FARB_GRENZE && farbigeAbbildung(eingang, abbildungen);
   let lage = dunkel ? { tinte: 0, schraeg: 0, quer: false, zeilen: 0 } : textLage(probe);
   // Linien in Abbildungen (Siegelreihen, Mauern, Säbel) täuschen Zeilen vor:
   // Schräglage und Richtung nur am Text messen. Tinte und Zeilen gelten für
@@ -1686,7 +1783,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // Farbig gespeichert wird mehr: auch eine Textseite mit etwas Farbe
   // (rote Überschrift, kleine farbige Abbildung). Ihr Papier wird trotzdem
   // geweisst (siehe `aufbereiten`).
-  const farbig = o.farbig || bildseite || farbe > FARB_GRENZE;
+  const farbig = o.farbig || bildseite || farbe > FARB_GRENZE || matteFarbe;
   if (o.farbigesBlatt && !dunkel) {
     bild = schwarzenRandAbschneiden(bild);
     anPapierAngleichen(bild, o.farbigesBlatt);
@@ -1706,6 +1803,7 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   // kein Papier, mit dessen Farbe sich ein Rand übermalen liesse; es gäbe
   // helle Flecken in den Ecken.
   if (!dunkel && !o.farbigesBlatt && bildAnteil <= 0.6) {
+    abbildungen = abbildungenBisKante(bild, abbildungen);
     randSaeubern(bild, 0.06, abbildungen);
     randSchattenWeissen(bild, abbildungen, bildseite);
   }

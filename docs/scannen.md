@@ -130,9 +130,12 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    sonst einen grauen Fleck); Nagel und Schatten sind ganz bedeckt, danach
    läuft die Füllung weich aus. Auch das leere Papier ringsum (8 % der
    Breite) wird ersetzt, dort liegt der Schatten des Fingers; Schrift hält
-   die Fläche auf. Rötliche Abbildungen mitten auf der
-   Seite bleiben unberührt; reicht eine farbige Tafel bis an den Rand, für
-   diese Aufnahme ausschalten (Neu zuschneiden).
+   die Fläche auf. Rötliche Abbildungen bleiben unberührt, auch wenn sie den
+   Seitenrand berühren: Rings um einen Finger liegt Papier (gemessen ab
+   62 %), rings um gemalte Haut das übrige Bild (höchstens 51 % Papier). Ein
+   flacher Streifen, der weit in die Seite reicht, ist auch kein Finger.
+   Verschwindet doch einmal ein Stück Bild, für diese Aufnahme ausschalten
+   (Neu zuschneiden).
 
    **Bund automatisch:** Bei einer Doppelseite sucht die Seite den Bund im
    Bild – den steilsten Helligkeitssprung nahe der gesetzten Stelle (± 12 %):
@@ -380,6 +383,10 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Weissabgleich (`farbAnteil`). Text- und Tabellenseiten liegen bei 0,0 bis
   0,1 %, auch vergilbte und mit getönten Tabellenzeilen; ab 0,3 % bleibt
   die Seite farbig, eine kleine Tafel auf dem Rückumschlag hat 3,8 %.
+  Matte Farben (Aquarell, nachgedunkeltes Gemälde) fallen dabei durch; sie
+  zeigen sich im Mittel kleiner Felder innerhalb der erkannten Abbildung
+  (`farbigeAbbildung`: Schwarzweissbilder bis 10, matte Gemälde ab 20,
+  Grenze 14).
 - **Farbiges Blatt:** Der vergilbte Grund eines randlosen Aquarells sieht für
   sich allein aus wie Papier in warmem Licht und würde weiss. Die
   Nachbarseite verrät es: Licht ändert sich über den Bund hinweg sanft, eine
@@ -425,7 +432,13 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   ist gedruckt und bleibt: Die schrägen Linien einer Zeichnung liegen sonst
   wie ein Streifen am Rand. Auf Bildseiten muss der Streifen
   direkt am Bildrand liegen und an leeres Papier grenzen, sonst fehlte ein
-  Stück der Abbildung.
+  Stück der Abbildung. Schwarze Striche im Streifen gehen mit, wenn in den
+  Zeilen ringsum kein Wort daneben steht.
+- **Abbildungen bis an den Seitenrand** (`abbildungenBisKante`): Bevor der
+  Rand gesäubert wird, wachsen die Bildrechtecke bis an die gedruckte
+  Bildkante, sonst fehlten ihnen am Rand Streifen und Kästchen. Schluss ist,
+  wo eine Linie entlang der Kante zu drei Vierteln Papier zeigt oder glatt
+  verläuft (Buchschnitt, Schatten).
 - **Dunkle Seiten** (Einband, helle Schrift auf dunklem Grund) werden nicht
   aufgehellt; Tesseract dreht helle Schrift beim Lesen selbst um.
 - **Schärfe:** feldweise (30 × 30 Punkte auf 600 Punkten Breite), nur in

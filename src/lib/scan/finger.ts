@@ -240,18 +240,30 @@ function papierAmFinger(hell: (k: number) => number, maske: Uint8Array, gw: numb
 
 /** So farblos (höchster minus niedrigster Kanal) ist der weisse Rand einer farbigen Bildseite höchstens. */
 const RAND_FARBLOS = 24;
-/** Anteil der Felder rings um einen Fleck, die weisses Papier sein müssen. */
+/** Anteil der Felder rings um einen Fleck, die weisses Papier sein müssen, wenn die Seite ein farbiges Bild ist. */
 const RAND_WEISS = 0.7;
+/**
+ * Dasselbe auf einer gewöhnlichen Seite: Neben dem Finger liegen dort Schrift
+ * und Schatten. Gemessen: Finger ab 0,62, gemalte Haut in einem Bild am
+ * Seitenrand bis 0,51.
+ */
+const RAND_WEISS_TEXT = 0.56;
+/** Ein Finger ragt höchstens so viel weiter herein, als er breit ist. */
+const FINGER_SCHLANK = 4;
 
 /**
- * Liegt ein Fleck auf weissem Papier? Auf einem farbigen Bild sehen gemalte
+ * Liegt ein Fleck auf weissem Papier? In einem farbigen Bild sehen gemalte
  * Haut und ockerfarbener Boden aus wie Finger, aber ringsum ist dort Bild.
  *
  * @param glied   Felder des Flecks.
  * @param farbe   Farbe je Feld ohne den Stich des Lichts, je 3 Werte.
  * @param abstand So viele Felder neben dem Fleck wird geschaut.
+ * @param hell    Helligkeit des Papiers.
+ * @param anteil  So viel ringsum muss Papier sein.
  */
-function aufWeissemPapier(glied: number[], farbe: Float32Array, gw: number, gh: number, abstand: number, hell: number): boolean {
+function aufWeissemPapier(
+  glied: number[], farbe: Float32Array, gw: number, gh: number, abstand: number, hell: number, anteil: number,
+): boolean {
   const fleck = new Uint8Array(gw * gh);
   for (const k of glied) fleck[k] = 1;
   const nah = wachsen(fleck, gw, gh, abstand), weit = wachsen(nah, gw, gh, abstand);
@@ -262,7 +274,7 @@ function aufWeissemPapier(glied: number[], farbe: Float32Array, gw: number, gh: 
     const r = farbe[k * 3], g = farbe[k * 3 + 1], b = farbe[k * 3 + 2];
     if (Math.max(r, g, b) - Math.min(r, g, b) <= RAND_FARBLOS && g >= hell * 0.5) weiss++;
   }
-  return alle > 0 && weiss >= alle * RAND_WEISS;
+  return alle > 0 && weiss >= alle * anteil;
 }
 
 /**
@@ -317,6 +329,10 @@ export function fingerEntfernen(bild: Pixel, weiss?: Papier): FingerErgebnis {
   const innen: number[] = [];
   for (let y = randY; y < gh - randY; y += 2) for (let x = randX; x < gw - randX; x += 2) innen.push(cr(y * gw + x));
   innen.sort((p, q) => p - q);
+  const helligkeiten: number[] = [];
+  for (let k = 0; k < gw * gh; k += 7) helligkeiten.push(ohneStich[k * 3 + 1]);
+  helligkeiten.sort((p, q) => p - q);
+  const papierHell = weiss?.hell ?? helligkeiten[Math.floor(helligkeiten.length * 0.8)];
   const seitenCr = innen[innen.length >> 1] ?? 128;
   const grenze = weiss ? HAUT_CR : Math.max(HAUT_CR, seitenCr + 8);
   let innenHaut = 0;
@@ -349,7 +365,11 @@ export function fingerEntfernen(bild: Pixel, weiss?: Papier): FingerErgebnis {
       }
     }
     if (x1 - x0 + 1 > gw * 0.4 || y1 - y0 + 1 > gh * 0.4) return;
-    if (weiss && !aufWeissemPapier(glied, ohneStich, gw, gh, Math.max(3, Math.round(gw / 110)), weiss.hell)) return;
+    const amSeitenrand = x0 === 0 || x1 === gw - 1, breite = x1 - x0 + 1, hoehe = y1 - y0 + 1;
+    if (amSeitenrand && breite > hoehe * FINGER_SCHLANK) return;
+    // Winzige Stücke zählen ohnehin nur zusammen mit einem Finger.
+    const winzig = !weiss && glied.length < (gw * gh * MINDEST_ANTEIL) / 2;
+    if (!winzig && !aufWeissemPapier(glied, ohneStich, gw, gh, Math.max(3, Math.round(gw / 110)), papierHell, weiss ? RAND_WEISS : RAND_WEISS_TEXT)) return;
     for (const k of glied) finger[k] = 1;
   };
   for (let x = 0; x < gw; x++) { stueck(x); stueck((gh - 1) * gw + x); }
