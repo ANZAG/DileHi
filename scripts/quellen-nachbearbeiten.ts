@@ -41,7 +41,8 @@
  *   FUNCTIONS_URL, QUELLEN_TOKEN   Zugang zur Edge Function
  *   MODUS          pruefen | text
  *   QUELLEN        Kennungen (Komma), leer = alle
- *   NEU            "true": auch Quellen, die schon Text haben
+ *   NEU            "true": auch Quellen, die schon Text haben; bei
+ *                  MODUS=auftraege die genannten noch einmal ganz lesen
  *   GRENZE         höchstens so viele Quellen (0 = alle)
  *   DATEI          nur lokal: ein PDF lesen und berichten, ohne Netz
  *
@@ -66,6 +67,7 @@ import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
 import { klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
+import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
 import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "../src/lib/scan/buchPdf";
 import type { Sitzung } from "../src/lib/scan/speicher";
@@ -451,6 +453,8 @@ function schriftWaehlen<T extends Lesung & { schrift: Schrift }>(antiqua: T, fra
   return wert(fraktur) > wert(antiqua) * 1.1 ? fraktur : antiqua;
 }
 
+const leseprobe = (l: Lesung): Leseprobe => ({ sicherheit: l.sicherheit, echteWoerter: echteWoerter(l.text) });
+
 /** Die häufigste Wahl; bei Gleichstand die erste. */
 function mehrheit<T>(stimmen: T[]): T {
   const zahl = new Map<T, number>();
@@ -539,8 +543,8 @@ function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
  * Erkennung nur Bruchstücke, das sagt nichts über die Schärfe. Die hat schon
  * das Gerät am Bild gemessen (`seitePruefen`).
  */
-function nachfotografieren(r: Lesung, bild: Pixel, bildseite: boolean): Nachfotografieren | null {
-  if (bildseite || !schlechtGelesen(r, bild)) return null;
+function nachfotografieren(r: Lesung, bild: Pixel, istBild: () => boolean): Nachfotografieren | null {
+  if (!schlechtGelesen(r, bild) || istBild()) return null;
   return klarLesbar(r.woerter.map(mitSicherheit), schaerfeMessen(bild).text) ? null : "unscharf";
 }
 
@@ -596,9 +600,13 @@ interface Stufe {
   neuBauen: boolean;
   /** Ein Scan vom Handy: Seiten zum Nachfotografieren vormerken. */
   nachts: boolean;
+  /** Den vorhandenen Text ersetzen, auch wo er brauchbar aussieht. */
+  neuLesen?: boolean;
 }
 
 const NUR_SUCHTEXT: Stufe = { neuBauen: false, nachts: false };
+/** Ein Buch aus dem Scanner noch einmal ganz lesen, etwa nach einer besseren Texterkennung. */
+const NEU_LESEN: Stufe = { neuBauen: true, nachts: true, neuLesen: true };
 
 async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoche?: string | null, nurTextebene = process.env.WEG === "textebene", stufe: Stufe = { neuBauen: NEU_BAUEN, nachts: NACHTS }): Promise<{ bericht: Bericht; texte: string[]; pdf?: Uint8Array; pruefung: { seite: number; grund: Nachfotografieren }[]; unsicher: Set<number>; gelesen: number[] | null }> {
   const anfang = Date.now();
@@ -642,7 +650,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
     const bauen = weg === "neu";
     // Textebene auf Seiten ohne Text – und auf Seiten, deren alte Erkennung
     // fragwürdig ist; dort gilt hinterher die bessere Lesung (siehe besserAlsAlt).
-    const ebene = new Set(weg === "textebene" ? zuLesen.filter((i) => !imPdf[i - 1] || fragwuerdig(imPdf[i - 1])) : []);
+    const ebene = new Set(weg === "textebene" ? zuLesen.filter((i) => stufe.neuLesen || !imPdf[i - 1] || fragwuerdig(imPdf[i - 1])) : []);
     if (weg) bericht.weg = weg === "neu" ? "neu gebaut" : `Textebene auf ${ebene.size} Seiten`;
     const pdfSeiten: (PdfSeite & { dpi: number })[] = new Array(zahl);
     const textSeiten: TextFuerSeite[] = [];
@@ -657,7 +665,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
     }
     if (schreiben && zuLesen.length) {
       // Antiqua oder Fraktur? An der ersten Seite mit Text beide versuchen.
-      const wahl: { schrift: Schrift | null; gewechselt?: number; stimmen: Schrift[] } = { schrift: null, stimmen: [] };
+      const wahl: { schrift: Schrift | null; fuerAndere: number; stimmen: Schrift[] } = { schrift: null, fuerAndere: 0, stimmen: [] };
       const parallel = Math.max(1, Math.min(4, cpus().length));
       // Sicherheit der Seiten mit Text: Ist schon der Anfang eines Werks
       // unlesbar (Handschrift, fremde Schrift), lohnt der Rest nicht.
@@ -710,9 +718,13 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           const roh = rendern(datei, i, ordner);
           if (ebene.has(i)) {
             const bild = zumLesenGerade(roh);
-            return { i, dpi: roh.dpi, bild, pdfBild: bild, dunkel: false, quer: false, zeilen: 0, roh };
+            // Die ganze Aufbereitung nur für das Urteil „Bildseite“ kostet Zeit:
+            // erst, wenn die Seite schlecht gelesen ist.
+            let bildseite: boolean | undefined;
+            return { i, dpi: roh.dpi, bild, pdfBild: bild, quer: false, zeilen: 0, roh, istBild: () => (bildseite ??= zumLesen(roh).bildseite) };
           }
-          return { i, dpi: roh.dpi, ...zumLesen(roh), roh };
+          const { bild, pdfBild, quer, zeilen, bildseite } = zumLesen(roh);
+          return { i, dpi: roh.dpi, bild, pdfBild, quer, zeilen, roh, istBild: () => bildseite };
         });
         await Promise.all(stapel.map(async (seite) => {
           const { i, dpi } = seite;
@@ -740,14 +752,24 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             // Unsicher? Dann die andere deutsche Schrift auch – die erste
             // Seite (oft ein Titelblatt in Antiqua) hat nicht immer recht.
             // Gewinnt die andere dreimal hintereinander, gilt sie fürs Buch.
-            const andere = ANDERE[wahl.schrift];
-            if (andere && r.sicherheit < 70) {
+            const schrift = wahl.schrift;
+            const andere = ANDERE[schrift];
+            const { sicherheit } = r;
+            let andereBesser = false;
+            if (andere && sicherheit < SICHER_GELESEN) {
               const zweit = await seiteLesen(bild, andere);
-              if (zweit.sicherheit > r.sicherheit + 5) {
-                r = zweit;
-                wahl.gewechselt = (wahl.gewechselt ?? 0) + 1;
-                if (wahl.gewechselt >= 3) { wahl.schrift = andere; wahl.gewechselt = 0; }
-              } else wahl.gewechselt = 0;
+              andereBesser = andereLiestBesser(leseprobe(r), leseprobe(zweit));
+              if (andereBesser) r = zweit;
+            }
+            // Vier Seiten laufen zugleich: Hat eine andere das Buch eben
+            // umgestellt, gilt diese Probe noch der alten Schrift.
+            if (andere && wahl.schrift === schrift) {
+              const { folge, wechseln } = schriftwechselZaehlen(wahl.fuerAndere, { sicherheit, andereBesser, zeichen: r.text.trim().length, bildseite: sicherheit < SICHER_GELESEN && seite.istBild() });
+              wahl.fuerAndere = folge;
+              if (wechseln) {
+                wahl.schrift = andere;
+                console.log(`\n  ab S. ${i}: ${andere} statt ${schrift}`);
+              }
             }
           }
           if (process.env.DEBUG_BILD) writeFileSync(`${process.env.DEBUG_BILD}-${i}.pgm`, pgm(bild));
@@ -770,7 +792,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             for (let n = 0; n < q.quer; n += 90) pdfBild = vierteldrehen(pdfBild);
           }
           if (stufe.nachts) {
-            const grund = nachfotografieren(r, bild, seite.bildseite);
+            const grund = nachfotografieren(r, bild, seite.istBild);
             if (grund) pruefung.push({ seite: i, grund });
             if (grund || r.sicherheit < 70) unsicher.add(i);
           }
@@ -786,7 +808,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           // Hunderte „Zeichen“, kaum etwas Wortartiges.
           else if (fuerSalatPruefung([text]).length === 0) { text = ""; bericht.unlesbar = (bericht.unlesbar ?? 0) + 1; }
           // War die alte Textebene besser, bleibt sie.
-          if (imPdf[i - 1] && !besserAlsAlt(text, imPdf[i - 1])) { text = imPdf[i - 1]; bericht.ausPdf++; }
+          if (imPdf[i - 1] && !(stufe.neuLesen && text) && !besserAlsAlt(text, imPdf[i - 1])) { text = imPdf[i - 1]; bericht.ausPdf++; }
           else bericht.gelesen++;
           texte[i - 1] = text;
           if (text.split(/\s+/).filter(Boolean).length < 5) bericht.leer++;
@@ -813,7 +835,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       if (weg === "textebene" && !bericht.hinweis) {
         if (!textSeiten.length) bericht.ersetzen = "nein – hat schon Text";
         else {
-          const r = await textEbeneEinfuegen(new Uint8Array(readFileSync(datei)), textSeiten, new Uint8Array(readFileSync(join(OCR, "NotoSans-Regular.ttf"))), angabenFuer(datei, titel, epoche, texte, wahl.schrift));
+          const r = await textEbeneEinfuegen(new Uint8Array(readFileSync(datei)), textSeiten, new Uint8Array(readFileSync(join(OCR, "NotoSans-Regular.ttf"))), angabenFuer(datei, titel, epoche, texte, wahl.schrift ?? undefined));
           pdf = r.bytes;
           bericht.weg = `Textebene auf ${r.gesetzt} Seiten${r.entfernt ? `, alte auf ${r.entfernt} ersetzt` : ""}${r.gedreht ? ` (davon ${r.gedreht} gedreht)` : ""}${r.umgedreht ? `, ${r.umgedreht} umgedreht` : ""}`;
           bericht.neuMegabyte = Math.round((pdf.length / 1e6) * 10) / 10;
@@ -831,8 +853,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       if (bauen && !bericht.hinweis) {
         const dpis = pdfSeiten.map((x) => x.dpi).sort((a, b) => a - b);
         pdf = await pdfBauen(pdfSeiten, {
-          titel,
-          ...angabenFuer(datei, titel, epoche, texte, wahl.schrift),
+          ...angabenFuer(datei, titel, epoche, texte, wahl.schrift ?? undefined),
           schrift: new Uint8Array(readFileSync(join(OCR, "NotoSans-Regular.ttf"))),
           dpi: dpis[Math.floor(dpis.length / 2)],
         });
@@ -1043,7 +1064,7 @@ async function austauschen(
     alt.removePage(n - 1);
     alt.insertPage(n - 1, kopie);
     texte[String(n)] = lesetext(seitentextAufraeumen(r.text));
-    const grund = nachfotografieren(r, lage.bild, z.bildseite);
+    const grund = nachfotografieren(r, lage.bild, () => z.bildseite);
     if (grund) pruefung.push({ seite: n, grund });
     console.log(`  Seite ${n}: ${echteWoerter(r.text)} Wörter (Sicherheit ${Math.round(r.sicherheit)}), gelesen ${z.bild.breite}×${z.bild.hoehe} bei ${roh.dpi} dpi, Schrift ${buchSchrift ?? "?"}`);
     if (process.env.DEBUG_BILD) {
@@ -1166,6 +1187,9 @@ async function lesefassungAus(datei: string): Promise<{ bytes: Uint8Array | null
 }
 
 /** Was gleich noch gelesen wird, ändert sich dabei – dann erst danach. */
+/** Mit NEU ausdrücklich genannte Quellen liest MODUS=auftraege noch einmal ganz. */
+const nochEinmalLesen = (q: Quelle) => NACHTS && NEU && WAHL.includes(q.id);
+
 const brauchtLesefassung = (q: Quelle) => q.lesefassungFehlt === true && !q.nachts;
 
 /** Grossen Büchern eine kleinere Fassung fürs Handy danebenlegen. */
@@ -1205,7 +1229,7 @@ async function main() {
     return;
   }
   if (process.env.DATEI) {
-    const { bericht, texte, pdf } = await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE);
+    const { bericht, texte, pdf } = await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE, undefined, NACHTS && NEU ? NEU_LESEN : undefined);
     console.log(JSON.stringify(bericht, null, 2));
     if (pdf && process.env.NEU_PDF) writeFileSync(process.env.NEU_PDF, pdf);
     if (process.env.AUSGABE) writeFileSync(process.env.AUSGABE, texte.map((t, i) => `--- Seite ${i + 1} ---\n${t}`).join("\n\n"));
@@ -1225,7 +1249,7 @@ async function main() {
   if (NACHTS) {
     // Erst die kleinen Aufträge: Wer eine Seite neu fotografiert hat, wartet darauf.
     await seitenAuftraegeAbarbeiten(quellen);
-    auswahl = auswahl.filter((q) => q.nachts);
+    auswahl = auswahl.filter((q) => q.nachts || nochEinmalLesen(q));
   }
   if (MODUS === "lesefassungen") auswahl = auswahl.filter((q) => brauchtLesefassung(q) || (NEU && WAHL.includes(q.id)));
   if (GRENZE > 0) auswahl = auswahl.slice(0, GRENZE);
@@ -1448,7 +1472,7 @@ async function main() {
   for (const [n, q] of auswahl.entries()) {
     console.log(`\n[${n + 1}/${auswahl.length}] ${q.title} (${Math.round((q.file_size ?? 0) / 1e6)} MB)`);
     const datei = join(ordner, `${q.id}.pdf`);
-    const nurSuchtext = NACHTS && q.nurSuchtext === true;
+    const nurSuchtext = NACHTS && q.nurSuchtext === true && !nochEinmalLesen(q);
     try {
       // Wie bei MODUS=text: Wer schon Suchtext hat, ist fertig.
       if (nurSuchtext && q.textSeiten >= 20) {
@@ -1462,7 +1486,7 @@ async function main() {
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
       let { bericht, texte, pdf, pruefung, unsicher, gelesen } = nurSuchtext
         ? await bearbeiten(datei, q.title, true, q.epoch, false, NUR_SUCHTEXT)
-        : await bearbeiten(datei, q.title, LIEST, q.epoch);
+        : await bearbeiten(datei, q.title, LIEST, q.epoch, undefined, nochEinmalLesen(q) ? NEU_LESEN : undefined);
       // Neubau zu gross: dann nur die Textebene – die Bilder bleiben, der Text kommt dazu.
       if (NEU_BAUEN && bericht.weg === "neu gebaut" && bericht.ersetzen === "nein – grösser") {
         console.log(`  Neubau zu gross (${bericht.neuMegabyte} MB) – stattdessen Textebene`);

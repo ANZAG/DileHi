@@ -71,7 +71,7 @@ jobs:
       # Der Build laeuft ueber SWC und prueft keine Typen. Ohne diesen Schritt
       # koennen Typfehler unbemerkt bis in die Produktion durchlaufen.
       - name: TypeScript
-        run: npx tsc --noEmit -p tsconfig.app.json
+        run: npx tsc --noEmit -p tsconfig.app.json && npx tsc --noEmit -p tsconfig.scripts.json
       # Die Edge Functions laufen unter Deno; tsc sieht sie nicht.
       # Eigene Konfiguration (typecheck.json statt deno.json),
       # damit das Ausrollen bei Supabase davon unberührt bleibt.

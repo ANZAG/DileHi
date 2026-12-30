@@ -42,6 +42,9 @@ name: Quellen nachbearbeiten
 #            Seiten in ihre Quelle einsetzen, dann Scans vom Handy lesen, deren Text der Scanner
 #            dem Server aufgetragen hat: Textebene auf die Seiten ohne Text,
 #            Suchtext, Auftrag erledigt. Zum Schluss bis zu drei Lesefassungen.
+#            Mit „neu“ und genannten quellen: diese Bücher noch einmal ganz
+#            lesen (Textebene, Suchtext, Markdown und Prüfung ersetzen; die
+#            Bilder bleiben, die alte Fassung steht im Versionsverlauf).
 #   lesefassungen  grossen Büchern (ab 40 MB) eine kleinere zweite Datei
 #            fürs Handy danebenlegen, wo sie fehlt oder veraltet ist. Das
 #            Original bleibt unberührt.
@@ -87,7 +90,7 @@ on:
         type: string
         default: ""
       neu:
-        description: "Auch Quellen, die schon Text haben"
+        description: "Auch Quellen, die schon Text haben (bei auftraege: die genannten noch einmal ganz lesen)"
         type: boolean
         default: false
       ausser:
