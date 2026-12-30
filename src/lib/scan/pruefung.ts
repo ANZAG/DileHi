@@ -190,6 +190,53 @@ const QUER_FAKTOR = 3;
 const klarWaagrecht = (woerter: WortMitLage[]) => klareWoerter(woerter).filter((w) => w.waagrecht && /\p{L}/u.test(w.text)).length;
 
 /**
+ * Steht aufrecht so wenig Text auf der Seite, dass sich quer mehr finden
+ * könnte? Auf einer Tafel mit senkrechter Unterschrift liest die Erkennung
+ * aufrecht nichts oder Bruchstücke aus dem Bild.
+ */
+export const kaumAufrechterText = (woerter: WortMitLage[]): boolean => klarWaagrecht(woerter) < QUER_MIN;
+
+/** So viele klare Wörter machen eine Bildunterschrift aus. Falsch herum gelesen findet die Erkennung auf Tafeln höchstens eines. */
+const UNTERSCHRIFT_MIN = 3;
+
+/** So viel mal mehr klare Wörter als bisher muss die neue Lesung aufrecht finden: Eine kurze Textseite soll bleiben, wie sie gelesen ist. */
+const UNTERSCHRIFT_FAKTOR = 1.5;
+
+/**
+ * Welche Lesung einer Tafel zeigt ihre Unterschrift? Es zählen die klaren
+ * Wörter, die waagrecht stehen.
+ *
+ * @param bisher   Die Tafel, wie eine Textseite gelesen.
+ * @param lesungen Dieselbe Tafel in mehreren Drehungen gelesen, zuerst aufrecht.
+ * @returns Die Stelle in `lesungen`, oder -1, wenn es bei `bisher` bleibt.
+ */
+export function unterschriftIn(bisher: WortMitLage[], lesungen: WortMitLage[][]): number {
+  const klar = lesungen.map(klarWaagrecht);
+  const beste = klar.indexOf(Math.max(...klar));
+  const mindestens = beste === 0
+    ? UNTERSCHRIFT_FAKTOR * klarWaagrecht(bisher)
+    : QUER_FAKTOR * Math.max(klarWaagrecht(bisher), klar[0]);
+  return klar[beste] >= Math.max(UNTERSCHRIFT_MIN, mindestens) ? beste : -1;
+}
+
+/**
+ * Die sicher gelesenen Zeilen einer Tafel: Das Bild macht aus dem Rest der
+ * Lesung Zeichenmüll, die Unterschrift ist trotzdem richtig gelesen.
+ *
+ * @returns Die Zeilen, in denen mindestens jedes dritte Wort klar ist, oder
+ *          "", wenn auf der ganzen Seite zu wenige Wörter klar sind.
+ */
+export function klareZeilen(text: string, woerter: { text: string; sicherheit: number }[]): string {
+  const klar = klareWoerter(woerter).filter((w) => /\p{L}/u.test(w.text)).map((w) => w.text.trim());
+  if (klar.length < UNTERSCHRIFT_MIN) return "";
+  return text.split("\n").filter((zeile) => {
+    const zaehlende = zeile.split(/\s+/).filter((t) => zaehltFuerLesbarkeit({ text: t }));
+    const sicher = zaehlende.filter((t) => klar.includes(t)).length;
+    return sicher > 0 && sicher >= zaehlende.length / 3;
+  }).join("\n");
+}
+
+/**
  * Ist eine Seite quer gedruckt? Tesseract findet auch senkrechte Zeilen;
  * deshalb zählen nur klare Wörter, die waagrecht stehen. Nötig für Tabellen
  * mit Gitter, deren Linien die Messung am Bild (`textLage`) stören.

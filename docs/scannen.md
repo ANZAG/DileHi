@@ -711,7 +711,14 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   Bevor eine Seite als unscharf gilt, wird sie auch um 90° und 270° gedreht
   gelesen: Quer gedruckte Tabellen lesen sich aufrecht wie verwackelt.
   Liest sie sich quer klar, bekommt sie eine quer liegende Textebene, die
-  Seite selbst bleibt, wie sie im Buch steht. Ganzseitige Bilder meldet
+  Seite selbst bleibt, wie sie im Buch steht. Bei Tafeln,
+  auf denen kaum ein klares Wort steht (`kaumAufrechterText`), sucht
+  `tafelLesen` die Unterschrift eigens: aufrecht, um 90° und um 270°
+  gedreht, Zeile für Zeile irgendwo im Bild statt nach Textspalten. Es gilt
+  die Lage mit den meisten klaren Wörtern (`unterschriftIn`), mindestens
+  drei; falsch herum findet die Erkennung auf Tafeln höchstens eines. In
+  den Text kommen nur die klaren Zeilen, nicht der Zeichenmüll aus dem
+  Bild. Ganzseitige Bilder meldet
   der Server nie als unscharf: Aus Fenstern und Schraffuren liest die
   Erkennung nur Bruchstücke, ihre Schärfe hat schon das Gerät gemessen. Der
   erste Probelauf hatte alles neu gebaut: IR87 wurde von 15 auf 208 MB,
