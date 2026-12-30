@@ -714,7 +714,8 @@ auch die beste Erkennung schlecht: neu und flach mit der App fotografieren.
   Seite selbst bleibt, wie sie im Buch steht. Bei Tafeln,
   auf denen kaum ein klares Wort steht (`kaumAufrechterText`), sucht
   `tafelLesen` die Unterschrift eigens: aufrecht, um 90° und um 270°
-  gedreht, Zeile für Zeile irgendwo im Bild statt nach Textspalten. Es gilt
+  gedreht, Zeile für Zeile irgendwo im Bild statt nach Textspalten, und
+  jeweils auch verkleinert, weil das Druckraster sonst manchmal stört. Es gilt
   die Lage mit den meisten klaren Wörtern (`unterschriftIn`), mindestens
   drei; falsch herum findet die Erkennung auf Tafeln höchstens eines. In
   den Text kommen nur die klaren Zeilen, nicht der Zeichenmüll aus dem

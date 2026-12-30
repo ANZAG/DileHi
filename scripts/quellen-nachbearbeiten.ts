@@ -66,7 +66,7 @@ import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
-import { einseitigUnscharf, kaumAufrechterText, klareZeilen, klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, unterschriftIn } from "../src/lib/scan/pruefung";
+import { einseitigUnscharf, kaumAufrechterText, klareZeilen, klarLesbar, klarWaagrecht, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, unterschriftIn, WORT_RECHT_SICHER } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { inTeile } from "../src/lib/scan/pdfTeile";
 import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
@@ -552,6 +552,15 @@ async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift, istBild: 
   return beste;
 }
 
+/** Auf manchen Tafeln stört das Druckraster die Erkennung; verkleinert verschwindet es, die Schrift bleibt lesbar. */
+const TAFEL_KLEIN = 0.6;
+
+/** Einzelne Zeilen irgendwo im Bild lesen, dazu das Bild auf `f` verkleinern. */
+async function einzelneZeilen(bild: Pixel, f: number, schrift: Schrift): Promise<Lesung> {
+  const r = await lesen(pgm(f === 1 ? bild : skalieren(bild, f)), schrift, true);
+  return { ...r, woerter: r.woerter.map((w) => ({ ...w, x0: w.x0 / f, y0: w.y0 / f, x1: w.x1 / f, y1: w.y1 / f })) };
+}
+
 /**
  * Sucht die Unterschrift einer Tafel, auch um 90° und 270° gedreht. Vom Bild
  * selbst bleibt kein Text übrig, nur die klar gelesenen Zeilen.
@@ -559,12 +568,15 @@ async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift, istBild: 
 async function tafelLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<Gelegt> {
   const rechts = vierteldrehen(bild);
   const lagen = [[0, bild], [90, rechts], [270, vierteldrehen(vierteldrehen(rechts))]] as const;
-  const gelesen = await Promise.all(lagen.map(([, b]) => lesen(pgm(b), schrift, true)));
+  const gelesen = await Promise.all(lagen.map(async ([, b]) => {
+    const [gross, klein] = await Promise.all([1, TAFEL_KLEIN].map((f) => einzelneZeilen(b, f, schrift)));
+    return klarWaagrecht(mitLage(klein)) > klarWaagrecht(mitLage(gross)) ? klein : gross;
+  }));
   const n = unterschriftIn(mitLage(r), gelesen.map(mitLage));
   if (n < 0) return { r, bild, quer: 0 };
   const [quer, gedreht] = lagen[n];
   const { text, woerter } = gelesen[n];
-  const sichere = woerter.filter((w) => (w.sicher ?? 0) >= 60);
+  const sichere = woerter.filter((w) => (w.sicher ?? 0) >= WORT_RECHT_SICHER);
   const sicherheit = sichere.reduce((a, w) => a + (w.sicher ?? 0), 0) / sichere.length;
   return { r: { ...gelesen[n], text: klareZeilen(text, woerter.map(mitSicherheit)), woerter: sichere, sicherheit }, bild: gedreht, quer, tafel: true };
 }
