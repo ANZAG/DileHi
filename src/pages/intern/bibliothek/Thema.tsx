@@ -137,7 +137,7 @@ export default function BibliothekThema() {
     thema.tree?.length && ["gliederung", "Gliederung"],
     (rahmen.length || darstellungText) && ["darstellung", "Unsere Darstellung"],
     quellen && ["quellen", "Was die Quellen sagen"],
-    (befund || zeigtHier.length) && ["befund", "Was Fotos zeigen"],
+    (befund || zeigtHier.length) && ["befund", "Was Bilder und Funde zeigen"],
     offen && ["offen", "Was wir noch nicht wissen"],
     (alleBelege.length || tafelListe.length) && ["belege", "Belege"],
   ].filter(Boolean) as [string, string][];
@@ -232,7 +232,7 @@ export default function BibliothekThema() {
 
         {(befund || zeigtHier.length > 0) && (
           <section id="befund" aria-labelledby="befund-t" className="scroll-mt-14">
-            <h2 id="befund-t" className={h2}>Was Fotos zeigen</h2>
+            <h2 id="befund-t" className={h2}>Was Bilder und Funde zeigen</h2>
             {zeigtHier.length > 0 && <Zaehltabelle thema={thema.id} tafeln={tafeln} darstellung={d} />}
             <Text inhalt={befund} lesetext className="mt-2" />
           </section>

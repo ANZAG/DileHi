@@ -33,8 +33,9 @@ sich der Standard, wird er hier geändert.
 
 ### Die zehn Kapitel
 
-Gleich für alle Darstellungen. Die Nummern stehen fest, die Bezeichnungen
-darf eine Darstellung in `kapitel` anpassen.
+Nummer und Name sind in allen Darstellungen gleich, damit sich alle Bände auf
+dieselbe Weise lesen. Was das Kapitel in der einzelnen Darstellung enthält, sagt
+der Satz `text` in `kapitel`, nicht der Name.
 
 | Nr. | Kapitel | Beispiel Pi 21 |
 |---|---|---|
@@ -45,15 +46,15 @@ darf eine Darstellung in `kapitel` anpassen.
 | 5 | Gliederung | Armee bis Kompanie, mit Gliederungsbaum |
 | 6 | Sonderformen | Ersatz-, Reserve-, Landwehr-, Festungspioniere |
 | 7 | Eigenheiten | Pioniere gegen Infanterie |
-| 8 | Ausrüstung | je Stück, von Kopf bis Fuß; hier greift der Rollenfilter |
+| 8 | Kleidung und Ausrüstung | je Stück, von Kopf bis Fuß; hier greift der Rollenfilter |
 | 9 | Dienst und Alltag | Stellungsbau, Lager, Verpflegung |
-| 10 | Nützliche Nebeninfos | Sprache, Feldpost, Geld, Namensfallen |
+| 10 | Nebeninfos | häufige Irrtümer, Namensfallen, kleines Wörterbuch |
 
 ### Die neun Sachbereiche der Karten
 
 Sie sind nicht mehr der Einstieg, bleiben aber als Feld und Filter (Reiter
-„Belege“). Sie haben in jeder Darstellung dieselbe Nummer. Nur der Name darf sich
-unterscheiden und steht in der Darstellung (`bereiche`).
+„Belege“). Sie haben in jeder Darstellung dieselbe Nummer und denselben Namen
+(`bereiche`).
 
 | Nr. | Bereich |
 |---|---|
@@ -65,7 +66,7 @@ unterscheiden und steht in der Darstellung (`bereiche`).
 | 6 | Alltag |
 | 7 | Ordnung und Umgang |
 | 8 | Begriffe und Fallen |
-| 9 | Darstellung (Soll, Abweichungen, Prüfliste) |
+| 9 | Darstellung |
 
 ## 2 Wo was liegt
 
@@ -110,7 +111,8 @@ Bibliothek/                         Name frei wählbar, eingetragen unter Pflege
   bilder/<quellen-id>/sNNN_aN.jpg   Zeigebild (Ausschnitt, Stelle rot markiert)
   bilder/<Kürzel>/<Kürzel>-Tnn.md   Bildtafel mit den fünf Angaben
   bilder/<Kürzel>/Tnn.jpg           Bild der Tafel, Ausschnitte als Tnn_aN.jpg
-  _arbeit/                          wird übergangen (alles, was mit _ beginnt)
+  _arbeit/<Kürzel>/                 Arbeitsstände, Aufträge, Teil-PDFs, alte Fassungen;
+                                    übergangen wie alles, was mit _ beginnt
   _themen_entwurf/<Kürzel>/         Entwürfe von Themenseiten; übergangen, ausser
                                     beim Einlesen mit „Entwürfe mit einlesen“
 ```
@@ -118,6 +120,10 @@ Bibliothek/                         Name frei wählbar, eingetragen unter Pflege
 Seitenbilder liegen bei ihrer **Quelle**, nicht bei der Darstellung: Das
 Register ist gemeinsam, und eine Seite, die zwei Darstellungen zitieren, liegt
 so nur einmal da. Karten und Bildtafeln liegen je **Darstellung**.
+
+Neue Themenseiten entstehen in `_themen_entwurf/<Kürzel>/` und kommen nach der
+Freigabe nach `themen/<Kürzel>/`. Eine Seite liegt immer nur an einem der beiden
+Orte. Weitere Ordner mit `_` direkt unter `Bibliothek/` werden nicht angelegt.
 
 Die README und alle anderen Dateien werden übergangen.
 
@@ -138,8 +144,8 @@ Schlüssel und Werte sind deutsch.
 | `titel` | ja | |
 | `epoche`, `zeitraum` | | |
 | `ebenen` | | Ebenen-Vokabular von allgemein nach konkret; die `ebene` jeder Karte muss daraus stammen |
-| `bereiche` | | Namen der neun Sachbereiche, `1: "…"` bis `9: "…"` |
-| `kapitel` | | Bezeichnungen der zehn Kapitel: `- {nr: 3, titel: "Weg in die Truppe"}`; fehlende Kapitel tragen den Namen aus Abschnitt 1. Sind Kapitel angegeben, darf eine Themenseite nur diese benutzen |
+| `bereiche` | | die neun Sachbereiche mit den Namen aus Abschnitt 1, `1: "…"` bis `9: "…"` |
+| `kapitel` | | die zehn Kapitel mit den Namen aus Abschnitt 1: `- {nr: 3, titel: "Weg in die Rolle"}`; fehlende Kapitel bekommen den Namen von selbst. Sind Kapitel angegeben, darf eine Themenseite nur diese benutzen |
 | `kapitel` (Fortsetzung) | | je Kapitel freiwillig `status` und `text`: `- {nr: 6, titel: "Sonderformen", status: nicht-relevant, text: "Pi 21 war ein aktives Bataillon."}`. `status` ist `bereit`, `entwurf`, `recherche` oder `nicht-relevant`; angezeigt als „Bereit“, „Im Entwurf“, „Recherche geplant“, „Für diese Darstellung nicht relevant“ |
 | `rollen` | | Rollen für „Ich stelle dar“: `- {id: pionier, titel: "Pionier", text: "…"}`; `id` aus Kleinbuchstaben, Ziffern, `-`, `_` |
 | `bild` | | Bild für die Startseite, Pfad wie bei Fundstellen (`PI21/T27.jpg`). Nur eine Tafel mit `rechte_status: frei` oder ein eigenes Foto; liegt das Bild nicht im Ordner, ist das eine Warnung |
@@ -154,7 +160,7 @@ Der Text unter den Kopfdaten hat zwei Teile:
   oben im Kapitelbuch neben dem Bild.
 - **Einleitungen der Kapitel:** je Kapitel ein Abschnitt `## Kapitel <nr>`,
   `nr` von 1 bis 10. Ein Titel nach der Nummer ist erlaubt und wird ignoriert
-  (`## Kapitel 8: Ausrüstung`); der Name kommt aus `kapitel`. Zwei bis vier
+  (`## Kapitel 8: Kleidung und Ausrüstung`); der Name kommt aus `kapitel`. Zwei bis vier
   Absätze, Markdown wie auf Themenseiten. Die Einleitungen zusammen erzählen
   die Darstellung Kapitel für Kapitel (Abschnitt 7, Kapitel).
 
@@ -248,7 +254,9 @@ oder `bild` (Kennung einer Bildtafel). Dazu:
 
 Der Text unter den Kopfdaten trägt die Einschränkung, Gegenpositionen und
 Bezugspunkte, jeweils mit fettem Stichwort am Absatzanfang
-(`**Einschränkung:** …`).
+(`**Einschränkung:** …`). Die Stichwörter sind in allen Darstellungen gleich:
+Einschränkung, Gegenposition, Falle, Bezugspunkte, Für die Darstellung, Offen;
+bei einer Abweichung der Gruppe dazu Soll, Ist und Begründung.
 
 ### Themenseite (`themen/PI21/PI21-ausruestung-kopfbedeckung.md`)
 
@@ -256,11 +264,11 @@ Bezugspunkte, jeweils mit fettem Stichwort am Absatzanfang
 |---|---|---|
 | `id` | ja | `<Kürzel>-<sprechender-name>` in Kleinbuchstaben, Ziffern und Bindestrichen, z. B. `PI21-ausruestung-kopfbedeckung`; eindeutig |
 | `darstellung` | ja | Kürzel; muss zum Anfang der `id` passen |
-| `titel` | ja | |
+| `titel` | ja | beginnt mit dem allgemeinen Wort, ohne Artikel, Einzelheiten nach dem Doppelpunkt: „Kopfbedeckung: Tschako, Bärenmütze, Zeltkappe“. Das alte Fachwort steht auch in `suchbegriffe` |
 | `kapitel` | ja | 1–10, aus der Darstellung |
 | `eltern` | | `id` der übergeordneten Themenseite; leer heisst: oben im Kapitel. Fehlt die Elternseite, ist das eine Warnung, und die Seite steht so lange oben. Ein Kreis (A unter B unter A) wird abgelehnt |
-| `reihenfolge` | | Zahl für die Sortierung unter der Elternseite |
-| `gruppe` | | Zwischentitel in der Kapitelübersicht, z. B. „Uniform“, „Gepäck“, „Waffen“. Seiten derselben Gruppe stehen beieinander; Seiten ohne Gruppe vorne |
+| `reihenfolge` | | ganze Zahl für die Sortierung unter der Elternseite, je Elternseite nur einmal vergeben |
+| `gruppe` | | Zwischentitel in der Kapitelübersicht. In Kapitel 8 überall dieselben vier, in dieser Reihenfolge: „Kleidung“, „Lederzeug und Gepäck“, „Waffen und Gerät“, „Persönliches“; was eine Darstellung nicht hat, entfällt. Seiten derselben Gruppe stehen beieinander; Seiten ohne Gruppe vorne |
 | `suchbegriffe` | | Liste; Schreibweisen, unter denen man die Seite sucht („Helm Bezug“, „Krätzchen“). Ein Treffer hier stellt die Seite an die Spitze der Suche |
 | `rollen` | | Rollen-ids der Darstellung; leer heisst: für alle. Wirkt in Kapitel 8 |
 | `karten` | | Karten-ids in der Reihenfolge der Anzeige |
@@ -269,8 +277,9 @@ Bezugspunkte, jeweils mit fettem Stichwort am Absatzanfang
 | `rahmen` | | Darstellungsrahmen: was wir wie darstellen, Zeile für Zeile (Abschnitt 7). Daraus entsteht die Prüfliste |
 | `stand` | ja | Datum |
 
-Der Text hat feste Abschnitte, in dieser Reihenfolge; jeder darf fehlen. Die
-früheren, längeren Überschriften gelten weiter und meinen denselben Abschnitt:
+Der Text hat feste Abschnitte, in dieser Reihenfolge; jeder darf fehlen. Neue
+Seiten nehmen die kurzen Überschriften. Die längeren gelten beim Einlesen weiter
+und meinen denselben Abschnitt:
 
 | Überschrift | gleichwertig | Inhalt |
 |---|---|---|
