@@ -66,7 +66,7 @@ import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
-import { einseitigUnscharf, klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
+import { einseitigUnscharf, kaumAufrechterText, klareZeilen, klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, unterschriftIn } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { inTeile } from "../src/lib/scan/pdfTeile";
 import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
@@ -410,29 +410,31 @@ function fuersPdf(bild: Pixel, woerter: Wort[], dpi: number, ppi: number): PdfSe
   };
 }
 
-const planer = new Map<Schrift, Promise<Scheduler>>();
-function planerFuer(schrift: Schrift): Promise<Scheduler> {
-  let p = planer.get(schrift);
+const planer = new Map<string, Promise<Scheduler>>();
+/** @param einzeln Nach einzelnen Zeilen irgendwo im Bild suchen (Unterschrift einer Tafel) statt nach Textspalten. */
+function planerFuer(schrift: Schrift, einzeln = false): Promise<Scheduler> {
+  const kennung = `${schrift}${einzeln ? " einzeln" : ""}`;
+  let p = planer.get(kennung);
   if (!p) {
     p = (async () => {
       const s = createScheduler();
       const zahl = Math.max(1, Math.min(4, cpus().length));
       for (let i = 0; i < zahl; i++) {
         const w = await createWorker(MODELL[schrift], OEM.LSTM_ONLY, { langPath: OCR, gzip: true, cacheMethod: "none" });
-        await w.setParameters({ tessedit_pageseg_mode: PSM.AUTO, preserve_interword_spaces: "1" });
+        await w.setParameters({ tessedit_pageseg_mode: einzeln ? PSM.SPARSE_TEXT : PSM.AUTO, preserve_interword_spaces: "1" });
         s.addWorker(w);
       }
       return s;
     })();
-    planer.set(schrift, p);
+    planer.set(kennung, p);
   }
   return p;
 }
 
 interface Lesung { text: string; sicherheit: number; woerter: Wort[]; kopf: boolean; /** Wörter unter 60 % Sicherheit (nur mit NEU_BAUEN gezählt). */ unsicher: number }
 
-async function lesen(bild: Buffer, schrift: Schrift): Promise<Lesung> {
-  const s = await planerFuer(schrift);
+async function lesen(bild: Buffer, schrift: Schrift, einzeln = false): Promise<Lesung> {
+  const s = await planerFuer(schrift, einzeln);
   const { data } = await s.addJob("recognize", bild, {}, { text: true, blocks: NEU_BAUEN });
   const woerter: Wort[] = [];
   let unsicher = 0;
@@ -481,6 +483,7 @@ async function seiteLesen(bild: Pixel, schrift: Schrift): Promise<Lesung> {
 type Nachfotografieren = "unscharf";
 
 const mitSicherheit = (w: Wort) => ({ text: w.text, sicherheit: w.sicher ?? 0 });
+const mitLage = (l: Lesung) => l.woerter.map((w) => ({ ...mitSicherheit(w), waagrecht: w.x1 - w.x0 > w.y1 - w.y0 }));
 
 /** Lesbarkeit der oberen und der unteren Hälfte einer gelesenen Seite. */
 function haelftenLesbarkeit(r: Pick<Lesung, "woerter">, bild: Pixel): [number | null, number | null] {
@@ -508,19 +511,35 @@ function seiteLesbar(r: Pick<Lesung, "woerter">, bild: Pixel): number | null {
   return lage.tinte < LEER_TINTE ? 0 : lesbarkeitOhneText(r.woerter.map(mitSicherheit), lage.tinte, schaerfeMessen(bild).text);
 }
 
+/** Eine Lesung mit dem Bild, auf dem ihre Wörter liegen. */
+interface Gelegt {
+  r: Lesung;
+  bild: Pixel;
+  /** Drehung des Bildes im Uhrzeigersinn. */
+  quer: 0 | 90 | 270;
+  /** Gelesen ist nur die Unterschrift einer Tafel. */
+  tafel?: boolean;
+}
+
 /**
  * Eine quer gedruckte Tabelle liest sich aufrecht wie eine verwackelte
  * Seite. Bevor eine Seite als unscharf gilt, wird sie deshalb auch um 90°
  * und 270° gedreht gelesen; quer gilt nur, wenn sie sich so klar liest
  * (`streifenLesbarkeit`).
  *
- * @returns Die Lesung mit dem Bild, auf dem ihre Wörter liegen; `quer` ist
- *          dessen Drehung im Uhrzeigersinn, 0 heisst unverändert.
+ * Eine Tafel mit senkrechter Unterschrift gilt nicht als unscharf, ihr fehlte
+ * aber der Text: Steht aufrecht kaum etwas da, sucht `tafelLesen` danach.
+ *
+ * @param istBild Ist die Seite ein ganzseitiges Bild? Nur gefragt, wenn sie schlecht gelesen ist.
  */
-async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<{ r: Lesung; bild: Pixel; quer: 0 | 90 | 270 }> {
-  if (r.kopf || !schlechtGelesen(r, bild)) return { r, bild, quer: 0 };
+async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift, istBild: () => boolean): Promise<Gelegt> {
+  if (r.kopf) return { r, bild, quer: 0 };
+  if (!schlechtGelesen(r, bild) || istBild()) {
+    const suchen = NEU_BAUEN && kaumAufrechterText(mitLage(r)) && textLage(bild).tinte >= LEER_TINTE;
+    return suchen ? tafelLesen(r, bild, schrift) : { r, bild, quer: 0 };
+  }
   const rechts = vierteldrehen(bild);
-  let beste: { r: Lesung; bild: Pixel; quer: 0 | 90 | 270 } = { r, bild, quer: 0 };
+  let beste: Gelegt = { r, bild, quer: 0 };
   let wert = 0;
   for (const [quer, gedreht] of [[90, rechts], [270, vierteldrehen(vierteldrehen(rechts))]] as const) {
     const q = await lesen(pgm(gedreht), schrift);
@@ -531,6 +550,23 @@ async function auchQuerLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<
     }
   }
   return beste;
+}
+
+/**
+ * Sucht die Unterschrift einer Tafel, auch um 90° und 270° gedreht. Vom Bild
+ * selbst bleibt kein Text übrig, nur die klar gelesenen Zeilen.
+ */
+async function tafelLesen(r: Lesung, bild: Pixel, schrift: Schrift): Promise<Gelegt> {
+  const rechts = vierteldrehen(bild);
+  const lagen = [[0, bild], [90, rechts], [270, vierteldrehen(vierteldrehen(rechts))]] as const;
+  const gelesen = await Promise.all(lagen.map(([, b]) => lesen(pgm(b), schrift, true)));
+  const n = unterschriftIn(mitLage(r), gelesen.map(mitLage));
+  if (n < 0) return { r, bild, quer: 0 };
+  const [quer, gedreht] = lagen[n];
+  const { text, woerter } = gelesen[n];
+  const sichere = woerter.filter((w) => (w.sicher ?? 0) >= 60);
+  const sicherheit = sichere.reduce((a, w) => a + (w.sicher ?? 0), 0) / sichere.length;
+  return { r: { ...gelesen[n], text: klareZeilen(text, woerter.map(mitSicherheit)), woerter: sichere, sicherheit }, bild: gedreht, quer, tafel: true };
 }
 
 function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
@@ -791,13 +827,11 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
             if (process.env.DEBUG_QUER) console.log(`  S${i}: ungedreht ${echteWoerter(rg.text)} Wörter, waagrecht ${waagrecht(rg.woerter).toFixed(2)}; gedreht waagrecht ${waagrecht(r.woerter).toFixed(2)}`);
             if (echteWoerter(rg.text) >= echteWoerter(r.text) && waagrecht(rg.woerter) >= 0.6) { r = rg; bild = g.bild; pdfBild = g.pdfBild; }
           }
-          const q = await auchQuerLesen(r, bild, wahl.schrift ?? "antiqua");
-          if (q.quer) {
-            ({ r, bild } = q);
-            for (let n = 0; n < q.quer; n += 90) pdfBild = vierteldrehen(pdfBild);
-          }
+          const q = await auchQuerLesen(r, bild, wahl.schrift ?? "antiqua", seite.istBild);
+          ({ r, bild } = q);
+          for (let n = 0; n < q.quer; n += 90) pdfBild = vierteldrehen(pdfBild);
           if (stufe.nachts) {
-            const grund = nachfotografieren(r, bild, seite.istBild);
+            const grund = q.tafel ? null : nachfotografieren(r, bild, seite.istBild);
             if (grund) pruefung.push({ seite: i, grund });
             if (grund || r.sicherheit < 70) unsicher.add(i);
           }
@@ -1060,8 +1094,8 @@ async function austauschen(
     } else r = await sorgfaeltigLesen(z.bild, buchSchrift);
     // Die ausgetauschte Seite behält ihre Lage im Buch: Zu einer quer
     // gedruckten Tabelle kommt der Text nur in die Suche.
-    const lage = await auchQuerLesen(r, z.bild, buchSchrift ?? "antiqua");
-    if (lage.quer) r = lage.r;
+    const lage = await auchQuerLesen(r, z.bild, buchSchrift ?? "antiqua", () => z.bildseite);
+    r = lage.r;
     const { dpi: _dpi, ...seite } = fuersPdf(r.kopf ? vierteldrehen(vierteldrehen(z.pdfBild)) : z.pdfBild, lage.quer ? [] : r.woerter, roh.dpi, scanPpi(neuDatei, k + 1));
     const groesse = alt.getPage(n - 1).getSize();
     const einzel = await PDFDocument.load(await pdfBauen([seite], { titel: q.title, schrift, format: { breite: groesse.width, hoehe: groesse.height } }));
@@ -1069,7 +1103,7 @@ async function austauschen(
     alt.removePage(n - 1);
     alt.insertPage(n - 1, kopie);
     texte[String(n)] = lesetext(seitentextAufraeumen(r.text));
-    const grund = nachfotografieren(r, lage.bild, () => z.bildseite);
+    const grund = lage.tafel ? null : nachfotografieren(r, lage.bild, () => z.bildseite);
     if (grund) pruefung.push({ seite: n, grund });
     console.log(`  Seite ${n}: ${echteWoerter(r.text)} Wörter (Sicherheit ${Math.round(r.sicherheit)}), gelesen ${z.bild.breite}×${z.bild.hoehe} bei ${roh.dpi} dpi, Schrift ${buchSchrift ?? "?"}`);
     if (process.env.DEBUG_BILD) {
