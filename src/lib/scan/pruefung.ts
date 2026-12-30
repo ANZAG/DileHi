@@ -150,6 +150,8 @@ export function einseitigUnscharf(woerter: WortMitMitte[]): number | null {
 
 /** Ab dieser Sicherheit ist ein Wort richtig gelesen, nicht geraten. */
 const WORT_KLAR = 80;
+/** Ab dieser Sicherheit stimmt ein Wort meist, einzelne Buchstaben können falsch sein. */
+export const WORT_RECHT_SICHER = 60;
 /** So viele klare Wörter beweisen, dass eine Seite mit wenig Text scharf ist … */
 const KLAR_MIN = 5;
 /** … wenn sie mindestens diesen Anteil der gefundenen Wörter ausmachen … */
@@ -187,7 +189,8 @@ const QUER_MIN = 6;
 /** … und so viel mal mehr als ungedreht. */
 const QUER_FAKTOR = 3;
 
-const klarWaagrecht = (woerter: WortMitLage[]) => klareWoerter(woerter).filter((w) => w.waagrecht && /\p{L}/u.test(w.text)).length;
+/** Zahl der klaren Wörter, die waagrecht stehen. */
+export const klarWaagrecht = (woerter: WortMitLage[]) => klareWoerter(woerter).filter((w) => w.waagrecht && /\p{L}/u.test(w.text)).length;
 
 /**
  * Steht aufrecht so wenig Text auf der Seite, dass sich quer mehr finden
@@ -223,16 +226,18 @@ export function unterschriftIn(bisher: WortMitLage[], lesungen: WortMitLage[][])
  * Die sicher gelesenen Zeilen einer Tafel: Das Bild macht aus dem Rest der
  * Lesung Zeichenmüll, die Unterschrift ist trotzdem richtig gelesen.
  *
- * @returns Die Zeilen, in denen mindestens jedes dritte Wort klar ist, oder
- *          "", wenn auf der ganzen Seite zu wenige Wörter klar sind.
+ * @returns Die Zeilen, in denen mindestens jedes dritte Wort stimmt und eines
+ *          klar ist oder zwei recht sicher sind, oder "", wenn auf der ganzen
+ *          Seite zu wenige Wörter klar sind.
  */
 export function klareZeilen(text: string, woerter: { text: string; sicherheit: number }[]): string {
   const klar = klareWoerter(woerter).filter((w) => /\p{L}/u.test(w.text)).map((w) => w.text.trim());
   if (klar.length < UNTERSCHRIFT_MIN) return "";
+  const rechtSicher = woerter.filter((w) => w.sicherheit >= WORT_RECHT_SICHER).map((w) => w.text.trim());
   return text.split("\n").filter((zeile) => {
     const zaehlende = zeile.split(/\s+/).filter((t) => zaehltFuerLesbarkeit({ text: t }));
-    const sicher = zaehlende.filter((t) => klar.includes(t)).length;
-    return sicher > 0 && sicher >= zaehlende.length / 3;
+    const sicher = zaehlende.filter((t) => rechtSicher.includes(t)).length;
+    return sicher >= zaehlende.length / 3 && (sicher >= 2 || zaehlende.some((t) => klar.includes(t)));
   }).join("\n");
 }
 

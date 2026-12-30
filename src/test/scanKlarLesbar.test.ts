@@ -82,6 +82,11 @@ describe("klareZeilen", () => {
     expect(klareZeilen("N iuml Aag\nT 9 Nr. 99 Brüssel,\nChroniques et Conquestes", [...gelesen, { text: "Brüssel,", sicherheit: 90 }])).toBe("T 9 Nr. 99 Brüssel,\nChroniques et Conquestes");
   });
 
+  it("behält auch Zeilen der Unterschrift, die nur recht sicher gelesen sind", () => {
+    const blass = ["fol,", "Tavernier"].map((text) => ({ text, sicherheit: 68 }));
+    expect(klareZeilen("Aag iuml Nna\nfol, 289. J. de Tavernier", [...gelesen, ...blass])).toBe("fol, 289. J. de Tavernier");
+  });
+
   it("gibt nichts zurück, wenn kaum ein Wort klar ist", () => {
     expect(klareZeilen("Brüssel iuml", gelesen.slice(0, 1))).toBe("");
   });
