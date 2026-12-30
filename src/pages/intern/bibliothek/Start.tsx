@@ -14,6 +14,7 @@ import {
 } from "@/lib/bibliothek";
 import { datumDe } from "@/lib/datum";
 import { OffeneFragen } from "@/components/bibliothek/OffeneFragen";
+import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 
 const ART: Record<Treffer["kind"], { label: string; mehrzahl: string; pfad: (id: string) => string; icon: typeof FileText }> = {
   topic: { label: "Themenseite", mehrzahl: "Themenseiten", pfad: (id) => `/intern/bibliothek/thema/${id}`, icon: BookOpenText },
@@ -81,9 +82,12 @@ export default function BibliothekStart() {
       titel="Wissensbibliothek"
       untertitel="Was wir herausgefunden haben – mit Fundstelle, Wortlaut und Seitenbild."
       aktion={pflegen && (
-        <Button asChild size="sm" variant="outline">
-          <Link to="/intern/verwaltung?reiter=bibliothek"><Settings2 size={15} className="mr-1" /> Pflege</Link>
-        </Button>
+        <>
+          <TeilenKnopf />
+          <Button asChild size="sm" variant="outline">
+            <Link to="/intern/verwaltung?reiter=bibliothek"><Settings2 size={15} className="mr-1" /> Pflege</Link>
+          </Button>
+        </>
       )}
     >
       {einleitung && !suchtGerade && <Text inhalt={einleitung} lesetext className="mb-5 text-base" />}

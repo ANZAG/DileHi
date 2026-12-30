@@ -27,7 +27,7 @@ export function Rahmen({
 }: Pick<SeitenkopfProps, "krumen" | "titel" | "untertitel" | "aktion" | "weitere"> & {
   children: React.ReactNode;
 }) {
-  const { lesen } = useBibliotheksrechte();
+  const { lesen, gast } = useBibliotheksrechte();
 
   return (
     <div className={SEITE}>
@@ -38,6 +38,7 @@ export function Rahmen({
         aktion={aktion}
         weitere={weitere}
         fehlendesRecht={lesen ? undefined : "library.read"}
+        gast={gast}
       />
       {lesen && children}
     </div>
@@ -102,7 +103,10 @@ export function Text({ inhalt, className = "", lesetext = false }: {
 /** Ein Verweis auf eine Themenseite im Lesetext: mit ihrem Titel statt der Kennung. */
 function ThemenVerweis({ id, children }: { id: string; children: React.ReactNode }) {
   const { data: themen = [] } = useThemen();
+  const { gast } = useBibliotheksrechte();
   const thema = themen.find((t) => t.id === id);
+  // Der Freigabelink gilt vielleicht nur für einen anderen Band.
+  if (gast && !thema) return <>{children}</>;
   return (
     <Link to={`/intern/bibliothek/thema/${id}`} title={thema ? undefined : id}>
       {thema ? `„${thema.title}“` : children}
@@ -148,12 +152,13 @@ export function KartenLink({ id, children, fussnote = false }: {
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
   const { data: bilder = new Map<string, Bild>() } = useBilder();
+  const { gast } = useBibliotheksrechte();
   const karte = karten.find((k) => k.id === id);
   const zeigebild = verweise.find((v) => v.card_id === id && v.pointer_image)?.pointer_image ?? null;
 
   if (!karte) {
     if (fussnote) return null;
-    return <span className="whitespace-nowrap font-mono text-muted-foreground" title="Diese Karte gibt es (noch) nicht">{children ?? id}</span>;
+    return <span className="whitespace-nowrap font-mono text-muted-foreground" title={gast ? undefined : "Diese Karte gibt es (noch) nicht"}>{children ?? id}</span>;
   }
   return (
     <Popover open={offen} onOpenChange={setOffen}>
@@ -239,7 +244,10 @@ export function StatusAbzeichen({ status }: { status: KartenStatus }) {
   return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${STATUS[status].farbe}`}>{STATUS[status].label}</span>;
 }
 
+/** Der Rechtsstatus eines Eintrags. Er richtet sich an den Verein; Gäste sehen ihn nicht. */
 export function RechteAbzeichen({ rechte }: { rechte: Rechte }) {
+  const { gast } = useBibliotheksrechte();
+  if (gast) return null;
   return (
     <span title={RECHTE[rechte].erklaerung} className={`rounded px-1.5 py-0.5 text-xs font-medium ${RECHTE[rechte].farbe}`}>
       Rechte: {RECHTE[rechte].label}
@@ -269,12 +277,13 @@ export function BildAnsicht({
   const [offen, setOffen] = useState(false);
   const [voll, setVoll] = useState(false);
   const adresse = useBildAdresse(bild && pfad ? pfad : null);
+  const { gast } = useBibliotheksrechte();
 
   if (!bild || !pfad) {
     return (
       <div className={`flex flex-col items-center justify-center gap-1 rounded border border-dashed bg-muted/40 p-4 text-xs text-muted-foreground ${className}`}>
         <ImageOff size={18} aria-hidden />
-        Bild fehlt{pfad && <span className="font-mono break-all">{pfad}</span>}
+        {gast ? "Dieses Bild zeigen wir hier nicht." : <>Bild fehlt{pfad && <span className="font-mono break-all">{pfad}</span>}</>}
       </div>
     );
   }

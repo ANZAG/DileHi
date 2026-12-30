@@ -7,6 +7,7 @@ import { AuthProvider } from "@/hooks/useAuth";
 import Layout from "./components/Layout";
 import ScrollToTop from "./components/ScrollToTop";
 import ProtectedRoute from "./components/ProtectedRoute";
+import Bibliothekszugang from "./components/bibliothek/Bibliothekszugang";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ModuleRoute from "./components/ModuleRoute";
 import { zwischenspeicherLeeren } from "./lib/recovery";
@@ -59,6 +60,7 @@ const BibliothekPruefliste = lazyPage(() => import("./pages/intern/bibliothek/Pr
 const BibliothekQuellen    = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekQuellen })));
 const BibliothekQuelle     = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekQuelle })));
 const BibliothekTafel      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekTafel })));
+const BibliothekFreigabe   = lazyPage(() => import("./pages/BibliothekFreigabe"));
 const BibliothekSeite      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekSeite })));
 const Beschluesse          = lazyPage(() => import("./pages/intern/Beschluesse"));
 const Zeltplaner           = lazyPage(() => import("./pages/intern/Zeltplaner"));
@@ -179,16 +181,16 @@ const App = () => (
                 <Route path="/intern/beitraege" element={<ModuleRoute k="contributions"><ProtectedRoute><Contributions /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/karte" element={<ModuleRoute k="member_map"><ProtectedRoute><MemberMap /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/inventar" element={<ModuleRoute k="inventory"><ProtectedRoute><Inventar /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekStart /></ProtectedRoute></ModuleRoute>} />
+                <Route path="/intern/bibliothek" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekStart /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/pflege" element={<Navigate to="/intern/verwaltung?reiter=bibliothek" replace />} />
-                <Route path="/intern/bibliothek/quellen" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekQuellen /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/quelle/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekQuelle /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/tafel/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekTafel /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/karte/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekKarte /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/seite/:slug" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekSeite /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/thema/:id" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekThema /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/:darstellung/pruefliste" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekPruefliste /></ProtectedRoute></ModuleRoute>} />
-                <Route path="/intern/bibliothek/:darstellung" element={<ModuleRoute k="library"><ProtectedRoute><BibliothekDarstellung /></ProtectedRoute></ModuleRoute>} />
+                <Route path="/intern/bibliothek/quellen" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekQuellen /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/quelle/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekQuelle /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/tafel/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekTafel /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/karte/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekKarte /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/seite/:slug" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekSeite /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/thema/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekThema /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/:darstellung/pruefliste" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekPruefliste /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/:darstellung" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekDarstellung /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/beschluesse" element={<ModuleRoute k="resolutions"><ProtectedRoute><Beschluesse /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/zeltplaner" element={<ModuleRoute k="camp_logistics"><ProtectedRoute><Zeltplaner /></ProtectedRoute></ModuleRoute>} />
                 <Route path="/intern/zeltplaner/vereinszelte" element={<ModuleRoute k="camp_logistics"><ProtectedRoute><Vereinszelte /></ProtectedRoute></ModuleRoute>} />
@@ -200,6 +202,7 @@ const App = () => (
                 <Route path="/intern/auswertungen" element={<ModuleRoute k="event_forms"><ProtectedRoute><Auswertungen /></ProtectedRoute></ModuleRoute>} />
 
                 <Route path="/anmeldung/:token" element={<ModuleRoute k="event_forms"><EventRegistration /></ModuleRoute>} />
+                <Route path="/freigabe/:token" element={<ModuleRoute k="library"><BibliothekFreigabe /></ModuleRoute>} />
                 <Route path="/mitglied-werden" element={<ModuleRoute k="applications"><MembershipApplication /></ModuleRoute>} />
                 {/* Die öffentlichen Seiten in den anderen Sprachen: dieselben
                     Namen, das Sprachkürzel davor (src/lib/sprachen.mjs). */}

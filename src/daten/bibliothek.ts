@@ -1,5 +1,6 @@
 import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { gastSchluessel, liesFreigabe, type Freigabeteil } from "@/daten/bibliothekFreigabe";
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
 import type { Art } from "@/lib/bibliothekDateien";
 import { alsJson } from "@/lib/json";
@@ -68,13 +69,19 @@ const holen = async <T>(abfrage: PromiseLike<Antwort>): Promise<T> => {
 const alle = <T>(abfrage: (von: number, bis: number) => PromiseLike<Antwort & { count?: number | null }>) =>
   alleZeilen<T>(abfrage as Seitenabfrage<T>);
 
+/** Mitglieder lesen aus den Tabellen, Gäste denselben Teil über ihren Freigabelink. */
+async function lesen<T>(teil: Freigabeteil, ausTabelle: () => Promise<T>, filter?: string): Promise<T> {
+  const token = await gastSchluessel();
+  return token ? liesFreigabe<T>(token, teil, filter) : ausTabelle();
+}
+
 export const ladeDarstellungen = () =>
-  alle<Darstellung>((von, bis) =>
+  lesen("presentations", () => alle<Darstellung>((von, bis) =>
     supabase.from("library_presentations").select("*", { count: "exact" }).order("sort_order").order("id").range(von, bis),
-  );
+  ));
 
 export const ladeSeiten = () =>
-  alle<Seite>((von, bis) =>
+  lesen("pages", () => alle<Seite>((von, bis) =>
     supabase
       .from("library_pages")
       .select("*", { count: "exact" })
@@ -82,11 +89,11 @@ export const ladeSeiten = () =>
       .order("title")
       .order("slug")
       .range(von, bis),
-  );
+  ));
 
 /** Alle Karten, ohne Text. Für Übersichten und Zählungen; bei einigen Hundert Karten billig. */
 export const ladeKarten = (darstellung?: string) =>
-  alle<Karte>((von, bis) => {
+  lesen("cards", () => alle<Karte>((von, bis) => {
     const q = supabase
       .from("library_cards")
       .select(
@@ -94,11 +101,11 @@ export const ladeKarten = (darstellung?: string) =>
         { count: "exact" },
       );
     return (darstellung ? q.eq("presentation_id", darstellung) : q).order("id").range(von, bis);
-  });
+  }), darstellung);
 
 /** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
 export const ladeThemen = () =>
-  alle<Thema>((von, bis) =>
+  lesen("topics", () => alle<Thema>((von, bis) =>
     supabase
       .from("library_topics")
       .select("*", { count: "exact" })
@@ -107,43 +114,48 @@ export const ladeThemen = () =>
       .order("title")
       .order("id")
       .range(von, bis),
-  );
+  ));
 
-export async function ladeKarte(id: string): Promise<{ karte: Karte | null; fundstellen: Fundstelle[] }> {
-  const [karte, fundstellen] = await Promise.all([
-    holen<Karte | null>(supabase.from("library_cards").select("*").eq("id", id).maybeSingle()),
-    holen<Fundstelle[]>(supabase.from("library_findings").select("*").eq("card_id", id).order("position")),
-  ]);
-  return { karte, fundstellen };
-}
+/** Eine Karte mit Text und Fundstellen. */
+export const ladeKarte = (id: string) =>
+  lesen<{ karte: Karte | null; fundstellen: Fundstelle[] }>("card", async () => {
+    const [karte, fundstellen] = await Promise.all([
+      holen<Karte | null>(supabase.from("library_cards").select("*").eq("id", id).maybeSingle()),
+      holen<Fundstelle[]>(supabase.from("library_findings").select("*").eq("card_id", id).order("position")),
+    ]);
+    return { karte, fundstellen };
+  }, id);
 
 export const ladeBibliotheksquellen = () =>
-  alle<Quelle>((von, bis) =>
+  lesen("sources", () => alle<Quelle>((von, bis) =>
     supabase.from("library_sources").select("*", { count: "exact" }).order("title").order("id").range(von, bis),
-  );
+  ));
 
 export const ladeTafeln = () =>
-  alle<Tafel>((von, bis) => supabase.from("library_plates").select("*", { count: "exact" }).order("id").range(von, bis));
+  lesen("plates", () => alle<Tafel>((von, bis) =>
+    supabase.from("library_plates").select("*", { count: "exact" }).order("id").range(von, bis),
+  ));
 
 /** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in“ und den Filter nach Darstellung. */
 export const ladeVerweise = () =>
-  alle<Verweis>((von, bis) =>
+  lesen("references", () => alle<Verweis>((von, bis) =>
     supabase
       .from("library_findings")
       .select("card_id, source_id, plate_id, page, pointer_image, page_image", { count: "exact" })
       .order("id")
       .range(von, bis),
-  );
+  ));
 
 /** Die verzeichneten Bilder, nach ihrem Pfad. */
 export async function ladeBilder(): Promise<Map<string, Bild>> {
-  const liste = await alle<Bild>((von, bis) =>
+  const liste = await lesen("images", () => alle<Bild>((von, bis) =>
     supabase.from("library_images").select("path, width, height", { count: "exact" }).order("path").range(von, bis),
-  );
+  ));
   return new Map(liste.map((b) => [b.path, b]));
 }
 
-export const sucheInBibliothek = (begriff: string) => holen<Treffer[]>(supabase.rpc("library_search", { _q: begriff }));
+export const sucheInBibliothek = (begriff: string) =>
+  lesen("search", () => holen<Treffer[]>(supabase.rpc("library_search", { _q: begriff })), begriff);
 
 /** Die letzten 25 Änderungen, neueste zuerst. */
 export async function ladeVerlauf(): Promise<Verlaufseintrag[]> {

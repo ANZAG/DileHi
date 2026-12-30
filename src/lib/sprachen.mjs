@@ -26,7 +26,7 @@ export const SPRACHRAUM = { de: "de_DE", en: "en_GB", fr: "fr_FR" };
  * Was es nur auf Deutsch gibt: Mitgliederbereich, Anmeldung und die Formulare
  * (src/App.tsx). Ein Verweis dorthin bekommt nie ein Sprachkürzel davor.
  */
-export const NUR_DEUTSCH = ["intern", "login", "einrichtung", "passwort-zuruecksetzen", "anmeldung", "mitglied-werden"];
+export const NUR_DEUTSCH = ["intern", "login", "einrichtung", "passwort-zuruecksetzen", "anmeldung", "freigabe", "mitglied-werden"];
 
 export function istSprache(wert) {
   return typeof wert === "string" && SPRACHEN.includes(wert);

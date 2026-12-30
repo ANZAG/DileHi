@@ -2534,6 +2534,47 @@ export type Database = {
         }
         Relationships: []
       }
+      library_shares: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          expires_at: string | null
+          id: string
+          label: string | null
+          last_opened_at: string | null
+          presentation_id: string | null
+          token: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          label?: string | null
+          last_opened_at?: string | null
+          presentation_id?: string | null
+          token?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          expires_at?: string | null
+          id?: string
+          label?: string | null
+          last_opened_at?: string | null
+          presentation_id?: string | null
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_shares_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "library_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_sources: {
         Row: {
           body: string | null
@@ -4685,6 +4726,17 @@ export type Database = {
           summary: string
           title: string
         }[]
+      }
+      library_share_open: {
+        Args: { _token: string }
+        Returns: {
+          expires_at: string | null
+          presentation_id: string | null
+        }[]
+      }
+      library_share_read: {
+        Args: { _filter?: string; _part: string; _token: string }
+        Returns: Json
       }
       library_section: {
         Args: { _text: string; _titel: string }

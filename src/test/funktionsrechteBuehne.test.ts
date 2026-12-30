@@ -19,7 +19,7 @@ const OHNE_ANMELDUNG = [
   "forum_mentioned_users", "get_contribution_rate", "get_current_contribution_rate",
   "get_current_statutes_path", "get_form_by_token", "get_public_personas",
   "get_public_settings", "get_response_by_edit_token", "has_leadership_role",
-  "has_permission", "is_member", "module_enabled", "module_status",
+  "has_permission", "is_member", "library_share_open", "library_share_read", "module_enabled", "module_status",
   "public_branding", "public_contribution_settings", "public_site_figures",
   "seo_organization_pages", "setup_needed", "site_languages",
   "submit_form_response", "update_response_by_edit_token",

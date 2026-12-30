@@ -14,6 +14,7 @@ import {
   kapitelDer, kartenZahl, offeneFragen, sichtbareEinleitung, type Stufe, type Darstellung, type Karte, type Thema,
 } from "@/lib/bibliothek";
 import { OffeneFragen } from "@/components/bibliothek/OffeneFragen";
+import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 import { Quellenliste } from "@/components/bibliothek/Quellenliste";
 
 const ANSICHTEN = [
@@ -87,6 +88,7 @@ export default function BibliothekDarstellung() {
       krumen={[{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: d.id }]}
       titel={d.title}
       untertitel={[d.epoch, d.period].filter(Boolean).join(" · ")}
+      aktion={pflegen && <TeilenKnopf darstellung={d.id} />}
     >
       <Buchkopf d={d} beschreibung={text.beschreibung} themen={eigene.length} />
       <div className="mb-8">

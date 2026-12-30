@@ -3,16 +3,19 @@ import {
   bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKarte, ladeKarten, ladeSeiten,
   ladeTafeln, ladeThemen, ladeVerweise, sucheInBibliothek,
 } from "@/daten/bibliothek";
+import { gastSchluessel } from "@/daten/bibliothekFreigabe";
 import { useAuth } from "@/hooks/useAuth";
+import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
 import { invokeFunction } from "@/lib/functionError";
 import type { BildAdresse } from "@/lib/bibliothek";
 import { useMerker } from "@/hooks/useMerker";
 
-/** Darf die angemeldete Person lesen, darf sie pflegen? */
+/** Darf die Person lesen, darf sie pflegen – und liest sie als Gast über einen Freigabelink? */
 export function useBibliotheksrechte() {
   const { hasPermission } = useAuth();
+  const gast = !!useGastzugang().freigabe;
   const pflegen = hasPermission("library.manage");
-  return { lesen: pflegen || hasPermission("library.read"), pflegen };
+  return { lesen: gast || pflegen || hasPermission("library.read"), pflegen, gast };
 }
 
 export const useDarstellungen = () => useQuery({ queryKey: bibliothekSchluessel.darstellungen(), queryFn: ladeDarstellungen });
@@ -69,11 +72,12 @@ function adresseHolen(pfad: string): Promise<BildAdresse | null> {
       const runde = wartend;
       wartend = [];
       geplant = null;
+      const share = await gastSchluessel();
       for (let i = 0; i < runde.length; i += 100) {
         const teil = runde.slice(i, i + 100);
         try {
           const { urls } = await invokeFunction<{ urls: Record<string, BildAdresse> }>("library-files", {
-            body: { action: "urls", paths: [...new Set(teil.map((t) => t.pfad))] },
+            body: { action: "urls", paths: [...new Set(teil.map((t) => t.pfad))], ...(share && { share }) },
           });
           teil.forEach((t) => t.fertig(urls[t.pfad] ?? null));
         } catch (e) {

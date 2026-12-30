@@ -414,6 +414,20 @@ select public.library_import('karte', $json${
 }$json$::jsonb, $text$**Einschränkung:** belegt die 3. Kompanie, nicht die 2.$text$);
 ```
 
+### Teilen über einen Freigabelink
+
+Wer die Bibliothek pflegt, findet auf der Startseite und auf jeder Darstellung
+den Knopf **Teilen**. Der Link gilt für die ganze Bibliothek oder eine
+Darstellung, auf Wunsch bis zu einem Tag. Wer ihn öffnet, liest ohne Konto mit.
+**Beenden** macht ihn sofort ungültig.
+
+Gäste sehen alles, was in der Bibliothek steht, auch Bilder mit dem Status
+`intern`. Nicht zu sehen sind die Quellensammlung, die Abschnitte
+„Arbeitsliste“ und die Angabe „Vorlage“ einer Quelle, die den Ablageort nennt.
+
+**Einzelne Bilder zurückhalten:** Steht im Feld `rechte` einer Bildtafel oder
+Quelle „nachfragen“ oder „nicht für Gäste“, sehen Gäste ihre Bilder nicht.
+
 ### Verlauf
 
 ```sql
@@ -574,6 +588,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_pages` | freie Seiten |
 | `library_history` | Verlauf, nur für die Pflege lesbar |
 | `library_settings` | Adresse der SharePoint-Website und Ordner |
+| `library_shares` | Freigabelinks: Umfang, Ablauf, zuletzt geöffnet; nur für die Pflege lesbar |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
 
 Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und
@@ -583,6 +598,8 @@ Kopfdaten).
 
 Funktionen: `library_import(art, kopfdaten, text)`, `library_search(begriff)`
 (Abschnitt 7), `library_section(text, überschrift)`, `library_fold(text)`.
+Gäste lesen nur über `library_share_open(schlüssel)` und
+`library_share_read(schlüssel, teil, filter)`; an die Tabellen kommen sie nicht.
 Edge Function `library-files`: `status`, `scan` (Ordner lesen, auf Wunsch mit
 Entwürfen), `urls` (Bildadressen). Migrationen:
 `supabase/migrations/20261109100000_wissensbibliothek.sql`,
