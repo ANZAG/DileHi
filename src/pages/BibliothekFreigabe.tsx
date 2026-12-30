@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import SEO from "@/components/SEO";
 import { LinkBeendet, LinkNichtGeprueft } from "@/components/bibliothek/Bibliothekszugang";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { bibliothekSchluessel } from "@/daten/bibliothek";
@@ -32,5 +33,10 @@ export default function BibliothekFreigabe() {
 
   if (isError) return <LinkNichtGeprueft />;
   if (!isLoading && !freigabe) return <LinkBeendet />;
-  return <Ladekreis />;
+  return (
+    <>
+      <SEO title="Wissensbibliothek" noindex />
+      <Ladekreis />
+    </>
+  );
 }
