@@ -292,9 +292,9 @@ const KAPITEL_VORGABE: { nr: number; titel: string }[] = [
   { nr: 5, titel: "Gliederung" },
   { nr: 6, titel: "Sonderformen" },
   { nr: 7, titel: "Eigenheiten" },
-  { nr: 8, titel: "Ausrüstung" },
+  { nr: 8, titel: "Kleidung und Ausrüstung" },
   { nr: 9, titel: "Dienst und Alltag" },
-  { nr: 10, titel: "Nützliche Nebeninfos" },
+  { nr: 10, titel: "Nebeninfos" },
 ];
 
 /** Das Kapitel, dessen Seiten der Rollenfilter betrifft. */

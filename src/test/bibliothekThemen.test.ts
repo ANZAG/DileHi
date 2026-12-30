@@ -68,7 +68,7 @@ describe("Kapitel und Themenbaum", () => {
     const k = kapitelDer([{ nr: 3, titel: "Weg in die Truppe" }]);
     expect(k).toHaveLength(10);
     expect(k[2].titel).toBe("Weg in die Truppe");
-    expect(k[7].titel).toBe("Ausrüstung");
+    expect(k[7].titel).toBe("Kleidung und Ausrüstung");
   });
 
   it("baut den Baum je Kapitel und stellt Seiten mit fehlender Elternseite nach oben", () => {
