@@ -56,6 +56,7 @@ export function BibliothekQuellen() {
   const { data: darstellungen = [] } = useDarstellungen();
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
+  const { gast } = useBibliotheksrechte();
   const [darstellung, setDarstellung] = useState(ALLE);
   const [rechte, setRechte] = useState(ALLE);
   const [suche, setSuche] = useState("");
@@ -104,16 +105,18 @@ export function BibliothekQuellen() {
           aria-label="Nach Darstellung filtern"
           className="h-10 w-56"
         />
-        <Auswahl
-          wert={rechte}
-          onWechsel={setRechte}
-          optionen={[
-            { wert: ALLE, label: "Alle Rechte" },
-            ...(Object.keys(RECHTE) as Rechte[]).map((r) => ({ wert: r, label: `Rechte: ${RECHTE[r].label}` })),
-          ]}
-          aria-label="Nach Rechtsstatus filtern"
-          className="h-10 w-44"
-        />
+        {!gast && (
+          <Auswahl
+            wert={rechte}
+            onWechsel={setRechte}
+            optionen={[
+              { wert: ALLE, label: "Alle Rechte" },
+              ...(Object.keys(RECHTE) as Rechte[]).map((r) => ({ wert: r, label: `Rechte: ${RECHTE[r].label}` })),
+            ]}
+            aria-label="Nach Rechtsstatus filtern"
+            className="h-10 w-44"
+          />
+        )}
       </div>
 
       {!isLoading && (
@@ -138,6 +141,7 @@ export function BibliothekQuelle() {
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
   const { data: bilder = new Map<string, Bild>() } = useBilder();
+  const { gast } = useBibliotheksrechte();
   const q = quellen.find((x) => x.id === id);
   const krumen = [...KRUMEN, { label: "Quellenregister", to: "/intern/bibliothek/quellen" }];
 
@@ -158,17 +162,18 @@ export function BibliothekQuelle() {
         <Angabe label="Vorlage">{q.original}</Angabe>
         <Angabe label="Ebene">{q.level}</Angabe>
         <Angabe label="Ausgewertet">{q.evaluated}</Angabe>
-        <dt className="text-sm text-muted-foreground">Rechte</dt>
-        <dd className="space-y-1">
-          <RechteAbzeichen rechte={q.rights_status} />
-          {q.rights && <p className="text-sm">{q.rights}</p>}
-          <p className="text-xs text-muted-foreground">{RECHTE[q.rights_status].erklaerung}</p>
-        </dd>
+        {!gast && (
+          <Angabe label="Rechte">
+            <RechteAbzeichen rechte={q.rights_status} />
+            {q.rights && <p className="mt-1 text-sm">{q.rights}</p>}
+            <p className="mt-1 text-xs text-muted-foreground">{RECHTE[q.rights_status].erklaerung}</p>
+          </Angabe>
+        )}
       </dl>
 
       {q.body && <section className="mb-6"><Text inhalt={q.body} /></section>}
 
-      <Verbindungen quelle={q} />
+      {!gast && <Verbindungen quelle={q} />}
 
       <ZitiertIn karten={zitierend} className="mb-6" />
 
@@ -268,6 +273,7 @@ export function BibliothekTafel() {
   const { data: verweise = [] } = useVerweise();
   const { data: bilder = new Map<string, Bild>() } = useBilder();
   const { data: themen = [] } = useThemen();
+  const { gast } = useBibliotheksrechte();
   const t = tafeln.find((x) => x.id === id);
 
   if (isLoading) return <Rahmen krumen={KRUMEN} titel="Bildtafel"><Loader2 className="animate-spin" /></Rahmen>;
@@ -316,11 +322,12 @@ export function BibliothekTafel() {
               </dd>
             </>
           )}
-          <dt className="text-sm text-muted-foreground">Rechte</dt>
-          <dd className="space-y-1">
-            <RechteAbzeichen rechte={t.rights_status} />
-            {t.rights && <p className="text-sm">{t.rights}</p>}
-          </dd>
+          {!gast && (
+            <Angabe label="Rechte">
+              <RechteAbzeichen rechte={t.rights_status} />
+              {t.rights && <p className="mt-1 text-sm">{t.rights}</p>}
+            </Angabe>
+          )}
         </dl>
       </div>
       {t.body && <section className="mt-6"><Text inhalt={t.body} /></section>}

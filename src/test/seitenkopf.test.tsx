@@ -30,11 +30,18 @@ describe("Seitenkopf", () => {
   it("nimmt eine Krume ohne Ziel als aktuelle Seite und hängt den Titel nicht doppelt an", () => {
     const { pfad, eltern } = pfadZu([{ label: "Forum", to: "/intern/forum" }, { label: "Ungelesen" }], "Forum");
     expect(pfad.map((k) => k.label)).toEqual(["Mitgliederbereich", "Forum", "Ungelesen"]);
-    expect(eltern.to).toBe("/intern/forum");
+    expect(eltern?.to).toBe("/intern/forum");
   });
 
   it("führt ohne Krumen zurück in den Mitgliederbereich", () => {
-    expect(pfadZu([], "Profil").eltern.to).toBe("/intern");
+    expect(pfadZu([], "Profil").eltern?.to).toBe("/intern");
+  });
+
+  it("lässt für Gäste den Mitgliederbereich weg", () => {
+    const { pfad, eltern } = pfadZu([{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: "PI21" }], "Pioniere", true);
+    expect(pfad.map((k) => k.label)).toEqual(["Wissensbibliothek", "PI21"]);
+    expect(eltern?.to).toBe("/intern/bibliothek");
+    expect(pfadZu([{ label: "Wissensbibliothek" }], "Wissensbibliothek", true).eltern).toBeUndefined();
   });
 
   it("hat genau eine Überschrift erster Ordnung und markiert die aktuelle Seite", () => {

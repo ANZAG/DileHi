@@ -13,12 +13,13 @@ const MITGLIEDERBEREICH: Krume = { label: "Mitgliederbereich", to: "/intern" };
  *
  * @param titel Wird als aktuelle Seite angehängt, wenn die letzte Krume ein
  *   Ziel hat und der Titel ein Text ist.
+ * @param gast Lässt den Mitgliederbereich weg, in den ein Gast nicht kommt.
+ *   Auf der obersten Seite gibt es dann keine Elternseite.
  */
-export function pfadZu(krumen: Krume[], titel: unknown): { pfad: Krume[]; eltern: Krume } {
-  const pfad = [MITGLIEDERBEREICH, ...krumen];
-  if (pfad[pfad.length - 1].to && typeof titel === "string") pfad.push({ label: titel });
-  const eltern = [...pfad].reverse().find((k) => k.to) ?? MITGLIEDERBEREICH;
-  return { pfad, eltern };
+export function pfadZu(krumen: Krume[], titel: unknown, gast = false): { pfad: Krume[]; eltern: Krume | undefined } {
+  const pfad = gast ? [...krumen] : [MITGLIEDERBEREICH, ...krumen];
+  if (pfad[pfad.length - 1]?.to && typeof titel === "string") pfad.push({ label: titel });
+  return { pfad, eltern: [...pfad].reverse().find((k) => k.to) };
 }
 
 /**

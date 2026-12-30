@@ -1,4 +1,5 @@
-import { angemeldet, requirePermission } from "../_shared/authz.ts";
+import { type Anmeldung, anmeldung, requirePermission } from "../_shared/authz.ts";
+import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
   graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
@@ -25,6 +26,9 @@ import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
  *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), gültig
  *           für Minuten. Wer die Bibliothek nicht lesen darf, bekommt keine –
  *           die Pfade werden mit dem Schlüssel des Aufrufers nachgeschlagen.
+ *           Gäste ohne Konto schicken in `share` den Schlüssel ihres
+ *           Freigabelinks mit; die Datenbank gibt nur Bilder heraus, für die
+ *           er gilt.
  */
 
 interface Item {
@@ -116,10 +120,20 @@ async function auflisten(
   return { dateien, downloads };
 }
 
-bediene("library-files", async (req) => {
-  const { user, alsNutzer: asUser, admin } = await angemeldet(req);
+/**
+ * Die Dateien zu den Bildpfaden, soweit der Aufrufer sie sehen darf: Mitglieder
+ * mit ihrem eigenen Schlüssel, Gäste über ihren Freigabelink.
+ */
+function nachschlagen(wer: Anmeldung | null, admin: SupabaseClient, pfade: string[], share: unknown) {
+  if (wer) return wer.alsNutzer.from("library_images").select("path, item_id").in("path", pfade);
+  if (typeof share !== "string" || !share) throw new Abweisung("Nicht angemeldet.", 401);
+  return admin.rpc("library_share_files", { _token: share, _paths: pfade });
+}
 
+bediene("library-files", async (req) => {
+  const wer = await anmeldung(req);
   const body = await req.json().catch(() => ({}));
+  const admin = wer?.admin ?? dienstzugang();
   const action = String(body.action ?? "");
 
   const { data: einstellung } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
@@ -142,8 +156,10 @@ bediene("library-files", async (req) => {
       );
     }
   };
-  const pflege = () =>
-    requirePermission(admin, user.id, "library.manage", "Dafür braucht es das Recht „Wissensbibliothek pflegen“.");
+  const pflege = () => {
+    if (!wer) throw new Abweisung("Nicht angemeldet.", 401);
+    return requirePermission(admin, wer.user.id, "library.manage", "Dafür braucht es das Recht „Wissensbibliothek pflegen“.");
+  };
 
   switch (action) {
     case "status": {
@@ -174,8 +190,7 @@ bediene("library-files", async (req) => {
     case "urls": {
       const pfade = (Array.isArray(body.paths) ? body.paths : []).map(String).slice(0, 100);
       if (!pfade.length) return json({ urls: {} });
-      // Mit dem Schlüssel des Aufrufers: Ohne Leserecht kommt hier nichts zurück.
-      const { data: bilder, error } = await asUser.from("library_images").select("path, item_id").in("path", pfade);
+      const { data: bilder, error } = await nachschlagen(wer, admin, pfade, body.share);
       if (error) throw error;
       if (!bilder?.length) return json({ urls: {} });
       const t = await target();

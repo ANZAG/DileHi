@@ -40,6 +40,8 @@ export interface SeitenkopfProps {
    * lässt die Seite dann weg.
    */
   fehlendesRecht?: string | string[];
+  /** Die Seite liest ein Gast ohne Konto: Der Pfad beginnt nicht beim Mitgliederbereich. */
+  gast?: boolean;
   className?: string;
 }
 
@@ -53,29 +55,31 @@ export interface SeitenkopfProps {
  * Seite leer oder stumm umgeleitet zu lassen.
  */
 export function Seitenkopf({
-  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, className = "",
+  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, className = "",
 }: SeitenkopfProps) {
-  const { pfad, eltern } = pfadZu(krumen, titel);
+  const { pfad, eltern } = pfadZu(krumen, titel, gast);
 
   return (
     <header className={`mb-6 ${className}`}>
-      <nav aria-label="Pfad" className="mb-4 text-sm text-muted-foreground">
-        <Link to={eltern.to!} className="inline-flex min-h-6 items-center gap-1 hover:text-foreground sm:hidden">
-          <ArrowLeft size={16} aria-hidden /> {eltern.label}
-        </Link>
-        <ol className="hidden sm:flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0">
-          {pfad.map((k, i) => (
-            <li key={`${k.label}-${i}`} className="inline-flex items-center gap-1 min-w-0">
-              {i > 0 && <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden />}
-              {k.to ? (
-                <Link to={k.to} className="inline-block py-0.5 hover:text-foreground hover:underline truncate max-w-[16rem]">{k.label}</Link>
-              ) : (
-                <span aria-current="page" className="text-foreground truncate max-w-[20rem]">{k.label}</span>
-              )}
-            </li>
-          ))}
-        </ol>
-      </nav>
+      {eltern && (
+        <nav aria-label="Pfad" className="mb-4 text-sm text-muted-foreground">
+          <Link to={eltern.to!} className="inline-flex min-h-6 items-center gap-1 hover:text-foreground sm:hidden">
+            <ArrowLeft size={16} aria-hidden /> {eltern.label}
+          </Link>
+          <ol className="hidden sm:flex flex-wrap items-center gap-x-1 gap-y-0.5 min-w-0">
+            {pfad.map((k, i) => (
+              <li key={`${k.label}-${i}`} className="inline-flex items-center gap-1 min-w-0">
+                {i > 0 && <ChevronRight size={14} className="shrink-0 opacity-60" aria-hidden />}
+                {k.to ? (
+                  <Link to={k.to} className="inline-block py-0.5 hover:text-foreground hover:underline truncate max-w-[16rem]">{k.label}</Link>
+                ) : (
+                  <span aria-current="page" className="text-foreground truncate max-w-[20rem]">{k.label}</span>
+                )}
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
 
       {fehlendesRecht ? (
         <FehlendesRecht recht={fehlendesRecht} titel={titel} />

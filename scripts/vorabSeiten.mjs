@@ -36,7 +36,7 @@ export const VORAB_ORDNER = "_vorab";
  */
 export const APP_ADRESSEN = ["kontakt", "login", "einrichtung", "passwort-zuruecksetzen", "mitglied-werden"];
 /** Ganze Bereiche der Anwendung, samt allem darunter. */
-export const APP_BEREICHE = ["intern", "anmeldung", "oauth"];
+export const APP_BEREICHE = ["intern", "anmeldung", "freigabe", "oauth"];
 
 /** JSON, das in einem <script> stehen darf, ohne es zu beenden. */
 export const skriptJson = (wert) => JSON.stringify(wert)
