@@ -638,6 +638,14 @@ nachbearbeiten → Run workflow.
   das PDF schon eine Textebene, gilt die bessere Lesung (`besserAlsAlt`:
   Anteil echter Wörter, bei gleichem Anteil die Menge). Der Text kommt in
   die Suche (`source_pages`).
+  Liest eine Seite unter 70 % sicher, versucht es auch die andere deutsche
+  Schrift. Besser ist sie, wenn sie sicherer liest und mehr echte Wörter
+  findet; gelingt das auf drei Textseiten in Folge, gilt sie für den Rest
+  des Buchs (`schriftwahl.ts`). Bildseiten und fast leere Seiten zählen dabei
+  nicht mit.
+- **auftraege mit „neu“ und genannten Quellen:** ein Buch aus dem Scanner
+  noch einmal ganz lesen. Textebene, Suchtext, Markdown und die Hinweise
+  „neu fotografieren“ werden ersetzt; die Bilder bleiben.
 
 **Regeln für die Textebene im PDF** (aus der Prüfung einer Stichprobe):
 
