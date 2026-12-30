@@ -432,12 +432,13 @@ Darstellung, auf Wunsch bis zu einem Tag. Wer ihn öffnet, liest ohne Konto mit.
 
 Gäste sehen alles, was in der Bibliothek steht, auch Bilder mit dem Status
 `intern` oder `offen`. Wer beim Erstellen „Nur freie Bilder“ wählt, zeigt nur
-Bilder von Tafeln und Quellen mit `rechte_status: frei`. Nicht zu sehen sind die Quellensammlung, die Abschnitte
+Bilder von Tafeln und Quellen mit `rechte_status: frei`. Das gilt in allen
+Darstellungen gleich. Nicht zu sehen sind die Quellensammlung, die Abschnitte
 „Arbeitsliste“ und die Angabe „Vorlage“ einer Quelle, die den Ablageort nennt.
 
 **Einzelne Bilder zurückhalten:** Steht im Feld `rechte` einer Bildtafel oder
-Quelle „nachfragen“ oder „nicht für Gäste“, sehen Gäste ihre Bilder nicht,
-egal was beim Link gewählt ist.
+Quelle „nicht für Gäste“, sehen Gäste ihre Bilder nicht, egal was beim Link
+gewählt ist.
 
 ### Verlauf
 
