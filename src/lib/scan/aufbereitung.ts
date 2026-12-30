@@ -768,6 +768,34 @@ function spaltenImGitter(w: number, gw: number, feld: number) {
   return { xi, xj, xa };
 }
 
+/** So weit reicht der Streifen am Seitenrand, in dem `papierRahmen` Papier sucht (Anteil der Breite). */
+const RAHMEN_TIEFE = 0.07;
+
+/**
+ * Steht das Dunkle auf Papier? Eine Tafel über fast die ganze Seite ist so
+ * dunkel wie ein Einband, hat aber ringsum einen hellen Papierrand. Eine
+ * Seite darf fehlen: Am Bund liegt oft Schatten.
+ */
+function papierRahmen(hg: Hintergrund): boolean {
+  if (hg.papierHell < hg.median * 1.5) return false;
+  const { gw, gh, roh, istPapier } = hg;
+  const tiefe = Math.max(2, Math.round(gw * RAHMEN_TIEFE));
+  // Das äußerste Feld bleibt weg: Dort liegt oft noch der Tisch.
+  const anteil = (x0: number, x1: number, y0: number, y1: number) => {
+    let papier = 0, n = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) {
+      n++;
+      if (istPapier[y * gw + x] && roh[y * gw + x] >= hg.papierHell * 0.7) papier++;
+    }
+    return n ? papier / n : 0;
+  };
+  const seiten = [
+    anteil(1, gw - 1, 1, tiefe), anteil(1, gw - 1, gh - tiefe, gh - 1),
+    anteil(1, tiefe, 1, gh - 1), anteil(gw - tiefe, gw - 1, 1, gh - 1),
+  ].sort((a, b) => b - a);
+  return seiten[2] >= 0.7;
+}
+
 /** Ergebnis von `aufbereiten`: was über die Seite bekannt wurde. */
 export interface Aufbereitet {
   dunkel: boolean;
@@ -787,7 +815,7 @@ export function aufbereiten(bild: Pixel, o: AufbereitenOptionen): Aufbereitet {
     ({ dunkel, buntAnteil: hg.buntAnteil, bildAnteil: hg.bildAnteil, maske: { bild: hg.bild, gw: hg.gw, feld: hg.feld, abbildungen: hg.abbildungen } });
   // Ein dunkler Einband: Die meisten Punkte sind viel dunkler als das
   // Helle der Seite (helle Schrift, Abbildung).
-  const dunkel = hg.median < 95 || hg.median < hg.papierHell * 0.6 || hg.papierAnteil < 0.2;
+  const dunkel = (hg.median < 95 || hg.median < hg.papierHell * 0.6 || hg.papierAnteil < 0.2) && !papierRahmen(hg);
   if (dunkel) return befund(dunkel);
   const { breite: w, hoehe: h, daten: d } = bild;
   const pl = (hg.papier[0] * 77 + hg.papier[1] * 150 + hg.papier[2] * 29) / 256;
@@ -1427,6 +1455,8 @@ const ALLEIN_ZEILEN = 8;
 const ALLEIN_WEIT = 8;
 /** So nah am Bildrand (in Zellen) gilt etwas als am Rand: Nach dem Glätten bleibt dort oft ein weisser Keil. */
 const RAND_SPALT = 4;
+/** Auf einer Bildseite geht ein Streifen nur ab dieser Länge (Anteil der Seitenhöhe) weg: Einzelne weisse Kästen im Schatten fallen mehr auf als er. */
+const BILDSEITE_LANG = 0.2;
 
 /**
  * Graue Schatten am Rand einer Textseite weissen: die Falte am Bund mit dem
@@ -1528,6 +1558,7 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
     const halb = Math.max(3, Math.round((gh * STREIFEN_FENSTER) / 2));
     const falte: number[] = [];
     for (let i = 0; i < gh; i++) for (let t = Math.max(0, von[i]); t < bis[i]; t++) if (schwarz[zelleAn(i, t)] && !strich[zelleAn(i, t)]) { falte.push(i); break; }
+    const weissBis = new Int32Array(gh).fill(-1);
     const falteNahe = (i: number) => falte.some((j) => Math.abs(j - i) <= 4 * halb);
     for (let i = 0; i < gh; i++) {
       if (von[i] < 0) continue;
@@ -1550,8 +1581,13 @@ export function randSchattenWeissen(bild: Pixel, schutz: Rechteck[] = [], bildse
       // Eine Textzeile, die bis an den Schatten reicht, bleibt: Ihre
       // Nachbarn zeigen, wo er endet.
       if (ende >= tief || (dicken[dicken.length >> 1] < breit && !kante[i])) continue;
-      const bisHier = bis[i] <= ende + breit && stehtAllein(i) ? bis[i] : Math.min(schluss(i), ende + 1);
-      for (let t = von[i]; t < bisHier; t++) weg[zelleAn(i, t)] = 1;
+      weissBis[i] = bis[i] <= ende + breit && stehtAllein(i) ? bis[i] : Math.min(schluss(i), ende + 1);
+    }
+    for (let i = 0; i < gh; i++) {
+      const start = i;
+      while (i < gh && weissBis[i] >= 0) i++;
+      if (bildseite && i - start < gh * BILDSEITE_LANG) continue;
+      for (let j = start; j < i; j++) for (let t = von[j]; t < weissBis[j]; t++) weg[zelleAn(j, t)] = 1;
     }
   };
   streifen((i, t) => i * gw + t);

@@ -44,6 +44,10 @@ describe("Farbiges Blatt", () => {
     expect(farbigesBlatt(text(), text())).toBeNull();
   });
 
+  it("nicht, wenn es ein leeres getöntes Vorsatzblatt ist", () => {
+    expect(farbigesBlatt(text(), seite(() => PERGAMENT))).toBeNull();
+  });
+
   it("behält seinen farbigen Grund, die Textseite wird weiss", () => {
     const { weiss } = farbigesBlatt(text(), zeichnung())!;
     const { bild, befund } = seiteAufbereiten(zeichnung(), { farbig: false, farbigesBlatt: weiss });

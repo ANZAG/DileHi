@@ -78,6 +78,16 @@ describe("Entzerren", () => {
     expect(grau(blass, 50, 5)).toBe(255);
   });
 
+  it("macht einen einfarbigen Leineneinband beim Strecken nicht grell", () => {
+    const leinen = bild(100, 100, () => 0);
+    for (let i = 0; i < leinen.daten.length; i += 4) leinen.daten.set(i % 400 < 40 ? [40, 25, 15] : [150 + (i % 28), 75 + (i % 20), 30], i);
+    kontrastStrecken(leinen);
+    const [r, g, b] = leinen.daten.subarray(200, 203);
+    expect(r).toBeGreaterThan(200);
+    expect(g / r).toBeGreaterThan(0.4);
+    expect(b).toBeGreaterThan(10);
+  });
+
   it("teilt eine Doppelseite am Bund in links und rechts", () => {
     const [links, rechts] = amBundTeilen(vorlage, 0.5);
     expect(links.breite + rechts.breite).toBe(200);

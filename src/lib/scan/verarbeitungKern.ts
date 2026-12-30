@@ -1,5 +1,5 @@
 import {
-  bundTeile, inPixel, kontrastStrecken, seiteAbtasten, seitenrahmen, viereckDrehen, type Drehung, type Gitter,
+  bundTeile, inPixel, kontrastStrecken, seiteAbtasten, seitenrahmen, streifen, viereckDrehen, type Drehung, type Gitter,
   type Pixel, type Viereck,
 } from "./geometrie";
 import { fingerEntfernen } from "./finger";
@@ -54,6 +54,27 @@ export function zuschnittDrehen(z: Zuschnitt, grad: 90 | 180 | 270): Zuschnitt {
   };
 }
 
+/** Ab diesem Anteil der Helligkeit gilt ein Sprung als voll: Der Rand eines Bildes zählt so nicht mehr als der Bund. */
+const SPRUNG_VOLL = 0.12;
+
+/** So stark muss der Bund im Mittel seiner schwächeren Bänder sein, sonst gilt die Vorgabe. */
+const BUND_DEUTLICH = 0.8;
+
+/** Größter Wert je Spalte im Umkreis von `radius` Spalten. */
+function groessterImUmkreis(werte: Float32Array, radius: number): Float32Array {
+  return werte.map((_, i) => {
+    let m = 0;
+    for (let k = Math.max(0, i - radius); k <= Math.min(werte.length - 1, i + radius); k++) m = Math.max(m, werte[k]);
+    return m;
+  });
+}
+
+/** Mittel der `anzahl` kleinsten Werte einer Spalte über alle Bänder, die `ohne` kleinsten ausgelassen. */
+function mittelDerKleinsten(baender: Float32Array[], spalte: number, ohne: number, anzahl: number): number {
+  const teil = baender.map((b) => b[spalte]).sort((x, y) => x - y).slice(ohne, ohne + anzahl);
+  return teil.reduce((s, v) => s + v, 0) / teil.length;
+}
+
 /**
  * Wo liegt der Bund wirklich? Das Buch liegt nicht immer mittig im Rahmen,
  * und ein fest gesetzter Bund schneidet sonst die ersten Buchstaben jeder
@@ -61,13 +82,13 @@ export function zuschnittDrehen(z: Zuschnitt, grad: 90 | 180 | 270): Zuschnitt {
  *
  * Am Bund springt die Helligkeit: Die eine Seite wölbt sich zum Licht und
  * glänzt, die andere liegt im Schatten, oder der Bund ist eine schmale
- * dunkle Kerbe. Textspalten ändern ihre Helligkeit viel sanfter. Gesucht wird deshalb der steilste Sprung nahe der Vorgabe
- * (± 12 % der Breite); ist keiner deutlich (mindestens 12 % der Helligkeit),
- * bleibt es bei der Vorgabe.
+ * dunkle Kerbe. Der Rand einer Abbildung springt oft viel stärker, geht aber
+ * nicht wie der Bund durch die ganze Höhe bis in den Papierrand. Darum
+ * zählen die Bänder mit dem schwächsten Sprung, und mehr als deutlich kann
+ * ein Sprung nicht sein. Ein einzelnes Band darf dabei fehlen (Finger).
  *
- * Der Bund geht über die ganze Höhe, der Rand einer Abbildung nahe am Bund
- * nicht: Darum zählt an jeder Stelle der kleinste Sprung über mehrere Bänder
- * übereinander.
+ * Gesucht wird nahe der Vorgabe (± 12 % der Breite); ist nirgends ein
+ * deutlicher Sprung, bleibt es bei der Vorgabe.
  *
  * @param baender Je Band (oben bis unten) die mittlere Helligkeit je Spalte
  *                der gerade gezogenen Doppelseite (links nach rechts). Ein
@@ -77,23 +98,40 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
   const liste = Array.isArray(baender) ? baender : [baender];
   const n = liste[0]?.length ?? 0;
   if (n < 20) return vorgabe;
-  const glatt = liste.map((spalten) => {
-    const g = new Float32Array(n);
-    for (let i = 0; i < n; i++) g[i] = (spalten[Math.max(0, i - 1)] + spalten[i] + spalten[Math.min(n - 1, i + 1)]) / 3;
-    return g;
-  });
   const von = Math.max(2, Math.round((vorgabe - 0.12) * n));
   const bis = Math.min(n - 3, Math.round((vorgabe + 0.12) * n));
-  let beste = -1, sprung = 0, hellste = 0;
+  const spruenge = liste.map((spalten) => {
+    const glatt = spalten.map((v, i) => (spalten[Math.max(0, i - 1)] + v + spalten[Math.min(n - 1, i + 1)]) / 3);
+    let hell = 60;
+    for (let i = von; i <= bis; i++) hell = Math.max(hell, glatt[i]);
+    return glatt.map((_, i) => (i < 2 || i > n - 3 ? 0 : Math.abs(glatt[i + 2] - glatt[i - 2]) / hell));
+  });
+  // Der Bund steht oft etwas schräg: Jedes Band darf ihn ein paar Spalten daneben haben.
+  const gekappt = spruenge.map((s) => groessterImUmkreis(s, 2).map((v) => Math.min(1, v / SPRUNG_VOLL)));
+  const ohne = liste.length >= 6 ? 1 : 0;
+  const deutlich = new Float32Array(n);
+  let beste = von, besteWertung = -1;
   for (let i = von; i <= bis; i++) {
-    let d = Infinity;
-    for (const g of glatt) {
-      hellste = Math.max(hellste, g[i]);
-      d = Math.min(d, Math.abs(g[i + 2] - g[i - 2]));
-    }
-    if (d > sprung) { sprung = d; beste = i; }
+    deutlich[i] = mittelDerKleinsten(gekappt, i, ohne, 3);
+    const genau = spruenge.reduce((s, b) => s + Math.min(1, b[i] / SPRUNG_VOLL), 0) / liste.length;
+    const wertung = (deutlich[i] + 0.15 * genau) * (1 - 0.5 * Math.abs(i / n - vorgabe));
+    if (wertung > besteWertung) { besteWertung = wertung; beste = i; }
   }
-  return beste >= 0 && sprung >= hellste * 0.12 ? beste / n : vorgabe;
+  if (deutlich[beste] < BUND_DEUTLICH) return vorgabe;
+
+  // Die Kerbe hat zwei Kanten: Genommen wird der Schwerpunkt dazwischen,
+  // wieder nach den schwächsten Bändern, damit kein Bildrand ihn verzieht.
+  const reichweite = Math.round(n * 0.02);
+  let links = beste, rechts = beste;
+  while (links > von && beste - links < reichweite && deutlich[links - 1] > 0.9 * deutlich[beste]) links--;
+  while (rechts < bis && rechts - beste < reichweite && deutlich[rechts + 1] > 0.9 * deutlich[beste]) rechts++;
+  const kanten = spruenge.map((s) => groessterImUmkreis(s, 1));
+  const staerke: number[] = [];
+  for (let i = links; i <= rechts; i++) staerke.push(mittelDerKleinsten(kanten, i, 0, 3));
+  const mindestens = 0.6 * Math.max(...staerke);
+  let summe = 0, gewicht = 0;
+  staerke.forEach((s, k) => { if (s >= mindestens) { summe += s * (links + k); gewicht += s; } });
+  return gewicht > 0 ? summe / gewicht / n : beste / n;
 }
 
 /**
@@ -101,10 +139,15 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
  * Seiten sichtbar besser machen: Aufnahmen mit älterem Stand rechnet der
  * Scanner dann im Hintergrund aus ihrem Foto neu.
  */
-export const VERARBEITUNG_STAND = 8;
+export const VERARBEITUNG_STAND = 9;
 
-/** In so viele Bänder übereinander wird die Doppelseite für die Suche nach dem Bund geteilt. */
-const BUND_BAENDER = 3;
+/**
+ * Bänder übereinander (von, bis als Anteil der Höhe) für die Suche nach dem
+ * Bund. Das oberste und das unterste liegen im Papierrand, wo kein Bild steht.
+ */
+const BUND_BAENDER: [number, number][] = [
+  [0.02, 0.09], ...Array.from({ length: 6 }, (_, i): [number, number] => [0.1 + (0.8 * i) / 6, 0.1 + (0.8 * (i + 1)) / 6]), [0.9, 0.96],
+];
 
 /** Überlappung am Bund: lieber ein Streifen der Nachbarseite als abgeschnittene Buchstaben. */
 export const BUND_UEBERLAPPUNG = 0.02;
@@ -158,9 +201,9 @@ export async function verarbeiten(
   if (z.doppelseite && z.bundAuto !== false) {
     const klein = seiteAbtasten(kamera, rahmen, { ausBreite: 400, ausHoehe: Math.max(40, Math.round((400 * rahmen.hoehe) / rahmen.breite)) });
     const baender: Float32Array[] = [];
-    for (let b = 0; b < BUND_BAENDER; b++) {
-      const y0 = Math.floor(klein.hoehe * (0.1 + (0.8 * b) / BUND_BAENDER));
-      const y1 = Math.max(y0 + 1, Math.ceil(klein.hoehe * (0.1 + (0.8 * (b + 1)) / BUND_BAENDER)));
+    for (const [oben, unten] of BUND_BAENDER) {
+      const y0 = Math.floor(klein.hoehe * oben);
+      const y1 = Math.max(y0 + 1, Math.ceil(klein.hoehe * unten));
       const spalten = new Float32Array(klein.breite);
       for (let x = 0; x < klein.breite; x++) {
         let s = 0;
@@ -197,6 +240,13 @@ export async function verarbeiten(
     rohe.push(seite);
   }
   const blatt = rohe.length === 2 ? farbigesBlatt(rohe[0], rohe[1]) : null;
+  if (blatt) {
+    // Der Streifen des farbigen Bildes jenseits des Bundes stünde als dunkle
+    // Fetzen am Rand der weissen Seite.
+    const i = 1 - blatt.seite, seite = rohe[i];
+    const ueberhang = (seite.breite * ueber) / teile[i][1];
+    rohe[i] = i === 0 ? streifen(seite, 0, seite.breite - ueberhang) : streifen(seite, ueberhang, seite.breite);
+  }
   const seiten: FertigeSeite[] = [];
   for (const [i, ungeputzt] of rohe.entries()) {
     const weiss = blatt?.seite === i ? blatt.weiss : undefined;

@@ -94,6 +94,22 @@ describe("Aufbereitung", () => {
     expect(b.leer).toBe(false);
   });
 
+  it("hält eine dunkle Tafel auf Papier nicht für einen Einband", () => {
+    const tafel = (rand: number) => {
+      const breite = 600, hoehe = 800, daten = new Uint8ClampedArray(breite * hoehe * 4);
+      for (let y = 0; y < hoehe; y++) for (let x = 0; x < breite; x++) {
+        const papier = x < rand || x >= breite - rand || y < rand || y >= hoehe - rand;
+        const v = papier ? 175 : 45 + ((x * 7 + y * 13) % 50);
+        daten.set([v, v * 0.92, v * 0.8, 255], (y * breite + x) * 4);
+      }
+      return { breite, hoehe, daten };
+    };
+    const { bild, befund } = seiteAufbereiten(tafel(50), { farbig: false });
+    expect(befund.dunkel).toBe(false);
+    expect(hell(bild, 300, 25)).toBeGreaterThan(245);
+    expect(seiteAufbereiten(tafel(0), { farbig: false }).befund.dunkel).toBe(true);
+  });
+
   it("Textseite bleibt grau, eine farbige Tafel mit Bildunterschrift bleibt farbig", () => {
     const text = textseite();
     expect(farbAnteil(text)).toBeLessThan(FARB_GRENZE / 3);

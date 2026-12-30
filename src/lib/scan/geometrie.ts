@@ -300,18 +300,23 @@ export function grauMachen(bild: Pixel): void {
 /**
  * Kontrast strecken: Das dunkelste Prozent wird schwarz, das hellste weiss.
  * Gegen vergilbtes Papier und ein Bild, das die Kamera zu hell gemacht hat.
+ * Gemessen wird am dunkelsten und am hellsten Farbkanal: An der Helligkeit
+ * allein gemessen, würde ein einfarbiger Leinenband grell.
  * Ändert das Bild selbst.
  */
 export function kontrastStrecken(bild: Pixel, anteil = 0.01): void {
   const d = bild.daten;
   const n = bild.breite * bild.hoehe;
-  const verteilung = new Uint32Array(256);
-  for (let i = 0; i < n; i++) verteilung[(d[i * 4] * 77 + d[i * 4 + 1] * 150 + d[i * 4 + 2] * 29) >> 8]++;
+  const dunkelste = new Uint32Array(256), hellste = new Uint32Array(256);
+  for (let i = 0; i < n * 4; i += 4) {
+    dunkelste[Math.min(d[i], d[i + 1], d[i + 2])]++;
+    hellste[Math.max(d[i], d[i + 1], d[i + 2])]++;
+  }
   const grenze = Math.max(1, Math.floor(n * anteil));
   let unten = 0;
-  for (let s = 0; unten < 255 && s + verteilung[unten] < grenze; unten++) s += verteilung[unten];
+  for (let s = 0; unten < 255 && s + dunkelste[unten] < grenze; unten++) s += dunkelste[unten];
   let oben = 255;
-  for (let s = 0; oben > 0 && s + verteilung[oben] < grenze; oben--) s += verteilung[oben];
+  for (let s = 0; oben > 0 && s + hellste[oben] < grenze; oben--) s += hellste[oben];
   if (oben - unten < 32) return; // fast einfarbig: nichts zu strecken
   const f = 255 / (oben - unten);
   const tabelle = new Uint8ClampedArray(256);

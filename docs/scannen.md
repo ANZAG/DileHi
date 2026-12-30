@@ -138,12 +138,15 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    (Neu zuschneiden).
 
    **Bund automatisch:** Bei einer Doppelseite sucht die Seite den Bund im
-   Bild – den steilsten Helligkeitssprung nahe der gesetzten Stelle (± 12 %):
+   Bild – einen deutlichen Helligkeitssprung nahe der gesetzten Stelle (± 12 %):
    Die eine Seite wölbt sich zum Licht und glänzt, die andere liegt im
-   Schatten. Gesucht wird in drei Streifen übereinander; zählt nur ein
-   Sprung, der in allen dreien steht. Die Kante einer Abbildung reicht nicht
-   über die ganze Höhe und wird so nicht zum Bund. Jede Seite bekommt dazu
-   2 % Überlappung. Ein fest gesetzter
+   Schatten. Gesucht wird in acht Streifen übereinander, der oberste und der
+   unterste liegen im Papierrand. Es zählen die Streifen mit dem schwächsten
+   Sprung (einer darf fehlen, etwa unter einem Finger), und ab 12 % gilt jeder
+   Sprung als voll: Die Kante einer Tafel springt oft viermal so stark wie der
+   Bund, reicht aber nicht bis in den Papierrand. Jede Seite bekommt dazu
+   2 % Überlappung, nur nicht eine weisse Seite neben einem randlosen
+   farbigen Bild. Ein fest gesetzter
    Bund schnitt im ersten Buch auf einigen Seiten die ersten Buchstaben
    jeder Zeile ab („janische Garde" statt „Spanische Garde").
 
@@ -393,7 +396,8 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   bedruckte Seite springt (`papierfarbe.ts`; gleiches Papier bis 0,03,
   farbiges ab 0,10). Dann gilt das weisse Papier der Nachbarseite als
   Massstab, das Bild wird weder geweisst noch gedreht, und als Finger zählt
-  nur, was auf seinem weissen Rand liegt.
+  nur, was auf seinem weissen Rand liegt. Ein leeres getöntes Vorsatzblatt
+  zählt nicht dazu und wird weiss.
 - **Text oder Bild?** Deutliche Zeilen über die ganze Seite (`textLage`,
   ab 2) heissen Text. Gewölbte Seiten, zwei ungleiche Spalten oder Tabellen
   erreichen das nicht; dann zählt `zeilenAnteil` (`textzeilen.ts`), in wie
@@ -431,8 +435,9 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   auch wenn der Schatten bis an sie reicht. Dünnes Schwarz ohne grauen Hof
   ist gedruckt und bleibt: Die schrägen Linien einer Zeichnung liegen sonst
   wie ein Streifen am Rand. Auf Bildseiten muss der Streifen
-  direkt am Bildrand liegen und an leeres Papier grenzen, sonst fehlte ein
-  Stück der Abbildung. Schwarze Striche im Streifen gehen mit, wenn in den
+  direkt am Bildrand liegen, an leeres Papier grenzen und ein Fünftel der
+  Höhe lang sein, sonst fehlte ein Stück der Abbildung oder es blieben
+  weisse Kästen im Schatten. Schwarze Striche im Streifen gehen mit, wenn in den
   Zeilen ringsum kein Wort daneben steht.
 - **Abbildungen bis an den Seitenrand** (`abbildungenBisKante`): Bevor der
   Rand gesäubert wird, wachsen die Bildrechtecke bis an die gedruckte
@@ -440,7 +445,11 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   wo eine Linie entlang der Kante zu drei Vierteln Papier zeigt oder glatt
   verläuft (Buchschnitt, Schatten).
 - **Dunkle Seiten** (Einband, helle Schrift auf dunklem Grund) werden nicht
-  aufgehellt; Tesseract dreht helle Schrift beim Lesen selbst um.
+  aufgehellt; Tesseract dreht helle Schrift beim Lesen selbst um. Der
+  Kontrast wird am dunkelsten und hellsten Farbkanal gestreckt, sonst würde
+  einfarbiges Leinen grell. Eine Tafel über fast die ganze Seite ist genauso
+  dunkel, hat aber auf mindestens drei Seiten einen hellen Papierrand
+  (`papierRahmen`) und wird geweisst wie jede Seite.
 - **Schärfe:** feldweise (30 × 30 Punkte auf 600 Punkten Breite), nur in
   Feldern mit Kontrast – Schrift und Konturen, nicht leeres Papier oder
   glatte Farbflächen: Varianz des Laplace-Filters geteilt durch die Varianz
