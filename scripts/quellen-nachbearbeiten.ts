@@ -35,7 +35,8 @@
  *                     nur den Suchtext; die Datei bleibt, wie sie ist.
  *                     Zum Schluss Lesefassungen für grosse Bücher.
  *   MODUS=lesefassungen  nur die Lesefassungen: eine kleinere zweite Datei
- *                     fürs Handy, das Original bleibt unberührt.
+ *                     fürs Handy und das Buch in Teilen unter 9 MB; das
+ *                     Original bleibt unberührt.
  *
  * Eingaben (Umgebung):
  *   FUNCTIONS_URL, QUELLEN_TOKEN   Zugang zur Edge Function
@@ -67,6 +68,7 @@ import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib
 import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
 import { klarLesbar, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
+import { inTeile } from "../src/lib/scan/pdfTeile";
 import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
 import { buchTitel, dateiname, pdfAngaben, seitenInReihenfolge } from "../src/lib/scan/buchPdf";
@@ -1193,6 +1195,18 @@ const nochEinmalLesen = (q: Quelle) => NACHTS && NEU && WAHL.includes(q.id);
 const brauchtLesefassung = (q: Quelle) => q.lesefassungFehlt === true && !q.nachts;
 
 /** Grossen Büchern eine kleinere Fassung fürs Handy danebenlegen. */
+/** Dasselbe Buch in Teilen danebenlegen, für Programme, die nur kleine Dateien öffnen. */
+async function teileAblegen(q: Quelle, bytes: Uint8Array): Promise<void> {
+  const teile = await inTeile(bytes);
+  await werkstatt("teile-ordner", { sourceId: q.id });
+  for (const { von, bis, bytes: teil } of teile) {
+    const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("teil-sitzung", { sourceId: q.id, von, bis });
+    await hochladen(uploadUrl, teil);
+  }
+  await werkstatt("teile-fertig", { sourceId: q.id, vonGroesse: q.file_size });
+  console.log(`  ${teile.length} Teile, der grösste ${(Math.max(...teile.map((t) => t.bytes.length)) / 1e6).toFixed(1)} MB`);
+}
+
 async function lesefassungenBauen(offen: Quelle[]): Promise<void> {
   const ordner = mkdtempSync(join(tmpdir(), "lesefassung-"));
   for (const [n, q] of offen.entries()) {
@@ -1210,6 +1224,8 @@ async function lesefassungenBauen(offen: Quelle[]): Promise<void> {
       }
       await werkstatt("lesefassung-fertig", { sourceId: q.id, itemId, vonGroesse: q.file_size });
       console.log(`  ${zeile}`);
+      // Ein Fehler hier darf die eben gespeicherte Lesefassung nicht entwerten.
+      await teileAblegen(q, bytes ?? readFileSync(datei)).catch((err) => console.log(`  ⚠ Teile: ${err instanceof Error ? err.message : String(err)}`));
     } catch (err) {
       const fehler = err instanceof Error ? err.message : String(err);
       console.log(`  ⚠ ${fehler}`);

@@ -770,6 +770,11 @@ Fassung daneben (`Quellensammlung/Lesefassungen`, Tabelle
   nächste Lauf baut die kleine Fassung neu.
 - Im Lauf alle Viertelstunde höchstens drei; alle auf einmal mit dem Modus
   **lesefassungen**. Ein Fehler steht in `error`, neuer Versuch nach 7 Tagen.
+- **In Teilen:** Neben der kleinen Fassung liegt das Buch noch einmal in
+  Stücken unter 9 MB (`Quellensammlung/In Teilen/<Titel>`, `pdfTeile.ts`),
+  geteilt an vollen Zehnern der PDF-Seiten. Programme wie Claude öffnen über
+  SharePoint nur Dateien bis 10 MB. Geteilt wird die kleine Fassung, wo es
+  keine gibt das Original. `parts_of_size` gilt wie `of_size`.
 - Ghostscript wäre einfacher, zerstört aber unsere Textebene (die Suche im
   PDF findet danach nichts mehr).
 

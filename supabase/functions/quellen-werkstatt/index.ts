@@ -2,7 +2,7 @@ import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
   createUploadSession, dateiSpalten, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, LESEFASSUNGEN,
-  lesefassungLoeschen, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, type DriveItem, type SharePointTarget,
+  lesefassungLoeschen, neuerOrdner, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, TEILE, type DriveItem, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
 import { Abweisung, bediene, corsHeadersMit, json as jsonAntwort } from "../_shared/http.ts";
@@ -30,7 +30,7 @@ import { geheimnisStimmt } from "../_shared/zugang.ts";
  *                     Lesen dem Server aufgetragen ist (`nachts`, Tabelle
  *                     source_text_jobs; `nurSuchtext`: aus dem Eingangskorb).
  *                     `lesefassungFehlt`: gross und ohne aktuelle kleinere
- *                     Fassung (Tabelle source_reading_copies).
+ *                     Fassung oder ohne Teile (Tabelle source_reading_copies).
  *   auftrag-erledigt  Den Auftrag „Text lesen“ einer Quelle löschen.
  *   auftrag-gescheitert  Das Lesen ging schief: erst morgen wieder versuchen.
  *   offen             Wie viele Aufträge warten (Text lesen, Seiten
@@ -51,6 +51,10 @@ import { geheimnisStimmt } from "../_shared/zugang.ts";
  *   lesefassung-fertig  Das Ergebnis vermerken: `itemId` der hochgeladenen
  *                     Fassung, ohne sie „lohnt sich nicht“, oder `fehler`.
  *                     `vonGroesse`: Grösse des Originals, aus dem sie entstand.
+ *   teile-ordner      Einen leeren Ordner für das Buch in Teilen anlegen; der
+ *                     bisherige kommt in den Papierkorb.
+ *   teil-sitzung      Hochladeadresse für einen Teil (`von`, `bis`: PDF-Seiten).
+ *   teile-fertig      Alle Teile sind oben; `vonGroesse` wie bei der Lesefassung.
  *   versionen         Versionsverlauf der Datei (neueste zuerst).
  *   wiederherstellen  Eine frühere Fassung (versionId) wieder zur aktuellen
  *                     machen – SharePoint legt dafür eine neue Fassung an,
@@ -112,9 +116,12 @@ interface Buch extends Buchabgabe {
   finish_item_id: string | null;
 }
 
+/** Der Titel einer Quelle als Name für Dateien und Ordner, die neben ihr entstehen. */
+const quellenName = (titel: string) => safeFileName(safeFileName(titel.replace(/\.pdf$/i, "")).slice(0, 120));
+
 /** Je Quelle, was über ihre Lesefassung vermerkt ist. */
 async function lesefassungen(admin: SupabaseClient): Promise<Map<string, LesefassungZeile>> {
-  const { data, error } = await admin.from("source_reading_copies").select("source_id, item_id, of_size, error, tried_at");
+  const { data, error } = await admin.from("source_reading_copies").select("source_id, item_id, of_size, error, tried_at, parts_of_size, parts_tried_at");
   if (error) throw error;
   return new Map((data ?? []).map((z) => [z.source_id as string, z as LesefassungZeile]));
 }
@@ -125,23 +132,29 @@ async function lesefassungVon(admin: SupabaseClient, sourceId: string): Promise<
   return (data?.item_id as string | null | undefined) ?? null;
 }
 
+async function teileVon(admin: SupabaseClient, sourceId: string): Promise<string | null> {
+  const { data, error } = await admin.from("source_reading_copies").select("parts_folder_id").eq("source_id", sourceId).maybeSingle();
+  if (error) throw error;
+  return (data?.parts_folder_id as string | null | undefined) ?? null;
+}
+
 /**
- * Die Datei der Quelle ist eine andere: Ihre Lesefassung zeigt noch den alten
+ * Die Datei der Quelle ist eine andere: Lesefassung und Teile zeigen noch den alten
  * Stand. Die Grösse allein verrät das nicht sicher, deshalb ausdrücklich.
  */
 async function lesefassungVeraltet(admin: SupabaseClient, sourceId: string): Promise<void> {
-  const { error } = await admin.from("source_reading_copies").update({ of_size: 0 }).eq("source_id", sourceId);
+  const { error } = await admin.from("source_reading_copies").update({ of_size: 0, parts_of_size: null, parts_tried_at: null }).eq("source_id", sourceId);
   if (error) throw error;
 }
 
-/** Löscht eine Quelle mit Text, Datei und Lesefassung. */
+/** Löscht eine Quelle mit Text, Datei, Lesefassung und Teilen. */
 async function quelleLoeschen(admin: SupabaseClient, target: SharePointTarget, q: { id: string; drive_item_id: string }): Promise<void> {
-  const klein = await lesefassungVon(admin, q.id);
+  const daneben = [await lesefassungVon(admin, q.id), await teileVon(admin, q.id)];
   await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
   const { error } = await admin.from("sources").delete().eq("id", q.id);
   if (error) throw error;
   await deleteFile(target, q.drive_item_id);
-  if (klein) await lesefassungLoeschen(target, klein);
+  for (const id of daneben) if (id) await lesefassungLoeschen(target, id);
 }
 
 /** Bücher, deren PDF der Server bauen soll, das älteste zuerst. */
@@ -342,7 +355,7 @@ bediene("quellen-werkstatt", async (req) => {
       }
       await ensureFolder(t);
       const ordner = await ensureFolder(t, LESEFASSUNGEN, FOLDER);
-      const name = `${safeFileName(q.title.replace(/\.pdf$/i, "")).slice(0, 120)} (kleine Fassung).pdf`;
+      const name = `${quellenName(q.title)} (kleine Fassung).pdf`;
       const s = await graphJson<{ uploadUrl: string }>(
         `/drives/${t.driveId}/items/${encodeURIComponent(ordner.id)}:/${encodeURIComponent(name)}:/createUploadSession`,
         { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) }
@@ -367,6 +380,46 @@ bediene("quellen-werkstatt", async (req) => {
         error: fehler,
         tried_at: new Date().toISOString(),
       });
+      if (error) throw error;
+      return json({ ok: true });
+    }
+
+    case "teile-ordner": {
+      const q = await quelle();
+      const t = await target();
+      const bisher = await teileVon(admin, q.id);
+      if (bisher) await lesefassungLoeschen(t, bisher);
+      await ensureFolder(t);
+      const ordner = await neuerOrdner(t, await ensureFolder(t, TEILE, FOLDER), quellenName(q.title));
+      // Gleich vermerkt: So findet der nächste Versuch auch einen halb
+      // gefüllten Ordner wieder und räumt ihn weg.
+      const { data, error } = await admin.from("source_reading_copies")
+        .update({ parts_folder_id: ordner.id, parts_of_size: null, parts_tried_at: new Date().toISOString() })
+        .eq("source_id", q.id).select("source_id");
+      if (error) throw error;
+      if (!data?.length) throw new Error("Zu dieser Quelle ist noch keine Lesefassung vermerkt.");
+      return json({ ok: true });
+    }
+
+    case "teil-sitzung": {
+      const q = await quelle();
+      const t = await target();
+      const ordner = await teileVon(admin, q.id);
+      const [von, bis] = [Number(body.von), Number(body.bis)];
+      if (!ordner || !Number.isInteger(von) || !Number.isInteger(bis) || von < 1 || bis < von) throw new Error("Es fehlen Ordner oder Seiten.");
+      const nummer = (n: number) => String(n).padStart(3, "0");
+      const name = `${quellenName(q.title)}, PDF-Seiten ${nummer(von)}-${nummer(bis)}.pdf`;
+      const s = await graphJson<{ uploadUrl: string }>(
+        `/drives/${t.driveId}/items/${encodeURIComponent(ordner)}:/${encodeURIComponent(name)}:/createUploadSession`,
+        { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
+      );
+      return json({ uploadUrl: s.uploadUrl });
+    }
+
+    case "teile-fertig": {
+      const q = await quelle();
+      const { error } = await admin.from("source_reading_copies")
+        .update({ parts_of_size: Number(body.vonGroesse) || null }).eq("source_id", q.id);
       if (error) throw error;
       return json({ ok: true });
     }

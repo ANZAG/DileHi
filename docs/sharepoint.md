@@ -187,11 +187,13 @@ lassen sie sich hier auch nicht.
 - **Kleine Fassung:** Zu PDFs ab 40 MB legt der Server eine kleinere zweite
   Datei in „Quellensammlung/Lesefassungen“ (docs/scannen.md). Am Handy zeigt
   die Vorschau sie von selbst, zum Herunterladen stehen beide Fassungen da.
+  Daneben liegt das Buch in Teilen unter 9 MB („Quellensammlung/In Teilen“),
+  für Programme wie Claude, die keine grossen Dateien öffnen.
 - **Herunterladen** über eine Adresse, die Microsoft für Minuten ausstellt.
   Wer die Quelle nicht sehen darf, bekommt keine.
 - **Löschen** einer Quelle schiebt die Datei in den Papierkorb der
   SharePoint-Website. Dort lässt sie sich 93 Tage wiederherstellen. Eine
-  kleine Fassung geht mit.
+  kleine Fassung und die Teile gehen mit.
 - **Jede Datei wird geprüft**, ob sie im Ordner „Quellensammlung" liegt.
   Sonst liesse sich über eine erfundene Kennung jede Datei der Website
   abrufen.
