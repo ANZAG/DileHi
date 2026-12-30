@@ -83,4 +83,24 @@ describe("Bund neben einer Abbildung", () => {
     const bund = bundAusSpalten([band(false), band(true), band(true)], 0.5);
     expect(Math.abs(bund - 0.5)).toBeLessThan(0.012);
   });
+
+  it("lässt sich von einer Tafel mit Papierrand nicht täuschen, auch wenn ihr Rand viel stärker springt als der Bund", () => {
+    const band = (tafel: boolean) => {
+      const p = new Float32Array(400);
+      for (let i = 0; i < 400; i++) p[i] = i < 200 ? 175 : 210;
+      if (tafel) p.fill(50, 20, 172);
+      return p;
+    };
+    const bund = bundAusSpalten([band(false), ...Array.from({ length: 6 }, () => band(true)), band(false)], 0.5);
+    expect(Math.abs(bund - 0.5)).toBeLessThan(0.012);
+  });
+
+  it("findet einen schräg stehenden Bund, obwohl ein Finger ein Band verdeckt", () => {
+    const baender = Array.from({ length: 8 }, (_, b) => {
+      const p = new Float32Array(400);
+      for (let i = 0; i < 400; i++) p[i] = i < 214 + Math.round(b / 3) ? 170 : 215;
+      return b === 7 ? p.fill(150) : p;
+    });
+    expect(Math.abs(bundAusSpalten(baender, 0.5) - 0.538)).toBeLessThan(0.012);
+  });
 });
