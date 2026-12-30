@@ -35,7 +35,7 @@ export default function BibliothekFreigabe() {
   if (!isLoading && !freigabe) return <LinkBeendet />;
   return (
     <>
-      <SEO title="Wissensbibliothek" noindex />
+      <SEO title="Wissensbibliothek" description="Was wir über unsere Darstellungen herausgefunden haben." noindex />
       <Ladekreis />
     </>
   );
