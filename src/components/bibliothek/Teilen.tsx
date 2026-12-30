@@ -18,6 +18,14 @@ const GANZ = "__ganz__";
 
 const FRIST_WAHL: Wahl[] = (Object.keys(FRISTEN) as Frist[]).map((wert) => ({ wert, label: FRISTEN[wert] }));
 
+const ALLE_BILDER = "alle";
+const FREIE_BILDER = "freie";
+
+const BILDER_WAHL: Wahl[] = [
+  { wert: ALLE_BILDER, label: "Alle Bilder" },
+  { wert: FREIE_BILDER, label: "Nur freie Bilder" },
+];
+
 const adresse = (link: Freigabelink) => `${window.location.origin}/freigabe/${link.token}`;
 
 const gueltigkeit = (link: Freigabelink) =>
@@ -56,6 +64,7 @@ function NeuerLink({ darstellung }: { darstellung?: string }) {
   const [umfang, setUmfang] = useState(darstellung ?? GANZ);
   const [frist, setFrist] = useState<Frist>("4-wochen");
   const [tag, setTag] = useState("");
+  const [bilder, setBilder] = useState(ALLE_BILDER);
   const [fuer, setFuer] = useState("");
   const erstellen = useFreigabelinkErstellen();
   const link = erstellen.data;
@@ -84,6 +93,7 @@ function NeuerLink({ darstellung }: { darstellung?: string }) {
           label: fuer.trim() || null,
           presentation_id: umfang === GANZ ? null : umfang,
           expires_at: bis ? endeDesTages(bis) : null,
+          free_images_only: bilder === FREIE_BILDER,
         });
       }}
     >
@@ -111,6 +121,16 @@ function NeuerLink({ darstellung }: { darstellung?: string }) {
           </div>
         ) : bis && (
           <p className="self-end text-sm text-muted-foreground sm:pb-2.5">bis {datumDe(bis)}</p>
+        )}
+      </div>
+      <div>
+        <Feld label="Welche Bilder?">
+          <Auswahl wert={bilder} onWechsel={setBilder} optionen={BILDER_WAHL} className="mt-1 h-10" />
+        </Feld>
+        {bilder === FREIE_BILDER && (
+          <p className="mt-1.5 text-sm text-muted-foreground">
+            Bilder mit dem Rechtsstatus „intern“ oder „offen“ sehen Gäste dann nicht, auch keine Buchseiten daraus.
+          </p>
         )}
       </div>
       <div>
@@ -167,6 +187,7 @@ function LinkZeile({ link }: { link: Freigabelink }) {
         <p className="text-xs text-muted-foreground">
           {[
             link.label && umfang,
+            link.free_images_only && "nur freie Bilder",
             gueltigkeit(link),
             link.last_opened_at ? `zuletzt geöffnet am ${datumDe(link.last_opened_at)}` : "noch nicht geöffnet",
           ].filter(Boolean).join(" · ")}

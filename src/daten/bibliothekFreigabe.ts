@@ -12,7 +12,7 @@ import { merker } from "@/lib/merker";
 /** Ein vergebener Link, wie ihn die Pflegenden sehen. */
 export type Freigabelink = Pick<
   Tables<"library_shares">,
-  "id" | "token" | "label" | "presentation_id" | "expires_at" | "created_at" | "last_opened_at"
+  "id" | "token" | "label" | "presentation_id" | "expires_at" | "free_images_only" | "created_at" | "last_opened_at"
 >;
 
 /** Wofür ein Link gilt. */
@@ -58,23 +58,25 @@ export async function liesFreigabe<T>(token: string, teil: Freigabeteil, filter?
   return data as T;
 }
 
+const LINK_FELDER = "id, token, label, presentation_id, expires_at, free_images_only, created_at, last_opened_at";
+
 /** Alle vergebenen Links, neueste zuerst. */
 export async function ladeFreigabelinks(): Promise<Freigabelink[]> {
   const { data, error } = await supabase
     .from("library_shares")
-    .select("id, token, label, presentation_id, expires_at, created_at, last_opened_at")
+    .select(LINK_FELDER)
     .order("created_at", { ascending: false });
   if (error) throw error;
   return data ?? [];
 }
 
 export async function erstelleFreigabelink(
-  werte: Pick<TablesInsert<"library_shares">, "label" | "presentation_id" | "expires_at">,
+  werte: Pick<TablesInsert<"library_shares">, "label" | "presentation_id" | "expires_at" | "free_images_only">,
 ): Promise<Freigabelink> {
   const { data, error } = await supabase
     .from("library_shares")
     .insert(werte)
-    .select("id, token, label, presentation_id, expires_at, created_at, last_opened_at")
+    .select(LINK_FELDER)
     .single();
   if (error) throw error;
   return data;
