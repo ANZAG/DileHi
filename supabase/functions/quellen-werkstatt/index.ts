@@ -7,6 +7,7 @@ import {
 import { hatEinesDerRechte } from "../_shared/authz.ts";
 import { Abweisung, bediene, corsHeadersMit, json as jsonAntwort } from "../_shared/http.ts";
 import { lesefassungFehlt, type LesefassungZeile } from "../_shared/lesefassung.ts";
+import { inPaketen, type SeiteMitText } from "../_shared/suchtext.ts";
 import { geheimnisStimmt } from "../_shared/zugang.ts";
 
 /**
@@ -145,6 +146,20 @@ async function teileVon(admin: SupabaseClient, sourceId: string): Promise<string
 async function lesefassungVeraltet(admin: SupabaseClient, sourceId: string): Promise<void> {
   const { error } = await admin.from("source_reading_copies").update({ of_size: 0, parts_of_size: null, parts_tried_at: null }).eq("source_id", sourceId);
   if (error) throw error;
+}
+
+/**
+ * Schreibt den Suchtext von Seiten über den alten. Nicht erst löschen: Bricht
+ * die Datenbank danach ab, stünde die Quelle ganz ohne Suchtext da.
+ */
+async function suchtextSchreiben(admin: SupabaseClient, fileKey: string, seiten: SeiteMitText[]): Promise<void> {
+  await inPaketen(seiten, async (paket) => {
+    const { error } = await admin.from("source_pages").upsert(
+      paket.map((s) => ({ file_key: fileKey, page: s.seite, body: s.text.slice(0, 200000), created_by: null })),
+      { onConflict: "file_key,page" },
+    );
+    return error;
+  });
 }
 
 /** Löscht eine Quelle mit Text, Datei, Lesefassung und Teilen. */
@@ -310,14 +325,9 @@ bediene("quellen-werkstatt", async (req) => {
       const seiten = Array.isArray(body.seiten) ? (body.seiten as unknown[]).map((s) => String(s ?? "")) : null;
       if (!seiten) throw new Error("Es fehlen die Seiten.");
       if (seiten.length > 5000) throw new Error("Mehr als 5000 Seiten nimmt die Suche nicht an.");
-      const { error: weg } = await admin.from("source_pages").delete().eq("file_key", q.drive_item_id);
+      await suchtextSchreiben(admin, q.drive_item_id, seiten.map((text, i) => ({ seite: i + 1, text })));
+      const { error: weg } = await admin.from("source_pages").delete().eq("file_key", q.drive_item_id).gt("page", seiten.length);
       if (weg) throw weg;
-      for (let i = 0; i < seiten.length; i += 200) {
-        const { error } = await admin.from("source_pages").insert(
-          seiten.slice(i, i + 200).map((t, j) => ({ file_key: q.drive_item_id, page: i + j + 1, body: t.slice(0, 200000), created_by: null }))
-        );
-        if (error) throw error;
-      }
       return json({ seiten: seiten.length });
     }
 
@@ -477,12 +487,7 @@ bediene("quellen-werkstatt", async (req) => {
       const seiten = (body.seiten ?? {}) as Record<string, unknown>;
       const nummern = Object.keys(seiten).map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 5000);
       if (!nummern.length) throw new Error("Es fehlen die Seiten.");
-      const { error: weg } = await admin.from("source_pages").delete().eq("file_key", q.drive_item_id).in("page", nummern);
-      if (weg) throw weg;
-      const { error } = await admin.from("source_pages").insert(
-        nummern.map((n) => ({ file_key: q.drive_item_id, page: n, body: String(seiten[String(n)] ?? "").slice(0, 200000), created_by: null }))
-      );
-      if (error) throw error;
+      await suchtextSchreiben(admin, q.drive_item_id, nummern.map((n) => ({ seite: n, text: String(seiten[String(n)] ?? "") })));
       return json({ seiten: nummern.length });
     }
 
