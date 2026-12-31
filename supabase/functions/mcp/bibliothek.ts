@@ -47,9 +47,8 @@ async function ablage(k: Anmeldung): Promise<Ablage> {
       return i && isInFolder(i.parentReference?.path?.toLowerCase(), ordner.toLowerCase()) ? alsDatei(i) : null;
     },
     async lesen(id) {
-      const url = (await eintrag(amEintrag(id)))?.["@microsoft.graph.downloadUrl"];
-      const resp = url ? await fetch(url) : null;
-      if (!resp?.ok) throw new Error("SharePoint: Die Datei ließ sich nicht lesen.");
+      const resp = await graph(`${amEintrag(id)}/content`);
+      if (!resp.ok) throw new Error("SharePoint: Die Datei ließ sich nicht lesen.");
       return resp.text();
     },
     async anlegen(weg, inhalt) {

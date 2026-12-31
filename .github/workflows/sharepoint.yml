@@ -1,0 +1,88 @@
+name: SharePoint prüfen
+
+# Zwei Aufgaben rund um den Zugang zu SharePoint (docs/sharepoint.md, Abschnitt 9):
+#
+#   pruefen     Geht der Weg ohne Microsofts offene Adressen? Holt ein Bild und
+#               einen Ausschnitt der grössten Quelle über die Funktion `datei`
+#               und lädt eine kleine Probedatei hoch, die gleich wieder gelöscht wird.
+#   zertifikat  Erzeugt das Zertifikat, mit dem sich DING bei SharePoint
+#               ausweist. Der private Schlüssel geht direkt zu Supabase und
+#               verlässt den Lauf sonst nicht; der öffentliche Teil steht in der
+#               Zusammenfassung und gehört in die App-Registrierung bei Microsoft.
+#
+# Nur von Hand: Ein neues Zertifikat gilt erst, wenn es bei Microsoft hinterlegt ist.
+
+on:
+  workflow_dispatch:
+    inputs:
+      aufgabe:
+        description: "Was tun?"
+        type: choice
+        options: [pruefen, zertifikat]
+        default: pruefen
+
+permissions:
+  contents: read
+
+jobs:
+  zertifikat:
+    if: ${{ inputs.aufgabe == 'zertifikat' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - name: Erzeugen und bei Supabase hinterlegen
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$(mktemp -d)"
+          openssl req -x509 -newkey rsa:2048 -sha256 -days 1825 -nodes -subj "/CN=DING Dateiablage" -keyout privat.pem -out ding.cer 2>/dev/null
+          abdruck=$(openssl x509 -in ding.cer -outform DER | openssl dgst -sha256 -binary | basenc --base64url -w0 | tr -d '=')
+          privat=$(openssl pkcs8 -topk8 -nocrypt -in privat.pem -outform DER | base64 -w0)
+          echo "::add-mask::$privat"
+          printf 'SHAREPOINT_ZERTIFIKAT=%s.%s\n' "$abdruck" "$privat" > geheim.env
+          supabase secrets set --env-file geheim.env --project-ref "$REF" > /dev/null
+          {
+            echo "Als Datei \`ding.cer\` speichern und bei Microsoft hochladen: Entra → App-Registrierungen → DING Dateiablage → Zertifikate & Geheimnisse → Zertifikate."
+            echo '```'
+            cat ding.cer
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+          openssl x509 -in ding.cer -noout -enddate -fingerprint -sha1
+
+  pruefen:
+    if: ${{ inputs.aufgabe == 'pruefen' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Bild, Quelle und Hochladen
+        env:
+          FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
+          QUELLEN_TOKEN: ${{ secrets.QUELLEN_TOKEN }}
+        run: |
+          set -euo pipefail
+          antwort=$(curl -sS --fail-with-body -X POST "$FUNCTIONS_URL/quellen-werkstatt" \
+            -H "Content-Type: application/json" -H "x-quellen-token: $QUELLEN_TOKEN" -d '{"action":"probe"}')
+          fehler=0
+          # Die Adressen gelten Stunden und stehen deshalb nicht im Protokoll.
+          for was in vorschau bild quelle; do
+            adresse=$(jq -r ".adressen.$was // empty" <<<"$antwort")
+            [ -n "$adresse" ] || { echo "::error::$was: keine Adresse"; fehler=1; continue; }
+            echo "::add-mask::$adresse"
+            soll=200; bereich=()
+            [ "$was" = quelle ] && { soll=206; bereich=(-H "Range: bytes=1000000-1524287"); }
+            ergebnis=$(curl -sS -o inhalt -D kopf -w '%{http_code} %{content_type} %{size_download} Bytes %{time_total} s' "${bereich[@]}" "$adresse")
+            echo "$was: $ergebnis"
+            grep -iE '^(content-range|content-length|accept-ranges|cache-control|content-disposition|access-control-expose-headers|content-security-policy):' kopf | sed 's/^/  /' || true
+            [ "${ergebnis%% *}" = "$soll" ] || { echo "::error::$was: erwartet $soll"; fehler=1; }
+          done
+          if [ "$(jq -r .hochladen.ok <<<"$antwort")" = true ]; then
+            echo "hochladen: geht auch ohne offene Adresse"
+          else
+            echo "::error::hochladen: $(jq -r .hochladen.fehler <<<"$antwort")"
+            fehler=1
+          fi
+          exit $fehler

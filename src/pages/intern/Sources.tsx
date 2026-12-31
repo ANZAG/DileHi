@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { lazy, Suspense, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
@@ -12,8 +12,9 @@ import { bilderMitgeben } from "@/lib/scan/uebernahme";
 import { useAuth } from "@/hooks/useAuth";
 import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
 import {
-  attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, registerSource, uploadToSharePoint,
+  attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, quelleSpeichern, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
+import type { PdfDatei } from "@/components/PdfAnzeige";
 import { amHandy } from "@/lib/handy";
 import { useToast } from "@/hooks/use-toast";
 import { Progress } from "@/components/ui/progress";
@@ -29,7 +30,7 @@ import { TextTrefferListe } from "@/components/scan/TextTrefferListe";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { Wischen } from "@/components/ui/wischen";
-import { folgeDownload, speichereAls } from "@/lib/herunterladen";
+import { speichereAls } from "@/lib/herunterladen";
 import { sichererName, endungVon } from "@/lib/dateiname";
 import { legeDateiMitEintragAb, ladeKurzadresse, ladeDatei } from "@/daten/ablage";
 
@@ -72,6 +73,8 @@ const kannVorschau = (s: SourceRow) =>
 
 const megabyte = (bytes: number) => `${Math.max(1, Math.round(bytes / 1e6))} MB`;
 
+const PdfAnzeige = lazy(() => import("@/components/PdfAnzeige"));
+
 interface UploadProgress {
   fileName: string;
   progress: number;
@@ -102,6 +105,8 @@ const Sources = () => {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewTitle, setPreviewTitle] = useState("");
   const [previewIsImage, setPreviewIsImage] = useState(false);
+  /** PDF, das die Seite selbst anzeigt, ab welcher Seite. */
+  const [vorschauPdf, setVorschauPdf] = useState<{ datei: PdfDatei; seite?: number } | null>(null);
   /** Die Quelle in der Vorschau, wenn sich ihre Seiten neu fotografieren lassen. */
   const [tauschQuelle, setTauschQuelle] = useState<string | null>(null);
   const [tauschEingabe, setTauschEingabe] = useState("");
@@ -395,18 +400,19 @@ const Sources = () => {
         // Bilder direkt: Sie sind klein, und ein Bild zeigt der Browser auch
         // dann an, wenn SharePoint es eigentlich zum Speichern schickt.
         if (IMAGE_EXTENSIONS.includes(endungVon(fileLabel(s)))) {
-          const d = await downloadUrl(s.id);
+          const d = await downloadUrl(s.id, { ansehen: true });
           setPreviewTitle(s.title);
           setPreviewIsImage(true);
           setPreviewUrl(d.url);
           return;
         }
-        // Alles andere über die Vorschau von SharePoint: Sie blättert seitenweise,
-        // auch bei grossen Scans, die der Browser nicht ganz laden könnte.
-        const { url } = await sharePointPreview(s.id, amHandy());
+        // Alles andere blättert seitenweise, auch grosse Scans, die der Browser
+        // nicht ganz laden könnte.
+        const { url, pdf } = await sharePointPreview(s.id, amHandy());
         setPreviewTitle(s.title);
         setPreviewIsImage(false);
-        setPreviewUrl(url);
+        if (pdf) setVorschauPdf({ datei: pdf, seite });
+        else setPreviewUrl(url ?? null);
       } catch (err) {
         toast({
           title: "Keine Vorschau möglich",
@@ -430,10 +436,13 @@ const Sources = () => {
     const title = s.title;
     if (s.drive_item_id) {
       try {
-        const d = await downloadUrl(s.id, lesefassung);
-        // Die Adresse gilt ohne Anmeldung und nur Minuten; SharePoint schickt
-        // die Datei als Download, die Seite bleibt stehen.
-        folgeDownload(d.url);
+        const meldung = (anteil: number) => ({ title: "Wird heruntergeladen", description: `${title}: ${Math.round(anteil * 100)} %` });
+        let hinweis: ReturnType<typeof toast> | null = null;
+        await quelleSpeichern(s.id, lesefassung, (anteil) => {
+          if (hinweis) hinweis.update({ ...meldung(anteil), id: hinweis.id });
+          else hinweis = toast(meldung(anteil));
+        });
+        (hinweis as ReturnType<typeof toast> | null)?.dismiss();
       } catch (err) {
         toast({ title: "Download-Fehler", description: (err as Error).message, variant: "destructive" });
       }
@@ -465,7 +474,7 @@ const Sources = () => {
 
   /**
    * Eine Fundstelle aus der Textsuche ansehen. Die Vorschau von SharePoint
-   * springt nicht auf eine Seite; deshalb steht die Seite im Titel.
+   * springt anders als `PdfAnzeige` nicht auf eine Seite; deshalb steht die Seite im Titel.
    */
   const fundstelleOeffnen = async (sourceId: string, seite: number) => {
     const data = await ladeQuelleFuerVorschau(sourceId).catch(() => null);
@@ -752,8 +761,9 @@ const Sources = () => {
         </Dialog>
 
         <Dialog
-          open={!!previewUrl}
+          open={!!previewUrl || !!vorschauPdf}
           onOpenChange={() => {
+            setVorschauPdf(null);
             // Vorschauen aus SharePoint liegen als geladene Datei im Speicher.
             if (previewUrl?.startsWith("blob:")) URL.revokeObjectURL(previewUrl);
             setPreviewUrl(null);
@@ -770,7 +780,12 @@ const Sources = () => {
                 <iframe src={previewUrl} className="w-full h-[70vh] border rounded" title={previewTitle} allow="fullscreen" />
               )
             )}
-            {previewUrl && tauschQuelle && (
+            {vorschauPdf && (
+              <Suspense fallback={<div className="h-[56dvh] animate-pulse rounded border bg-muted/40" />}>
+                <PdfAnzeige datei={vorschauPdf.datei} seite={vorschauPdf.seite} titel={previewTitle} />
+              </Suspense>
+            )}
+            {(previewUrl || vorschauPdf) && tauschQuelle && (
               <form
                 className="flex flex-wrap items-center gap-2 text-sm"
                 onSubmit={(e) => {

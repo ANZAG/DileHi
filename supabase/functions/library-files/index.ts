@@ -1,7 +1,8 @@
 import { type Anmeldung, anmeldung, requirePermission } from "../_shared/authz.ts";
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
-  graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
+  abholAdresse, graph, graphJson, graphReason, inhaltsweg, isInFolder, missingSecrets, resolveTarget, vorschauAdresse,
+  wirdDurchgereicht, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { beharrlich, nebenlaeufig, textAbrufen } from "../_shared/abruf.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
@@ -29,8 +30,9 @@ import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher }
  *           Mit `teilweise: true` antwortet sie nach kurzer Zeit: fehlen noch
  *           Texte, nur mit `offen` und `gesamt`; dann ruft man sie wieder auf.
  *           Braucht library.manage.
- *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), gültig
- *           für Minuten. Wer die Bibliothek nicht lesen darf, bekommt keine –
+ *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), kurz
+ *           gültig – bei Microsoft oder bei der Funktion `datei`
+ *           (`wirdDurchgereicht`). Wer die Bibliothek nicht lesen darf, bekommt keine –
  *           die Pfade werden mit dem Schlüssel des Aufrufers nachgeschlagen.
  *           Gäste ohne Konto schicken in `share` den Schlüssel ihres
  *           Freigabelinks mit; die Datenbank gibt nur Bilder heraus, für die
@@ -50,7 +52,7 @@ interface Item {
   folder?: { childCount?: number };
   image?: { width?: number; height?: number };
   parentReference?: { path?: string };
-  thumbnails?: { large?: { url?: string }; medium?: { url?: string } }[];
+  thumbnails?: { large?: { url?: string } }[];
   "@microsoft.graph.downloadUrl"?: string;
 }
 
@@ -90,13 +92,11 @@ async function auflisten(
   folder: string,
   entwuerfe: boolean,
   bis: number,
-): Promise<{ dateien: Datei[]; downloads: Map<string, string> }> {
+): Promise<Datei[]> {
   const dateien: Datei[] = [];
-  const downloads = new Map<string, string>();
 
   const besuche = async (relativ: string): Promise<string[]> => {
     const weg = [ordnerweg(folder), ...relativ.split("/").filter(Boolean).map(encodeURIComponent)].join("/");
-    // Ohne $select: Sonst fehlt die Download-Adresse (siehe fileInFolder).
     let adresse: string | undefined = `/drives/${target.driveId}/root:/${weg}:/children?$top=200`;
     const unterordner: string[] = [];
     while (adresse) {
@@ -118,8 +118,6 @@ async function auflisten(
             width: e.image?.width ?? null,
             height: e.image?.height ?? null,
           });
-          const url = e["@microsoft.graph.downloadUrl"];
-          if (url && MARKDOWN.test(e.name)) downloads.set(e.id, url);
         }
       }
       if (dateien.length > MAX_DATEIEN) {
@@ -139,7 +137,7 @@ async function auflisten(
     ebene = darunter;
   }
   dateien.sort((a, b) => (a.path < b.path ? -1 : 1));
-  return { dateien, downloads };
+  return dateien;
 }
 
 /**
@@ -238,17 +236,15 @@ bediene("library-files", async (req) => {
       const teilweise = body.teilweise === true;
       const beginn = Date.now();
       const t = await target();
-      const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true, beginn + LADEZEIT_MS);
+      const dateien = await auflisten(t, folder, body.entwuerfe === true, beginn + LADEZEIT_MS);
       // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
       // der Browser braucht sie alle, um zu wissen, was es gibt.
       const texte = dateien.filter((d) => MARKDOWN.test(d.path));
-      const adressen = new Map(texte.map((d) => [d.path, downloads.get(d.id)]));
+      const kennungen = new Map(texte.map((d) => [d.path, d.id]));
       const bis = teilweise ? Date.now() + LADEZEIT_TEILWEISE_MS : beginn + LADEZEIT_MS;
       const speicher = textspeicher(admin);
-      const offen = await texteNachladen(texte, speicher, async ({ path }) => {
-        const adresse = adressen.get(path);
-        return adresse ? await textAbrufen(adresse, { bis }) : { fehler: "SharePoint nennt keine Adresse" };
-      }, bis);
+      const offen = await texteNachladen(texte, speicher, ({ path }) =>
+        textAbrufen(() => graph(inhaltsweg(t.driveId, kennungen.get(path)!)), { bis }), bis);
       if (teilweise && offen) return json({ offen, gesamt: texte.length });
       await texteEinsetzen(texte, speicher);
       for (const d of texte) if (d.text == null) console.error(`Nicht gelesen: ${d.path} – ${d.fehler}`);
@@ -262,6 +258,7 @@ bediene("library-files", async (req) => {
       if (error) throw error;
       if (!bilder?.length) return json({ urls: {} });
       const t = await target();
+      const durchgereicht = wirdDurchgereicht();
       const urls: Record<string, { full: string; preview: string | null }> = {};
 
       for (let i = 0; i < bilder.length; i += 20) {
@@ -272,7 +269,7 @@ bediene("library-files", async (req) => {
             requests: teil.map((b, n) => ({
               id: String(n),
               method: "GET",
-              url: `/drives/${t.driveId}/items/${encodeURIComponent(b.item_id)}?$expand=thumbnails`,
+              url: `/drives/${t.driveId}/items/${encodeURIComponent(b.item_id)}${durchgereicht ? "" : "?$expand=thumbnails"}`,
             })),
           }),
         });
@@ -282,9 +279,9 @@ bediene("library-files", async (req) => {
           // Die Kennung stammt aus der Datenbank, aber geprüft wird trotzdem:
           // Nur was im Ordner der Bibliothek liegt, bekommt eine Adresse.
           if (r.status !== 200 || !isInFolder(item.parentReference?.path, folder)) continue;
-          const full = item["@microsoft.graph.downloadUrl"];
+          const full = await abholAdresse(t, item);
           if (!full) continue;
-          urls[b.path] = { full, preview: item.thumbnails?.[0]?.large?.url ?? null };
+          urls[b.path] = { full, preview: durchgereicht ? await vorschauAdresse(t, item) : item.thumbnails?.[0]?.large?.url ?? null };
         }
       }
       return json({ urls });
@@ -300,7 +297,7 @@ bediene("library-files", async (req) => {
       const adresse = `/drives/${t.driveId}/items/${encodeURIComponent(modell.item_id)}`;
       const item = await graphJson<Item>(`${adresse}?$select=id,name,parentReference`);
       if (!isInFolder(item.parentReference?.path, folder)) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
-      const datei = await graph(`${adresse}/content`);
+      const datei = await graph(inhaltsweg(t.driveId, modell.item_id));
       if (!datei.ok) throw new Error(`SharePoint: ${await graphReason(datei)}`);
       // supabase-js liest nur diesen Typ als Binärdaten, `model/gltf-binary` als Text.
       return new Response(datei.body, { headers: { ...corsHeaders, "Content-Type": "application/octet-stream" } });

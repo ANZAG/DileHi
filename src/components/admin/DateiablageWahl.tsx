@@ -15,6 +15,8 @@ interface Status {
   website?: string;
   bibliothek?: string;
   ordner?: string;
+  /** Nimmt SharePoint grosse Dateien auch an, wenn Microsofts offene Adressen enden (April 2027)? */
+  grosseDateien?: { ok: boolean; fehler?: string };
 }
 
 /**
@@ -111,6 +113,12 @@ export default function DateiablageWahl({ storage, siteUrl, setze }: {
               </p>
             )}
           </div>
+          {status?.ok && status.grosseDateien?.ok === false && (
+            <p className="text-sm text-zustand-warnung break-words">
+              Ab April 2027 lassen sich Dateien über 10 MB so nicht mehr hochladen. Was zu tun ist, steht in der Anleitung
+              in Schritt 8. ({status.grosseDateien.fehler})
+            </p>
+          )}
           <SharePointAnleitung siteUrl={siteUrl} />
         </div>
       )}

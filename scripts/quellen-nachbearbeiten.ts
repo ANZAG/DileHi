@@ -944,22 +944,37 @@ async function markdownAblegen(q: Quelle, datei: string, texte: string[], unsich
     datum: new Date().toISOString().slice(0, 10),
     seiten: texte.map((text, i) => ({ text, unsicher: unsicher.has(i + 1) })),
   });
-  const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("neben-sitzung", { sourceId: q.id, endung: "md" });
-  await hochladen(uploadUrl, new TextEncoder().encode(md));
+  const ziel = await werkstatt<Hochladeauftrag>("neben-sitzung", { sourceId: q.id, endung: "md" });
+  await hochladen(ziel, new TextEncoder().encode(md));
 }
 
+/** Kopf `Authorization` für eine Adresse bei Microsoft; fehlt, wenn sie ohne gilt – dann lehnt Microsoft ihn ab. */
+const mitAnmeldung = (anmeldung?: string): Record<string, string> => (anmeldung ? { Authorization: anmeldung } : {});
+
+interface Hochladeauftrag {
+  uploadUrl: string;
+  anmeldung?: string;
+}
+
+interface Abholauftrag {
+  url: string;
+  anmeldung?: string;
+}
+
+const abholen = ({ url, anmeldung }: Abholauftrag) => fetch(url, { headers: mitAnmeldung(anmeldung) });
+
 /**
- * Hochladen in Stücken von 10 MiB (wie im Browser), ohne Anmeldung an die Hochladeadresse.
+ * Hochladen in Stücken von 10 MiB (wie im Browser).
  *
  * @returns Die Datei in SharePoint, wie Graph sie nach dem letzten Stück meldet.
  */
-async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<{ id: string; name: string }> {
+async function hochladen({ uploadUrl, anmeldung }: Hochladeauftrag, bytes: Uint8Array): Promise<{ id: string; name: string }> {
   const STUECK = 320 * 1024 * 32;
   for (let start = 0; start < bytes.length; start += STUECK) {
     const ende = Math.min(start + STUECK, bytes.length) - 1;
     const r = await fetch(uploadUrl, {
       method: "PUT",
-      headers: { "Content-Range": `bytes ${start}-${ende}/${bytes.length}` },
+      headers: { ...mitAnmeldung(anmeldung), "Content-Range": `bytes ${start}-${ende}/${bytes.length}` },
       body: bytes.subarray(start, ende + 1),
     });
     if (r.status === 200 || r.status === 201) return await r.json() as { id: string; name: string };
@@ -969,10 +984,10 @@ async function hochladen(uploadUrl: string, bytes: Uint8Array): Promise<{ id: st
 }
 
 /** Eine Datei holen, bei einem Aussetzer bis zu dreimal. */
-async function laden(url: string): Promise<Uint8Array> {
+async function laden(auftrag: Abholauftrag): Promise<Uint8Array> {
   for (let versuch = 1; ; versuch++) {
     try {
-      const r = await fetch(url);
+      const r = await abholen(auftrag);
       if (r.ok) return new Uint8Array(await r.arrayBuffer());
       if (r.status < 500 || versuch >= 3) throw new Error(`Herunterladen: ${r.status}`);
     } catch (err) {
@@ -1007,8 +1022,8 @@ async function buecherFertigstellen(): Promise<void> {
   for (const b of buecher) {
     console.log(`\nBuch fertigstellen: ${b.titel || b.id}`);
     try {
-      const { dateien } = await werkstatt<{ dateien: { name: string; url: string }[] }>("buch-dateien", { projekt: b.id });
-      const adressen = new Map(dateien.map((d) => [d.name, d.url]));
+      const { dateien } = await werkstatt<{ dateien: (Abholauftrag & { name: string })[] }>("buch-dateien", { projekt: b.id });
+      const adressen = new Map(dateien.map((d) => [d.name, d]));
       const stand = adressen.get("sitzung.json");
       if (!stand) throw new Error("Der Stand des Buches fehlt in der Sicherung.");
       const sitzung = JSON.parse(new TextDecoder().decode(await laden(stand))) as Sitzung;
@@ -1022,19 +1037,19 @@ async function buecherFertigstellen(): Promise<void> {
         if (!seiten.length) throw new Error("Das Buch hat keine Seiten.");
         const pdfSeiten: PdfSeite[] = [];
         for (const [i, s] of seiten.entries()) {
-          const url = adressen.get(`${s.bildId}.jpg`);
-          if (!url) {
+          const bild = adressen.get(`${s.bildId}.jpg`);
+          if (!bild) {
             throw new Error(`Seite ${i + 1} fehlt in der Sicherung. Gib das Buch auf dem Gerät noch einmal ab, auf dem diese Seite fotografiert wurde.`);
           }
-          pdfSeiten.push(geraeteseiteFuersPdf(await laden(url), s.breite, s.hoehe));
+          pdfSeiten.push(geraeteseiteFuersPdf(await laden(bild), s.breite, s.hoehe));
           if ((i + 1) % 100 === 0) console.log(`  ${i + 1} von ${seiten.length} Seiten geholt`);
         }
         const pdf = await pdfBauen(pdfSeiten, pdfAngaben(weiche, angaben, titel));
         console.log(`  PDF: ${seiten.length} Seiten, ${Math.round(pdf.length / 1e5) / 10} MB`);
-        const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("buch-hochladen", {
+        const ziel = await werkstatt<Hochladeauftrag>("buch-hochladen", {
           projekt: b.id, name: dateiname(titel), eingang: weiche.art === "eingang", epoch: "epoch" in weiche ? weiche.epoch : "",
         });
-        const item = await hochladen(uploadUrl, pdf);
+        const item = await hochladen(ziel, pdf);
         await werkstatt("buch-hochgeladen", { projekt: b.id, driveItemId: item.id });
       }
       const { sourceId } = await werkstatt<{ sourceId: string | null }>("buch-fertig", { projekt: b.id, weiche, titel });
@@ -1070,14 +1085,14 @@ async function austauschen(
   if (!neu) throw new Error(suche ? `Im Posteingang gibt es kein PDF „${suche}“.` : "Im Posteingang liegt kein PDF.");
   console.log(`Neue Seiten aus: ${neu.name}`);
 
-  const laden = async (url: string, datei: string) => {
-    const r = await fetch(url);
+  const laden = async (auftrag: Abholauftrag, datei: string) => {
+    const r = await abholen(auftrag);
     if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
     await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
   };
   const altDatei = join(ordner, "alt.pdf"), neuDatei = join(ordner, "neu.pdf");
-  await laden((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url, altDatei);
-  await laden((await werkstatt<{ url: string }>("eingang-download", { itemId: neu.id })).url, neuDatei);
+  await laden(await werkstatt<Abholauftrag>("download", { sourceId: q.id }), altDatei);
+  await laden(await werkstatt<Abholauftrag>("eingang-download", { itemId: neu.id }), neuDatei);
   const zahl = seitenZahl(neuDatei);
   if (zahl !== nummern.length) throw new Error(`Fotografiert sind ${zahl} Seiten, ersetzt werden sollten ${nummern.length} (${nummern.join(", ")}).`);
   const alt = await PDFDocument.load(readFileSync(altDatei), { updateMetadata: false });
@@ -1133,8 +1148,8 @@ async function austauschen(
     writeFileSync(join("neu", `${q.title.replace(/[^\p{L}\p{N} ._-]/gu, "_").slice(0, 80)}.pdf`), bytes);
     return;
   }
-  const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("ersetzen-sitzung", { sourceId: q.id });
-  await hochladen(uploadUrl, bytes);
+  const ziel = await werkstatt<Hochladeauftrag>("ersetzen-sitzung", { sourceId: q.id });
+  await hochladen(ziel, bytes);
   await werkstatt("ersetzt", { sourceId: q.id });
   await werkstatt("seiten-text", { sourceId: q.id, seiten: texte });
   await werkstatt("pruefung", { sourceId: q.id, nur: nummern, seiten: pruefung });
@@ -1249,8 +1264,8 @@ async function teileAblegen(q: Quelle, bytes: Uint8Array): Promise<void> {
   const teile = await inTeile(bytes);
   await werkstatt("teile-ordner", { sourceId: q.id });
   for (const { von, bis, bytes: teil } of teile) {
-    const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("teil-sitzung", { sourceId: q.id, von, bis });
-    await hochladen(uploadUrl, teil);
+    const ziel = await werkstatt<Hochladeauftrag>("teil-sitzung", { sourceId: q.id, von, bis });
+    await hochladen(ziel, teil);
   }
   await werkstatt("teile-fertig", { sourceId: q.id, vonGroesse: q.file_size });
   console.log(`  ${teile.length} Teile, der grösste ${(Math.max(...teile.map((t) => t.bytes.length)) / 1e6).toFixed(1)} MB`);
@@ -1262,14 +1277,14 @@ async function lesefassungenBauen(offen: Quelle[]): Promise<void> {
     console.log(`\n[Lesefassung ${n + 1}/${offen.length}] ${q.title}`);
     const datei = join(ordner, `${q.id}.pdf`);
     try {
-      const r = await fetch((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url);
+      const r = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: q.id }));
       if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
       const { bytes, zeile } = await lesefassungAus(datei);
       let itemId: string | undefined;
       if (bytes) {
-        const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("lesefassung-sitzung", { sourceId: q.id });
-        itemId = (await hochladen(uploadUrl, bytes)).id;
+        const ziel = await werkstatt<Hochladeauftrag>("lesefassung-sitzung", { sourceId: q.id });
+        itemId = (await hochladen(ziel, bytes)).id;
       }
       await werkstatt("lesefassung-fertig", { sourceId: q.id, itemId, vonGroesse: q.file_size });
       console.log(`  ${zeile}`);
@@ -1338,7 +1353,7 @@ async function main() {
     }
     const ordner = mkdtempSync(join(tmpdir(), "quellen-"));
     const datei = join(ordner, "alt.pdf");
-    const r = await fetch((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url);
+    const r = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: q.id }));
     await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
     const zahl = seitenZahl(datei);
     const texte = Array.from({ length: zahl }, (_, i) => pdfText(datei, i + 1));
@@ -1358,8 +1373,8 @@ async function main() {
     const bytes = await pdf.save();
     console.log(`  ${weg} verwaiste Objekte entfernt; ${Math.round((readFileSync(datei).length / 1e6) * 10) / 10} MB → ${Math.round((bytes.length / 1e6) * 10) / 10} MB`);
     console.log(`${q.title}: Titel „${a.titel ?? "–"}“, Autor „${a.autor ?? "–"}“, Thema „${thema || "–"}“, Zählung ${JSON.stringify(bereiche ?? "unverändert")}`);
-    const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("ersetzen-sitzung", { sourceId: q.id });
-    await hochladen(uploadUrl, bytes);
+    const ziel = await werkstatt<Hochladeauftrag>("ersetzen-sitzung", { sourceId: q.id });
+    await hochladen(ziel, bytes);
     await werkstatt("ersetzt", { sourceId: q.id });
     rmSync(ordner, { recursive: true, force: true });
     console.log("  ersetzt (neue Fassung; die alte bleibt im Versionsverlauf)");
@@ -1395,7 +1410,7 @@ async function main() {
     for (const [k, q] of auswahl.entries()) {
       const datei = join(ordner, "alt.pdf");
       try {
-        const r = await fetch((await werkstatt<{ url: string }>("download", { sourceId: q.id })).url);
+        const r = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: q.id }));
         await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
         const pdf = await PDFDocument.load(readFileSync(datei), { updateMetadata: false });
         const erzeuger = pdf.getCreator() ?? "";
@@ -1419,8 +1434,8 @@ async function main() {
           mkdirSync("neu", { recursive: true });
           writeFileSync(join("neu", `${q.title.replace(/[^\p{L}\p{N} ._-]/gu, "_").slice(0, 80)}.pdf`), bytes);
         } else {
-          const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("ersetzen-sitzung", { sourceId: q.id });
-          await hochladen(uploadUrl, bytes);
+          const ziel = await werkstatt<Hochladeauftrag>("ersetzen-sitzung", { sourceId: q.id });
+          await hochladen(ziel, bytes);
           await werkstatt("ersetzt", { sourceId: q.id });
         }
         geaendert++;
@@ -1479,8 +1494,7 @@ async function main() {
     for (const t of txt) {
       const basis = t.title.replace(/\.txt$/i, "").replace(/\s*\(OCR[^)]*\)\s*/i, "").trim().toLowerCase();
       const pdfs = alle.filter((q) => q.id !== t.id && /pdf/i.test(q.mime_type ?? q.file_name ?? "") && q.title.replace(/\.pdf$/i, "").replace(/-komprimiert$/i, "").trim().toLowerCase() === basis);
-      const { url } = await werkstatt<{ url: string }>("download", { sourceId: t.id });
-      const r = await fetch(url);
+      const r = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: t.id }));
       const text = Buffer.from(await r.arrayBuffer()).toString("utf8");
       const ff = (text.match(/\f/g) ?? []).length;
       const marken = text.match(/^[ \t]*(?:[-=#*]{2,}[ \t]*)?(?:Seite|Page|S\.|p\.)[ \t]*\d+[^\n]{0,20}$/gim) ?? [];
@@ -1489,7 +1503,7 @@ async function main() {
       console.log(`  Marken z. B.: ${marken.slice(0, 5).map((m) => JSON.stringify(m.trim())).join(" ")}`);
       for (const pdf of pdfs) {
         const d = join(ordner, `${pdf.id}.pdf`);
-        const rp = await fetch((await werkstatt<{ url: string }>("download", { sourceId: pdf.id })).url);
+        const rp = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: pdf.id }));
         await pipeline(Readable.fromWeb(rp.body as never), createWriteStream(d));
         console.log(`  PDF: ${pdf.title} (${pdf.id}), ${seitenZahl(d)} Seiten, Text in der Suche: ${pdf.textSeiten} Seiten`);
         rmSync(d, { force: true });
@@ -1545,8 +1559,7 @@ async function main() {
         await werkstatt("auftrag-erledigt", { sourceId: q.id });
         continue;
       }
-      const { url } = await werkstatt<{ url: string }>("download", { sourceId: q.id });
-      const r = await fetch(url);
+      const r = await abholen(await werkstatt<Abholauftrag>("download", { sourceId: q.id }));
       if (!r.ok || !r.body) throw new Error(`Herunterladen: ${r.status}`);
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
       let { bericht, texte, pdf, pruefung, unsicher, gelesen } = nurSuchtext
@@ -1575,8 +1588,8 @@ async function main() {
         copyFileSync(datei, join("neu", `${name}.original.pdf`));
       }
       if (pdf && (MODUS === "verbessern" || NACHTS) && bericht.ersetzen === "ja" && !bericht.fehler) {
-        const { uploadUrl } = await werkstatt<{ uploadUrl: string }>("ersetzen-sitzung", { sourceId: q.id });
-        await hochladen(uploadUrl, pdf);
+        const ziel = await werkstatt<Hochladeauftrag>("ersetzen-sitzung", { sourceId: q.id });
+        await hochladen(ziel, pdf);
         await werkstatt("ersetzt", { sourceId: q.id });
         if (texte.some((t) => t.trim())) await werkstatt("text", { sourceId: q.id, seiten: texte });
         console.log(`  ersetzt: ${bericht.megabyte} MB → ${bericht.neuMegabyte} MB`);

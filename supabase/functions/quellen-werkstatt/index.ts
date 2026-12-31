@@ -1,10 +1,11 @@
 import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
-  createUploadSession, dateiSpalten, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, INBOX, isInFolder, LESEFASSUNGEN,
-  lesefassungLoeschen, neuerOrdner, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, TEILE, type DriveItem, type SharePointTarget,
+  abholAuftrag, dateiSpalten, dateiZiel, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason,
+  hochladeAuftrag, INBOX, isInFolder, LESEFASSUNGEN, lesefassungLoeschen, neuerOrdner, ordnerZiel, quellenZiel, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, TEILE, type DriveItem, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
+import { hochladenPruefen, probeAdressen } from "../_shared/sharepointProbe.ts";
 import { Abweisung, bediene, corsHeadersMit, json as jsonAntwort } from "../_shared/http.ts";
 import { lesefassungFehlt, type LesefassungZeile } from "../_shared/lesefassung.ts";
 import { inPaketen, type SeiteMitText } from "../_shared/suchtext.ts";
@@ -261,6 +262,23 @@ bediene("quellen-werkstatt", async (req) => {
       return json({ ok: true });
     }
 
+    case "probe": {
+      const t = await target();
+      const { data: ablage } = await admin.from("library_settings").select("site_url").maybeSingle();
+      const [{ data: bild }, { data: buch }] = await Promise.all([
+        admin.from("library_images").select("item_id").ilike("path", "%.jpg").limit(1).maybeSingle(),
+        admin.from("sources").select("drive_item_id").eq("mime_type", "application/pdf").not("drive_item_id", "is", null)
+          .order("file_size", { ascending: false }).limit(1).maybeSingle(),
+      ]);
+      const bibliothek = ablage?.site_url ? await resolveTarget(ablage.site_url) : t;
+      return json({
+        hochladen: await hochladenPruefen(t),
+        adressen: bild && buch
+          ? await probeAdressen({ drive: bibliothek.driveId, item: bild.item_id }, { drive: t.driveId, item: buch.drive_item_id })
+          : null,
+      });
+    }
+
     case "offen": {
       const [{ data: quellen, error: e1 }, { count: seiten, error: e2 }, auftraege, buecher, klein] = await Promise.all([
         admin.from("sources").select("id, drive_item_id, file_name, mime_type, file_size").not("drive_item_id", "is", null),
@@ -314,10 +332,9 @@ bediene("quellen-werkstatt", async (req) => {
 
     case "download": {
       const q = await quelle();
-      const item = await fileInFolder(await target(), q.drive_item_id);
-      const url = item["@microsoft.graph.downloadUrl"];
-      if (!url) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
-      return json({ url, name: item.name, size: item.size ?? null });
+      const t = await target();
+      const item = await fileInFolder(t, q.drive_item_id);
+      return json({ ...await abholAuftrag(t, item), name: item.name, size: item.size ?? null });
     }
 
     case "text": {
@@ -336,11 +353,7 @@ bediene("quellen-werkstatt", async (req) => {
       const t = await target();
       await fileInFolder(t, q.drive_item_id);
       // Dieselbe Datei (gleiche Kennung): SharePoint legt eine neue Fassung an.
-      const s = await graphJson<{ uploadUrl: string }>(
-        `/drives/${t.driveId}/items/${encodeURIComponent(q.drive_item_id)}/createUploadSession`,
-        { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
-      );
-      return json({ uploadUrl: s.uploadUrl });
+      return json(await hochladeAuftrag(dateiZiel(t, q.drive_item_id)));
     }
 
     case "ersetzt": {
@@ -356,21 +369,15 @@ bediene("quellen-werkstatt", async (req) => {
       const t = await target();
       const bisher = await lesefassungVon(admin, q.id);
       if (bisher) {
-        const r = await graph(`/drives/${t.driveId}/items/${encodeURIComponent(bisher)}/createUploadSession`, {
-          method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }),
-        });
-        if (r.ok) return json({ uploadUrl: (await r.json() as { uploadUrl: string }).uploadUrl });
+        const r = await graph(`/drives/${t.driveId}/items/${encodeURIComponent(bisher)}?$select=id`);
+        if (r.ok) return json(await hochladeAuftrag(dateiZiel(t, bisher)));
         // 404: in SharePoint von Hand gelöscht – dann eine neue anlegen.
         if (r.status !== 404) throw new Error(`SharePoint: ${await graphReason(r)}`);
       }
       await ensureFolder(t);
       const ordner = await ensureFolder(t, LESEFASSUNGEN, FOLDER);
       const name = `${quellenName(q.title)} (kleine Fassung).pdf`;
-      const s = await graphJson<{ uploadUrl: string }>(
-        `/drives/${t.driveId}/items/${encodeURIComponent(ordner.id)}:/${encodeURIComponent(name)}:/createUploadSession`,
-        { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) }
-      );
-      return json({ uploadUrl: s.uploadUrl });
+      return json(await hochladeAuftrag(ordnerZiel(t, ordner.id, name, "rename")));
     }
 
     case "lesefassung-fertig": {
@@ -419,11 +426,7 @@ bediene("quellen-werkstatt", async (req) => {
       if (!ordner || !Number.isInteger(von) || !Number.isInteger(bis) || von < 1 || bis < von) throw new Error("Es fehlen Ordner oder Seiten.");
       const nummer = (n: number) => String(n).padStart(3, "0");
       const name = `${quellenName(q.title)}, PDF-Seiten ${nummer(von)}-${nummer(bis)}.pdf`;
-      const s = await graphJson<{ uploadUrl: string }>(
-        `/drives/${t.driveId}/items/${encodeURIComponent(ordner)}:/${encodeURIComponent(name)}:/createUploadSession`,
-        { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
-      );
-      return json({ uploadUrl: s.uploadUrl });
+      return json(await hochladeAuftrag(ordnerZiel(t, ordner, name, "replace")));
     }
 
     case "teile-fertig": {
@@ -477,9 +480,7 @@ bediene("quellen-werkstatt", async (req) => {
       const t = await target();
       const item = await graphJson<DriveItem>(`/drives/${t.driveId}/items/${encodeURIComponent(String(body.itemId ?? ""))}`);
       if (!isInFolder(item.parentReference?.path, INBOX)) throw new Error("Diese Datei liegt nicht im Posteingang.");
-      const url = item["@microsoft.graph.downloadUrl"];
-      if (!url) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
-      return json({ url, name: item.name });
+      return json({ ...await abholAuftrag(t, item), name: item.name });
     }
 
     case "seiten-text": {
@@ -521,11 +522,7 @@ bediene("quellen-werkstatt", async (req) => {
       const ordner = item.parentReference?.id;
       if (!ordner || !item.name) throw new Error("Der Ordner der Datei ist unbekannt.");
       const name = item.name.replace(/\.[^.]+$/, "") + "." + endung;
-      const s = await graphJson<{ uploadUrl: string }>(
-        `/drives/${t.driveId}/items/${encodeURIComponent(ordner)}:/${encodeURIComponent(name)}:/createUploadSession`,
-        { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
-      );
-      return json({ uploadUrl: s.uploadUrl, name });
+      return json({ ...await hochladeAuftrag(ordnerZiel(t, ordner, name, "replace")), name });
     }
 
     case "buecher": {
@@ -535,7 +532,10 @@ bediene("quellen-werkstatt", async (req) => {
 
     case "buch-dateien": {
       const b = await buch();
-      return json({ dateien: await scanDateien(await target(), b.id) });
+      const t = await target();
+      const dateien = [];
+      for (const item of await scanDateien(t, b.id)) dateien.push({ ...await abholAuftrag(t, item), name: item.name });
+      return json({ dateien });
     }
 
     case "buch-hochladen": {
@@ -545,7 +545,7 @@ bediene("quellen-werkstatt", async (req) => {
       const t = await target();
       const eingang = body.eingang === true;
       await ensureFolder(t, eingang ? INBOX : FOLDER);
-      return json({ uploadUrl: await createUploadSession(t, String(body.epoch ?? ""), name, eingang) });
+      return json(await hochladeAuftrag(quellenZiel(t, String(body.epoch ?? ""), name, eingang)));
     }
 
     case "buch-hochgeladen": {

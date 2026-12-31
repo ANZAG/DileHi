@@ -1,23 +1,23 @@
 import { angemeldet, requireMember, requirePermission } from "../_shared/authz.ts";
 import type { SupabaseClient } from "../_shared/datenbank.ts";
 import {
-  createUploadSession, dateiSpalten, deleteFile, ensureFolder, fileInFolder, FOLDER, INBOX, lesefassungLoeschen, listUnsorted,
-  missingSecrets, moveIntoCollection, previewUrl, resolveTarget, sameSite, SCANNER, scanDateien, scanHochladeAdresse,
-  scanOrdnerLoeschen, SICHERUNGEN, uploadBytes, type DriveItem,
+  abholAdresse, dateiSpalten, deleteFile, ensureFolder, fileInFolder, FOLDER, graphReason, hochladeAdresse, hochladenAmStueck,
+  INBOX, lesefassungLoeschen, listUnsorted, missingSecrets, moveIntoCollection, previewUrl, quellenZiel, resolveTarget, sameSite,
+  SCANNER, scanDateien, scanOrdnerLoeschen, scanZiel, SICHERUNGEN, wirdDurchgereicht, type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
 import { lesefassungGilt } from "../_shared/lesefassung.ts";
+import { hochladenPruefen } from "../_shared/sharepointProbe.ts";
 
 /**
  * Die Dateien der Quellensammlung in SharePoint.
  *
- * Die Datei selbst läuft nie durch diese Funktion: Hochgeladen wird vom
- * Browser direkt zu Microsoft (über eine Hochladeadresse, die diese Funktion
- * besorgt), heruntergeladen über eine Adresse, die nur Minuten gilt. Hier
- * wird nur geprüft, wer was darf, und die Quelle in der Datenbank gepflegt.
- * Deshalb spielen weder Dateigrösse noch Laufzeitgrenzen der Edge Functions
- * eine Rolle – bis auf „move", das eine Datei aus dem Supabase-Speicher
- * herüberträgt und dort nur Dateien bis 25 MB findet.
+ * Die Datei selbst läuft nie durch diese Funktion: Hoch- und heruntergeladen
+ * wird über eine Adresse, die sie ausstellt und die nur kurz gilt – bei
+ * Microsoft oder bei der Funktion `datei` (`wirdDurchgereicht`). Hier wird nur
+ * geprüft, wer was darf, und die Quelle in der Datenbank gepflegt. Deshalb
+ * spielt die Dateigrösse keine Rolle – bis auf „move", das eine Datei aus dem
+ * Supabase-Speicher herüberträgt und dort nur Dateien bis 25 MB findet.
  *
  * Wer was darf, entscheiden dieselben Regeln wie für die Tabelle `sources`:
  * sehen und hochladen alle Mitglieder, löschen und ändern nur, wer die Quelle
@@ -25,14 +25,16 @@ import { lesefassungGilt } from "../_shared/lesefassung.ts";
  * `system.integrations`.
  *
  * Aktionen (POST, JSON mit `action`):
- *   status          Ist SharePoint erreichbar? Für die Verwaltung.
+ *   status          Ist SharePoint erreichbar, und nimmt es auch ohne offene
+ *                   Adressen grosse Dateien an? Für die Verwaltung.
  *   settings        Ablage umschalten und Website eintragen.
  *   upload-session  Hochladeadresse für eine neue Datei (mit `inbox: true` in
  *                   den Posteingang, sonst in die Quellensammlung).
  *   register        Die hochgeladene Datei als Quelle anlegen.
  *   attach          Eine hochgeladene Datei an eine bestehende Quelle hängen.
  *   download-url    Adresse zum Ansehen oder Herunterladen.
- *   preview-url     Vorschau zum Einbetten, blättert seitenweise.
+ *   preview-url     Vorschau zum Einbetten in `url` oder, wenn durchgereicht
+ *                   wird, in `pdf` die Datei für die eigene Anzeige.
  *                   Beide nehmen mit `lesefassung: true` die kleinere Fassung
  *                   fürs Handy, solange sie zum Original passt.
  *   delete          Quelle löschen, die Datei geht in den Papierkorb der Website.
@@ -114,7 +116,8 @@ bediene("sharepoint-files", async (req) => {
       try {
         const t = await resolveTarget(zuPruefen);
         await ensureFolder(t);
-        return json({ ok: true, website: t.siteName, bibliothek: t.driveName, ordner: FOLDER });
+        const grosse = await hochladenPruefen(t);
+        return json({ ok: true, website: t.siteName, bibliothek: t.driveName, ordner: FOLDER, grosseDateien: grosse });
       } catch (err) {
         return json({ ok: false, fehler: fehlertext(err) });
       }
@@ -150,8 +153,8 @@ bediene("sharepoint-files", async (req) => {
       // den Posteingang; dort ordnet ihn der Eingangskorb später zu.
       const inbox = body.inbox === true;
       await ensureFolder(t, inbox ? INBOX : FOLDER);
-      const uploadUrl = await createUploadSession(t, String(body.epoch ?? ""), fileName, inbox);
-      return json({ uploadUrl });
+      const groesse = Number(body.size) || Infinity;
+      return json({ uploadUrl: await hochladeAdresse(quellenZiel(t, String(body.epoch ?? ""), fileName, inbox), groesse) });
     }
 
     case "register": {
@@ -182,15 +185,22 @@ bediene("sharepoint-files", async (req) => {
 
     case "download-url": {
       const itemId = await dateiDerQuelle();
-      const item = await fileInFolder(await target(), itemId);
-      const downloadUrl = item["@microsoft.graph.downloadUrl"];
-      if (!downloadUrl) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
-      return json({ url: downloadUrl, name: item.name, mimeType: item.file?.mimeType ?? null, size: item.size ?? null });
+      const t = await target();
+      const item = await fileInFolder(t, itemId);
+      const url = await abholAdresse(t, item, body.ansehen !== true);
+      if (!url) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
+      return json({
+        url, name: item.name, mimeType: item.file?.mimeType ?? null, size: item.size ?? null, inStuecken: wirdDurchgereicht(),
+      });
     }
 
     case "preview-url": {
       const itemId = await dateiDerQuelle();
-      return json({ url: await previewUrl(await target(), itemId) });
+      const t = await target();
+      if (!wirdDurchgereicht()) return json({ url: await previewUrl(t, itemId) });
+      const item = await fileInFolder(t, itemId);
+      if (!istPdf(item)) throw new Abweisung("Diese Dateiart zeigt die Seite nicht an.", 415);
+      return json({ pdf: { adresse: await abholAdresse(t, item), groesse: item.size ?? 0 } });
     }
 
     case "delete": {
@@ -280,14 +290,21 @@ bediene("sharepoint-files", async (req) => {
       await ensureFolder(t, SCANNER);
       await ensureFolder(t, projekt, SCANNER);
       const urls: Record<string, string> = {};
-      for (const n of namen) urls[n] = await scanHochladeAdresse(t, projekt, n);
+      // Fotos und Seiten schickt der Scanner immer in einem Stück.
+      for (const n of namen) urls[n] = await hochladeAdresse(scanZiel(t, projekt, n), 0);
       return json({ urls });
     }
 
     case "scan-dateien": {
       const projekt = await eigenesBuch();
       const namen = Array.isArray(body.namen) ? scanNamen(50) : undefined;
-      return json({ dateien: await scanDateien(await target(), projekt, namen) });
+      const t = await target();
+      const dateien = [];
+      for (const item of await scanDateien(t, projekt, namen)) {
+        const url = await abholAdresse(t, item);
+        if (url) dateien.push({ name: item.name, size: item.size ?? 0, url });
+      }
+      return json({ dateien });
     }
 
     case "scan-loeschen": {
@@ -303,6 +320,8 @@ bediene("sharepoint-files", async (req) => {
   }
 });
 
+const istPdf = (item: DriveItem) => (item.file?.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(item.name);
+
 /**
  * Bestellt für eine zugeordnete PDF-Datei das Lesen beim Server (Modus
  * auftraege von „Quellen nachbearbeiten“), nur für den Suchtext. Hat ein
@@ -310,8 +329,7 @@ bediene("sharepoint-files", async (req) => {
  * auch die Textebene im PDF.
  */
 async function lesenBestellen(admin: SupabaseClient, item: DriveItem, wer: string): Promise<void> {
-  const pdf = (item.file?.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(item.name);
-  if (!pdf) return;
+  if (!istPdf(item)) return;
   const { error } = await admin.from("source_text_jobs")
     .upsert({ file_key: item.id, created_by: wer, nur_suchtext: true }, { onConflict: "file_key", ignoreDuplicates: true });
   // Die Zuordnung steht schon; ohne Auftrag lässt sich der Text noch von Hand lesen.
@@ -365,8 +383,9 @@ async function moveOne(
 
   const name = source.file_path.split("/").pop()!.replace(/^\d+_/, "");
   await ensureFolder(target);
-  const uploadUrl = await createUploadSession(target, source.epoch ?? "", name);
-  const item = await uploadBytes(uploadUrl, new Uint8Array(await blob.arrayBuffer()));
+  const antwort = await hochladenAmStueck(quellenZiel(target, source.epoch ?? "", name), new Uint8Array(await blob.arrayBuffer()));
+  if (!antwort.ok) throw new Error(`Hochladen nach SharePoint: ${await graphReason(antwort)}`);
+  const item = await antwort.json() as DriveItem;
 
   const { error: updateError } = await admin.from("sources")
     .update({ ...dateiSpalten(item), file_path: null, file_missing: false })
