@@ -371,6 +371,10 @@ Stücks. Auf der Tafel und an jeder Fundstelle, die sie nennt, erscheint dann
   eingebettet, fremde Adressen werden nicht geladen. Keine Kompression mit
   Draco, Meshopt oder KTX2; die Anzeige kann sie nicht lesen. Möglichst unter
   5 MB.
+- **Farben:** `baseColorFactor` ist im GLB linear, nicht sRGB. Wer einen Farbwert
+  wie `#C49862` nur durch 255 teilt (so schreibt es auch trimesh), bekommt ein
+  ausgeblichenes Modell. Je Kanal `c = Wert / 255` umrechnen:
+  `c / 12.92` bis 0,04045, sonst `((c + 0.055) / 1.055) ** 2.4`.
 
 ## 6 Einpflegen
 

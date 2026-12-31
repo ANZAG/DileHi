@@ -1,5 +1,5 @@
 import {
-  ACESFilmicToneMapping, Box3, DirectionalLight, LoadingManager, Material, MathUtils, Mesh, PMREMGenerator, PerspectiveCamera,
+  Box3, DirectionalLight, LoadingManager, Material, MathUtils, Mesh, NeutralToneMapping, PMREMGenerator, PerspectiveCamera,
   Scene, Sphere, Texture, Vector3, WebGLRenderer, type Object3D, type WebGLRenderTarget,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -21,6 +21,12 @@ const BLICK = new Vector3(0.55, 0.45, 1).normalize();
 const BLICKWINKEL = 35;
 const LUFT = 1.05;
 const ZOOMSCHRITT = 0.8;
+/**
+ * Zusammen so hell, dass eine Fläche im Bild etwa die Farbe zeigt, die im Modell
+ * steht. Mehr Licht bleicht Holz aus und lässt Weisses im hellen Grund verschwinden.
+ */
+const RAUMLICHT = 0.43;
+const KAMERALICHT = 1.3;
 
 /**
  * Ein Modell muss alles in seiner Datei tragen. Verweist es auf eine Adresse,
@@ -65,16 +71,17 @@ export async function zeigeModell(flaeche: HTMLElement, datei: ArrayBuffer): Pro
 
   const zeichner = new WebGLRenderer({ antialias: true, alpha: true });
   zeichner.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-  zeichner.toneMapping = ACESFilmicToneMapping;
+  zeichner.toneMapping = NeutralToneMapping;
   zeichner.domElement.className = "block h-full w-full";
   flaeche.append(zeichner.domElement);
 
   const szene = new Scene();
+  szene.environmentIntensity = RAUMLICHT;
   modell.position.sub(mitte);
   szene.add(modell);
 
   const kamera = new PerspectiveCamera(BLICKWINKEL, 1, radius / 100, radius * 100);
-  const licht = new DirectionalLight(0xffffff, 1.5);
+  const licht = new DirectionalLight(0xffffff, KAMERALICHT);
   licht.position.set(-1, 1.5, 1);
   kamera.add(licht);
   szene.add(kamera);
