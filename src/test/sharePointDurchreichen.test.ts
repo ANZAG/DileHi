@@ -3,7 +3,7 @@ import { generateKeyPairSync, verify } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { fahrscheinAdresse, fahrscheinPruefen } from "../../supabase/functions/_shared/fahrschein";
 import {
-  abholAdresse, abholAuftrag, CHUNK, hochladeAdresse, hochladeAuftrag, ohneTempauth, quellenZiel, wirdDurchgereicht,
+  abholAdresse, abholAuftrag, CHUNK, hochladeAdresse, hochladeAuftrag, ohneTempauth, quellenZiel, stueckHochladen, wirdDurchgereicht,
 } from "../../supabase/functions/_shared/sharepoint";
 import { ladeInStuecken } from "@/lib/sharePointFiles";
 
@@ -157,6 +157,18 @@ describe("Hochladen", () => {
 
   it("sagt ohne Zertifikat gleich, wohin mit einer grossen Datei", async () => {
     await expect(hochladeAdresse(quellenZiel(ZIEL, "wk1", "Codex.pdf"), CHUNK + 1)).rejects.toThrow(/Posteingang/);
+  });
+
+  it("nennt eine fehlende Berechtigung und versucht es nach der Zustimmung neu", async () => {
+    umgebung.SHAREPOINT_ZERTIFIKAT = ZERTIFIKAT;
+    const sitzung = "https://ohne-rechte.sharepoint.com/sitzung";
+    const zugang = (inhalt: object) => `k.${Buffer.from(JSON.stringify(inhalt)).toString("base64url")}.u`;
+    let rechte: object = {};
+    vi.stubGlobal("fetch", vi.fn(async (url: string) =>
+      url.includes("login.") ? Response.json({ access_token: zugang(rechte), expires_in: 3600 }) : new Response(null, { status: 202 })));
+    await expect(stueckHochladen(sitzung, "bytes 0-0/1", new Uint8Array(1))).rejects.toThrow("Sites.Selected");
+    rechte = { roles: ["Sites.Selected"] };
+    expect((await stueckHochladen(sitzung, "bytes 0-0/1", new Uint8Array(1))).status).toBe(202);
   });
 
   it("reicht grosse Dateien stückweise weiter, ausgewiesen mit dem Zertifikat", async () => {

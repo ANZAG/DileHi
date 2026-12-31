@@ -141,9 +141,29 @@ async function zugangFuer(dienst: string, ausweis: () => Promise<Record<string, 
     throw new Error(`Anmeldung bei Microsoft fehlgeschlagen: ${await graphReason(resp)}`);
   }
   const data = await resp.json();
+  // Vor dem Merken: Sonst gälte ein Schlüssel ohne Rechte noch eine Stunde
+  // weiter, nachdem die Zustimmung erteilt ist.
+  if (!hatRechte(data.access_token)) {
+    const wo = dienst.includes("graph.microsoft.com") ? "Microsoft Graph" : "SharePoint";
+    throw new Error(`Der App fehlt bei „${wo}“ die Anwendungsberechtigung „Sites.Selected“ mit Administratorzustimmung.`);
+  }
   // Eine Minute Luft, damit kein Aufruf mit einem gerade ablaufenden Schlüssel startet.
   schluessel.set(dienst, { value: data.access_token, until: Date.now() + (Number(data.expires_in) - 60) * 1000 });
   return data.access_token;
+}
+
+/**
+ * Stehen im Zugangsschlüssel Anwendungsrechte? Microsoft stellt ihn auch ohne
+ * aus; der Dienst meldet dann nur, die Anmeldung sei fehlgeschlagen.
+ */
+function hatRechte(zugang: string): boolean {
+  try {
+    const inhalt = JSON.parse(atob(zugang.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Array.isArray(inhalt.roles) && inhalt.roles.length > 0;
+  } catch {
+    // Nicht lesbar heisst nicht, dass Rechte fehlen; das entscheidet der Dienst.
+    return true;
+  }
 }
 
 const anmeldeAdresse = () => `https://login.microsoftonline.com/${tenantId()}/oauth2/v2.0/token`;
