@@ -7,11 +7,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import {
   BildAnsicht, KartenZeile, Rahmen, RechteAbzeichen, Text,
 } from "@/components/bibliothek/Bausteine";
+import { Modellknopf } from "@/components/bibliothek/Modellknopf";
 import {
   useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
 import { useBibliotheksrechte } from "@/hooks/useBibliothek";
-import { DATIERUNG, LAGE, RECHTE, kartenZahl, type Rechte, type Bild } from "@/lib/bibliothek";
+import { DATIERUNG, LAGE, RECHTE, kartenZahl, modelleVon, type Rechte, type Bild } from "@/lib/bibliothek";
 import { bibliothekSchluessel, ladeQuellensammlungKurz, verknuepfeQuelle } from "@/daten/bibliothek";
 import { epochenSchluessel, ladeAlleEpochenquellen } from "@/daten/epochen";
 import { Auswahl } from "@/components/ui/auswahl";
@@ -281,6 +282,7 @@ export function BibliothekTafel() {
 
   const zitierend = karten.filter((k) => verweise.some((v) => v.plate_id === t.id && v.card_id === k.id));
   const datei = t.file ? (t.file.includes("/") ? t.file : `${t.presentation_id}/${t.file}`) : null;
+  const modelle = modelleVon(t, bilder);
 
   return (
     <Rahmen
@@ -289,7 +291,12 @@ export function BibliothekTafel() {
       untertitel={<span className="font-mono">Bildtafel {t.id}</span>}
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
-        {datei && <BildAnsicht pfad={datei} bild={bilder.get(datei)} vorschau alt={t.title} />}
+        {(datei || modelle.length > 0) && (
+          <div className="space-y-3">
+            {datei && <BildAnsicht pfad={datei} bild={bilder.get(datei)} vorschau alt={t.title} />}
+            <Modellknopf modelle={modelle} titel={t.title} />
+          </div>
+        )}
         <dl className="grid gap-x-4 gap-y-2 sm:grid-cols-[auto_1fr]">
           <Angabe label="Objekt">{t.object}</Angabe>
           <Angabe label="Datierung">{t.dating}</Angabe>

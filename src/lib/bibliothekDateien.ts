@@ -60,16 +60,23 @@ export function artVon(pfad: string): Art | null {
   } as const)[ordner[i] as "darstellungen"];
 }
 
-const BILDENDUNG = /\.(jpe?g|png|webp|gif)$/i;
+const MODELLENDUNG = /\.glb$/i;
+const DATEIENDUNG = /\.(jpe?g|png|webp|gif|glb)$/i;
+
+/** Ob ein Bildpfad auf ein 3D-Modell zeigt. */
+export const istModell = (pfad: string) => MODELLENDUNG.test(pfad);
+
+/** Ab hier dauert das Laden am Lagerplatz spürbar. */
+const MODELL_HINWEIS_MB = 5;
 
 /**
- * Wie ein Bild in den Kopfdaten heisst: `bilder/becher-2018/s29.jpg` wird
+ * Wie ein Bild oder 3D-Modell in den Kopfdaten heisst: `bilder/becher-2018/s29.jpg` wird
  * `becher-2018/s29.jpg`. Was nicht unter bilder/<ordner>/ liegt, ergibt null.
  */
 export function bildpfadVon(pfad: string): string | null {
   const teile = pfad.replace(/\\/g, "/").split("/").filter(Boolean);
   const i = teile.lastIndexOf("bilder");
-  if (i < 0 || teile.length !== i + 3 || !BILDENDUNG.test(teile[i + 2])) return null;
+  if (i < 0 || teile.length !== i + 3 || !DATEIENDUNG.test(teile[i + 2])) return null;
   if (teile[i + 1].startsWith("_")) return null;
   return `${teile[i + 1]}/${teile[i + 2]}`;
 }
@@ -108,7 +115,7 @@ const kennungVon = (e: Eintrag) => String(e.daten.id ?? e.daten.slug ?? "");
 
 /**
  * Sortiert den Ordnerinhalt zum Einspielen: Einträge in der richtigen
- * Reihenfolge, Bilder als Zeilen für library_images, dazu was nicht lesbar ist.
+ * Reihenfolge, Bilder und 3D-Modelle als Zeilen für library_images, dazu was nicht lesbar ist.
  * Eine doppelte Kennung gilt als Fehler, sonst gewänne zufällig die zuletzt
  * gelesene Datei.
  */
@@ -188,6 +195,8 @@ export interface Bestand {
   darstellungen: { id: string; levels: string[]; roles: { id: string }[] }[];
   /** Bildpfade im Ordner oder in der Bibliothek – für `bild` der Darstellung. */
   bilder?: string[];
+  /** Die 3D-Modelle im Ordner – für `modelle` der Bildtafeln. */
+  modelle?: Pick<BildZeile, "path" | "size">[];
 }
 
 const liste = (v: unknown): string[] =>
@@ -195,6 +204,12 @@ const liste = (v: unknown): string[] =>
 
 interface Knoten { id?: unknown; ebene?: unknown; stufe?: unknown; belege?: unknown; kinder?: unknown }
 const knotenListe = (v: unknown): Knoten[] => (Array.isArray(v) ? (v as Knoten[]) : []);
+
+/** Die Pfade der 3D-Modelle, die eine Bildtafel in den Kopfdaten nennt. */
+const modellpfade = ({ daten }: Eintrag): string[] =>
+  (Array.isArray(daten.modelle) ? (daten.modelle as { datei?: unknown }[]) : [])
+    .filter((m) => m?.datei)
+    .map((m) => `${String(daten.darstellung ?? "")}/${String(m.datei)}`);
 
 /**
  * Sammelt Verweise, die ins Leere zeigen, und Abweichungen vom Standard.
@@ -209,6 +224,8 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
   const themen = new Set([...bestand.themen, ...ids("thema")]);
   const darstellungen = new Map(bestand.darstellungen.map((d) => [d.id, { levels: d.levels, rollen: d.roles.map((r) => r.id) }]));
   const bilder = bestand.bilder ? new Set(bestand.bilder) : null;
+  const imOrdner = bestand.modelle ? new Set(bestand.modelle.map((m) => m.path)) : null;
+  const genannteModelle = new Set<string>();
   for (const e of eintraege.filter((x) => x.art === "darstellung")) {
     darstellungen.set(kennungVon(e), {
       levels: liste(e.daten.ebenen),
@@ -300,6 +317,20 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
     } else if (e.art === "bild") {
       const zeigt = Array.isArray(e.daten.zeigt) ? (e.daten.zeigt as { thema?: unknown }[]) : [];
       fehlend("Themenseite", "zeigt.thema", zeigt.map((z) => String(z?.thema ?? "")).filter(Boolean), themen, e);
+      for (const pfad of modellpfade(e)) {
+        genannteModelle.add(pfad);
+        if (imOrdner && !imOrdner.has(pfad)) melden(e, `modelle: ${pfad} liegt nicht im Ordner bilder/.`);
+      }
+    }
+  }
+  for (const { path, size } of bestand.modelle ?? []) {
+    const datei = `bilder/${path}`;
+    if (!genannteModelle.has(path)) {
+      meldungen.push({ datei, meldung: "Das 3D-Modell steht auf keiner Bildtafel unter „modelle“ und ist deshalb nirgends zu sehen." });
+    }
+    const mb = size / 1_000_000;
+    if (mb > MODELL_HINWEIS_MB) {
+      meldungen.push({ datei, meldung: `Das 3D-Modell hat ${mb.toFixed(1).replace(".", ",")} MB; unter ${MODELL_HINWEIS_MB} MB lädt es auch unterwegs.` });
     }
   }
   return meldungen;

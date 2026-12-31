@@ -2399,6 +2399,7 @@ export type Database = {
           dating_origin: string | null
           file: string | null
           id: string
+          models: Json
           not_readable: string | null
           object: string | null
           presentation_id: string
@@ -2420,6 +2421,7 @@ export type Database = {
           dating_origin?: string | null
           file?: string | null
           id: string
+          models?: Json
           not_readable?: string | null
           object?: string | null
           presentation_id: string
@@ -2441,6 +2443,7 @@ export type Database = {
           dating_origin?: string | null
           file?: string | null
           id?: string
+          models?: Json
           not_readable?: string | null
           object?: string | null
           presentation_id?: string

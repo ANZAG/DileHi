@@ -161,6 +161,39 @@ describe("Einspielen", () => {
     await expect(einspielen("bild", { ...TAFEL, id: "TST-T9", rechte_status: "egal" })).rejects.toThrow(/rechte_status/);
   });
 
+  describe("3D-Modelle einer Bildtafel", () => {
+    const modelle = async () =>
+      (await zeilen<{ models: unknown }>("select models from public.library_plates where id = 'TST-T1'"))[0].models;
+    const mit = (...liste: unknown[]) => einspielen("bild", { ...TAFEL, modelle: liste });
+
+    it("stehen in der Reihenfolge der Datei, ein einzelnes heisst sonst wie die Tafel", async () => {
+      expect(await modelle()).toEqual([]);
+      await mit({ datei: "T1_m2.glb", titel: "Zu" }, { datei: "T1_m1.glb", titel: "Offen" });
+      expect(await modelle()).toEqual([{ datei: "T1_m2.glb", titel: "Zu" }, { datei: "T1_m1.glb", titel: "Offen" }]);
+      await mit({ datei: "T1_m1.glb" });
+      expect(await modelle()).toEqual([{ datei: "T1_m1.glb", titel: TAFEL.titel }]);
+    });
+
+    it("hinterlassen nur bei einer Änderung etwas im Verlauf und verschwinden mit dem Eintrag", async () => {
+      await mit({ datei: "T1_m1.glb" });
+      const vorher = await verlauf("TST-T1");
+      await mit({ datei: "T1_m1.glb" });
+      expect(await verlauf("TST-T1")).toBe(vorher);
+      await einspielen("bild", { ...TAFEL, modelle: null });
+      expect(await verlauf("TST-T1")).toBe(vorher + 1);
+      expect(await modelle()).toEqual([]);
+    });
+
+    it("brauchen den Namen ihrer Tafel und bei mehreren einen Titel", async () => {
+      for (const datei of ["T2_m1.glb", "T1.glb", "T1_m0.glb", "TST/T1_m1.glb", "../T1_m1.glb", "T1_m1.jpg", undefined]) {
+        await expect(mit({ datei }), String(datei)).rejects.toThrow(/heisst T1_m1\.glb/);
+      }
+      await expect(mit({ datei: "T1_m1.glb", titel: "Offen" }, { datei: "T1_m2.glb" })).rejects.toThrow(/titel/);
+      await expect(mit({ datei: "T1_m1.glb", titel: "a" }, { datei: "T1_m1.glb", titel: "b" })).rejects.toThrow(/zweimal/);
+      await expect(einspielen("bild", { ...TAFEL, modelle: "T1_m1.glb" })).rejects.toThrow(/Liste/);
+    });
+  });
+
   it("schreibt bei unveränderter Einspielung nichts in den Verlauf", async () => {
     const vorher = await verlauf("TST-0042");
     await einspielen("karte", karte(), "**Einschränkung:** Vorkriegsstand.");

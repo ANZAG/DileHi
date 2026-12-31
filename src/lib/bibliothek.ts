@@ -117,15 +117,35 @@ export interface Tafel {
   dating_origin: string | null;
   situation: string | null;
   shows: { thema: string; merkmal: string; anzahl?: number }[];
+  /** 3D-Modelle, in Anzeigereihenfolge; `datei` ohne Ordner. */
+  models: { datei: string; titel: string }[];
   as_of: string | null;
   body: string | null;
 }
 
-/** Ein Bild aus dem Ordner der Bibliothek in SharePoint. */
+/** Ein Bild oder 3D-Modell aus dem Ordner der Bibliothek in SharePoint. */
 export interface Bild {
   path: string;
   width: number | null;
   height: number | null;
+}
+
+/** Ein 3D-Modell, das sich ansehen lässt. */
+export interface Modell {
+  pfad: string;
+  titel: string;
+}
+
+/**
+ * Die ansehbaren 3D-Modelle einer Tafel.
+ *
+ * @param verzeichnet Was dieser Person offensteht. Ein Modell, das im Ordner
+ *   noch fehlt oder das ein Gast nicht sehen darf, steht nicht darin.
+ */
+export function modelleVon(tafel: Pick<Tafel, "presentation_id" | "models">, verzeichnet: ReadonlyMap<string, Bild>): Modell[] {
+  return (tafel.models ?? [])
+    .map((m) => ({ pfad: `${tafel.presentation_id}/${m.datei}`, titel: m.titel }))
+    .filter((m) => verzeichnet.has(m.pfad));
 }
 
 /** Wo der Browser ein Bild holt: die ganze Datei und eine Vorschau mit 800 px. */

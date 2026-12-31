@@ -88,6 +88,9 @@ SharePoint führt dabei einen Versionsverlauf je Datei.
   Adressen, die die Edge Function `library-files` ausstellt und die nur Minuten
   gelten. Seitenbilder erscheinen zuerst als Vorschau mit 800 px, die
   SharePoint selbst erzeugt; die ganze Datei lädt, wer das Bild öffnet.
+- **3D-Modelle** bleiben ebenso in SharePoint und stehen auch in
+  `library_images`. Ihre Datei reicht `library-files` selbst durch, erst wenn
+  jemand das Modell öffnet und nach derselben Prüfung der Rechte.
 - **Nichts davon steht im Repository oder im Build.** Was im Build steckt,
   liegt ohne Anmeldung auf dem Webspace und ist per Adresse abrufbar, auch
   wenn die Seite in der App hinter dem Login liegt.
@@ -111,6 +114,7 @@ Bibliothek/                         Name frei wählbar, eingetragen unter Pflege
   bilder/<quellen-id>/sNNN_aN.jpg   Zeigebild (Ausschnitt, Stelle rot markiert)
   bilder/<Kürzel>/<Kürzel>-Tnn.md   Bildtafel mit den fünf Angaben
   bilder/<Kürzel>/Tnn.jpg           Bild der Tafel, Ausschnitte als Tnn_aN.jpg
+  bilder/<Kürzel>/Tnn_mN.glb        3D-Modell zur Tafel, Fassungen durchgezählt
   _arbeit/<Kürzel>/                 Arbeitsstände, Aufträge, Teil-PDFs, alte Fassungen;
                                     übergangen wie alles, was mit _ beginnt
   _themen_entwurf/<Kürzel>/         Entwürfe von Themenseiten; übergangen, ausser
@@ -217,6 +221,7 @@ lässt beide stehen.
 | `datierung_herkunft` | | `rueckseite`, `aufschrift`, `poststempel`, `beschriftung`, `dateiname`, `objekt` oder `keine`. `objekt` heisst: datiert nur durch ein abgebildetes Stück (Stahlhelm → frühestens 1916) |
 | `lage` | | `front`, `ruhe`, `heimat`, `uebungsplatz`, `atelier` oder `unbekannt` |
 | `zeigt` | | was die Tafel für welche Themenseite zeigt: `- {thema: PI21-ausruestung-kopfbedeckung, merkmal: "Stahlhelm ohne Überzug", anzahl: 3}`; `anzahl` freiwillig |
+| `modelle` | | 3D-Modelle zur Tafel, in der Reihenfolge der Auswahl: `- {datei: T54_m1.glb, titel: "Bleigriffel"}` (Abschnitt 5) |
 
 Unbekannte Werte bei `jahr`, `datierung_herkunft` und `lage` lehnt das
 Einlesen ab; eine unbekannte Themenseite in `zeigt` ist eine Warnung.
@@ -346,6 +351,27 @@ was dort stand, gehört nach `methode`.
 - Wird eine Datei überschrieben, behält sie in SharePoint ihre Kennung; die
   Karte zeigt nach dem nächsten Einlesen das neue Bild.
 
+### 3D-Modelle
+
+Ein Modell gehört immer zu einer Bildtafel, meist zu der Zeichnung desselben
+Stücks. Auf der Tafel und an jeder Fundstelle, die sie nennt, erscheint dann
+„In 3D ansehen“; Karten und Themenseiten brauchen keinen eigenen Eintrag.
+
+- **Ort und Name:** neben dem Bild der Tafel, `bilder/NHT/T54_m1.glb`. Weitere
+  Fassungen heißen `T54_m2.glb`, `T54_m3.glb`; auch ein einzelnes Modell trägt
+  `_m1`. Ein anderer Name wird abgelehnt.
+- **Eintrag:** in der Tafel unter `modelle`, je Modell `datei` und `titel`. Bei
+  mehreren ist der `titel` Pflicht, weil man danach auswählt; ein einzelnes
+  heißt sonst wie die Tafel.
+- **Ohne Bild:** Gibt es zu dem Stück keine Zeichnung, bekommt das Modell eine
+  eigene Tafel ohne `datei`.
+- **Rechte:** die der Tafel, auch beim Freigabelink. Hat das Modell andere
+  Rechte als das Bild, bekommt es eine eigene Tafel.
+- **Datei:** GLB (glTF 2.0) in Metern, Y zeigt nach oben. Texturen sind
+  eingebettet, fremde Adressen werden nicht geladen. Keine Kompression mit
+  Draco, Meshopt oder KTX2; die Anzeige kann sie nicht lesen. Möglichst unter
+  5 MB.
+
 ## 6 Einpflegen
 
 ### Einmalig: Website und Freigabe
@@ -379,7 +405,8 @@ lassen ihn durch und stehen aufklappbar darunter: unbekannte Karten, Tafeln
 oder Themenseiten in Text, `karten`, `tafeln`, `baum.belege`, `thema` und
 `zeigt.thema`; eine fehlende Elternseite; Rollen, die die Darstellung nicht
 kennt; Ebenen im Baum ausserhalb des Vokabulars; Abschnitte ausserhalb der
-fünf festen.
+fünf festen; ein 3D-Modell, das im Ordner fehlt, auf keiner Tafel steht oder
+größer als 5 MB ist.
 
 **Entwürfe ansehen:** Mit „Entwürfe aus `_themen_entwurf` mit einlesen“ kommen
 die Seiten aus dem Entwurfsordner herein, als lägen sie in `themen/`. So lässt
@@ -438,7 +465,7 @@ Darstellungen gleich. Nicht zu sehen sind die Quellensammlung, die Abschnitte
 
 **Einzelne Bilder zurückhalten:** Steht im Feld `rechte` einer Bildtafel oder
 Quelle „nicht für Gäste“, sehen Gäste ihre Bilder nicht, egal was beim Link
-gewählt ist.
+gewählt ist. Beides gilt genauso für 3D-Modelle.
 
 ### Verlauf
 
@@ -644,7 +671,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_plates` | Bildtafeln |
 | `library_cards` | Belegkarten (`status`: `draft`, `checked`, `image_missing`, `image_replace`) |
 | `library_findings` | Fundstellen, je Karte in Reihenfolge |
-| `library_images` | welcher Bildpfad zu welcher Datei in SharePoint gehört, mit Grösse |
+| `library_images` | welcher Bild- oder Modellpfad zu welcher Datei in SharePoint gehört, mit Grösse |
 | `library_pages` | freie Seiten |
 | `library_history` | Verlauf, nur für die Pflege lesbar |
 | `library_settings` | Adresse der SharePoint-Website und Ordner |

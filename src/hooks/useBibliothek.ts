@@ -99,6 +99,22 @@ export const useBildAdresse = (pfad: string | null) =>
   }).data ?? null;
 
 /**
+ * Die Datei eines 3D-Modells. Anders als ein Bild kommt sie durch die Edge
+ * Function: Ein `fetch` direkt bei SharePoint hinge an dessen CORS-Regeln.
+ */
+export const useModelldatei = (pfad: string) =>
+  useQuery({
+    queryKey: bibliothekSchluessel.modell(pfad),
+    staleTime: Infinity,
+    retry: 1,
+    queryFn: async () => {
+      const share = await gastSchluessel();
+      const datei = await invokeFunction<Blob>("library-files", { body: { action: "modell", path: pfad, ...(share && { share }) } });
+      return datei.arrayBuffer();
+    },
+  });
+
+/**
  * „Ich stelle dar: …“ – je Darstellung gemerkt. Die Wahl gilt auf allen Seiten
  * der Darstellung, auch in einem zweiten Reiter.
  */
