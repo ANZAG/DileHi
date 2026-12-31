@@ -112,15 +112,27 @@ export async function loescheOrdner(ordnerId: string): Promise<void> {
   if (error) throw error;
 }
 
-/** Die Quellen einer Epoche, neueste zuerst. */
+/** Die Quellen einer Epoche, nach Titel. */
 export async function ladeQuellen(epoch: string): Promise<Quelle[]> {
   const { data, error } = await supabase
     .from("sources")
     .select("*")
-    .eq("epoch", epoch)
-    .order("created_at", { ascending: false });
+    .eq("epoch", epoch);
   if (error) throw error;
-  return data ?? [];
+  // Hier statt in der Datenbank: Nur so steht „Band 2“ vor „Band 10“.
+  return (data ?? []).sort((a, b) => a.title.localeCompare(b.title, "de", { numeric: true }));
+}
+
+/** Eine Internetadresse, der man folgen kann – sonst `null`. */
+export function linkVon(quelle: Pick<Quelle, "url">): string | null {
+  const url = quelle.url?.trim() ?? "";
+  return /^https?:\/\//i.test(url) ? url : null;
+}
+
+/** Ob der Suchbegriff in Titel, Beschreibung oder Dateiname steht. */
+export function passtZurSuche(quelle: Pick<Quelle, "title" | "content" | "file_name">, suche: string): boolean {
+  const begriff = suche.trim().toLowerCase();
+  return [quelle.title, quelle.content, quelle.file_name].some((t) => t?.toLowerCase().includes(begriff));
 }
 
 export async function ladeQuelleFuerVorschau(quelleId: string): Promise<QuelleFuerVorschau | null> {
@@ -156,7 +168,8 @@ export async function verschiebeQuelle(quelleId: string, ordnerId: string | null
 
 /**
  * Quellen ganz ohne Datei, höchstens 30, nach Titel. Nur sie: Ein Buch, das
- * schon eine Datei hat, würde beim Anhängen überschrieben.
+ * schon eine Datei hat, würde beim Anhängen überschrieben. Internetquellen
+ * brauchen meist keine Datei und erscheinen erst, wenn man nach ihnen sucht.
  */
 export async function sucheQuellenOhneDatei(suche: string): Promise<QuelleKurz[]> {
   let q = supabase
@@ -166,18 +179,22 @@ export async function sucheQuellenOhneDatei(suche: string): Promise<QuelleKurz[]
     .is("file_path", null)
     .order("title")
     .limit(30);
-  if (suche.trim()) q = q.ilike("title", `%${suche.trim()}%`);
+  q = suche.trim() ? q.ilike("title", `%${suche.trim()}%`) : q.is("url", null);
   const { data, error } = await q;
   if (error) throw error;
   return data ?? [];
 }
 
-/** Alles ohne Datei in SharePoint – auch Quellen, die noch auf eine verlorene Datei zeigen. */
+/**
+ * Alles, was in SharePoint auf eine Datei wartet – auch Quellen, die noch auf
+ * eine verlorene Datei zeigen. Reine Internetquellen warten auf keine.
+ */
 export async function ladeQuellenOhneSharePointDatei(): Promise<QuelleOhneSharePointDatei[]> {
   const { data, error } = await supabase
     .from("sources")
     .select("id, title, epoch, file_missing")
     .is("drive_item_id", null)
+    .or("url.is.null,file_missing.is.true")
     .order("title");
   if (error) throw error;
   return data ?? [];

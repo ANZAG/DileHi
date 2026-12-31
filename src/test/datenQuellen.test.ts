@@ -13,9 +13,12 @@ import { epochenSchluessel, ladeEpochenquellen, sortiereBesucherpunkte } from "@
 import {
   ladeOrdner,
   ladeOrdnerMitWeg,
+  ladeQuellen,
   ladeQuellenOhneSharePointDatei,
+  linkVon,
   ordnerMitWeg,
   quellenSchluessel,
+  passtZurSuche,
   sucheQuellenOhneDatei,
 } from "@/daten/quellen";
 import { datenbank, filterVon } from "./hilfe/nachbau";
@@ -108,20 +111,41 @@ describe("Die Ordner der Quellensammlung", () => {
   });
 });
 
+describe("Die Quellen einer Epoche", () => {
+  it("stehen nach Titel, „Band 2“ vor „Band 10“ und Umlaute beim Grundbuchstaben", async () => {
+    datenbank({ "select sources": { data: ["Zeidler", "Band 10", "Bär", "Band 2", "Baur"].map((title) => ({ title })) } });
+    expect((await ladeQuellen("a")).map((q) => q.title)).toEqual(["Band 2", "Band 10", "Bär", "Baur", "Zeidler"]);
+  });
+
+  it("finden sich auch über den Dateinamen", () => {
+    const quelle = { title: "Roeßler: Geschichte", content: null, file_name: "IR87.pdf" };
+    expect(passtZurSuche(quelle, " ir87 ")).toBe(true);
+    expect(passtZurSuche(quelle, "Wacker")).toBe(false);
+  });
+
+  it("haben nur mit einer Internetadresse einen Link", () => {
+    expect(linkVon({ url: " https://archive.org/ " })).toBe("https://archive.org/");
+    expect(linkVon({ url: "javascript:alert(1)" })).toBeNull();
+    expect(linkVon({ url: null })).toBeNull();
+  });
+});
+
 describe("Quellen ohne Datei", () => {
   it("zum Anhängen: ganz ohne Datei, und der Titel nur gefiltert, wenn gesucht wird", async () => {
     const aufrufe = datenbank();
     await sucheQuellenOhneDatei("  ");
     await sucheQuellenOhneDatei(" Tagebuch ");
-    expect(filterVon(aufrufe[0])).toEqual(["drive_item_id is null", "file_path is null"]);
+    expect(filterVon(aufrufe[0])).toEqual(["drive_item_id is null", "file_path is null", "url is null"]);
     expect(aufrufe[0].schritte.some(([s]) => s === "ilike")).toBe(false);
     expect(aufrufe[1].schritte).toContainEqual(["ilike", "title", "%Tagebuch%"]);
+    expect(filterVon(aufrufe[1])).not.toContain("url is null");
     expect(aufrufe[1].schritte).toContainEqual(["limit", 30]);
   });
 
-  it("für den Eingangskorb: auch die mit verlorener Datei", async () => {
+  it("für den Eingangskorb: auch die mit verlorener Datei, aber keine reinen Internetquellen", async () => {
     const aufrufe = datenbank();
     await ladeQuellenOhneSharePointDatei();
+    expect(aufrufe[0].schritte).toContainEqual(["or", "url.is.null,file_missing.is.true"]);
     expect(filterVon(aufrufe[0])).toEqual(["drive_item_id is null"]);
   });
 });
