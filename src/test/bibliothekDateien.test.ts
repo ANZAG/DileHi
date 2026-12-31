@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { kartenVerlinken } from "@/lib/bibliothek";
-import { artVon, bildpfadVon, dateiLesen, nichtMehrImOrdner, ordnerLesen, warnungen, type OrdnerDatei } from "@/lib/bibliothekDateien";
+import { artVon, bilderVerzeichnen, bildpfadVon, dateiLesen, nichtMehrImOrdner, ordnerLesen, warnungen, type BildZeile, type OrdnerDatei } from "@/lib/bibliothekDateien";
 
 /**
  * Den Ordner der Wissensbibliothek lesen, so wie er im OneDrive liegt.
@@ -138,5 +138,28 @@ describe("Verweise im Text", () => {
     expect(kartenVerlinken("[Karte](/x) `PI21-0042`")).toBe("[Karte](/x) `PI21-0042`");
     expect(kartenVerlinken("[PI21-0042](/intern/bibliothek/karte/PI21-0042)"))
       .toBe("[PI21-0042](/intern/bibliothek/karte/PI21-0042)");
+  });
+});
+
+describe("bilderVerzeichnen", () => {
+  const zeile = (path: string): BildZeile =>
+    ({ path, item_id: path, etag: null, size: 1, width: null, height: null, modified_at: null });
+  const zeilen = ["A/1.jpg", "A/2.jpg", "ohne/1.jpg", "ohne/2.jpg", "TST/T1_m1.glb"].map(zeile);
+
+  it("schreibt alles in einer Anfrage, wenn nichts dagegen spricht", async () => {
+    const verzeichne = vi.fn(async () => {});
+    expect(await bilderVerzeichnen(zeilen, verzeichne)).toEqual({ verzeichnet: 5, fehler: [] });
+    expect(verzeichne).toHaveBeenCalledTimes(1);
+  });
+
+  it("ein Ordner ohne Quelle hält die anderen nicht auf und wird Bild für Bild gemeldet", async () => {
+    const verzeichne = vi.fn(async (teil: BildZeile[]) => {
+      if (teil.some((z) => z.path.startsWith("ohne/"))) throw new Error("Erst die Quelle anlegen.");
+    });
+    expect(await bilderVerzeichnen(zeilen, verzeichne)).toEqual({
+      verzeichnet: 3,
+      fehler: ["ohne/1.jpg", "ohne/2.jpg"].map((p) => ({ datei: `bilder/${p}`, meldung: "Erst die Quelle anlegen." })),
+    });
+    expect(verzeichne).toHaveBeenCalledTimes(1 + 3 + 2);
   });
 });

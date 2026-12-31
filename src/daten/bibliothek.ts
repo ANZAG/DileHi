@@ -183,12 +183,8 @@ export async function spieleEintragEin(art: Art, daten: unknown, text: string | 
   if (error) throw error;
 }
 
-export async function verzeichneBilder(
-  zeilen: TablesInsert<"library_images"> | TablesInsert<"library_images">[],
-): Promise<void> {
-  const { error } = Array.isArray(zeilen)
-    ? await supabase.from("library_images").upsert(zeilen)
-    : await supabase.from("library_images").upsert(zeilen);
+export async function verzeichneBilder(zeilen: TablesInsert<"library_images">[]): Promise<void> {
+  const { error } = await supabase.from("library_images").upsert(zeilen);
   if (error) throw error;
 }
 
