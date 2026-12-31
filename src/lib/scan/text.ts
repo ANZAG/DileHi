@@ -46,6 +46,26 @@ export function lesetext(text: string): string {
     .join("\n\n");
 }
 
+/**
+ * Blattangaben einer Handschrift („Fol. 31v“) richtigstellen: Das kursive v
+ * liest die Texterkennung oft als 0, aus „Fol. 31v“ wird „Fol. 310“. Eine
+ * einzelne solche Zahl kann stimmen. Darum gilt die Regel nur für ein Buch,
+ * das viele Blätter mit r und v nennt, dessen Blätter fast alle unter 100
+ * liegen und in dem der Fehler mehrfach vorkommt.
+ *
+ * @returns Die Berichtigung für jeden Text des Buches oder `null`, wenn sie dort nicht gilt.
+ */
+export function blattangabenRichten(texte: string[]): ((text: string) => string) | null {
+  const alles = texte.join("\n");
+  const blaetter = [...alles.matchAll(/\bfol(?:i[oa]|ium)?\.?\s?(\d{1,4})[rv]\b/gi)].map((m) => Number(m[1])).sort((a, b) => a - b);
+  if (blaetter.length < 20 || blaetter[Math.floor(blaetter.length * 0.9)] >= 100) return null;
+  const letztes = Math.max(...blaetter.filter((blatt) => blatt < 100));
+  const verlesen = /\b(fol(?:i[oa]|ium)?\.?\s?)([1-9]\d)0(?![\d\p{L}])/giu;
+  const richten = (text: string) => text.replace(verlesen, (ganz, vor: string, blatt: string) => (Number(blatt) <= letztes ? `${vor}${blatt}v` : ganz));
+  const treffer = [...alles.matchAll(verlesen)].filter((m) => Number(m[2]) <= letztes).length;
+  return treffer >= 5 ? richten : null;
+}
+
 /** Römische Zahl (klein), für Umschlag und Vorsatz. */
 export function roemisch(n: number): string {
   const teile: [number, string][] = [[1000, "m"], [900, "cm"], [500, "d"], [400, "cd"], [100, "c"], [90, "xc"], [50, "l"], [40, "xl"], [10, "x"], [9, "ix"], [5, "v"], [4, "iv"], [1, "i"]];

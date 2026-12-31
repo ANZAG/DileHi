@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { zaehlungBereiche, zaehlungFinden, buchSeite, lesetext, markdownBauen, roemisch } from "@/lib/scan/text";
+import { blattangabenRichten, zaehlungBereiche, zaehlungFinden, buchSeite, lesetext, markdownBauen, roemisch } from "@/lib/scan/text";
 import { zeilenBilden, seitenFormat } from "@/lib/scan/pdf";
 
 describe("Lesetext", () => {
@@ -124,6 +124,23 @@ describe("Zählung aus den Seitenzahlen", () => {
   it("ohne klare Zahlen keine Zählung", () => {
     expect(zaehlungFinden(["Im Jahr 1815 kam", "es 1813 zu", "Kämpfen 1806 bei Jena"])).toBeUndefined();
     expect(zaehlungFinden([])).toBeUndefined();
+  });
+});
+
+describe("Blattangaben einer Handschrift", () => {
+  const richtig = Array.from({ length: 40 }, (_, k) => `Problem ${k + 1} (fol. ${k + 50}r und Fol. ${k + 50}v)`);
+  const verlesen = ["Musiker, Fol. 310", "Ritter, Fol. 250", "Spieler, Fol. 820", "Das Spiel, Fol. 890", "Fol. 400 Problem 58"];
+
+  it("macht aus dem als 0 gelesenen v wieder ein v", () => {
+    const richten = blattangabenRichten([...richtig, ...verlesen])!;
+    expect(verlesen.map(richten)).toEqual(["Musiker, Fol. 31v", "Ritter, Fol. 25v", "Spieler, Fol. 82v", "Das Spiel, Fol. 89v", "Fol. 40v Problem 58"]);
+    expect(richten("Fol. 30, S. 310, Fol. 31r, Fol. 3100, Fol. 990")).toBe("Fol. 30, S. 310, Fol. 31r, Fol. 3100, Fol. 990");
+  });
+  it("lässt eine einzelne solche Zahl stehen", () => {
+    expect(blattangabenRichten([...richtig, "siehe Fol. 110"])).toBeNull();
+  });
+  it("gilt nicht für Handschriften mit mehr als 99 Blättern", () => {
+    expect(blattangabenRichten([...Array.from({ length: 40 }, (_, k) => `Fol. ${k + 90}r`), ...verlesen])).toBeNull();
   });
 });
 
