@@ -9,19 +9,21 @@ import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 import { useToast } from "@/hooks/use-toast";
+import { useWachBleiben } from "@/components/scan/useWachBleiben";
 import { Rahmen, StatusAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
   useBibliotheksrechte, useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen,
   useVerweise,
 } from "@/hooks/useBibliothek";
 import {
-  ENTWURFSORDNER, REIHENFOLGE, bilderVerzeichnen, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
+  ENTWURFSORDNER, REIHENFOLGE, bilderVerzeichnen, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung,
 } from "@/lib/bibliothekDateien";
+import { eintraegeEinspielen, ordnerHolen, type Scan } from "@/lib/bibliothekEinlesen";
 import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
 import {
-  bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintragEin, trageBilderAus,
+  bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintraegeEin, trageBilderAus,
   verzeichneBilder,
 } from "@/daten/bibliothek";
 import { zeitpunktDe } from "@/lib/datum";
@@ -46,7 +48,7 @@ interface Ergebnis {
  *
  * Gepflegt wird im Ordner in SharePoint, synchronisiert auf den eigenen
  * Rechner: Karten schreiben, Ausschnitte ablegen. Hier wird er eingelesen.
- * Markdown geht durch library_import() – dieselben Prüfungen wie beim
+ * Markdown geht durch library_import_batch() – dieselben Prüfungen wie beim
  * Einpflegen per SQL –, Bilder werden nur verzeichnet; sie bleiben in
  * SharePoint.
  *
@@ -63,6 +65,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
   const [schritt, setSchritt] = useState({ fertig: 0, gesamt: 0, was: "" });
   const [ergebnis, setErgebnis] = useState<Ergebnis | null>(null);
   const [entwuerfe, setEntwuerfe] = useState(false);
+  useWachBleiben(laeuft);
 
   const { data: karten = [] } = useKarten();
   const { data: quellen = [] } = useQuellen();
@@ -102,9 +105,10 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
     setErgebnis(null);
     try {
       setSchritt({ fertig: 0, gesamt: 0, was: "Ordner wird gelesen …" });
-      const { files } = await invokeFunction<{ files: OrdnerDatei[] }>("library-files", {
-        body: { action: "scan", entwuerfe },
-      });
+      const files = await ordnerHolen(
+        (teilweise) => invokeFunction<Scan>("library-files", { body: { action: "scan", entwuerfe, teilweise } }),
+        (fertig, gesamt) => setSchritt({ fertig, gesamt, was: `${fertig} von ${gesamt} Texten geladen …` }),
+      );
       const { eintraege, bilder: zeilen, fehler, uebergangen } = ordnerLesen(files, { entwuerfe });
       const modelle = zeilen.filter((b) => istModell(b.path));
       const nurBilder = zeilen.filter((b) => !istModell(b.path));
@@ -125,19 +129,11 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
         ...(uebergangen ? [`${uebergangen} andere Dateien übergangen`] : []),
       ].join(", ");
 
-      let eingespielt = 0;
-      const gesamt = eintraege.length + 1;
-      for (const [i, e] of eintraege.entries()) {
-        setSchritt({ fertig: i, gesamt, was: e.datei });
-        try {
-          await spieleEintragEin(e.art, e.daten, e.text);
-          eingespielt++;
-        } catch (err) {
-          fehler.push({ datei: e.datei, meldung: (err as Error).message });
-        }
-      }
+      const { eingespielt, fehler: abgelehnt } = await eintraegeEinspielen(eintraege, spieleEintraegeEin, (fertig, gesamt) =>
+        setSchritt({ fertig, gesamt, was: `${fertig} von ${gesamt} Einträgen übernommen …` }));
+      fehler.push(...abgelehnt);
 
-      setSchritt({ fertig: eintraege.length, gesamt, was: "Bilder werden verzeichnet …" });
+      setSchritt({ fertig: 1, gesamt: 1, was: "Bilder werden verzeichnet …" });
       const { verzeichnet, fehler: bildfehler } = await bilderVerzeichnen(zeilen, verzeichneBilder);
       fehler.push(...bildfehler);
       const imOrdner = new Set(zeilen.map((z) => z.path));
