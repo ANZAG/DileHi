@@ -400,8 +400,11 @@ welche Themenseiten keine Kurzantwort haben, welche Karten auf keiner
 Themenseite vorkommen („verwaiste Belege“) und was zuletzt geändert wurde.
 
 Die Seite bleibt offen, bis das Ergebnis dasteht: Bilder und 3D-Modelle kommen
-als Letztes. Meldet die Liste „Inhalt nicht lesbar“, hat SharePoint die Datei auch
-nach mehreren Versuchen nicht geliefert; dann noch einmal einlesen.
+als Letztes. Geladen wird nur, was sich in SharePoint geändert hat; das erste Mal
+dauert deshalb am längsten. Bricht es ab – etwa weil das Handy die Seite anhält –,
+einfach noch einmal einlesen: Was schon geladen ist, bleibt gemerkt. Meldet die
+Liste „Inhalt nicht lesbar“, hat SharePoint die Datei auch nach mehreren
+Versuchen nicht geliefert; auch dann noch einmal einlesen.
 
 **Fehler** halten einen Eintrag auf: doppelte Kennung, fehlendes Pflichtfeld,
 ein Kapitel, das die Darstellung nicht hat, ein Kreis in `eltern`. **Hinweise**
@@ -680,6 +683,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_history` | Verlauf, nur für die Pflege lesbar |
 | `library_settings` | Adresse der SharePoint-Website und Ordner |
 | `library_shares` | Freigabelinks: Umfang, Ablauf, Auswahl der Bilder, zuletzt geöffnet; nur für die Pflege lesbar |
+| `library_file_texts` | Zwischenspeicher der Texte aus SharePoint, nur für den Server; darf geleert werden |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
 
 Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und
@@ -687,7 +691,8 @@ Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und
 Tafeln `year`, `dating_origin`, `situation` und `shows` (Werte wie in den
 Kopfdaten).
 
-Funktionen: `library_import(art, kopfdaten, text)`, `library_search(begriff)`
+Funktionen: `library_import(art, kopfdaten, text)`, `library_import_batch(einträge)`
+(mehrere auf einmal), `library_search(begriff)`
 (Abschnitt 7), `library_section(text, überschrift)`, `library_fold(text)`.
 Gäste lesen nur über `library_share_open(schlüssel)` und
 `library_share_read(schlüssel, teil, filter)`; an die Tabellen kommen sie nicht.

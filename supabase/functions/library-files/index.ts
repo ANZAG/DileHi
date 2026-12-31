@@ -3,8 +3,9 @@ import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
   graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
-import { textAbrufen } from "../_shared/abruf.ts";
+import { beharrlich, nebenlaeufig, textAbrufen } from "../_shared/abruf.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
+import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher } from "./texte.ts";
 
 /**
  * Der Ordner der Wissensbibliothek in SharePoint.
@@ -24,6 +25,9 @@ import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/ht
  *           3D-Modelle.
  *           Ordner, die mit _ beginnen, bleiben aussen vor – mit
  *           `entwuerfe: true` ausser `_themen_entwurf` auf oberster Ebene.
+ *           Texte, die sich nicht geändert haben, kommen aus library_file_texts.
+ *           Mit `teilweise: true` antwortet sie nach kurzer Zeit: fehlen noch
+ *           Texte, nur mit `offen` und `gesamt`; dann ruft man sie wieder auf.
  *           Braucht library.manage.
  *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), gültig
  *           für Minuten. Wer die Bibliothek nicht lesen darf, bekommt keine –
@@ -68,23 +72,14 @@ const MARKDOWN = /\.md$/i;
 const BILD = /\.(jpe?g|png|webp|gif)$/i;
 const MODELL = /\.glb$/i;
 /** Obergrenze, damit ein versehentlich falsch gesetzter Ordner die Funktion nicht sprengt. */
-const MAX_DATEIEN = 5000;
-/**
- * So lange nach Beginn versucht `scan` abgewiesene Dateien erneut. Nach 150 Sekunden
- * ohne Antwort bricht Supabase die Anfrage ab, und dann wäre gar nichts gelesen.
- */
-const NEU_VERSUCHEN_MS = 110_000;
+const MAX_DATEIEN = 20_000;
+/** So lange lädt `scan` Texte. Nach 150 Sekunden ohne Antwort bricht Supabase die Anfrage ab. */
+const LADEZEIT_MS = 110_000;
+/** Mit `teilweise`: kurz genug, dass jemand am Handy den Fortschritt sieht. */
+const LADEZEIT_TEILWEISE_MS = 20_000;
 
 const ordnerweg = (folder: string) =>
   folder.split("/").filter(Boolean).map(encodeURIComponent).join("/");
-
-/** Höchstens `n` gleichzeitig. */
-async function nebenlaeufig<T>(liste: T[], n: number, f: (x: T) => Promise<void>): Promise<void> {
-  let i = 0;
-  await Promise.all(Array.from({ length: Math.min(n, liste.length) }, async () => {
-    while (i < liste.length) await f(liste[i++]);
-  }));
-}
 
 /** Entwürfe von Themenseiten; nur auf Wunsch gelesen. */
 const ENTWURFSORDNER = "_themen_entwurf";
@@ -93,19 +88,22 @@ const ENTWURFSORDNER = "_themen_entwurf";
 async function auflisten(
   target: SharePointTarget,
   folder: string,
-  entwuerfe = false
+  entwuerfe: boolean,
+  bis: number,
 ): Promise<{ dateien: Datei[]; downloads: Map<string, string> }> {
   const dateien: Datei[] = [];
   const downloads = new Map<string, string>();
 
-  const besuche = async (relativ: string, tiefe: number): Promise<void> => {
-    if (tiefe > 6 || dateien.length >= MAX_DATEIEN) return;
+  const besuche = async (relativ: string): Promise<string[]> => {
     const weg = [ordnerweg(folder), ...relativ.split("/").filter(Boolean).map(encodeURIComponent)].join("/");
     // Ohne $select: Sonst fehlt die Download-Adresse (siehe fileInFolder).
     let adresse: string | undefined = `/drives/${target.driveId}/root:/${weg}:/children?$top=200`;
     const unterordner: string[] = [];
     while (adresse) {
-      const seite: { value: Item[]; "@odata.nextLink"?: string } = await graphJson(adresse);
+      const naechste: string = adresse;
+      const antwort = await beharrlich(() => graph(naechste), { bis });
+      if (!antwort.ok) throw new Error(`SharePoint: ${await graphReason(antwort)}`);
+      const seite = await antwort.json() as { value: Item[]; "@odata.nextLink"?: string };
       for (const e of seite.value) {
         const pfad = relativ ? `${relativ}/${e.name}` : e.name;
         if (e.folder) {
@@ -124,12 +122,23 @@ async function auflisten(
           if (url && MARKDOWN.test(e.name)) downloads.set(e.id, url);
         }
       }
+      if (dateien.length > MAX_DATEIEN) {
+        throw new Abweisung(`Im Ordner „${folder}“ liegen mehr als ${MAX_DATEIEN} Dateien. Ist unter Ablage der richtige Ordner eingetragen?`, 409);
+      }
       adresse = seite["@odata.nextLink"];
     }
-    for (const u of unterordner) await besuche(u, tiefe + 1);
+    return unterordner;
   };
 
-  await besuche("", 0);
+  // Ebene für Ebene, mehrere Ordner zugleich: Jede Quelle hat ihren eigenen
+  // Bildordner, nacheinander dauerte allein das Auflisten zu lange.
+  let ebene = [""];
+  for (let tiefe = 0; tiefe <= 6 && ebene.length; tiefe++) {
+    const darunter: string[] = [];
+    await nebenlaeufig(ebene, 6, async (ordner) => void darunter.push(...await besuche(ordner)));
+    ebene = darunter;
+  }
+  dateien.sort((a, b) => (a.path < b.path ? -1 : 1));
   return { dateien, downloads };
 }
 
@@ -141,6 +150,43 @@ function nachschlagen(wer: Anmeldung | null, admin: SupabaseClient, pfade: strin
   if (wer) return wer.alsNutzer.from("library_images").select("path, item_id").in("path", pfade);
   if (typeof share !== "string" || !share) throw new Abweisung("Nicht angemeldet.", 401);
   return admin.rpc("library_share_files", { _token: share, _paths: pfade });
+}
+
+/** Alle Zeilen einer Abfrage; Supabase gibt je Anfrage höchstens 1000 heraus. */
+async function alle<T>(
+  abfrage: (von: number, bis: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
+): Promise<T[]> {
+  const zeilen: T[] = [];
+  for (;;) {
+    const { data, error } = await abfrage(zeilen.length, zeilen.length + 499);
+    if (error) throw new Error(error.message);
+    const teil = (data ?? []) as T[];
+    if (!teil.length) return zeilen;
+    zeilen.push(...teil);
+  }
+}
+
+/** Der Zwischenspeicher der Texte in library_file_texts. */
+function textspeicher(admin: SupabaseClient): Textspeicher {
+  const tabelle = () => admin.from("library_file_texts");
+  return {
+    async fassungen() {
+      const zeilen = await alle<GemerkterText>((von, bis) => tabelle().select("path, etag").order("path").range(von, bis));
+      return new Map(zeilen.map((z) => [z.path, z.etag]));
+    },
+    texte: () => alle<GemerkterText>((von, bis) => tabelle().select("path, etag, content").order("path").range(von, bis)),
+    async merken(zeilen) {
+      const { error } = await tabelle().upsert(zeilen);
+      if (error) throw new Error(error.message);
+    },
+    async vergessen(pfade) {
+      // In Stücken: Die Pfade stehen in der Adresse der Anfrage.
+      for (let i = 0; i < pfade.length; i += 100) {
+        const { error } = await tabelle().delete().in("path", pfade.slice(i, i + 100));
+        if (error) throw new Error(error.message);
+      }
+    },
+  };
 }
 
 bediene("library-files", async (req) => {
@@ -189,15 +235,23 @@ bediene("library-files", async (req) => {
 
     case "scan": {
       await pflege();
-      const bis = Date.now() + NEU_VERSUCHEN_MS;
+      const teilweise = body.teilweise === true;
+      const beginn = Date.now();
       const t = await target();
-      const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true);
+      const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true, beginn + LADEZEIT_MS);
       // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
       // der Browser braucht sie alle, um zu wissen, was es gibt.
-      await nebenlaeufig(dateien.filter((d) => downloads.has(d.id)), 8, async (d) => {
-        Object.assign(d, await textAbrufen(downloads.get(d.id)!, { bis }));
-        if (d.fehler) console.error(`Nicht gelesen: ${d.path} – ${d.fehler}`);
-      });
+      const texte = dateien.filter((d) => MARKDOWN.test(d.path));
+      const adressen = new Map(texte.map((d) => [d.path, downloads.get(d.id)]));
+      const bis = teilweise ? Date.now() + LADEZEIT_TEILWEISE_MS : beginn + LADEZEIT_MS;
+      const speicher = textspeicher(admin);
+      const offen = await texteNachladen(texte, speicher, async ({ path }) => {
+        const adresse = adressen.get(path);
+        return adresse ? await textAbrufen(adresse, { bis }) : { fehler: "SharePoint nennt keine Adresse" };
+      }, bis);
+      if (teilweise && offen) return json({ offen, gesamt: texte.length });
+      await texteEinsetzen(texte, speicher);
+      for (const d of texte) if (d.text == null) console.error(`Nicht gelesen: ${d.path} – ${d.fehler}`);
       return json({ site: t.siteName, folder, files: dateien });
     }
 

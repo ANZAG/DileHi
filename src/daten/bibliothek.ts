@@ -2,8 +2,8 @@ import { supabase } from "@/integrations/supabase/client";
 import type { Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { gastSchluessel, liesFreigabe, type Freigabeteil } from "@/daten/bibliothekFreigabe";
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
-import type { Art } from "@/lib/bibliothekDateien";
-import { alsJson } from "@/lib/json";
+import type { Art, Eintrag, Meldung } from "@/lib/bibliothekDateien";
+import { alsJson, ausJson } from "@/lib/json";
 import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema, Treffer } from "@/lib/bibliothek";
 
 /**
@@ -177,10 +177,15 @@ export async function ladeQuellensammlungKurz(): Promise<Pick<Tables<"sources">,
   return data ?? [];
 }
 
-/** Spielt einen Eintrag aus dem Ordner ein. Ohne Text bleibt das Argument weg; die Funktion setzt dann selbst null ein. */
-export async function spieleEintragEin(art: Art, daten: unknown, text: string | null | undefined): Promise<void> {
-  const { error } = await supabase.rpc("library_import", { _art: art, _d: alsJson(daten), _text: text ?? undefined });
+/**
+ * Spielt Einträge aus dem Ordner der Reihe nach ein.
+ *
+ * @returns Die abgelehnten, je mit Grund.
+ */
+export async function spieleEintraegeEin(eintraege: Eintrag[]): Promise<Meldung[]> {
+  const { data, error } = await supabase.rpc("library_import_batch", { _entries: alsJson(eintraege) });
   if (error) throw error;
+  return ausJson<Meldung[]>(data);
 }
 
 export async function verzeichneBilder(zeilen: TablesInsert<"library_images">[]): Promise<void> {

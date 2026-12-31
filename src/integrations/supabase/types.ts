@@ -2237,6 +2237,24 @@ export type Database = {
           },
         ]
       }
+      library_file_texts: {
+        Row: {
+          content: string
+          etag: string
+          path: string
+        }
+        Insert: {
+          content: string
+          etag: string
+          path: string
+        }
+        Update: {
+          content?: string
+          etag?: string
+          path?: string
+        }
+        Relationships: []
+      }
       library_findings: {
         Row: {
           card_id: string
@@ -4719,6 +4737,7 @@ export type Database = {
         Args: { _art: string; _d: Json; _text?: string }
         Returns: string
       }
+      library_import_batch: { Args: { _entries: Json }; Returns: Json }
       library_list: { Args: { _j: Json }; Returns: string[] }
       library_query: { Args: { _q: string }; Returns: unknown }
       library_reader: { Args: { _user_id: string }; Returns: boolean }

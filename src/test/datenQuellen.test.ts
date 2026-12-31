@@ -6,7 +6,7 @@ import {
   ladeBilder,
   ladeKarte,
   loescheEintrag,
-  spieleEintragEin,
+  spieleEintraegeEin,
 } from "@/daten/bibliothek";
 import { einstellungSchluessel, ladeDateiablage } from "@/daten/einstellungen";
 import { epochenSchluessel, ladeEpochenquellen, sortiereBesucherpunkte } from "@/daten/epochen";
@@ -172,12 +172,12 @@ describe("Die Wissensbibliothek", () => {
     await expect(ladeKarte("k1")).rejects.toMatchObject({ message: "weg" });
   });
 
-  it("lässt beim Einspielen den Text weg, wenn es keinen gibt", async () => {
-    const aufrufe = datenbank();
-    await spieleEintragEin("karte", { id: "k1" }, null);
-    await spieleEintragEin("thema", { id: "t1" }, "Text");
-    expect(aufrufe[0].wert).toEqual({ _art: "karte", _d: { id: "k1" }, _text: undefined });
-    expect(aufrufe[1].wert).toMatchObject({ _text: "Text" });
+  it("nennt nach dem Einspielen die abgelehnten Einträge", async () => {
+    const abgelehnt = [{ datei: "k1.md", meldung: "Ohne Fundstelle keine Karte." }];
+    const aufrufe = datenbank({ "rpc library_import_batch": { data: abgelehnt } });
+    const eintraege = [{ art: "karte" as const, datei: "k1.md", daten: { id: "k1" }, text: null }];
+    expect(await spieleEintraegeEin(eintraege)).toEqual(abgelehnt);
+    expect(aufrufe[0].wert).toEqual({ _entries: eintraege });
   });
 
   it("löscht eine Seite nach ihrem Kurznamen, alles andere nach der Kennung", async () => {
