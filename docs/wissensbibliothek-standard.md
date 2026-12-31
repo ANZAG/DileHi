@@ -431,11 +431,14 @@ Darstellung, auf Wunsch bis zu einem Tag. Wer ihn öffnet, liest ohne Konto mit.
 **Beenden** macht ihn sofort ungültig.
 
 Gäste sehen alles, was in der Bibliothek steht, auch Bilder mit dem Status
-`intern`. Nicht zu sehen sind die Quellensammlung, die Abschnitte
+`intern` oder `offen`. Wer beim Erstellen „Nur freie Bilder“ wählt, zeigt nur
+Bilder von Tafeln und Quellen mit `rechte_status: frei`. Das gilt in allen
+Darstellungen gleich. Nicht zu sehen sind die Quellensammlung, die Abschnitte
 „Arbeitsliste“ und die Angabe „Vorlage“ einer Quelle, die den Ablageort nennt.
 
 **Einzelne Bilder zurückhalten:** Steht im Feld `rechte` einer Bildtafel oder
-Quelle „nachfragen“ oder „nicht für Gäste“, sehen Gäste ihre Bilder nicht.
+Quelle „nicht für Gäste“, sehen Gäste ihre Bilder nicht, egal was beim Link
+gewählt ist.
 
 ### Verlauf
 
@@ -645,7 +648,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_pages` | freie Seiten |
 | `library_history` | Verlauf, nur für die Pflege lesbar |
 | `library_settings` | Adresse der SharePoint-Website und Ordner |
-| `library_shares` | Freigabelinks: Umfang, Ablauf, zuletzt geöffnet; nur für die Pflege lesbar |
+| `library_shares` | Freigabelinks: Umfang, Ablauf, Auswahl der Bilder, zuletzt geöffnet; nur für die Pflege lesbar |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
 
 Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und

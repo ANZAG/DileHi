@@ -2539,6 +2539,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           expires_at: string | null
+          free_images_only: boolean
           id: string
           label: string | null
           last_opened_at: string | null
@@ -2549,6 +2550,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
+          free_images_only?: boolean
           id?: string
           label?: string | null
           last_opened_at?: string | null
@@ -2559,6 +2561,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           expires_at?: string | null
+          free_images_only?: boolean
           id?: string
           label?: string | null
           last_opened_at?: string | null

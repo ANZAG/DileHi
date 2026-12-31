@@ -44,7 +44,8 @@ beforeAll(async () => {
       ('buch-frei', 'Kochgeschirr ohne Karte', 'free', null, null);
     insert into public.library_plates (id, presentation_id, title, file, rights_status, rights, as_of) values
       ('AAA-T1', 'AAA', 'Titelbild', 'T1.jpg', 'free', null, '2026-12-01'),
-      ('AAA-T2', 'AAA', 'Fremdes Foto', 'T2.jpg', 'internal', 'vor jeder Veröffentlichung beim Verlag nachfragen', '2026-12-01'),
+      ('AAA-T2', 'AAA', 'Fremdes Foto', 'T2.jpg', 'internal', 'nicht für Gäste', '2026-12-01'),
+      ('AAA-T3', 'AAA', 'Foto mit Rückfrage', 'T3.jpg', 'internal', 'vor jeder Veröffentlichung beim Verlag nachfragen', '2026-12-01'),
       ('BBB-T1', 'BBB', 'Tafel im zweiten Band', 'T1.jpg', 'internal', 'nur intern', '2026-12-01');
     insert into public.library_topics (id, presentation_id, title, chapter, as_of, body) values
       ('AAA-kochen', 'AAA', 'Kochen im Lager', 8, '2026-12-01',
@@ -59,7 +60,8 @@ beforeAll(async () => {
       ('BBB-0001', 1, 'buch-b', null, 'buch-b/s9_a1.jpg', null);
     insert into public.library_images (path, item_id) values
       ('AAA/T1.jpg', 'i1'), ('AAA/T2.jpg', 'i2'), ('AAA/T2_a1.jpg', 'i3'), ('BBB/T1.jpg', 'i4'),
-      ('buch-a/s1.jpg', 'i5'), ('buch-a/s1_a1.jpg', 'i6'), ('buch-b/s9_a1.jpg', 'i7'), ('buch-frei/s1.jpg', 'i8');
+      ('buch-a/s1.jpg', 'i5'), ('buch-a/s1_a1.jpg', 'i6'), ('buch-b/s9_a1.jpg', 'i7'), ('buch-frei/s1.jpg', 'i8'),
+      ('AAA/T3.jpg', 'i9');
   `);
   links.ganz = await anlegen(null, null);
   links.band = await anlegen("AAA", new Date(Date.now() + 3_600_000).toISOString());
@@ -123,7 +125,7 @@ describe("was Gäste lesen", () => {
     expect(await kennungen(links.ganz, "presentations")).toEqual(["AAA", "BBB"]);
     expect(await kennungen(links.ganz, "topics")).toEqual(["BBB-kochen", "AAA-kochen"]);
     expect(await kennungen(links.ganz, "cards")).toEqual(["AAA-0001", "BBB-0001"]);
-    expect(await kennungen(links.ganz, "plates")).toEqual(["AAA-T1", "AAA-T2", "BBB-T1"]);
+    expect(await kennungen(links.ganz, "plates")).toEqual(["AAA-T1", "AAA-T2", "AAA-T3", "BBB-T1"]);
     expect(await kennungen(links.ganz, "sources")).toHaveLength(3);
   });
 
@@ -131,7 +133,7 @@ describe("was Gäste lesen", () => {
     expect(await kennungen(links.band, "presentations")).toEqual(["AAA"]);
     expect(await kennungen(links.band, "topics")).toEqual(["AAA-kochen"]);
     expect(await kennungen(links.band, "cards")).toEqual(["AAA-0001"]);
-    expect(await kennungen(links.band, "plates")).toEqual(["AAA-T1", "AAA-T2"]);
+    expect(await kennungen(links.band, "plates")).toEqual(["AAA-T1", "AAA-T2", "AAA-T3"]);
     expect(await kennungen(links.band, "sources")).toEqual(["buch-a"]);
     expect((await lies<{ card_id: string }[]>(links.band, "references")).map((v) => v.card_id)).toEqual(["AAA-0001", "AAA-0001"]);
     expect(await lies(links.band, "card", "BBB-0001")).toEqual({ karte: null, fundstellen: [] });
@@ -157,11 +159,31 @@ describe("was Gäste lesen", () => {
     expect(JSON.stringify(await lies(links.ganz, "sources"))).not.toContain("geheim");
   });
 
-  it("die Bilder des freigegebenen Teils, auch interne, aber keine mit offener Rückfrage", async () => {
+  it("die Bilder des freigegebenen Teils, auch interne und solche mit offener Rückfrage, aber keine „nicht für Gäste“", async () => {
     const pfade = async (token: string) => (await lies<{ path: string }[]>(token, "images")).map((b) => b.path);
-    expect(await pfade(links.band)).toEqual(["AAA/T1.jpg", "buch-a/s1.jpg", "buch-a/s1_a1.jpg"]);
+    expect(await pfade(links.band)).toEqual(["AAA/T1.jpg", "AAA/T3.jpg", "buch-a/s1.jpg", "buch-a/s1_a1.jpg"]);
     expect(await pfade(links.ganz)).toEqual(
-      ["AAA/T1.jpg", "BBB/T1.jpg", "buch-a/s1.jpg", "buch-a/s1_a1.jpg", "buch-b/s9_a1.jpg"]);
+      ["AAA/T1.jpg", "AAA/T3.jpg", "BBB/T1.jpg", "buch-a/s1.jpg", "buch-a/s1_a1.jpg", "buch-b/s9_a1.jpg"]);
+  });
+
+  it("auf Wunsch nur Bilder mit freiem Rechtsstatus, als Liste und als Datei", async () => {
+    const [{ token }] = await als<{ token: string }>(PFLEGE,
+      "insert into public.library_shares (free_images_only) values (true) returning token");
+    try {
+      const pfade = (await lies<{ path: string }[]>(token, "images")).map((b) => b.path);
+      expect(pfade).toEqual(["AAA/T1.jpg", "buch-b/s9_a1.jpg"]);
+      const { rows } = await db.query(
+        "select path from public.library_share_files($1, '{AAA/T1.jpg,AAA/T2.jpg,AAA/T3.jpg,BBB/T1.jpg,buch-a/s1.jpg}')", [token]);
+      expect(rows).toEqual([{ path: "AAA/T1.jpg" }]);
+      expect(await kennungen(token, "plates")).toHaveLength(4);
+    } finally {
+      await als(PFLEGE, "delete from public.library_shares where token = $1", [token]);
+    }
+  });
+
+  it("ohne Angabe zeigt ein Link alle Bilder", async () => {
+    const gewaehlt = await als<{ free_images_only: boolean }>(PFLEGE, "select free_images_only from public.library_shares");
+    expect(gewaehlt.map((z) => z.free_images_only)).toEqual([false, false, false]);
   });
 
   it("die Datei zu einem Bild erfährt nur der Server, und nur im freigegebenen Teil", async () => {
