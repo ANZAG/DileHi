@@ -43,7 +43,9 @@
  *   MODUS          pruefen | text
  *   QUELLEN        Kennungen (Komma), leer = alle
  *   NEU            "true": auch Quellen, die schon Text haben; bei
- *                  MODUS=auftraege die genannten noch einmal ganz lesen
+ *                  MODUS=auftraege die genannten noch einmal ganz lesen, bei
+ *                  MODUS=text gilt auf Scan-Seiten die neue Lesung schon,
+ *                  wenn sie nicht schlechter ist als die alte Textebene
  *   GRENZE         höchstens so viele Quellen (0 = alle)
  *   DATEI          nur lokal: ein PDF lesen und berichten, ohne Netz
  *
@@ -161,7 +163,8 @@ function dokument(datei: string): Dokument {
   for (const z of lauf("pdfimages", ["-list", datei]).toString().split("\n").slice(2)) {
     const t = z.trim().split(/\s+/);
     const seite = Number(t[0]);
-    if (t[2] === "image" && seite >= 1 && seite <= zahl) bilder[seite - 1].push({ punkte: Number(t[3]) * Number(t[4]), ppi: Number(t[12]) || 150, art: t[8] ?? "" });
+    // „stencil“: reine Schwarz-Weiss-Scans (JBIG2, CCITT) liegen oft als Maske im PDF.
+    if ((t[2] === "image" || t[2] === "stencil") && seite >= 1 && seite <= zahl) bilder[seite - 1].push({ punkte: Number(t[3]) * Number(t[4]), ppi: Number(t[12]) || 150, art: t[8] ?? "" });
   }
   const erzeuger = /Creator:\s+(.*)/.exec(lauf("pdfinfo", [datei]).toString())?.[1]?.trim() ?? "";
   d = { groessen, texte, bilder, erzeuger };
@@ -199,12 +202,18 @@ function fragwuerdig(text: string): boolean {
  * Ist die neue Lesung einer Seite besser als ihre alte Textebene? Es
  * entscheidet der Anteil echter Wörter; bei gleichem Anteil die Menge
  * (mindestens 10 % mehr echte Wörter).
+ *
+ * @param gleichGutReicht Die neue Lesung gilt schon, wenn sie nicht schlechter
+ *   ist. Alte Textebenen fremder Programme lesen oft einzelne Buchstaben
+ *   durchgehend falsch („K.loster“) – zu wenige Wörter für einen Unterschied
+ *   im Anteil, aber die Suche findet sie nicht.
  */
-export function besserAlsAlt(neu: string, alt: string): boolean {
+export function besserAlsAlt(neu: string, alt: string, gleichGutReicht = false): boolean {
   if (!alt.trim()) return true;
   const n = wortartig([neu]), a = wortartig([alt]);
   const en = echteWoerter(neu), ea = echteWoerter(alt);
   if (n.anteil >= a.anteil + 0.05 && en >= ea * 0.8) return true;
+  if (gleichGutReicht && n.anteil >= a.anteil - 0.02 && en >= ea * 0.95) return true;
   return n.anteil >= a.anteil - 0.02 && en > ea * 1.1;
 }
 
@@ -869,7 +878,7 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           // Hunderte „Zeichen“, kaum etwas Wortartiges.
           else if (fuerSalatPruefung([text]).length === 0) { text = ""; bericht.unlesbar = (bericht.unlesbar ?? 0) + 1; }
           // War die alte Textebene besser, bleibt sie.
-          if (imPdf[i - 1] && !(stufe.neuLesen && text) && !besserAlsAlt(text, imPdf[i - 1])) { text = imPdf[i - 1]; bericht.ausPdf++; }
+          if (imPdf[i - 1] && !(stufe.neuLesen && text) && !besserAlsAlt(text, imPdf[i - 1], MODUS === "text" && NEU)) { text = imPdf[i - 1]; bericht.ausPdf++; }
           else bericht.gelesen++;
           texte[i - 1] = text;
           if (text.split(/\s+/).filter(Boolean).length < 5) bericht.leer++;
