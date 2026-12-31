@@ -82,4 +82,12 @@ describe("Zuschnitt eines übernommenen Fotos erneuern", () => {
     expect(zuschnittVeraltet(alt(GANZ), true, quer)).toBe(false);
     expect(zuschnittVeraltet(alt(GANZ, 90), false, quer)).toBe(false);
   });
+
+  it("bei einem Einband, wenn nur das helle Bild darauf ausgeschnitten war", () => {
+    const einzeln = (viereck: Viereck): Zuschnitt => ({ ...alt(viereck), doppelseite: false });
+    const einband = fund({ querformat: false, vorher: HALB });
+    expect(zuschnittVeraltet(einzeln(rechteck(0.52, 0.08, 0.93, 0.97)), false, einband)).toBe(true);
+    expect(zuschnittVeraltet(einzeln(GANZ), false, einband)).toBe(false);
+    expect(zuschnittVeraltet(einzeln(HALB), false, fund({ querformat: false }))).toBe(false);
+  });
 });

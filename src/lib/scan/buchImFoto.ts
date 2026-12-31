@@ -97,7 +97,7 @@ export function nurEineSeite(viereck: Viereck, breite: number, hoehe: number): b
 export interface BuchFund extends BuchLage {
   /** Das Foto ist breiter als hoch. */
   querformat: boolean;
-  /** Der engere Rahmen ohne die farbigen Abbildungen am Rand, wenn der Rahmen um sie erweitert ist. */
+  /** Der engere Rahmen ohne farbige Abbildungen am Rand oder ohne Einband, wenn der Rahmen um sie erweitert ist. */
   vorher?: Viereck;
 }
 
@@ -139,14 +139,24 @@ export async function buchImFoto(foto: Blob, doppel: boolean): Promise<BuchLage>
   return { viereck, drehung };
 }
 
+/** Zeigt der alte Zuschnitt nur einen Teil des hellen Bildes auf einem Einband? */
+function nurBildDesEinbands(alt: Zuschnitt, fund: BuchFund): boolean {
+  if (!fund.vorher) return false;
+  const bild = viereckDrehenUm(fund.vorher, alt.drehung);
+  const xs = bild.map((p) => p.x), ys = bild.map((p) => p.y);
+  const drin = (v: number, werte: number[]) => v >= Math.min(...werte) - DERSELBE_RAHMEN && v <= Math.max(...werte) + DERSELBE_RAHMEN;
+  return alt.viereck.every((p) => drin(p.x, xs) && drin(p.y, ys));
+}
+
 /**
- * Gilt für eine Doppelseite, die schon zugeschnitten ist, jetzt ein anderer Zuschnitt?
+ * Gilt für eine Aufnahme, die schon zugeschnitten ist, jetzt ein anderer Zuschnitt?
  *
  * Ein Rahmen, der nicht vom Scanner stammt, ist von Hand gezogen und bleibt.
  *
  * @param gerichtet Die Seiten sind nach dem Zuschneiden noch einmal gedreht worden.
  */
 export function zuschnittVeraltet(alt: Zuschnitt, gerichtet: boolean, fund: BuchFund): boolean {
+  if (!alt.doppelseite) return nurBildDesEinbands(alt, fund);
   // Im Querformat hochkant geteilt: Da war nur eine der beiden Seiten gefunden.
   if (fund.querformat && fund.drehung === 0 && (alt.drehung === 90 || alt.drehung === 270)) return true;
   if (fund.drehung !== 0) return alt.drehung === 0 && !gerichtet;
@@ -161,12 +171,12 @@ export function zuschnittVeraltet(alt: Zuschnitt, gerichtet: boolean, fund: Buch
 }
 
 /**
- * Sucht das Buch einer schon zugeschnittenen Doppelseite noch einmal.
+ * Sucht das Buch einer schon zugeschnittenen Aufnahme noch einmal.
  *
  * @param gerichtet Siehe `zuschnittVeraltet`.
  * @returns Die neue Lage, oder `null`, wenn der Zuschnitt bleiben soll.
  */
 export async function neuAusschneiden(foto: Blob, alt: Zuschnitt, gerichtet: boolean): Promise<BuchLage | null> {
-  const fund = await suchen(foto, true).catch(() => null);
+  const fund = await suchen(foto, alt.doppelseite).catch(() => null);
   return fund && zuschnittVeraltet(alt, gerichtet, fund) ? { viereck: fund.viereck, drehung: fund.drehung } : null;
 }

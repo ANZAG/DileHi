@@ -168,6 +168,23 @@ describe("Rand des Buches finden", () => {
     expect(v![2].y).toBeGreaterThan(0.84);
   });
 
+  it("Einband mit hellem Bild in der Mitte: nimmt den Einband, nicht das Bild", () => {
+    const TUCH: Farbe = [90, 86, 84], ROT: Farbe = [150, 35, 40];
+    const bild = { x0: 0.32, y0: 0.35, x1: 0.68, y1: 0.7 };
+    const szeneMit = szene(TUCH, null);
+    for (let y = 0; y < 800; y++) for (let x = 0; x < 600; x++) {
+      const f = drin(bild, x, y, 600, 800) ? PAPIER : drin({ x0: 0.2, y0: 0.15, x1: 0.8, y1: 0.85 }, x, y, 600, 800) ? ROT : null;
+      if (f) szeneMit.daten.set([...f, 255], (y * 600 + x) * 4);
+    }
+    const gemeldet: unknown[] = [];
+    const v = seitenFinden(szeneMit, { erweitert: (vorher) => gemeldet.push(vorher) });
+    expect(v![0].x).toBeLessThan(0.22);
+    expect(v![0].y).toBeLessThan(0.17);
+    expect(v![2].x).toBeGreaterThan(0.78);
+    expect(v![2].y).toBeGreaterThan(0.83);
+    expect(gemeldet).toHaveLength(1);
+  });
+
   it("findet das Buch auf einem weissen Tisch, auch im Lichtverlauf", () => {
     const erwartet = [{ x: 0.1, y: 0.2 }, { x: 0.9, y: 0.2 }, { x: 0.9, y: 0.8 }, { x: 0.1, y: 0.8 }] as const;
     const b = szene(TISCH, { x0: 0.1, y0: 0.2, x1: 0.9, y1: 0.8 });

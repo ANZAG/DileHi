@@ -906,7 +906,7 @@ const Scannen = () => {
     const alt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
     if (!alt) return;
     const roh = await rohLaden(alt.rohId).catch(() => undefined);
-    if (roh && alt.dateien && alt.zuschnitt.doppelseite) {
+    if (roh && alt.dateien) {
       const lage = await neuAusschneiden(roh, alt.zuschnitt, !!alt.ausgerichtet);
       if (lage) {
         // Der neue Stand gilt schon jetzt: Misslingt es, käme die Aufnahme sonst endlos wieder dran.

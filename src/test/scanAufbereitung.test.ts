@@ -310,6 +310,49 @@ describe("Textseite mit Farbe und Abbildung", () => {
     expect(Math.max(...an(300, 530))).toBeLessThan(215);
   });
 
+  it("weisst einen Schatten, der vom Rand bis an eine farbige Abbildung reicht", () => {
+    const s = seite();
+    for (let y = 460; y < 800; y++) for (let x = 0; x < 600; x++) {
+      const t = Math.min(1, (y - 460) / 80) * Math.min(1, Math.max(0, (x - 440) / 90));
+      const g = 60 + ((x * 5 + y * 3) % 90);
+      const imBild = x > 120 && x < 530 && y > 480 && y < 740;
+      s.daten.set(imBild ? [g, g * 0.6, 40] : [200 - 60 * t, 200 - 60 * t, 198 - 60 * t], (y * s.breite + x) * 4);
+    }
+    const { bild } = seiteAufbereiten(s, { farbig: false, nichtVierteln: true });
+    const wert = (x: number, y: number) => bild.daten[(y * bild.breite + x) * 4 + 1];
+    for (const [x, y] of [[560, 560], [565, 620], [560, 700]]) expect(wert(x, y)).toBeGreaterThan(235);
+    expect(wert(300, 600)).toBeLessThan(150);
+  });
+
+  it("behält den Ton einer blassen Abbildung, die so hell wie Papier ist, nicht aber den eines Lichtscheins", () => {
+    const mit = (ton: (x: number, y: number) => number) => {
+      const s = seite();
+      for (let y = 470; y < 750; y++) for (let x = 0; x < 600; x++) {
+        const t = ton(x, y);
+        s.daten.set([200, 200 - t * 0.2, 198 - t, 255], (y * s.breite + x) * 4);
+      }
+      const { bild } = seiteAufbereiten(s, { farbig: false, nichtVierteln: true });
+      const i = (610 * bild.breite + 300) * 4;
+      return bild.daten[i] - bild.daten[i + 2];
+    };
+    expect(mit((x, y) => (x > 150 && x < 450 && y > 530 && y < 690 ? 45 : 0))).toBeGreaterThan(15);
+    expect(mit((x, y) => 45 * Math.max(0, 1 - Math.hypot((x - 300) / 260, (y - 610) / 140)))).toBeLessThan(15);
+  });
+
+  it("lässt eine glatte graue Fläche wie eine Steinwand dunkel, aber keine getönte Tabellenzeile", () => {
+    const mit = (hoehe: number) => {
+      const s = seite();
+      for (let y = 470; y < 750; y++) for (let x = 0; x < 600; x++) {
+        const g = x > 150 && x < 450 && y > 520 && y < 520 + hoehe ? 160 : 200;
+        s.daten.set([g, g, g - 2], (y * s.breite + x) * 4);
+      }
+      const { bild } = seiteAufbereiten(s, { farbig: false, nichtVierteln: true });
+      return bild.daten[(Math.round(520 + hoehe / 2) * bild.breite + 300) * 4];
+    };
+    expect(mit(180)).toBeLessThan(220);
+    expect(mit(60)).toBeGreaterThan(235);
+  });
+
   it("lässt einem Foto auf einer grauen Textseite seine Grautöne", () => {
     const s = seite();
     // Ohne die rote Überschrift bleibt die Seite grau.

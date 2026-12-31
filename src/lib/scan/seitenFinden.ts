@@ -100,7 +100,10 @@ export interface FindenOptionen {
   protokoll?: (text: string) => void;
   /** Zum Nachvollziehen: die Fläche, die als Buch gilt (Raster w × h). */
   flaeche?: (maske: Uint8Array, w: number, h: number) => void;
-  /** Der Rahmen, bevor er um farbige Abbildungen am Rand erweitert wurde; nur gemeldet, wenn das geschah. */
+  /**
+   * Nur gemeldet, wenn mehr zum Buch gehört als sein helles Papier: der Rahmen
+   * ohne die farbigen Abbildungen am Rand, bei einem Einband das helle Bild darauf.
+   */
   erweitert?: (vorher: Viereck) => void;
 }
 
@@ -295,6 +298,19 @@ function aufDunklemGrund({ w, h, farbe: mittel }: Raster, o: FindenOptionen): Vi
   }
 
   const papier = viereckAusFeldern(punkte, w, h, "Papier", p);
+  if (!o.doppel) {
+    const einband = gegenstand();
+    if (einband && ringsumEingefasst(liste[start], einband, w, h)) {
+      const deckel = nurEinbandfarbe(einband, farbe, w, h);
+      const v = viereckAusFeldern(deckel, w, h, "Einband", p);
+      if (v) {
+        o.flaeche?.(maskeAus(deckel, w * h), w, h);
+        const { x0, y0, x1, y1 } = liste[start];
+        o.erweitert?.([{ x: x0 / w, y: y0 / h }, { x: (x1 + 1) / w, y: y0 / h }, { x: (x1 + 1) / w, y: (y1 + 1) / h }, { x: x0 / w, y: (y1 + 1) / h }]);
+        return v;
+      }
+    }
+  }
   // Einzelseite: Das Papier genügt (die Nachbarseite soll draussen bleiben).
   // Ohne Papier – ein Einband – gilt der Gegenstand auf der Unterlage.
   if (!o.doppel) {
@@ -348,6 +364,55 @@ function aufDunklemGrund({ w, h, farbe: mittel }: Raster, o: FindenOptionen): Vi
     if (buchGanz) { o.flaeche?.(maskeAus(ding, w * h), w, h); return ganzesBuch(buchGanz); }
   }
   return papier && ganzesBuch(papier);
+}
+
+/** So breit steht ein Einband auf jeder Seite über das helle Bild darauf hinaus (Anteil seiner Breite und Höhe). */
+const EINBAND_RAND = 0.03;
+
+/**
+ * Liegt die helle Fläche mitten auf dem Gegenstand? Dann ist sie kein Papier,
+ * sondern das Bild oder der Text auf einem farbigen Einband. Der beleuchtete
+ * Teil einer Seite reicht dagegen immer an eine ihrer Kanten.
+ */
+function ringsumEingefasst(hell: Flaeche, gegenstand: number[], w: number, h: number): boolean {
+  let x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (const k of gegenstand) {
+    const x = k % w, y = (k - x) / w;
+    if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y;
+  }
+  const rx = (x1 - x0 + 1) * EINBAND_RAND, ry = (y1 - y0 + 1) * EINBAND_RAND;
+  return hell.x0 - x0 >= rx && x1 - hell.x1 >= rx && hell.y0 - y0 >= ry && y1 - hell.y1 >= ry;
+}
+
+/** So weit (von 255) liegt die Farbe eines Einbands neben der des Tisches, damit sie die beiden trennt. */
+const EINBAND_BUNT = 30;
+
+/**
+ * Ohne die Stücke des Tisches, die heller oder dunkler sind als sein Rand
+ * und deshalb am Einband hängen: Licht ändert die Helligkeit, kaum aber den
+ * Abstand der Farbanteile.
+ *
+ * @returns In jeder Zeile alles vom ersten bis zum letzten Feld in der Farbe des Einbands; alle Felder, wenn er so farblos ist wie der Tisch.
+ */
+function nurEinbandfarbe(einband: number[], farbe: Uint8Array, w: number, h: number): number[] {
+  const ton = (k: number) => [farbe[k * 3] - farbe[k * 3 + 1], farbe[k * 3 + 2] - farbe[k * 3 + 1]];
+  const mittlerer = (felder: number[]) => [0, 1].map((i) => {
+    const werte = felder.map((k) => ton(k)[i]).sort((a, b) => a - b);
+    return werte[werte.length >> 1] ?? 0;
+  });
+  const rand: number[] = [];
+  for (let k = 0; k < w * h; k++) if (k % w < 2 || k % w >= w - 2 || k < 2 * w || k >= w * (h - 2)) rand.push(k);
+  const tisch = mittlerer(rand), deckel = mittlerer(einband);
+  const abstand = (a: number[], b: number[]) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  if (abstand(tisch, deckel) < EINBAND_BUNT) return einband;
+  const von = new Int32Array(h).fill(w), bis = new Int32Array(h).fill(-1);
+  for (const k of einband) {
+    if (abstand(ton(k), deckel) >= abstand(ton(k), tisch)) continue;
+    const x = k % w, y = (k - x) / w;
+    if (x < von[y]) von[y] = x;
+    if (x > bis[y]) bis[y] = x;
+  }
+  return einband.filter((k) => k % w >= von[(k / w) | 0] && k % w <= bis[(k / w) | 0]);
 }
 
 /**
