@@ -748,7 +748,11 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
       // Karten, Diagramme), wären eine schiefe Stichprobe für den
       // Zeichensalat-Test.
       const gutImPdf = bericht.ausPdf + imPdf.filter((t) => t && !fragwuerdig(t)).length;
-      let salatGeprueft = gutImPdf >= zahl * 0.3;
+      // Dasselbe gilt für Register: Eine Textebene aus Namen und Zahlen fällt
+      // bei textBrauchbar durch, belegt aber gedruckten Text. Der Stempel eines
+      // Digitalisats bleibt unter 20 Wörtern je Seite.
+      const gedruckt = dokument(datei).texte.filter((t) => echteWoerter(t) >= 20).length >= zahl * 0.5;
+      let salatGeprueft = gedruckt || gutImPdf >= zahl * 0.3;
       for (let k = 0; k < zuLesen.length; k += parallel) {
         // Zeichensalat (Handschrift, die die Erkennung mit Zuversicht falsch
         // liest): kaum kleine Wörter, kaum Wiederholungen – siehe textMasse.
