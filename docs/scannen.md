@@ -897,6 +897,9 @@ und ihren gelesenen Text; eine von Hand gedrehte Seite bleibt, wie sie ist,
 ausser die neue Fassung stellt sich als quer gedruckte Tabelle selbst auf. Nach
 dem Drehen von Hand wird die Schärfe neu geprüft.
 Über der Seitenliste steht, wie viele Aufnahmen noch offen sind.
+So lange wartet auch der Knopf „Fertig“: Der Server nähme sonst die alten
+Bilder. Schneidet der neue Stand eine Aufnahme anders zu und wird die Seite
+dabei geschlossen, holt der Scanner es beim nächsten Öffnen nach.
 
 Ein Buch mit 200 Doppelseiten aus einer 4K-Kamera braucht im Browser grob
 300–500 MB. Das schaffen Rechner und aktuelle Handys; bei sehr dicken
