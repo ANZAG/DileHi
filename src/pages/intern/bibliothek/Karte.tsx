@@ -143,8 +143,6 @@ function FundstelleAnzeige({
   tafel: Tafel | undefined;
   bilder: Map<string, Bild>;
 }) {
-  const zeige = f.pointer_image ? bilder.get(f.pointer_image) : undefined;
-  const seite = f.page_image ? bilder.get(f.page_image) : undefined;
   const herkunft = quelle ? kurztitel(quelle) : tafel ? tafel.title : f.source_id ?? f.plate_id ?? "";
   const ziel = f.source_id ? `/intern/bibliothek/quelle/${f.source_id}` : `/intern/bibliothek/tafel/${f.plate_id}`;
   const rechte = quelle?.rights_status ?? tafel?.rights_status;
@@ -176,13 +174,13 @@ function FundstelleAnzeige({
       <div className="grid gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] items-start">
         {(f.pointer_image || !f.page_image) && (
           <figure>
-            <BildAnsicht pfad={f.pointer_image} bild={zeige} alt={`Markierte Stelle: ${herkunft}`} beschriftung={`Zeigebild – ${herkunft}${f.page ? `, S. ${f.page}` : ""}`} />
+            <BildAnsicht pfad={f.pointer_image} alt={`Markierte Stelle: ${herkunft}`} beschriftung={`Zeigebild – ${herkunft}${f.page ? `, S. ${f.page}` : ""}`} />
             <figcaption className="mt-1 text-xs text-muted-foreground">Zeigebild, Stelle markiert</figcaption>
           </figure>
         )}
         {f.page_image && (
           <figure>
-            <BildAnsicht pfad={f.page_image} bild={seite} vorschau alt={`Ganze Seite: ${herkunft}`} beschriftung={`Ganze Seite – ${herkunft}${f.page ? `, S. ${f.page}` : ""}`} />
+            <BildAnsicht pfad={f.page_image} vorschau alt={`Ganze Seite: ${herkunft}`} beschriftung={`Ganze Seite – ${herkunft}${f.page ? `, S. ${f.page}` : ""}`} />
             <figcaption className="mt-1 text-xs text-muted-foreground">Ganze Seite – tippen zum Vergrössern</figcaption>
           </figure>
         )}

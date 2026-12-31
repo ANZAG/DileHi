@@ -113,6 +113,17 @@ export function missingSecrets(): string[] {
 }
 
 const schluessel = new Map<string, { value: string; until: number }>();
+const unterwegs = new Map<string, Promise<string>>();
+
+/** Wie `zugangHolen`; wer zugleich fragt, wartet auf dieselbe Antwort. */
+function zugangFuer(dienst: string, ausweis: () => Promise<Record<string, string>>): Promise<string> {
+  let anfrage = unterwegs.get(dienst);
+  if (!anfrage) {
+    anfrage = zugangHolen(dienst, ausweis).finally(() => unterwegs.delete(dienst));
+    unterwegs.set(dienst, anfrage);
+  }
+  return anfrage;
+}
 
 /**
  * Holt einen Zugangsschlüssel für einen Dienst von Microsoft.
@@ -120,7 +131,7 @@ const schluessel = new Map<string, { value: string; until: number }>();
  * @param dienst  `https://graph.microsoft.com` oder die Adresse der SharePoint-Umgebung.
  * @param ausweis Womit sich die App ausweist: Passwort oder Zertifikat.
  */
-async function zugangFuer(dienst: string, ausweis: () => Promise<Record<string, string>>): Promise<string> {
+async function zugangHolen(dienst: string, ausweis: () => Promise<Record<string, string>>): Promise<string> {
   const gemerkt = schluessel.get(dienst);
   if (gemerkt && Date.now() < gemerkt.until) return gemerkt.value;
   const fehlt = missingSecrets();
@@ -170,6 +181,12 @@ const anmeldeAdresse = () => `https://login.microsoftonline.com/${tenantId()}/oa
 
 const accessToken = () =>
   zugangFuer("https://graph.microsoft.com", () => Promise.resolve({ client_secret: Deno.env.get("SHAREPOINT_CLIENT_SECRET")! }));
+
+/**
+ * Meldet die App schon einmal bei Graph an, während noch anderes läuft. Ein
+ * Fehler zeigt sich erst bei der Anfrage, die den Zugang braucht.
+ */
+export const graphVorbereiten = (): void => void accessToken().catch(() => undefined);
 
 /** Ist das Zertifikat hinterlegt, ohne das SharePoint selbst die App nicht einlässt? */
 export const hatZertifikat = () => Boolean(Deno.env.get("SHAREPOINT_ZERTIFIKAT"));
@@ -513,7 +530,7 @@ export const inhaltsweg = (driveId: string, itemId: string) => `/drives/${driveI
  *
  * @param speichern Zum Speichern statt zum Ansehen.
  */
-export async function abholAdresse(target: SharePointTarget, item: DriveItem, speichern = false): Promise<string | null> {
+export async function abholAdresse(target: Pick<SharePointTarget, "driveId">, item: DriveItem, speichern = false): Promise<string | null> {
   if (!wirdDurchgereicht()) return item["@microsoft.graph.downloadUrl"] ?? null;
   return await fahrscheinAdresse({
     art: "lesen", drive: target.driveId, item: item.id, ...(speichern && { name: item.name }), ...(item.eTag && { fassung: item.eTag }),
@@ -521,7 +538,7 @@ export async function abholAdresse(target: SharePointTarget, item: DriveItem, sp
 }
 
 /** Die Adresse des Vorschaubilds (800 px) bei der Funktion `datei`. */
-export const vorschauAdresse = (target: SharePointTarget, item: DriveItem): Promise<string> =>
+export const vorschauAdresse = (target: Pick<SharePointTarget, "driveId">, item: DriveItem): Promise<string> =>
   fahrscheinAdresse({ art: "lesen", drive: target.driveId, item: item.id, vorschau: true, ...(item.eTag && { fassung: item.eTag }) });
 
 /**

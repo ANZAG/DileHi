@@ -1,11 +1,11 @@
 import { type Anmeldung, anmeldung, requirePermission } from "../_shared/authz.ts";
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
-  abholAdresse, graph, graphJson, graphReason, inhaltsweg, isInFolder, missingSecrets, resolveTarget, vorschauAdresse,
-  wirdDurchgereicht, type SharePointTarget,
+  graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { beharrlich, nebenlaeufig, textAbrufen } from "../_shared/abruf.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
+import { adressenHolen, type Item, mitLaufwerk, modellHolen } from "./adressen.ts";
 import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher } from "./texte.ts";
 
 /**
@@ -41,20 +41,6 @@ import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher }
  *           Sie läuft durch die Funktion, weil der Browser sie nicht wie ein
  *           Bild einbinden, sondern nur per fetch lesen kann.
  */
-
-interface Item {
-  id: string;
-  name: string;
-  eTag?: string;
-  size?: number;
-  lastModifiedDateTime?: string;
-  file?: { mimeType?: string };
-  folder?: { childCount?: number };
-  image?: { width?: number; height?: number };
-  parentReference?: { path?: string };
-  thumbnails?: { large?: { url?: string } }[];
-  "@microsoft.graph.downloadUrl"?: string;
-}
 
 /** Eine Datei im Ordner, mit dem Weg ab dem Ordner der Bibliothek. */
 interface Datei {
@@ -188,21 +174,29 @@ function textspeicher(admin: SupabaseClient): Textspeicher {
 }
 
 bediene("library-files", async (req) => {
-  const wer = await anmeldung(req);
-  const body = await req.json().catch(() => ({}));
-  const admin = wer?.admin ?? dienstzugang();
+  const admin = dienstzugang();
+  const [wer, body, { data: einstellung, error: ohneEinstellung }] = await Promise.all([
+    anmeldung(req),
+    req.json().catch(() => ({})),
+    admin.from("library_settings").select("site_url, folder, drive_id, drive_site_url").maybeSingle(),
+  ]);
+  if (ohneEinstellung) throw new Error(ohneEinstellung.message);
   const action = String(body.action ?? "");
-
-  const { data: einstellung } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
   const siteUrl = (einstellung?.site_url as string | null) ?? "";
   const folder = String(einstellung?.folder ?? "Bibliothek").replace(/^\/+|\/+$/g, "");
+  const gemerktesLaufwerk = siteUrl && einstellung?.drive_site_url === siteUrl ? (einstellung.drive_id as string | null) : null;
 
   const target = async () => {
     if (!siteUrl) throw new Abweisung("Für die Wissensbibliothek ist noch keine SharePoint-Website eingetragen (Pflege → Ablage).", 409);
     const fehlt = missingSecrets();
     if (fehlt.length) throw new Abweisung(`SharePoint ist nicht eingerichtet. Es fehlt: ${fehlt.join(", ")}.`, 409);
     try {
-      return await resolveTarget(siteUrl);
+      const t = await resolveTarget(siteUrl);
+      if (t.driveId !== gemerktesLaufwerk) {
+        const { error } = await admin.from("library_settings").update({ drive_id: t.driveId, drive_site_url: siteUrl }).eq("id", true);
+        if (error) console.error(`Laufwerk nicht gemerkt: ${error.message}`);
+      }
+      return t;
     } catch (e) {
       const meldung = fehlertext(e);
       throw new Abweisung(
@@ -213,6 +207,8 @@ bediene("library-files", async (req) => {
       );
     }
   };
+  const imLaufwerk = <T>(tun: (driveId: string) => Promise<T | null>) =>
+    mitLaufwerk(gemerktesLaufwerk, async () => (await target()).driveId, tun);
   const pflege = () => {
     if (!wer) throw new Abweisung("Nicht angemeldet.", 401);
     return requirePermission(admin, wer.user.id, "library.manage", "Dafür braucht es das Recht „Wissensbibliothek pflegen“.");
@@ -254,51 +250,26 @@ bediene("library-files", async (req) => {
     case "urls": {
       const pfade = (Array.isArray(body.paths) ? body.paths : []).map(String).slice(0, 100);
       if (!pfade.length) return json({ urls: {} });
-      const { data: bilder, error } = await nachschlagen(wer, admin, pfade, body.share);
+      const nachschlag = nachschlagen(wer, admin, pfade, body.share);
+      graphVorbereiten();
+      const { data: bilder, error } = await nachschlag;
       if (error) throw error;
       if (!bilder?.length) return json({ urls: {} });
-      const t = await target();
-      const durchgereicht = wirdDurchgereicht();
-      const urls: Record<string, { full: string; preview: string | null }> = {};
-
-      for (let i = 0; i < bilder.length; i += 20) {
-        const teil = bilder.slice(i, i + 20) as { path: string; item_id: string }[];
-        const antwort = await graphJson<{ responses: { id: string; status: number; body: Item }[] }>("/$batch", {
-          method: "POST",
-          body: JSON.stringify({
-            requests: teil.map((b, n) => ({
-              id: String(n),
-              method: "GET",
-              url: `/drives/${t.driveId}/items/${encodeURIComponent(b.item_id)}${durchgereicht ? "" : "?$expand=thumbnails"}`,
-            })),
-          }),
-        });
-        for (const r of antwort.responses) {
-          const b = teil[Number(r.id)];
-          const item = r.body;
-          // Die Kennung stammt aus der Datenbank, aber geprüft wird trotzdem:
-          // Nur was im Ordner der Bibliothek liegt, bekommt eine Adresse.
-          if (r.status !== 200 || !isInFolder(item.parentReference?.path, folder)) continue;
-          const full = await abholAdresse(t, item);
-          if (!full) continue;
-          urls[b.path] = { full, preview: durchgereicht ? await vorschauAdresse(t, item) : item.thumbnails?.[0]?.large?.url ?? null };
-        }
-      }
-      return json({ urls });
+      const urls = await imLaufwerk((driveId) => adressenHolen(driveId, folder, bilder as { path: string; item_id: string }[]));
+      return json({ urls: urls ?? {} });
     }
 
     case "modell": {
       const pfad = String(body.path ?? "");
-      const { data: treffer, error } = await nachschlagen(wer, admin, [pfad], body.share);
+      const nachschlag = nachschlagen(wer, admin, [pfad], body.share);
+      graphVorbereiten();
+      const { data: treffer, error } = await nachschlag;
       if (error) throw error;
       const [modell] = (treffer ?? []) as { item_id: string }[];
-      if (!modell || !MODELL.test(pfad)) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
-      const t = await target();
-      const adresse = `/drives/${t.driveId}/items/${encodeURIComponent(modell.item_id)}`;
-      const item = await graphJson<Item>(`${adresse}?$select=id,name,parentReference`);
-      if (!isInFolder(item.parentReference?.path, folder)) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
-      const datei = await graph(inhaltsweg(t.driveId, modell.item_id));
-      if (!datei.ok) throw new Error(`SharePoint: ${await graphReason(datei)}`);
+      const datei = modell && MODELL.test(pfad)
+        ? await imLaufwerk((driveId) => modellHolen(driveId, folder, modell.item_id))
+        : null;
+      if (!datei) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
       // supabase-js liest nur diesen Typ als Binärdaten, `model/gltf-binary` als Text.
       return new Response(datei.body, { headers: { ...corsHeaders, "Content-Type": "application/octet-stream" } });
     }

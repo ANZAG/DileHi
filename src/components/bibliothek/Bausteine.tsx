@@ -9,7 +9,7 @@ import { SEITE } from "@/lib/layout";
 import { Seitenkopf, type Krume, type SeitenkopfProps } from "@/components/intern/Seitenkopf";
 import {
   EINORDNUNG_LINK, RECHTE, STATUS, STUFE, belegeAlsFussnoten, datierungText, fuerLesende, kartenVerlinken,
-  type KartenStatus, type Rechte, type Stufe, type Bild,
+  type KartenStatus, type Rechte, type Stufe,
 } from "@/lib/bibliothek";
 import { rechnerAbtrennen } from "@/lib/laengenmasse";
 import {
@@ -172,7 +172,6 @@ export function KartenLink({ id, children, fussnote = false }: {
   const [offen, setOffen] = useState(false);
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
-  const { data: bilder = new Map<string, Bild>() } = useBilder();
   const { gast } = useBibliotheksrechte();
   const karte = karten.find((k) => k.id === id);
   const zeigebild = verweise.find((v) => v.card_id === id && v.pointer_image)?.pointer_image ?? null;
@@ -214,7 +213,7 @@ export function KartenLink({ id, children, fussnote = false }: {
           <p className="leading-snug">{karte.statement}</p>
         </div>
         {offen && zeigebild && (
-          <BildAnsicht pfad={zeigebild} bild={bilder.get(zeigebild)} alt={`Zeigebild zu ${id}`} className="max-h-60" />
+          <BildAnsicht pfad={zeigebild} alt={`Zeigebild zu ${id}`} className="max-h-60" />
         )}
         <Link to={`/intern/bibliothek/karte/${id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
           Karte <span className="font-mono">{id}</span> öffnen <ChevronRight size={14} />
@@ -286,10 +285,9 @@ export function RechteAbzeichen({ rechte }: { rechte: Rechte }) {
  * Lagerplatz zählt jedes. Die ganze Datei lädt erst, wer das Bild öffnet.
  */
 export function BildAnsicht({
-  pfad, bild, alt, vorschau = false, className = "", beschriftung,
+  pfad, alt, vorschau = false, className = "", beschriftung,
 }: {
   pfad: string | null;
-  bild: Bild | undefined;
   alt: string;
   vorschau?: boolean;
   className?: string;
@@ -297,10 +295,15 @@ export function BildAnsicht({
 }) {
   const [offen, setOffen] = useState(false);
   const [voll, setVoll] = useState(false);
-  const adresse = useBildAdresse(bild && pfad ? pfad : null);
+  const { data: bilder } = useBilder();
+  const bild = pfad ? bilder?.get(pfad) : undefined;
+  const fehlt = !pfad || (!!bilder && !bild);
+  // Schon anfragen, während das Verzeichnis der Bilder noch lädt: Bis die
+  // Adresse da ist, vergeht am meisten Zeit.
+  const adresse = useBildAdresse(fehlt ? null : pfad);
   const { gast } = useBibliotheksrechte();
 
-  if (!bild || !pfad) {
+  if (fehlt) {
     return (
       <div className={`flex flex-col items-center justify-center gap-1 rounded border border-dashed bg-muted/40 p-4 text-xs text-muted-foreground ${className}`}>
         <ImageOff size={18} aria-hidden />
@@ -322,15 +325,15 @@ export function BildAnsicht({
           <img
             src={src}
             alt={alt}
-            width={bild.width ?? undefined}
-            height={bild.height ?? undefined}
+            width={bild?.width ?? undefined}
+            height={bild?.height ?? undefined}
             className="h-auto w-full object-contain"
             loading="lazy"
           />
         ) : (
           <div
             className="w-full animate-pulse bg-muted"
-            style={{ aspectRatio: bild.width && bild.height ? `${bild.width} / ${bild.height}` : "3 / 4" }}
+            style={{ aspectRatio: bild?.width && bild.height ? `${bild.width} / ${bild.height}` : "3 / 4" }}
           />
         )}
         <span className="absolute right-1.5 top-1.5 rounded bg-background/80 p-1 opacity-70 group-hover:opacity-100">
@@ -347,6 +350,8 @@ export function BildAnsicht({
                 src={adresse.full}
                 alt={alt}
                 onClick={() => setVoll((v) => !v)}
+                // Bis das ganze Bild geladen ist, steht die Vorschau an seiner Stelle.
+                style={voll || !adresse.preview ? undefined : { background: `url("${adresse.preview}") center / contain no-repeat` }}
                 className={voll ? "max-w-none cursor-zoom-out" : "h-full w-full object-contain cursor-zoom-in"}
               />
             ) : (
@@ -355,7 +360,7 @@ export function BildAnsicht({
           </div>
           <p className="text-xs text-muted-foreground">
             {voll ? "Originalgrösse – zum Verschieben wischen. Tippen passt das Bild wieder ein." : "Tippen zeigt das Bild in Originalgrösse."}
-            {bild.width && bild.height ? ` ${bild.width} × ${bild.height} px.` : ""}
+            {bild?.width && bild.height ? ` ${bild.width} × ${bild.height} px.` : ""}
           </p>
         </DialogContent>
       </Dialog>

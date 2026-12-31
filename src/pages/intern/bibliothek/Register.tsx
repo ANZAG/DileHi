@@ -141,7 +141,6 @@ export function BibliothekQuelle() {
   const { data: quellen = [], isLoading } = useQuellen();
   const { data: karten = [] } = useKarten();
   const { data: verweise = [] } = useVerweise();
-  const { data: bilder = new Map<string, Bild>() } = useBilder();
   const { gast } = useBibliotheksrechte();
   const q = quellen.find((x) => x.id === id);
   const krumen = [...KRUMEN, { label: "Quellenregister", to: "/intern/bibliothek/quellen" }];
@@ -184,7 +183,7 @@ export function BibliothekQuelle() {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {seitenbilder.map((s) => (
               <li key={s.page_image}>
-                <BildAnsicht pfad={s.page_image} bild={bilder.get(s.page_image!)} vorschau alt={`${q.title}, S. ${s.page ?? ""}`} />
+                <BildAnsicht pfad={s.page_image} vorschau alt={`${q.title}, S. ${s.page ?? ""}`} />
                 <Link to={`/intern/bibliothek/karte/${s.card_id}`} className="mt-1 block text-xs text-muted-foreground hover:text-foreground">
                   S. {s.page ?? "?"} · <span className="font-mono">{s.card_id}</span>
                 </Link>
@@ -293,7 +292,7 @@ export function BibliothekTafel() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
         {(datei || modelle.length > 0) && (
           <div className="space-y-3">
-            {datei && <BildAnsicht pfad={datei} bild={bilder.get(datei)} vorschau alt={t.title} />}
+            {datei && <BildAnsicht pfad={datei} vorschau alt={t.title} />}
             <Modellknopf modelle={modelle} titel={t.title} />
           </div>
         )}
