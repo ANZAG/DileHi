@@ -57,6 +57,11 @@ describe("fuerLesende", () => {
     expect(hintergrundOhneBeleg("Die alten Röcke wurden weitergetragen (Einordnung). Ohne alles.")).toEqual(["Ohne alles."]);
   });
 
+  it("trennt nach einer Klammer auch vor einer Jahreszahl, aber nicht nach einem Anfangsbuchstaben", () => {
+    expect(hintergrundOhneBeleg("Die Namen passen dazu (Einordnung). 1306 ist P. Beispiel im Amt (TST-0001).")).toEqual([]);
+    expect(hintergrundOhneBeleg("Das steht fest (TST-0001). 1306 ist unbelegt.")).toEqual(["1306 ist unbelegt."]);
+  });
+
   it("hält „hl.“ nicht für ein Satzende", () => {
     expect(hintergrundOhneBeleg("Der Rock des hl. Beispiel ist erhalten (TST-0001). Die Röcke der Hll. Drei auch (TST-0002).")).toEqual([]);
   });

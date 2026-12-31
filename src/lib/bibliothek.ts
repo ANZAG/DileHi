@@ -524,7 +524,7 @@ export function sichtbareEinleitung(
  */
 const EINORDNUNG = /\(Einordnung\)[.!?;:…"“”)]*\s*$|^\**Einordnung:?\**:?/;
 
-const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|usw|etc|ff|[Hh]ll?|St|Dr|Prof|Hg)\.|\d\.)$/;
+const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|usw|etc|ff|[Hh]ll?|St|Dr|Prof|Hg|[A-ZÄÖÜ])\.|\d\.)$/;
 
 /** Teilt einen Text grob in Sätze, ohne an „z. B.“, „Nr.“ oder „29.“ zu brechen. */
 function saetze(text: string): string[] {
@@ -533,11 +533,14 @@ function saetze(text: string): string[] {
     const flach = absatz.replace(/\s+/g, " ").trim();
     if (!flach) continue;
     let anfang = 0;
-    const re = /[.!?](?=\s+[A-ZÄÖÜ„“(*])/g;
+    const re = /[.!?](?=\s+[A-ZÄÖÜ„“(*\d])/g;
     let m: RegExpExecArray | null;
     while ((m = re.exec(flach))) {
       const bis = m.index + 1;
       if (ABKUERZUNG.test(flach.slice(anfang, bis))) continue;
+      // Vor einer Zahl endet ein Satz nur nach einer Klammer sicher: „(Karte). 1306 ist …“,
+      // aber nicht bei „Nov. 1306“.
+      if (/^\s+\d/.test(flach.slice(bis)) && flach[m.index - 1] !== ")") continue;
       ergebnis.push(flach.slice(anfang, bis).trim());
       anfang = bis;
     }
