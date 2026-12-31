@@ -175,22 +175,59 @@ auf derselben Website liegt (oder für die Bibliothek noch keine eigene Website
 eingetragen ist). Seine Dateien liest die Bibliothek selbst ein; zuordnen
 lassen sie sich hier auch nicht.
 
+## 9. Ein Zertifikat für grosse Dateien
+
+Bis Ende März 2027 gibt Microsoft Adressen heraus, die ohne Anmeldung gelten;
+darüber holt und schickt der Browser Dateien direkt. Danach nimmt SharePoint
+die Stücke einer grossen Datei nur noch von einem Programm an, das sich mit
+einem **Zertifikat** ausweist – ein Passwort lehnt es dafür ab. Betroffen sind
+Dateien über 10 MB: Hochladen im Browser, die nächtliche Bearbeitung der
+Quellen und die Kopie der Sicherung.
+
+1. GitHub → **Actions** → **SharePoint prüfen** → **Run workflow**, Aufgabe
+   **zertifikat**. Der private Schlüssel geht direkt zu Supabase (Secret
+   `SHAREPOINT_ZERTIFIKAT`), der öffentliche Teil steht in der Zusammenfassung
+   des Laufs. Diesen Textblock als `ding.cer` speichern.
+2. Entra → App-Registrierung „DING Dateiablage“ → **Zertifikate & Geheimnisse**
+   → **Zertifikate** → **Zertifikat hochladen**.
+3. **API-Berechtigungen** → **Berechtigung hinzufügen** → **SharePoint** (nicht
+   Microsoft Graph) → **Anwendungsberechtigungen** → „Sites.Selected“, dann
+   **Administratorzustimmung** erteilen. Die Freigabe der Website aus Schritt 5
+   gilt weiter.
+4. **SharePoint prüfen** mit der Aufgabe **pruefen** starten (oder in DING
+   **Verbindung prüfen**).
+
+Das Zertifikat gilt fünf Jahre. Ein neues ersetzt das alte sofort bei Supabase
+und gilt erst, wenn es auch bei Microsoft hochgeladen ist.
+
 ---
 
 ## Wie es funktioniert
 
-- **Hochladen** läuft im Browser direkt zu Microsoft, in Stücken von 10 MB.
-  Die Edge Function `sharepoint-files` besorgt nur die Hochladeadresse und
-  legt danach die Quelle an. Deshalb gilt die Grenze von Supabase nicht.
+- **Zwei Wege:** Bis Ende März 2027 stellt `sharepoint-files` Adressen von
+  Microsoft aus, danach von selbst Adressen der Edge Function `datei`, die die
+  Datei durchreicht (`wirdDurchgereicht` in `_shared/sharepoint.ts`). Jede trägt
+  einen unterschriebenen Fahrschein für genau eine Datei, der nach ein bis vier
+  Stunden verfällt (`_shared/fahrschein.ts`). Zum Ausprobieren schaltet das
+  Secret `SHAREPOINT_DURCHREICHEN=ja` vorher um.
+- **Datenvolumen:** Was `datei` durchreicht, zählt bei Supabase mit, im
+  kostenlosen Tarif 5 GB im Monat. Die GitHub-Actions laden deshalb immer
+  direkt bei Microsoft; nach der Umstellung bekommen sie dafür einen
+  Zugangsschlüssel, der eine Stunde gilt.
+- **Hochladen** läuft im Browser in Stücken von 10 MB. Die Edge Function
+  `sharepoint-files` besorgt nur die Hochladeadresse und legt danach die Quelle
+  an. Deshalb gilt die Grenze von Supabase je Datei nicht.
 - **Vorschau** über die Vorschau von SharePoint: Sie blättert seitenweise und
-  kann PDF, Word, Excel und PowerPoint. Die Adresse gilt nur kurz.
+  kann PDF, Word, Excel und PowerPoint. Nach der Umstellung zeigt DING PDFs
+  selbst (`src/components/PdfAnzeige.tsx`) und lädt nur die Seiten, die jemand
+  ansieht; andere Dateiarten gibt es dann nur zum Herunterladen.
 - **Kleine Fassung:** Zu PDFs ab 40 MB legt der Server eine kleinere zweite
   Datei in „Quellensammlung/Lesefassungen“ (docs/scannen.md). Am Handy zeigt
   die Vorschau sie von selbst, zum Herunterladen stehen beide Fassungen da.
   Daneben liegt das Buch in Teilen unter 9 MB („Quellensammlung/In Teilen“),
   für Programme wie Claude, die keine grossen Dateien öffnen.
-- **Herunterladen** über eine Adresse, die Microsoft für Minuten ausstellt.
-  Wer die Quelle nicht sehen darf, bekommt keine.
+- **Herunterladen** über eine Adresse, die nur kurz gilt. Wer die Quelle nicht
+  sehen darf, bekommt keine.
 - **Löschen** einer Quelle schiebt die Datei in den Papierkorb der
   SharePoint-Website. Dort lässt sie sich 93 Tage wiederherstellen. Eine
   kleine Fassung und die Teile gehen mit.
@@ -198,6 +235,6 @@ lassen sie sich hier auch nicht.
   Sonst liesse sich über eine erfundene Kennung jede Datei der Website
   abrufen.
 
-Code: `supabase/functions/sharepoint-files`, `supabase/functions/_shared/sharepoint.ts`,
+Code: `supabase/functions/sharepoint-files`, `supabase/functions/datei`, `supabase/functions/_shared/sharepoint.ts`,
 `src/lib/sharePointFiles.ts`, `src/components/admin/FileStorageAdmin.tsx`,
 `src/components/admin/DateiablageWahl.tsx`, `src/components/admin/SharePointAnleitung.tsx`, `src/components/admin/anleitung/Bausteine.tsx`.

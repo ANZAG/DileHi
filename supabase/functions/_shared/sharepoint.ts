@@ -8,6 +8,8 @@
 // Die Kennung kommt vom Browser, sonst liesse sich jede Datei der Website
 // herunterladen oder löschen.
 
+import { fahrscheinAdresse } from "./fahrschein.ts";
+
 export const FOLDER = "Quellensammlung";
 
 /**
@@ -44,6 +46,23 @@ export const CHUNK = 320 * 1024 * 32; // 10 MiB
 
 const GRAPH = "https://graph.microsoft.com/v1.0";
 
+/**
+ * Ab April 2027 gibt Microsoft keine Adressen mehr heraus, die ohne Anmeldung
+ * gelten: weder zum Herunterladen noch für Vorschau oder Hochladen. Zwei Tage
+ * früher, damit keine Zeitzone eine Lücke lässt.
+ */
+const ENDE_OFFENER_ADRESSEN = Date.parse("2027-03-30T00:00:00Z");
+
+/**
+ * Laufen die Dateien über unsere Funktion `datei` statt direkt zwischen Browser
+ * und Microsoft? Bis zum Ende der offenen Adressen nicht: Der direkte Weg ist
+ * schneller und kostet bei Supabase kein Datenvolumen. `SHAREPOINT_DURCHREICHEN=ja`
+ * schaltet vorher um, zum Ausprobieren.
+ */
+export function wirdDurchgereicht(): boolean {
+  return Deno.env.get("SHAREPOINT_DURCHREICHEN") === "ja" || Date.now() >= ENDE_OFFENER_ADRESSEN;
+}
+
 export interface SharePointTarget {
   siteId: string;
   siteName: string;
@@ -54,6 +73,8 @@ export interface SharePointTarget {
 export interface DriveItem {
   id: string;
   name: string;
+  /** Ändert sich mit jeder Fassung der Datei. */
+  eTag?: string;
   size?: number;
   file?: { mimeType?: string };
   folder?: { childCount?: number };
@@ -91,22 +112,28 @@ export function missingSecrets(): string[] {
   return fehlt;
 }
 
-let token: { value: string; until: number } | null = null;
+const schluessel = new Map<string, { value: string; until: number }>();
 
-async function accessToken(): Promise<string> {
-  if (token && Date.now() < token.until) return token.value;
+/**
+ * Holt einen Zugangsschlüssel für einen Dienst von Microsoft.
+ *
+ * @param dienst  `https://graph.microsoft.com` oder die Adresse der SharePoint-Umgebung.
+ * @param ausweis Womit sich die App ausweist: Passwort oder Zertifikat.
+ */
+async function zugangFuer(dienst: string, ausweis: () => Promise<Record<string, string>>): Promise<string> {
+  const gemerkt = schluessel.get(dienst);
+  if (gemerkt && Date.now() < gemerkt.until) return gemerkt.value;
   const fehlt = missingSecrets();
   if (fehlt.length > 0) {
     throw new Error(`SharePoint ist nicht eingerichtet. Es fehlt: ${fehlt.join(", ")}.`);
   }
-  const tenant = tenantId();
-  const resp = await fetch(`https://login.microsoftonline.com/${tenant}/oauth2/v2.0/token`, {
+  const resp = await fetch(anmeldeAdresse(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({
       client_id: Deno.env.get("SHAREPOINT_CLIENT_ID")!,
-      client_secret: Deno.env.get("SHAREPOINT_CLIENT_SECRET")!,
-      scope: "https://graph.microsoft.com/.default",
+      ...await ausweis(),
+      scope: `${dienst}/.default`,
       grant_type: "client_credentials",
     }),
   });
@@ -115,8 +142,52 @@ async function accessToken(): Promise<string> {
   }
   const data = await resp.json();
   // Eine Minute Luft, damit kein Aufruf mit einem gerade ablaufenden Schlüssel startet.
-  token = { value: data.access_token, until: Date.now() + (Number(data.expires_in) - 60) * 1000 };
-  return token.value;
+  schluessel.set(dienst, { value: data.access_token, until: Date.now() + (Number(data.expires_in) - 60) * 1000 });
+  return data.access_token;
+}
+
+const anmeldeAdresse = () => `https://login.microsoftonline.com/${tenantId()}/oauth2/v2.0/token`;
+
+const accessToken = () =>
+  zugangFuer("https://graph.microsoft.com", () => Promise.resolve({ client_secret: Deno.env.get("SHAREPOINT_CLIENT_SECRET")! }));
+
+/** Ist das Zertifikat hinterlegt, ohne das SharePoint selbst die App nicht einlässt? */
+export const hatZertifikat = () => Boolean(Deno.env.get("SHAREPOINT_ZERTIFIKAT"));
+
+/**
+ * Ein Zugangsschlüssel für SharePoint selbst statt für Graph. Nötig für die
+ * Stücke einer Hochladesitzung: Deren Adresse liegt bei SharePoint, und das
+ * lässt eine App nur mit Zertifikat ein, nicht mit Passwort.
+ */
+async function sharepointZugang(adresse: string): Promise<string> {
+  const zertifikat = Deno.env.get("SHAREPOINT_ZERTIFIKAT");
+  if (!zertifikat) throw new Error("Für grosse Dateien fehlt das Zertifikat SHAREPOINT_ZERTIFIKAT (docs/sharepoint.md, Abschnitt 9).");
+  return await zugangFuer(`https://${new URL(adresse).hostname}`, async () => ({
+    client_assertion_type: "urn:ietf:params:oauth:client-assertion-type:jwt-bearer",
+    client_assertion: await unterschriebenerAusweis(zertifikat),
+  }));
+}
+
+/**
+ * Der Ausweis der App, mit dem Zertifikat unterschrieben.
+ *
+ * @param zertifikat Fingerabdruck (SHA-256, base64url) und privater Schlüssel
+ *                   (PKCS #8, base64), durch einen Punkt getrennt.
+ */
+async function unterschriebenerAusweis(zertifikat: string): Promise<string> {
+  const [fingerabdruck, privat] = zertifikat.trim().split(".");
+  const url = (text: string) => btoa(text).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  const key = await crypto.subtle.importKey(
+    "pkcs8", Uint8Array.from(atob(privat ?? ""), (z) => z.charCodeAt(0)), { name: "RSA-PSS", hash: "SHA-256" }, false, ["sign"],
+  );
+  const jetzt = Math.floor(Date.now() / 1000);
+  const app = Deno.env.get("SHAREPOINT_CLIENT_ID")!;
+  const text = [
+    { alg: "PS256", typ: "JWT", "x5t#S256": fingerabdruck },
+    { aud: anmeldeAdresse(), iss: app, sub: app, jti: crypto.randomUUID(), nbf: jetzt - 60, exp: jetzt + 300 },
+  ].map((teil) => url(JSON.stringify(teil))).join(".");
+  const unterschrift = await crypto.subtle.sign({ name: "RSA-PSS", saltLength: 32 }, key, new TextEncoder().encode(text));
+  return `${text}.${url(String.fromCharCode(...new Uint8Array(unterschrift)))}`;
 }
 
 /** Die Meldung aus einer Antwort von Graph, ohne den ganzen Rumpf. */
@@ -332,32 +403,110 @@ export function safeSegment(value: string): string {
   return value.replace(/[^A-Za-z0-9_-]/g, "_").slice(0, 60) || "allgemein";
 }
 
-/**
- * Öffnet eine Hochladesitzung. Ihre Adresse gilt ohne Anmeldung: Der Browser
- * lädt direkt zu Microsoft, deshalb spielt die Dateigrösse für Supabase keine
- * Rolle.
- */
-export async function createUploadSession(
-  target: SharePointTarget,
-  subfolder: string,
-  fileName: string,
-  /** In den Posteingang statt in die Quellensammlung – für Scans ohne Quelle. */
-  inbox = false
-): Promise<string> {
+/** Wohin eine Datei hochgeladen wird. */
+export interface Hochladeziel {
+  /** Weg für Graph, an den sich `/content` und `/createUploadSession` anhängen lassen. */
+  ort: string;
+  /** Bei gleichem Namen umbenennen oder ersetzen. */
+  konflikt: "rename" | "replace";
+}
+
+/** Eine neue Datei der Quellensammlung – oder im Posteingang, für Scans ohne Quelle. */
+export function quellenZiel(target: SharePointTarget, subfolder: string, fileName: string, inbox = false): Hochladeziel {
   const teile = inbox
     ? [INBOX, `${Date.now()}_${safeFileName(fileName)}`]
     : [FOLDER, safeSegment(subfolder), `${Date.now()}_${safeFileName(fileName)}`];
-  const path = teile.map(encodeURIComponent).join("/");
-  const session = await graphJson<{ uploadUrl: string }>(
-    `/drives/${target.driveId}/root:/${path}:/createUploadSession`,
-    { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "rename" } }) }
-  );
-  return session.uploadUrl;
+  return { ort: `/drives/${target.driveId}/root:/${teile.map(encodeURIComponent).join("/")}:`, konflikt: "rename" };
+}
+
+/** Eine vorhandene Datei; SharePoint legt eine neue Fassung an. */
+export const dateiZiel = (target: SharePointTarget, itemId: string): Hochladeziel =>
+  ({ ort: `/drives/${target.driveId}/items/${encodeURIComponent(itemId)}`, konflikt: "replace" });
+
+/** Eine Datei dieses Namens in einem Ordner. */
+export const ordnerZiel = (target: SharePointTarget, ordnerId: string, name: string, konflikt: Hochladeziel["konflikt"]): Hochladeziel =>
+  ({ ort: `/drives/${target.driveId}/items/${encodeURIComponent(ordnerId)}:/${encodeURIComponent(name)}:`, konflikt });
+
+/** Öffnet eine Hochladesitzung; ihre Adresse nimmt die Datei in Stücken. */
+async function hochladeSitzung({ ort, konflikt }: Hochladeziel): Promise<string> {
+  const { uploadUrl } = await graphJson<{ uploadUrl: string }>(`${ort}/createUploadSession`, {
+    method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": konflikt } }),
+  });
+  return uploadUrl;
+}
+
+/** Eingebaute Anmeldung und mitgeschickter Schlüssel vertragen sich nicht. */
+export function ohneTempauth(adresse: string): string {
+  return adresse.replace(/([?&])tempauth=[^&]*&?/, "$1").replace(/[?&]$/, "");
 }
 
 /**
- * Liest eine Datei samt Download-Adresse (ohne Anmeldung gültig, verfällt nach
- * Minuten), aber nur, wenn sie unter FOLDER liegt.
+ * Die Adresse, an die der Browser eine Datei in Stücken von `CHUNK` schickt:
+ * direkt bei Microsoft oder, wenn durchgereicht wird, bei der Funktion `datei`.
+ *
+ * @param groesse Grösse der Datei, soweit bekannt. Passt sie in ein Stück,
+ *                braucht es keine Sitzung und kein Zertifikat.
+ */
+export async function hochladeAdresse(ziel: Hochladeziel, groesse = Infinity): Promise<string> {
+  if (!wirdDurchgereicht()) return await hochladeSitzung(ziel);
+  if (groesse <= CHUNK) return await fahrscheinAdresse({ art: "schreiben", ...ziel });
+  if (!hatZertifikat()) {
+    throw new Error(`Dateien über 10 MB nimmt SharePoint so gerade nicht an. Leg die Datei in den Ordner „${INBOX}“ in SharePoint, dann lässt sie sich im Eingangskorb zuordnen.`);
+  }
+  return await fahrscheinAdresse({ art: "schreiben", ...ziel, sitzung: ohneTempauth(await hochladeSitzung(ziel)) });
+}
+
+/** Was eine GitHub-Action zum Abholen oder Hochladen braucht. */
+export interface Direktzugang {
+  /** Kopf `Authorization` für die Adresse; fehlt, solange sie ohne Anmeldung gilt. */
+  anmeldung?: string;
+}
+
+/**
+ * Die Hochladeadresse für die GitHub-Actions. Sie laden immer direkt zu
+ * Microsoft: Bücher und Sicherungen sind zu gross für unsere Funktion. Der
+ * Zugangsschlüssel gilt eine Stunde und geht nur an sie, nie an den Browser.
+ */
+export async function hochladeAuftrag(ziel: Hochladeziel): Promise<Direktzugang & { uploadUrl: string }> {
+  const uploadUrl = await hochladeSitzung(ziel);
+  if (!wirdDurchgereicht()) return { uploadUrl };
+  return { uploadUrl: ohneTempauth(uploadUrl), anmeldung: `Bearer ${await sharepointZugang(uploadUrl)}` };
+}
+
+/** Die Abholadresse für die GitHub-Actions, aus demselben Grund direkt bei Microsoft. */
+export async function abholAuftrag(target: SharePointTarget, item: DriveItem): Promise<Direktzugang & { url: string }> {
+  if (wirdDurchgereicht()) {
+    return { url: `${GRAPH}${inhaltsweg(target.driveId, item.id)}`, anmeldung: `Bearer ${await accessToken()}` };
+  }
+  const url = item["@microsoft.graph.downloadUrl"];
+  if (!url) throw new Error("SharePoint hat keine Download-Adresse geliefert.");
+  return { url };
+}
+
+/** Der Weg zum Inhalt einer Datei bei Graph. */
+export const inhaltsweg = (driveId: string, itemId: string) => `/drives/${driveId}/items/${encodeURIComponent(itemId)}/content`;
+
+/**
+ * Die Adresse, unter der der Browser eine Datei abholt: direkt bei Microsoft
+ * oder, wenn durchgereicht wird, bei der Funktion `datei`. Gilt ohne Anmeldung
+ * und nur kurz; wer sie herausgibt, prüft vorher die Rechte.
+ *
+ * @param speichern Zum Speichern statt zum Ansehen.
+ */
+export async function abholAdresse(target: SharePointTarget, item: DriveItem, speichern = false): Promise<string | null> {
+  if (!wirdDurchgereicht()) return item["@microsoft.graph.downloadUrl"] ?? null;
+  return await fahrscheinAdresse({
+    art: "lesen", drive: target.driveId, item: item.id, ...(speichern && { name: item.name }), ...(item.eTag && { fassung: item.eTag }),
+  });
+}
+
+/** Die Adresse des Vorschaubilds (800 px) bei der Funktion `datei`. */
+export const vorschauAdresse = (target: SharePointTarget, item: DriveItem): Promise<string> =>
+  fahrscheinAdresse({ art: "lesen", drive: target.driveId, item: item.id, vorschau: true, ...(item.eTag && { fassung: item.eTag }) });
+
+/**
+ * Liest eine Datei samt Microsofts Download-Adresse, aber nur, wenn sie unter
+ * FOLDER liegt.
  *
  * Ohne `$select`: Die Download-Adresse ist eine Anmerkung an der Antwort
  * (`@microsoft.graph.downloadUrl`), die Graph bei einer Auswahlliste
@@ -423,23 +572,27 @@ export async function lesefassungLoeschen(target: SharePointTarget, itemId: stri
   await deleteFile(target, itemId).catch((err) => console.warn("Lesefassung nicht gelöscht:", err));
 }
 
-/** Lädt vom Server aus in Stücken hoch – für das Verschieben aus Supabase. */
-export async function uploadBytes(uploadUrl: string, bytes: Uint8Array): Promise<DriveItem> {
-  const total = bytes.byteLength;
-  if (total === 0) throw new Error("Die Datei ist leer.");
-  for (let start = 0; start < total; start += CHUNK) {
-    const end = Math.min(start + CHUNK, total) - 1;
-    // Keine Anmeldung an die Hochladeadresse schicken – Graph lehnt das ab.
-    const resp = await fetch(uploadUrl, {
-      method: "PUT",
-      headers: { "Content-Range": `bytes ${start}-${end}/${total}` },
-      // TypeScript trennt Uint8Array nach Art des Puffers; fetch nimmt diesen.
-      body: bytes.subarray(start, end + 1) as BodyInit,
-    });
-    if (resp.status === 200 || resp.status === 201) return await resp.json() as DriveItem;
-    if (resp.status !== 202) throw new Error(`Hochladen nach SharePoint: ${await graphReason(resp)}`);
-  }
-  throw new Error("Hochladen nach SharePoint: Die letzte Antwort fehlte.");
+/** Lädt eine Datei in einem Stück hoch; Graph nimmt so bis 250 MB an. */
+export async function hochladenAmStueck({ ort, konflikt }: Hochladeziel, bytes: Uint8Array): Promise<Response> {
+  return await graph(`${ort}/content?@microsoft.graph.conflictBehavior=${konflikt}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/octet-stream" },
+    // TypeScript trennt Uint8Array nach Art des Puffers; fetch nimmt diesen.
+    body: bytes as BodyInit,
+  });
+}
+
+/**
+ * Reicht ein Stück an eine Hochladesitzung weiter.
+ *
+ * @param bereich Der Kopf `Content-Range` des Stücks.
+ */
+export async function stueckHochladen(sitzung: string, bereich: string, bytes: Uint8Array): Promise<Response> {
+  return await fetch(sitzung, {
+    method: "PUT",
+    headers: { Authorization: `Bearer ${await sharepointZugang(sitzung)}`, "Content-Range": bereich },
+    body: bytes as BodyInit,
+  });
 }
 
 /** Weg eines angefangenen Buches (oder einer Datei darin), für Graph verschlüsselt. */
@@ -448,44 +601,30 @@ function scanWeg(projekt: string, name?: string): string {
 }
 
 /**
- * Hochladeadresse für eine Datei eines angefangenen Buches. Eine Datei
- * gleichen Namens wird ersetzt: Der Stand der Sitzung wird immer wieder
- * geschrieben, und ein abgebrochenes Hochladen darf neu beginnen.
+ * Eine Datei eines angefangenen Buches. Eine gleichen Namens wird ersetzt: Der
+ * Stand der Sitzung wird immer wieder geschrieben, und ein abgebrochenes
+ * Hochladen darf neu beginnen.
  */
-export async function scanHochladeAdresse(target: SharePointTarget, projekt: string, name: string): Promise<string> {
-  const session = await graphJson<{ uploadUrl: string }>(
-    `/drives/${target.driveId}/root:/${scanWeg(projekt, name)}:/createUploadSession`,
-    { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
-  );
-  return session.uploadUrl;
-}
-
-/** Eine Datei eines angefangenen Buches mit ihrer Download-Adresse (gilt etwa eine Stunde). */
-export interface ScanDatei {
-  name: string;
-  size: number;
-  url: string;
-}
+export const scanZiel = (target: SharePointTarget, projekt: string, name: string): Hochladeziel =>
+  ({ ort: `/drives/${target.driveId}/root:/${scanWeg(projekt, name)}:`, konflikt: "replace" });
 
 /**
- * Die Dateien eines angefangenen Buches mit Download-Adressen – alle oder nur
- * die genannten. Ohne `$select`, sonst fehlt die Download-Adresse.
+ * Die Dateien eines angefangenen Buches – alle oder nur die genannten. Ohne
+ * `$select`, sonst fehlt die Download-Adresse.
  */
-export async function scanDateien(target: SharePointTarget, projekt: string, namen?: string[]): Promise<ScanDatei[]> {
-  const aus = (i: DriveItem): ScanDatei | null =>
-    i.file && i["@microsoft.graph.downloadUrl"] ? { name: i.name, size: i.size ?? 0, url: i["@microsoft.graph.downloadUrl"] } : null;
+export async function scanDateien(target: SharePointTarget, projekt: string, namen?: string[]): Promise<DriveItem[]> {
   if (namen) {
-    const gefunden: ScanDatei[] = [];
+    const gefunden: DriveItem[] = [];
     for (const name of namen) {
       const r = await graph(`/drives/${target.driveId}/root:/${scanWeg(projekt, name)}`);
       if (r.status === 404) continue;
       if (!r.ok) throw new Error(`SharePoint: ${await graphReason(r)}`);
-      const d = aus(await r.json() as DriveItem);
-      if (d) gefunden.push(d);
+      const d = await r.json() as DriveItem;
+      if (d.file) gefunden.push(d);
     }
     return gefunden;
   }
-  const alle: ScanDatei[] = [];
+  const alle: DriveItem[] = [];
   let adresse: string | null = `/drives/${target.driveId}/root:/${scanWeg(projekt)}:/children?$top=999`;
   // Ein dickes Buch hat einige tausend Dateien; mehr als zehn Seiten zu je
   // 999 Einträgen sind es nie.
@@ -494,7 +633,7 @@ export async function scanDateien(target: SharePointTarget, projekt: string, nam
     if (r.status === 404) return alle;
     if (!r.ok) throw new Error(`SharePoint: ${await graphReason(r)}`);
     const seite = await r.json() as { value: DriveItem[]; "@odata.nextLink"?: string };
-    for (const i of seite.value) { const d = aus(i); if (d) alle.push(d); }
+    alle.push(...seite.value.filter((i) => i.file));
     adresse = seite["@odata.nextLink"] ?? null;
   }
   return alle;

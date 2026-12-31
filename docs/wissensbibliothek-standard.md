@@ -85,7 +85,7 @@ SharePoint führt dabei einen Versionsverlauf je Datei.
   hinterlässt nichts).
 - **Bilder bleiben in SharePoint.** Die Datenbank merkt sich nur, welche Datei
   zu welchem Bildpfad gehört (`library_images`). Angezeigt werden sie über
-  Adressen, die die Edge Function `library-files` ausstellt und die nur Minuten
+  Adressen, die die Edge Function `library-files` ausstellt und die nur kurz
   gelten. Seitenbilder erscheinen zuerst als Vorschau mit 800 px, die
   SharePoint selbst erzeugt; die ganze Datei lädt, wer das Bild öffnet.
 - **3D-Modelle** bleiben ebenso in SharePoint und stehen auch in

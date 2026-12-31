@@ -185,6 +185,30 @@ export default function SharePointAnleitung({ siteUrl }: { siteUrl: string }) {
           <li>Rot: Die Meldung sagt, was fehlt. Meistens ist es Schritt 5 oder ein Tippfehler in Schritt 6.</li>
         </Liste>
       </Schritt>
+
+      <Schritt nummer={8} titel="Ein Zertifikat für große Dateien">
+        <p className="text-muted-foreground">
+          Ab April 2027 nimmt Microsoft Dateien über 10 MB nur noch von Programmen an, die sich mit einem Zertifikat
+          ausweisen. Das Passwort aus Schritt 3 bleibt trotzdem nötig.
+        </p>
+        <Liste>
+          <li>
+            Auf GitHub unter <b>Actions</b> → <b>SharePoint prüfen</b> → <b>Run workflow</b> die Aufgabe{" "}
+            <b>zertifikat</b> starten. Danach steht in der Zusammenfassung des Laufs ein Textblock. Speichere ihn als
+            Datei <b>ding.cer</b>.
+          </li>
+          <li>
+            In der App-Registrierung: <b>Zertifikate &amp; Geheimnisse</b> → Reiter <b>Zertifikate</b> →{" "}
+            <b>Zertifikat hochladen</b> und die Datei wählen.
+          </li>
+          <li>
+            <b>API-Berechtigungen</b> → <b>Berechtigung hinzufügen</b> → diesmal <b>SharePoint</b> (nicht Microsoft
+            Graph) → <b>Anwendungsberechtigungen</b> → „Sites.Selected“ → <b>Berechtigungen hinzufügen</b>, dann wie in
+            Schritt 4 die <b>Administratorzustimmung</b> erteilen.
+          </li>
+          <li>Hier noch einmal <b>Verbindung prüfen</b>. Fehlt nichts, bleibt der gelbe Hinweis weg.</li>
+        </Liste>
+      </Schritt>
     </Anleitung>
   );
 }

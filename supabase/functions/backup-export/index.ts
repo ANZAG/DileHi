@@ -1,7 +1,7 @@
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import { Abweisung, bediene, corsHeadersMit, fehlertext, json as jsonAntwort } from "../_shared/http.ts";
 import {
-  ensureFolder, graph, graphJson, graphReason, missingSecrets, resolveTarget, safeFileName, SICHERUNGEN,
+  ensureFolder, graph, graphJson, graphReason, hochladeAuftrag, missingSecrets, ordnerZiel, resolveTarget, safeFileName, SICHERUNGEN,
   type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { geheimnisStimmt } from "../_shared/zugang.ts";
@@ -174,10 +174,10 @@ async function abschnitt(admin: SupabaseClient, tabelle: Tabelle, ab: number) {
  * Öffnet in SharePoint eine Hochladesitzung für die fertige Sicherung und
  * räumt alte Sicherungen dort ab.
  *
- * Die Adresse der Sitzung gilt ohne Anmeldung. So lädt der Sicherungslauf die
- * Datei direkt zu Microsoft, und die Zugangsdaten für SharePoint bleiben hier.
+ * So lädt der Sicherungslauf die Datei direkt zu Microsoft, und die
+ * Zugangsdaten für SharePoint bleiben hier.
  *
- * @returns `uploadUrl` oder, wenn SharePoint nicht eingerichtet ist, `null`
+ * @returns `uploadUrl`, je nach Adresse mit `anmeldung`, oder, wenn SharePoint nicht eingerichtet ist, `null`
  *          mit dem Grund.
  */
 async function ablageOeffnen(admin: SupabaseClient, name: string) {
@@ -193,13 +193,9 @@ async function ablageOeffnen(admin: SupabaseClient, name: string) {
   const ordner = await ensureFolder(target, SICHERUNGEN);
   const entfernt = await alteSicherungenLoeschen(target.driveId, ordner.id);
 
-  const weg = `${encodeURIComponent(SICHERUNGEN)}/${encodeURIComponent(safeFileName(name))}`;
-  const session = await graphJson<{ uploadUrl: string }>(
-    `/drives/${target.driveId}/root:/${weg}:/createUploadSession`,
-    // Ein zweiter Lauf am selben Tag ersetzt den ersten, statt Kopien zu sammeln.
-    { method: "POST", body: JSON.stringify({ item: { "@microsoft.graph.conflictBehavior": "replace" } }) }
-  );
-  return { uploadUrl: session.uploadUrl, ordner: `${target.siteName}/${SICHERUNGEN}`, entfernt };
+  // Ein zweiter Lauf am selben Tag ersetzt den ersten, statt Kopien zu sammeln.
+  const auftrag = await hochladeAuftrag(ordnerZiel(target, ordner.id, safeFileName(name), "replace"));
+  return { ...auftrag, ordner: `${target.siteName}/${SICHERUNGEN}`, entfernt };
 }
 
 /** Löscht Sicherungen im Ordner, die älter als AUFBEWAHRUNG_TAGE sind. */

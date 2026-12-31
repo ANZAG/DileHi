@@ -57,7 +57,7 @@ export const useSuche = (begriff: string) =>
 /**
  * Adressen für Bilder aus SharePoint. Die Edge Function stellt sie aus; sie
  * gelten ohne Anmeldung, aber nur kurz. Nach acht Minuten holt die Seite
- * neue, falls sie offen bleibt.
+ * neue, falls sie offen bleibt; oft sind es dieselben, dann lädt nichts neu.
  *
  * Gebündelt: Was die Bilder einer Seite im selben Augenblick anfragen, geht
  * als ein Aufruf der Funktion hinaus statt als Dutzend.

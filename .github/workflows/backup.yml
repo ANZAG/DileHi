@@ -277,6 +277,8 @@ jobs:
           # Graph nimmt höchstens 60 MiB je Stück, in Vielfachen von 320 KiB.
           stueck = 320 * 1024 * 32
           groesse = os.path.getsize(datei)
+          # Adressen mit eingebauter Anmeldung lehnen den Kopf ab, andere brauchen ihn.
+          anmeldung = {"Authorization": ablage["anmeldung"]} if ablage.get("anmeldung") else {}
           with open(datei, "rb") as fh:
               ab = 0
               while ab < groesse:
@@ -284,7 +286,7 @@ jobs:
                   bis = ab + len(daten) - 1
                   put = urllib.request.Request(ablage["uploadUrl"], data=daten, method="PUT", headers={
                       "Content-Length": str(len(daten)),
-                      "Content-Range": f"bytes {ab}-{bis}/{groesse}"})
+                      "Content-Range": f"bytes {ab}-{bis}/{groesse}", **anmeldung})
                   try:
                       oeffnen(put, 300).close()
                   except urllib.error.HTTPError as fehler:

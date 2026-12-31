@@ -30,6 +30,12 @@ verify_jwt = false
 # Einbindung fuer fremde Websites – muss ohne Anmeldung erreichbar sein.
 verify_jwt = false
 
+[functions.datei]
+# Bilder und Dateien aus SharePoint: <img> und Downloads schicken keinen
+# Schluessel mit. Abgesichert ueber den unterschriebenen, kurz gueltigen
+# Fahrschein in der Adresse.
+verify_jwt = false
+
 [functions.notify-digest]
 # Wird von einem Zeitplandienst aufgerufen, der keine Sitzung hat.
 # Abgesichert ueber das gemeinsame Geheimnis DIGEST_SECRET.

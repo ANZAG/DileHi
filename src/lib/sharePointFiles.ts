@@ -1,13 +1,12 @@
 import { invokeFunction } from "@/lib/functionError";
+import { folgeDownload, speichereAls } from "@/lib/herunterladen";
 
 /**
  * Dateien der Quellensammlung in SharePoint – die Seite im Browser.
  *
- * Hochgeladen wird direkt zu Microsoft, in Stücken: Die Edge Function
- * `sharepoint-files` besorgt nur die Hochladeadresse und legt danach die
- * Quelle an. Die Datei selbst läuft nie über Supabase, deshalb gilt dessen
- * Grenze von 50 MB je Datei hier nicht – die Scans von DileHi sind bis zu
- * 466 MB gross.
+ * Hochgeladen wird in Stücken: Die Edge Function `sharepoint-files` besorgt nur
+ * die Hochladeadresse und legt danach die Quelle an. Deshalb gilt die Grenze
+ * von Supabase (50 MB je Datei) hier nicht – ein Scan hat bis zu 500 MB.
  */
 
 /** Graph verlangt Stücke, die ein Vielfaches von 320 KiB sind. */
@@ -46,7 +45,7 @@ export async function uploadToSharePoint(
   inbox = false
 ): Promise<DriveItem> {
   const { uploadUrl } = await invokeFunction<{ uploadUrl: string }>("sharepoint-files", {
-    body: { action: "upload-session", fileName: file.name, epoch, inbox },
+    body: { action: "upload-session", fileName: file.name, size: file.size, epoch, inbox },
   });
 
   const ranges = chunkRanges(file.size);
@@ -97,26 +96,74 @@ export function attachFile(sourceId: string, driveItemId: string) {
 }
 
 /**
- * Adresse zum Ansehen oder Herunterladen. Gilt nur Minuten.
+ * Adresse zum Ansehen oder Herunterladen. Gilt nur kurz.
  *
- * @param lesefassung Die kleinere Fassung fürs Handy; gibt es keine passende,
- *                    kommt das Original.
+ * @param wahl.lesefassung Die kleinere Fassung fürs Handy; gibt es keine
+ *                         passende, kommt das Original.
+ * @param wahl.ansehen     Zum Einbinden als Bild statt zum Speichern.
  */
-export function downloadUrl(sourceId: string, lesefassung = false) {
-  return invokeFunction<{ url: string; name: string; mimeType: string | null; size: number | null }>(
-    "sharepoint-files",
-    { body: { action: "download-url", sourceId, lesefassung } }
-  );
+export function downloadUrl(sourceId: string, wahl: { lesefassung?: boolean; ansehen?: boolean } = {}) {
+  return invokeFunction<Abholung>("sharepoint-files", { body: { action: "download-url", sourceId, ...wahl } });
+}
+
+interface Abholung {
+  url: string;
+  name: string;
+  mimeType: string | null;
+  size: number | null;
+  /** Der Server reicht die Datei selbst durch; grosse holt der Browser dann in Stücken. */
+  inStuecken?: boolean;
+}
+
+/** Ab dieser Grösse in Stücken: Der Server beendet jede Antwort nach 150 Sekunden. */
+const GROSS = 40 * 1024 * 1024;
+
+/**
+ * Speichert die Datei einer Quelle auf dem Gerät.
+ *
+ * @param onProgress Bekommt bei grossen Dateien den geladenen Anteil 0…1.
+ */
+export async function quelleSpeichern(sourceId: string, lesefassung: boolean, onProgress?: (anteil: number) => void): Promise<void> {
+  const { url, name, size, mimeType, inStuecken } = await downloadUrl(sourceId, { lesefassung });
+  if (!inStuecken || !size || size <= GROSS) return folgeDownload(url);
+  speichereAls(await ladeInStuecken(url, size, mimeType, onProgress), name);
+}
+
+/** Holt eine Datei in Ausschnitten und setzt sie zusammen. */
+export async function ladeInStuecken(
+  url: string, size: number, mimeType: string | null, onProgress?: (anteil: number) => void, fetchImpl: typeof fetch = fetch
+): Promise<Blob> {
+  const teile: Blob[] = [];
+  for (const [von, bis] of chunkRanges(size)) {
+    teile.push(await ladeAusschnitt(url, von, bis, fetchImpl));
+    onProgress?.((bis + 1) / size);
+  }
+  return new Blob(teile, { type: mimeType ?? "" });
+}
+
+/** Holt die Bytes `von` bis einschliesslich `bis`, bei einem Aussetzer bis zu dreimal. */
+export async function ladeAusschnitt(url: string, von: number, bis: number, fetchImpl: typeof fetch = fetch): Promise<Blob> {
+  for (let versuch = 1; ; versuch++) {
+    try {
+      const antwort = await fetchImpl(url, { headers: { Range: `bytes=${von}-${bis}` } });
+      const teil = antwort.status === 206 ? await antwort.blob() : null;
+      if (teil?.size === bis - von + 1) return teil;
+    } catch {
+      // Abgerissen: wie ein unvollständiges Stück noch einmal.
+    }
+    if (versuch >= 3) throw new Error("Die Verbindung ist beim Herunterladen abgerissen.");
+    await new Promise((r) => setTimeout(r, 1000 * versuch));
+  }
 }
 
 /**
- * Adresse einer Vorschau zum Einbetten. Blättert seitenweise, deshalb auch für
- * grosse Scans – die Download-Adresse müsste erst die ganze Datei laden.
+ * Vorschau, die seitenweise blättert und deshalb auch grosse Scans zeigt: in
+ * `url` die von SharePoint zum Einbetten, in `pdf` die Datei für `PdfAnzeige`.
  *
  * @param lesefassung Wie bei `downloadUrl`.
  */
 export function previewUrl(sourceId: string, lesefassung = false) {
-  return invokeFunction<{ url: string }>("sharepoint-files", {
+  return invokeFunction<{ url?: string; pdf?: { adresse: string; groesse: number } }>("sharepoint-files", {
     body: { action: "preview-url", sourceId, lesefassung },
   });
 }

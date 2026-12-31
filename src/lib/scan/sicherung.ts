@@ -426,8 +426,8 @@ export class Sicherung {
     // Als Methode aufgerufen lehnt der Browser `fetch` ab („Illegal invocation“).
     const { putImpl } = this;
     await nebeneinander(dateien, HOCH_ZUGLEICH, async ([name, blob]) => {
-      // In einem Stück: Graph nimmt bis 60 MiB je Stück, ein Foto ist weit kleiner.
-      // Keine Anmeldung an diese Adresse, Graph lehnt sie dort ab.
+      // In einem Stück: Bis 60 MiB geht das, ein Foto ist weit kleiner.
+      // Keine Anmeldung an diese Adresse, Microsoft lehnt sie dort ab.
       const r = await putImpl(urls[name], {
         method: "PUT",
         headers: { "Content-Range": `bytes 0-${blob.size - 1}/${blob.size}` },

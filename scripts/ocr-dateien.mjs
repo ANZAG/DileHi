@@ -14,17 +14,18 @@
  *   ort-wasm-simd-threaded.{wasm,mjs} Rechenkern von onnxruntime-web, fürs Glätten
  *   uvdoc.onnx                        Modell zum Glätten gewölbter Seiten, liegt in ocr-modelle/
  *   NotoSans-Regular.ttf              Schrift der unsichtbaren Textebene im PDF, liegt in ocr-modelle/
+ *   pdf/                              Bildentpacker und Ersatzschriften für die PDF-Anzeige, aus pdfjs-dist
  *
  * public/ocr/ steht in .gitignore: Die Dateien kommen aus node_modules und
  * würden sonst bei jeder neuen Fassung von tesseract.js doppelt im Verlauf liegen.
  */
-import { copyFileSync, existsSync, mkdirSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const wurzel = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ziel = join(wurzel, "public", "ocr");
-mkdirSync(ziel, { recursive: true });
+mkdirSync(join(ziel, "pdf"), { recursive: true });
 
 const dateien = [
   ["node_modules/tesseract.js/dist/worker.min.js", "worker.min.js"],
@@ -40,7 +41,14 @@ const dateien = [
   ["node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs", "ort-wasm-simd-threaded.mjs"],
   ["ocr-modelle/uvdoc.onnx", "uvdoc.onnx"],
   ["ocr-modelle/NotoSans-Regular.ttf", "NotoSans-Regular.ttf"],
+  ...pdfDateien("wasm", /^(jbig2|openjpeg|qcms)/),
+  ...pdfDateien("standard_fonts", /\.(pfb|ttf)$/),
 ];
+
+function pdfDateien(ordner, muster) {
+  const von = `node_modules/pdfjs-dist/${ordner}`;
+  return readdirSync(join(wurzel, von)).filter((n) => muster.test(n)).map((n) => [`${von}/${n}`, `pdf/${n}`]);
+}
 
 for (const [von, nach] of dateien) {
   const quelle = join(wurzel, von);

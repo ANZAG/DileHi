@@ -46,13 +46,13 @@ export async function beharrlich(
 }
 
 /**
- * Lädt den Text zu einer Adresse.
+ * Lädt einen Text aus SharePoint.
  *
  * @returns Den Text, oder in `fehler`, woran auch der letzte Versuch gescheitert ist.
  */
-export async function textAbrufen(adresse: string, geduld?: Geduld): Promise<{ text: string } | { fehler: string }> {
+export async function textAbrufen(anfrage: () => Promise<Response>, geduld?: Geduld): Promise<{ text: string } | { fehler: string }> {
   try {
-    const antwort = await beharrlich(() => fetch(adresse), geduld);
+    const antwort = await beharrlich(anfrage, geduld);
     if (antwort.ok) return { text: await antwort.text() };
     await antwort.body?.cancel();
     return { fehler: `SharePoint antwortet mit ${antwort.status}` };
