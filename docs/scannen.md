@@ -338,7 +338,8 @@ der Streifen bis zu allem, was nicht Tisch ist, mindestens zur Hälfte mit
 etwas gefüllt ist, das sich deutlich von ihm abhebt (`buchRand.ts`). Eine
 Hand füllt höchstens 35 %, ein Bild ab 63 %. Schon übernommene Fotos
 schneidet ein neuer Stand der Bildverarbeitung nur dann neu zu, wenn ihr
-Rahmen vom Scanner stammt (`zuschnittVeraltet`). Für die beste Auflösung (12 MP
+Rahmen vom Scanner stammt (`zuschnittVeraltet`), einen Einband dann, wenn
+nur das Bild darauf ausgeschnitten war. Für die beste Auflösung (12 MP
 statt Videobild) am iPhone *Foto mit der Kamera-App* nehmen.
 
 
@@ -361,8 +362,15 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Abbildung), zählt nur, wenn es an eine sichere Abbildung grenzt: Für sich
   allein ist es ein Schatten im Rand (Ecke am Bund, Daumen). Auch dunkle
   Stücke im Randband und die Kante der Blätter darunter machen einen
-  Schatten nicht zum Bild (`abbildungsFelder`). Das Bild wird durch diese Papierhelligkeit geteilt: Papier
-  überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
+  Schatten nicht zum Bild (`abbildungsFelder`). Reicht ein Schatten vom
+  Seitenrand bis an eine Abbildung, trennt ihn sein weicher Verlauf ins
+  Papier von ihr (`schattenFelder`); sonst stünde neben dem Bild ein grauer
+  Kasten. Im Mittel dunkler als gut die Hälfte des Papiers ist es kein
+  Schatten, sondern der glatte Grund eines Fotos. Vergilbtes Pergament ist
+  so hell wie Papier, eine graue Steinwand nur etwas dunkler: Beide zählen
+  als Abbildung, wenn die Fläche ein volles Rechteck auf weissem Grund ist
+  (`blasseAbbildungen`); flache Streifen wie getönte Tabellenzeilen nicht. Das Bild wird durch diese Papierhelligkeit
+  geteilt: Papier überall weiss, Schrift überall gleich dunkel. Schwarz wird das dunkelste
   Prozent der Seite – blasse Seiten werden so kräftiger.
 - **Lage:** Die Tinte steht in Zeilen; quer zu ihnen hat ihr Profil scharfe
   Spitzen. Laufen die Zeilen senkrecht, wird die Seite um 90° gedreht (ob
@@ -504,7 +512,10 @@ die alle „Papier ist hell und farblos“ voraussetzten:
 
 - **Buch finden** (`seitenFinden.ts`): Neben dem hellen Papier gibt es den
   „Gegenstand“ – alles in der Bildmitte, was nicht die Farbe der Unterlage
-  hat. Einband: Gegenstand statt „Kein Buch erkannt“. Doppelseite: Der
+  hat. Einband: Gegenstand statt „Kein Buch erkannt“. Liegt die helle Fläche
+  ringsum mitten auf dem Gegenstand, ist sie das Bild auf einem Einband;
+  dann gilt der Einband, und heller Tisch, der an ihm hängt, fällt über den
+  Farbton weg (`nurEinbandfarbe`). Doppelseite: Der
   Gegenstand, der das Papier enthält, ist das ganze Buch (vorher sass der
   Rahmen mitten im Buch). Einzelseite: Liegt ein Teil der Seite im Schatten,
   wird vom Papier aus bis zur nächsten scharfen Stufe der Helligkeit

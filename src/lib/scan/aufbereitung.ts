@@ -358,10 +358,11 @@ function kernRechteck(f: BildFlaeche, gw: number): { x0: number; y0: number; x1:
  * Rand bleibt Papier.
  *
  * @param p90 Hellstes Zehntel je Feld.
+ * @param schatten Papier im Schatten (siehe `schattenFelder`).
  * @returns Die gefüllten Rechtecke.
  */
 function bildRechteckeFuellen(
-  bildFeld: Uint8Array, gw: number, gh: number, p90: Float32Array, papierHell: number,
+  bildFeld: Uint8Array, gw: number, gh: number, p90: Float32Array, papierHell: number, schatten: Uint8Array,
 ): Rechteck[] {
   const rechtecke: Rechteck[] = [];
   const setzen = (x0: number, y0: number, x1: number, y1: number) => {
@@ -372,7 +373,7 @@ function bildRechteckeFuellen(
   const nachAussen = (k: number, schritt: number, anzahl: number) => {
     for (let i = 0; i < anzahl; i++, k += schritt) {
       if (bildFeld[k]) continue;
-      if (p90[k] >= papierHell * VOLLBILD_PAPIER) return;
+      if (schatten[k] || p90[k] >= papierHell * VOLLBILD_PAPIER) return;
       bildFeld[k] = 1;
     }
   };
@@ -406,6 +407,55 @@ const ABBILDUNG_SICHER = 0.03;
 
 /** Was ein Feld für die Suche nach Abbildungen ist. */
 const PAPIERFELD = 0, NUR_DUNKEL = 1, BILDFELD = 2;
+
+/** So viel der Helligkeit bleibt in einem Schatten von einem Feld zum nächsten mindestens; der Rand einer Abbildung ist steiler. */
+const SCHATTEN_WEICH = 0.92;
+/** So viele Felder hat ein Schatten, der vom Rand oder vom Bund kommt, mindestens im Streifen am Seitenrand … */
+const SCHATTEN_AM_RAND = 12;
+/** … der so breit ist, weil ganz außen oft noch eine Spur von Tisch, Buchschnitt oder weißer Ecke liegt. */
+const SCHATTEN_RANDSTREIFEN = 3;
+/** Im Mittel bleibt Papier im Schatten heller als dieser Anteil des hellen Papiers; darunter ist es der dunkle Grund eines Fotos oder Einbands. */
+const SCHATTEN_HELL = 0.56;
+
+/**
+ * Papier im Schatten: Wölbt sich die Seite vom Licht weg, wird sie zum Rand
+ * hin dunkler, als die Beleuchtungsfläche es erwartet. Der Schatten läuft
+ * weich ins helle Papier aus und reicht bis an den Seitenrand. Eine
+ * Abbildung hat eine Kante, und ihr heller Himmel endet vor dem Rand.
+ * Ohne diese Trennung zählte der Schatten zur Abbildung, die er berührt.
+ *
+ * @param marke Je Feld PAPIERFELD, NUR_DUNKEL oder BILDFELD.
+ * @param p90   Hellstes Zehntel je Feld.
+ * @param papierHell Helligkeit des Papiers im Licht.
+ * @returns 1 für jedes Feld, das nur im Schatten liegt.
+ */
+function schattenFelder(marke: Uint8Array, p90: Float32Array, papierHell: number, gw: number, gh: number): Uint8Array {
+  const erreicht = new Uint8Array(marke.length);
+  const offen: number[] = [];
+  for (let k = 0; k < marke.length; k++) if (marke[k] === PAPIERFELD) { erreicht[k] = 1; offen.push(k); }
+  while (offen.length) {
+    const k = offen.pop()!, x = k % gw, y = (k / gw) | 0;
+    for (const n of [x > 0 ? k - 1 : -1, x < gw - 1 ? k + 1 : -1, y > 0 ? k - gw : -1, y < gh - 1 ? k + gw : -1]) {
+      if (n < 0 || erreicht[n] || marke[n] !== NUR_DUNKEL || p90[n] < p90[k] * SCHATTEN_WEICH) continue;
+      erreicht[n] = 1;
+      offen.push(n);
+    }
+  }
+  const weich = erreicht.map((e, k) => (e && marke[k] === NUR_DUNKEL ? 1 : 0));
+  const aus = new Uint8Array(marke.length), gesehen = new Uint8Array(marke.length);
+  for (let start = 0; start < marke.length; start++) {
+    if (!weich[start] || gesehen[start]) continue;
+    const stueck = zusammenhang(weich, gesehen, gw, gh, start, 1);
+    const amRand = stueck.filter((k) => {
+      const x = k % gw, y = (k / gw) | 0;
+      return Math.min(x, y, gw - 1 - x, gh - 1 - y) < SCHATTEN_RANDSTREIFEN;
+    }).length;
+    if (amRand < SCHATTEN_AM_RAND) continue;
+    const hell = stueck.reduce((summe, k) => summe + p90[k], 0) / stueck.length;
+    if (hell >= papierHell * SCHATTEN_HELL) for (const k of stueck) aus[k] = 1;
+  }
+  return aus;
+}
 
 /** Alles, was von `start` aus über Felder mit mindestens dem Wert `ab` zusammenhängt (8er-Nachbarschaft). */
 function zusammenhang(marke: Uint8Array, gesehen: Uint8Array, gw: number, gh: number, start: number, ab: number): number[] {
@@ -469,6 +519,39 @@ function abbildungsFelder(marke: Uint8Array, gw: number, gh: number): Uint8Array
     for (const k of flaeche) aus[k] = 1;
   }
   return aus;
+}
+
+/** So weit liegen die Farbkanäle in einer blassen Abbildung im Mittel eines Feldes auseinander; weisses Papier bleibt unter 8. */
+const TON_ABBILDUNG = 15, TON_PAPIER = 9;
+/** Eine blasse Abbildung füllt ihr Rechteck fast ganz; ein Fleck oder der Schein eines Fingers nicht. */
+const TON_FUELLE = 0.85;
+/** Ab diesem Anteil der Seite ist es das Papier selbst, das getönt ist. */
+const TON_SEITE = 0.7;
+/** So viele Felder misst eine solche Abbildung mindestens auf jeder Seite; getönte Tabellenzeilen und Kästen sind flacher. */
+const TON_SEITENLAENGE = 15;
+
+/**
+ * Abbildungen ohne kräftige Farben und Mitteltöne: Vergilbtes Pergament ist
+ * so hell wie Papier und nur an seinem Ton zu erkennen, eine glatte Steinwand
+ * nur daran, dass sie dunkler ist. Damit kein Lichtschein und kein Schatten
+ * als Bild gilt, muss die Fläche ein Rechteck auf weissem Grund sein.
+ *
+ * @param marke Je Feld PAPIERFELD, NUR_DUNKEL oder BILDFELD; gefundene Felder werden BILDFELD.
+ * @param bunt  Abstand der Farbkanäle je Feld, ohne den Farbstich des Lichts.
+ */
+function blasseAbbildungen(marke: Uint8Array, bunt: Float32Array, gw: number, gh: number): void {
+  const kandidat = Uint8Array.from(bunt, (b, k) => (b >= TON_ABBILDUNG || marke[k] !== PAPIERFELD ? 1 : 0));
+  for (const f of grosseBildFlaechen(kandidat, gw, gh)) {
+    const { x0, y0, x1, y1, drin } = kernRechteck(f, gw);
+    const flaeche = (x1 - x0 + 1) * (y1 - y0 + 1);
+    if (Math.min(x1 - x0, y1 - y0) + 1 < TON_SEITENLAENGE || drin < flaeche * TON_FUELLE || flaeche > gw * gh * TON_SEITE) continue;
+    // Das Feld gleich daneben liegt oft halb auf dem Bild; erst das nächste ist Papier.
+    const rand: number[] = [];
+    for (let x = x0; x <= x1; x++) for (const y of [y0 - 2, y1 + 2]) if (y >= 0 && y < gh) rand.push(y * gw + x);
+    for (let y = y0; y <= y1; y++) for (const x of [x0 - 2, x1 + 2]) if (x >= 0 && x < gw) rand.push(y * gw + x);
+    if (rand.filter((k) => bunt[k] < TON_PAPIER && marke[k] === PAPIERFELD).length < rand.length * 0.8) continue;
+    for (const k of f.felder) marke[k] = BILDFELD;
+  }
 }
 
 function hintergrundSchaetzen(bild: Pixel): Hintergrund {
@@ -605,6 +688,9 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
     if (bunt[k] >= 48 || p90[k] < papierHell * 0.42 || mitte[k] > 0.4) marke[k] = BILDFELD;
     else if (zuDunkel) marke[k] = NUR_DUNKEL;
   }
+  const schatten = schattenFelder(marke, p90, papierHell, gw, gh);
+  for (let k = 0; k < marke.length; k++) if (schatten[k]) marke[k] = PAPIERFELD;
+  blasseAbbildungen(marke, bunt, gw, gh);
   const roh01 = abbildungsFelder(marke, gw, gh);
   // Nur, wo mehrere beisammenliegen: Ein einzelnes Feld ist eher eine fette
   // Überschrift oder unscharfe Schrift als eine Abbildung.
@@ -622,7 +708,7 @@ function hintergrundSchaetzen(bild: Pixel): Hintergrund {
   bildZahl += bildLueckenFuellen(bildFeld, gw, gh);
   // Nicht mitgezählt: Der Anteil entscheidet, ob eine Textseite mit Bild
   // farbig bleibt, und war ohne diese Füllung abgestimmt.
-  hg.abbildungen = bildRechteckeFuellen(bildFeld, gw, gh, p90, papierHell);
+  hg.abbildungen = bildRechteckeFuellen(bildFeld, gw, gh, p90, papierHell, schatten);
   // Die Bildfelder ein Feld weiter fassen (der Rand der Abbildung) und weich
   // auslaufen lassen.
   let bildWeich = new Float32Array(gw * gh);
