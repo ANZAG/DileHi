@@ -5,6 +5,7 @@ import { fahrscheinAdresse, fahrscheinPruefen } from "../../supabase/functions/_
 import {
   abholAdresse, abholAuftrag, CHUNK, hochladeAdresse, hochladeAuftrag, ohneTempauth, quellenZiel, stueckHochladen, wirdDurchgereicht,
 } from "../../supabase/functions/_shared/sharepoint";
+import { freigabeLesen } from "../../supabase/functions/_shared/sharepointProbe";
 import { ladeInStuecken } from "@/lib/sharePointFiles";
 
 /**
@@ -219,5 +220,22 @@ describe("Grosse Datei im Browser", () => {
     await vi.runAllTimersAsync();
     const blob = await laeuft;
     expect([blob.size, blob.type, holen.mock.calls.length, anteile.at(-1)]).toEqual([gesamt, "application/pdf", 3, 1]);
+  });
+});
+
+describe("Freigabe der Website", () => {
+  const eintrag = (id: string, app: string) => ({ id, grantedToIdentitiesV2: [{ application: { id: app } }] });
+
+  it("nennt nur die Rollen der eigenen App", async () => {
+    antworten = ({ url }) => Response.json(
+      url.endsWith("/permissions") ? { value: [eintrag("1", "fremd"), eintrag("2", "APP")] } : { id: "2", roles: ["write"] });
+    expect(await freigabeLesen(ZIEL)).toEqual({ website: "Ablage", rollen: ["write"] });
+  });
+
+  it("unterscheidet „keine Freigabe“ von „nicht lesbar“", async () => {
+    antworten = () => Response.json({ value: [eintrag("1", "fremd")] });
+    expect(await freigabeLesen(ZIEL)).toEqual({ website: "Ablage", rollen: [] });
+    antworten = () => Response.json({ error: { message: "Access denied" } }, { status: 403 });
+    expect((await freigabeLesen(ZIEL)).fehler).toContain("Access denied");
   });
 });

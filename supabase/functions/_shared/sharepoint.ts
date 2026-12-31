@@ -152,9 +152,10 @@ async function zugangHolen(dienst: string, ausweis: () => Promise<Record<string,
     throw new Error(`Anmeldung bei Microsoft fehlgeschlagen: ${await graphReason(resp)}`);
   }
   const data = await resp.json();
-  // Vor dem Merken: Sonst gälte ein Schlüssel ohne Rechte noch eine Stunde
+  // Microsoft stellt den Schlüssel auch ohne Rechte aus; der Dienst meldet dann
+  // nur, die Anmeldung sei fehlgeschlagen. Vor dem Merken: Sonst gälte ein Schlüssel ohne Rechte noch eine Stunde
   // weiter, nachdem die Zustimmung erteilt ist.
-  if (!hatRechte(data.access_token)) {
+  if (rechteAus(data.access_token)?.length === 0) {
     const wo = dienst.includes("graph.microsoft.com") ? "Microsoft Graph" : "SharePoint";
     throw new Error(`Der App fehlt bei „${wo}“ die Anwendungsberechtigung „Sites.Selected“ mit Administratorzustimmung.`);
   }
@@ -163,17 +164,13 @@ async function zugangHolen(dienst: string, ausweis: () => Promise<Record<string,
   return data.access_token;
 }
 
-/**
- * Stehen im Zugangsschlüssel Anwendungsrechte? Microsoft stellt ihn auch ohne
- * aus; der Dienst meldet dann nur, die Anmeldung sei fehlgeschlagen.
- */
-function hatRechte(zugang: string): boolean {
+/** Die Anwendungsrechte in einem Zugangsschlüssel; `null`, wenn er nicht lesbar ist. */
+function rechteAus(zugang: string): string[] | null {
   try {
-    const inhalt = JSON.parse(atob(zugang.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return Array.isArray(inhalt.roles) && inhalt.roles.length > 0;
+    const { roles } = JSON.parse(atob(zugang.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Array.isArray(roles) ? roles : [];
   } catch {
-    // Nicht lesbar heisst nicht, dass Rechte fehlen; das entscheidet der Dienst.
-    return true;
+    return null;
   }
 }
 
@@ -187,6 +184,9 @@ const accessToken = () =>
  * Fehler zeigt sich erst bei der Anfrage, die den Zugang braucht.
  */
 export const graphVorbereiten = (): void => void accessToken().catch(() => undefined);
+
+/** Welche Anwendungsrechte die App bei Microsoft Graph hat, etwa „Sites.Selected“. */
+export const graphRechte = async () => rechteAus(await accessToken()) ?? [];
 
 /** Ist das Zertifikat hinterlegt, ohne das SharePoint selbst die App nicht einlässt? */
 export const hatZertifikat = () => Boolean(Deno.env.get("SHAREPOINT_ZERTIFIKAT"));

@@ -42,3 +42,34 @@ export async function probeAdressen(bild: { drive: string; item: string }, quell
     quelle: await fahrscheinAdresse({ art: "lesen", ...quelle }),
   };
 }
+
+/** Was die App auf einer Website darf, weil diese eigens für sie freigegeben ist. */
+export interface Freigabe {
+  website: string;
+  /** Etwa `write`; leer, wenn die Website nicht freigegeben ist. */
+  rollen: string[];
+  /** Warum es sich nicht sagen lässt. */
+  fehler?: string;
+}
+
+/**
+ * Liest die Freigabe einer Website für die App. Microsoft zeigt sie nur einer
+ * App mit Vollzugriff auf alle Websites; mit „Sites.Selected“ allein kommt eine
+ * Ablehnung, obwohl die Freigabe besteht.
+ */
+export async function freigabeLesen({ siteId, siteName }: SharePointTarget): Promise<Freigabe> {
+  type Eintrag = { id: string; roles?: string[]; grantedToIdentitiesV2?: Traeger[]; grantedToIdentities?: Traeger[] };
+  type Traeger = { application?: { id?: string } };
+  const app = Deno.env.get("SHAREPOINT_CLIENT_ID")?.toLowerCase();
+  try {
+    const { value } = await graphJson<{ value: Eintrag[] }>(`/sites/${siteId}/permissions`);
+    const eigene = value.filter((e) =>
+      [...(e.grantedToIdentitiesV2 ?? []), ...(e.grantedToIdentities ?? [])].some((t) => t.application?.id?.toLowerCase() === app));
+    // Die Liste nennt die Rollen nicht, erst der einzelne Eintrag.
+    const einzeln = await Promise.all(eigene.map((e) =>
+      graphJson<Eintrag>(`/sites/${siteId}/permissions/${encodeURIComponent(e.id)}`)));
+    return { website: siteName, rollen: [...new Set(einzeln.flatMap((e) => e.roles ?? []))] };
+  } catch (fehler) {
+    return { website: siteName, rollen: [], fehler: fehler instanceof Error ? fehler.message : String(fehler) };
+  }
+}

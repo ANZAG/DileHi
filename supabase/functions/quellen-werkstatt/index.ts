@@ -1,11 +1,11 @@
 import { buchWartet, type Buchabgabe } from "../_shared/buchabgabe.ts";
 import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
-  abholAuftrag, dateiSpalten, dateiZiel, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason,
+  abholAuftrag, dateiSpalten, dateiZiel, deleteFile, ensureFolder, fileInFolder, FOLDER, graph, graphJson, graphReason, graphRechte,
   hochladeAuftrag, INBOX, isInFolder, LESEFASSUNGEN, lesefassungLoeschen, neuerOrdner, ordnerZiel, quellenZiel, resolveTarget, safeFileName, scanDateien, scanOrdnerLoeschen, TEILE, type DriveItem, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
-import { hochladenPruefen, probeAdressen } from "../_shared/sharepointProbe.ts";
+import { freigabeLesen, hochladenPruefen, probeAdressen } from "../_shared/sharepointProbe.ts";
 import { Abweisung, bediene, corsHeadersMit, json as jsonAntwort } from "../_shared/http.ts";
 import { lesefassungFehlt, type LesefassungZeile } from "../_shared/lesefassung.ts";
 import { inPaketen, type SeiteMitText } from "../_shared/suchtext.ts";
@@ -273,6 +273,8 @@ bediene("quellen-werkstatt", async (req) => {
       const bibliothek = ablage?.site_url ? await resolveTarget(ablage.site_url) : t;
       return json({
         hochladen: await hochladenPruefen(t),
+        rechte: await graphRechte(),
+        freigaben: await Promise.all((bibliothek.siteId === t.siteId ? [t] : [t, bibliothek]).map(freigabeLesen)),
         adressen: bild && buch
           ? await probeAdressen({ drive: bibliothek.driveId, item: bild.item_id }, { drive: t.driveId, item: buch.drive_item_id })
           : null,
