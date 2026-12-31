@@ -4,13 +4,13 @@ import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useDateiablage } from "@/daten/einstellungen";
 import {
-  benenneQuelleUm, gueltigeLesefassung, ladeLesefassungen, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn,
-  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type Lesefassung, type NeuFotografieren, type SeitenAuftrag,
+  benenneQuelleUm, gueltigeLesefassung, ladeLesefassungen, ladeNachfotografieren, ladeOrdner, ladeQuelleFuerVorschau, ladeQuellen, ladeSeitenAuftraege, legeOrdnerAn, legeQuelleAn, linkVon, ordnerMitWeg, passtZurSuche,
+  loescheOrdner, loescheQuelle, quellenSchluessel, verschiebeQuelle, verwerfeNachfotografieren, verwerfeSeitenAuftrag, type Lesefassung, type NeuFotografieren, type OrdnerMitWeg, type SeitenAuftrag,
 } from "@/daten/quellen";
 import { nachfotografierenText, seitenLesen, seitenText, TAUSCH_MAX } from "@/lib/scan/seitentausch";
 import { bilderMitgeben } from "@/lib/scan/uebernahme";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
+import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, Globe, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
 import {
   attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, quelleSpeichern, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
@@ -176,6 +176,7 @@ const Sources = () => {
     currentFolderId ? s.folder_id === currentFolderId : !s.folder_id
   );
 
+  const ordnerWege = ordnerMitWeg(folders);
   const parentFolder = currentFolderId
     ? folders.find((f) => f.id === currentFolderId)
     : null;
@@ -486,9 +487,7 @@ const Sources = () => {
   };
 
   const searchResults = search
-    ? sources.filter(
-        (s) => s.title.toLowerCase().includes(search.toLowerCase()) || s.content?.toLowerCase().includes(search.toLowerCase())
-      )
+    ? sources.filter((s) => passtZurSuche(s, search))
     : null;
 
   return (
@@ -634,7 +633,7 @@ const Sources = () => {
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">{searchResults.length} Ergebnis{searchResults.length !== 1 ? "se" : ""}</p>
             {searchResults.map((s: SourceRow) => (
-              <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
+              <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={ordnerWege} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
             ))}
             <TextTrefferListe
               suche={search}
@@ -645,9 +644,12 @@ const Sources = () => {
         ) : (
           <>
             {currentFolderId && (
-              <button onClick={() => setCurrentFolderId(parentFolder?.parent_id || null)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-4">
-                <ArrowUp size={14} /> Übergeordneter Ordner
-              </button>
+              <div className="mb-4 space-y-1">
+                <button onClick={() => setCurrentFolderId(parentFolder?.parent_id || null)} className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+                  <ArrowUp size={14} /> Übergeordneter Ordner
+                </button>
+                <h2 className="font-semibold">{ordnerWege.find((o) => o.id === currentFolderId)?.weg}</h2>
+              </div>
             )}
 
             {isLoading ? (
@@ -716,7 +718,7 @@ const Sources = () => {
                   </div>
                 ) : (
                   currentSources.map((s: SourceRow) => (
-                    <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={folders} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
+                    <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={ordnerWege} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
                   ))
                 )}
               </div>
@@ -839,7 +841,8 @@ interface SourceItemProps {
   onEditTitleChange: (val: string) => void;
   onEditSave: (id: string) => void;
   onEditCancel: () => void;
-  folders: Awaited<ReturnType<typeof ladeOrdner>>;
+  /** Alle Ordner der Kategorie als Ziele zum Verschieben. */
+  folders: OrdnerMitWeg[];
   onMove: (id: string, folderId: string | null) => void;
 }
 
@@ -858,6 +861,7 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
   const [showMove, setShowMove] = useState(false);
   const [loeschenOffen, setLoeschenOffen] = useState(false);
   const hasFile = !!(s.drive_item_id || s.file_path) && !s.file_missing;
+  const link = linkVon(s);
 
   // Ein Klick auf den Papierkorb löschte die Quelle samt Datei sofort. Die
   // Rückfrage steht wie beim Ordner in der Zeile selbst.
@@ -901,6 +905,7 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
         ) : (
           <div className="flex items-center gap-2 min-w-0">
             {hasFile && <FileText size={14} className="text-primary shrink-0" />}
+            {link && !hasFile && !s.file_missing && <Globe size={14} className="text-primary shrink-0" aria-label="Internetquelle" />}
             {s.file_missing && <AlertTriangle size={14} className="text-amber-600 shrink-0" />}
             <h2 className="font-semibold break-words min-w-0 sm:truncate">{s.title}</h2>
             {s.created_by === user?.id && (
@@ -943,15 +948,15 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
                 aria-pressed={s.folder_id === f.id}
                 className={`text-xs px-2 py-1 rounded border ${s.folder_id === f.id ? "bg-primary text-primary-foreground" : "hover:bg-muted"}`}
               >
-                {f.name}
+                {f.weg}
               </button>
             ))}
           </div>
         )}
-        {s.content && <p className="text-sm text-muted-foreground mt-1 truncate">{s.content}</p>}
+        {s.content && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{s.content}</p>}
         <div className="flex flex-wrap gap-3 mt-2">
-          {s.url && /^https?:\/\//i.test(s.url.trim()) && (
-            <a href={s.url.trim()} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
+          {link && (
+            <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
               <ExternalLink size={12} /> Link öffnen
             </a>
           )}
