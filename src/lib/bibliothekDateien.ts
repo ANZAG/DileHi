@@ -366,11 +366,25 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
       }
     }
   }
+  // Ein Hinweis je Ordner: Ein neuer Band bringt schnell hundert Modelle mit,
+  // und einzeln verdeckten sie die übrigen Hinweise.
+  const ohneTafel = new Map<string, string[]>();
+  for (const { path } of bestand.modelle ?? []) {
+    if (genannteModelle.has(path)) continue;
+    const [ordner, name] = path.split("/");
+    ohneTafel.set(ordner, [...(ohneTafel.get(ordner) ?? []), name]);
+  }
+  for (const [ordner, namen] of ohneTafel) {
+    const [anfang, ende] = namen.length === 1
+      ? ["Ein 3D-Modell steht", "ist"]
+      : [`${namen.length} 3D-Modelle stehen`, "sind"];
+    meldungen.push({
+      datei: `bilder/${ordner}/`,
+      meldung: `${anfang} auf keiner Bildtafel unter „modelle“ und ${ende} deshalb nirgends zu sehen: ${namen.join(", ")}.`,
+    });
+  }
   for (const { path, size } of bestand.modelle ?? []) {
     const datei = `bilder/${path}`;
-    if (!genannteModelle.has(path)) {
-      meldungen.push({ datei, meldung: "Das 3D-Modell steht auf keiner Bildtafel unter „modelle“ und ist deshalb nirgends zu sehen." });
-    }
     const mb = size / 1_000_000;
     if (mb > MODELL_HINWEIS_MB) {
       meldungen.push({ datei, meldung: `Das 3D-Modell hat ${mb.toFixed(1).replace(".", ",")} MB; unter ${MODELL_HINWEIS_MB} MB lädt es auch unterwegs.` });

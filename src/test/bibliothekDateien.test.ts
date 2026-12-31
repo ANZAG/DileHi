@@ -107,13 +107,16 @@ describe("Abgleich mit dem Ordner in SharePoint", () => {
       datei("bilder/TST/TST-T1.md", "---\nid: TST-T1\ndarstellung: TST\nmodelle:\n  - {datei: T1_m1.glb, titel: Offen}\n  - {datei: T1_m2.glb, titel: Zu}\n---\n"),
       { ...datei("bilder/TST/T1_m1.glb"), size: 7_240_000 },
       datei("bilder/TST/T3_m1.glb"),
+      datei("bilder/TST/T3_m2.glb"),
+      datei("bilder/ZWO/T1_m1.glb"),
     ]);
-    expect(bilder.map((b) => b.path)).toEqual(["TST/T1_m1.glb", "TST/T3_m1.glb"]);
+    expect(bilder.map((b) => b.path)).toEqual(["TST/T1_m1.glb", "TST/T3_m1.glb", "TST/T3_m2.glb", "ZWO/T1_m1.glb"]);
     const hinweise = warnungen(eintraege, { karten: [], tafeln: [], themen: [], darstellungen: [], modelle: bilder });
     expect(hinweise).toEqual([
       { datei: "bilder/TST/TST-T1.md", meldung: expect.stringContaining("TST/T1_m2.glb liegt nicht") },
+      { datei: "bilder/TST/", meldung: expect.stringMatching(/^2 3D-Modelle stehen auf keiner Bildtafel.*: T3_m1\.glb, T3_m2\.glb\.$/) },
+      { datei: "bilder/ZWO/", meldung: expect.stringMatching(/^Ein 3D-Modell steht auf keiner Bildtafel.*: T1_m1\.glb\.$/) },
       { datei: "bilder/TST/T1_m1.glb", meldung: expect.stringContaining("7,2 MB") },
-      { datei: "bilder/TST/T3_m1.glb", meldung: expect.stringContaining("auf keiner Bildtafel") },
     ]);
   });
 

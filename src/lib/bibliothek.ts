@@ -524,7 +524,7 @@ export function sichtbareEinleitung(
  */
 const EINORDNUNG = /\(Einordnung\)[.!?;:…"“”)]*\s*$|^\**Einordnung:?\**:?/;
 
-const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|bzw|usw|etc|ff)\.|\d\.)$/;
+const ABKUERZUNG = /(?:\b(?:z|u|d|o|v|s|vgl|bzw|ca|Nr|Abb|Bd|Jh|Hrsg|Anm|Kp|Btl|Rgt|Div|Inf|Pi|Gen|Lt|Hptm|Uffz|Gefr|Ers|Res|usw|etc|ff|[Hh]ll?|St|Dr|Prof|Hg)\.|\d\.)$/;
 
 /** Teilt einen Text grob in Sätze, ohne an „z. B.“, „Nr.“ oder „29.“ zu brechen. */
 function saetze(text: string): string[] {
