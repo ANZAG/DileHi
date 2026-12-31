@@ -92,6 +92,8 @@ export interface OrdnerDatei {
   height: number | null;
   /** Nur bei Markdown. */
   text?: string;
+  /** Warum der Inhalt einer Markdown-Datei fehlt. */
+  fehler?: string;
 }
 
 /** Eine Zeile für library_images. */
@@ -139,7 +141,7 @@ export function ordnerLesen(dateien: OrdnerDatei[], { entwuerfe = false }: { ent
     const bild = art ? null : bildpfadVon(d.path);
     if (art) {
       if (d.text == null) {
-        fehler.push({ datei: d.path, meldung: "Inhalt nicht lesbar." });
+        fehler.push({ datei: d.path, meldung: `Inhalt nicht lesbar${d.fehler ? ` (${d.fehler})` : ""}. Bitte noch einmal einlesen.` });
         continue;
       }
       try {
@@ -171,6 +173,47 @@ export function ordnerLesen(dateien: OrdnerDatei[], { entwuerfe = false }: { ent
 
   eindeutig.sort((a, b) => REIHENFOLGE.indexOf(a.art) - REIHENFOLGE.indexOf(b.art) || a.datei.localeCompare(b.datei));
   return { eintraege: eindeutig, bilder, fehler, uebergangen };
+}
+
+/**
+ * Verzeichnet Bilder und 3D-Modelle: erst alle auf einmal, dann ordnerweise,
+ * zuletzt einzeln. Die Datenbank lehnt eine ganze Anfrage ab, sobald ein Ordner
+ * darin keine Quelle und damit keinen Rechtsstatus hat; die übrigen Ordner
+ * sollen darunter nicht leiden.
+ *
+ * @param verzeichne Schreibt die Zeilen und wirft, wenn die Datenbank sie ablehnt.
+ */
+export async function bilderVerzeichnen(
+  zeilen: BildZeile[],
+  verzeichne: (zeilen: BildZeile[]) => Promise<void>,
+): Promise<{ verzeichnet: number; fehler: Meldung[] }> {
+  const fehler: Meldung[] = [];
+  let verzeichnet = 0;
+  const versuche = async (teil: BildZeile[]): Promise<unknown> => {
+    try {
+      await verzeichne(teil);
+      verzeichnet += teil.length;
+      return null;
+    } catch (e) {
+      return e;
+    }
+  };
+
+  if (!zeilen.length || !await versuche(zeilen)) return { verzeichnet, fehler };
+
+  const ordner = new Map<string, BildZeile[]>();
+  for (const z of zeilen) {
+    const name = z.path.split("/")[0];
+    ordner.set(name, [...(ordner.get(name) ?? []), z]);
+  }
+  for (const teil of ordner.values()) {
+    if (!await versuche(teil)) continue;
+    for (const z of teil) {
+      const grund = await versuche([z]);
+      if (grund) fehler.push({ datei: `bilder/${z.path}`, meldung: (grund as Error).message });
+    }
+  }
+  return { verzeichnet, fehler };
 }
 
 /**

@@ -399,6 +399,10 @@ Die Seite zeigt ausserdem, wo Bilder fehlen, welche Karten nicht geprüft sind,
 welche Themenseiten keine Kurzantwort haben, welche Karten auf keiner
 Themenseite vorkommen („verwaiste Belege“) und was zuletzt geändert wurde.
 
+Die Seite bleibt offen, bis das Ergebnis dasteht: Bilder und 3D-Modelle kommen
+als Letztes. Meldet die Liste „Inhalt nicht lesbar“, hat SharePoint die Datei auch
+nach mehreren Versuchen nicht geliefert; dann noch einmal einlesen.
+
 **Fehler** halten einen Eintrag auf: doppelte Kennung, fehlendes Pflichtfeld,
 ein Kapitel, das die Darstellung nicht hat, ein Kreis in `eltern`. **Hinweise**
 lassen ihn durch und stehen aufklappbar darunter: unbekannte Karten, Tafeln

@@ -16,11 +16,14 @@ import { Rueckfrage } from "@/components/ui/rueckfrage";
  */
 export function VerlassenSchutz({
   aktiv,
+  frage = "Es gibt ungespeicherte Änderungen. Seite trotzdem verlassen?",
   hinweis = "Was du nicht gespeichert hast, geht dabei verloren.",
   className,
 }: {
   /** Gibt es gerade Ungespeichertes? */
   aktiv: boolean;
+  /** Die Rückfrage, wenn etwas anderes als Ungespeichertes verloren geht. */
+  frage?: string;
   /** Was beim Verlassen mit dem Ungespeicherten geschieht. */
   hinweis?: string;
   className?: string;
@@ -60,7 +63,7 @@ export function VerlassenSchutz({
   return (
     <Rueckfrage
       className={className}
-      frage="Es gibt ungespeicherte Änderungen. Seite trotzdem verlassen?"
+      frage={frage}
       hinweis={hinweis}
       bestaetigen="Verlassen"
       onBestaetigen={() => {

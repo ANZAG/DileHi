@@ -3,6 +3,7 @@ import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
   graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
+import { textAbrufen } from "../_shared/abruf.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
 
 /**
@@ -59,6 +60,8 @@ interface Datei {
   width: number | null;
   height: number | null;
   text?: string;
+  /** Warum der Inhalt einer Markdown-Datei fehlt. */
+  fehler?: string;
 }
 
 const MARKDOWN = /\.md$/i;
@@ -66,6 +69,11 @@ const BILD = /\.(jpe?g|png|webp|gif)$/i;
 const MODELL = /\.glb$/i;
 /** Obergrenze, damit ein versehentlich falsch gesetzter Ordner die Funktion nicht sprengt. */
 const MAX_DATEIEN = 5000;
+/**
+ * So lange nach Beginn versucht `scan` abgewiesene Dateien erneut. Nach 150 Sekunden
+ * ohne Antwort bricht Supabase die Anfrage ab, und dann wäre gar nichts gelesen.
+ */
+const NEU_VERSUCHEN_MS = 110_000;
 
 const ordnerweg = (folder: string) =>
   folder.split("/").filter(Boolean).map(encodeURIComponent).join("/");
@@ -181,13 +189,14 @@ bediene("library-files", async (req) => {
 
     case "scan": {
       await pflege();
+      const bis = Date.now() + NEU_VERSUCHEN_MS;
       const t = await target();
       const { dateien, downloads } = await auflisten(t, folder, body.entwuerfe === true);
       // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
       // der Browser braucht sie alle, um zu wissen, was es gibt.
       await nebenlaeufig(dateien.filter((d) => downloads.has(d.id)), 8, async (d) => {
-        const resp = await fetch(downloads.get(d.id)!);
-        if (resp.ok) d.text = await resp.text();
+        Object.assign(d, await textAbrufen(downloads.get(d.id)!, { bis }));
+        if (d.fehler) console.error(`Nicht gelesen: ${d.path} – ${d.fehler}`);
       });
       return json({ site: t.siteName, folder, files: dateien });
     }

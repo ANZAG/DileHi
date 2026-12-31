@@ -7,6 +7,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
+import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
 import { useToast } from "@/hooks/use-toast";
 import { Rahmen, StatusAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
@@ -14,7 +15,7 @@ import {
   useVerweise,
 } from "@/hooks/useBibliothek";
 import {
-  ENTWURFSORDNER, REIHENFOLGE, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
+  ENTWURFSORDNER, REIHENFOLGE, bilderVerzeichnen, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
 } from "@/lib/bibliothekDateien";
 import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
@@ -136,25 +137,9 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
         }
       }
 
-      // Bilder: erst alle auf einmal. Lehnt die Datenbank eines ab (Ordner
-      // ohne Quelle, also ohne Rechtsstatus), einzeln – damit klar ist, welches.
       setSchritt({ fertig: eintraege.length, gesamt, was: "Bilder werden verzeichnet …" });
-      let verzeichnet = 0;
-      if (zeilen.length) {
-        try {
-          await verzeichneBilder(zeilen);
-          verzeichnet = zeilen.length;
-        } catch {
-          for (const z of zeilen) {
-            try {
-              await verzeichneBilder(z);
-              verzeichnet++;
-            } catch (einzeln) {
-              fehler.push({ datei: `bilder/${z.path}`, meldung: (einzeln as Error).message });
-            }
-          }
-        }
-      }
+      const { verzeichnet, fehler: bildfehler } = await bilderVerzeichnen(zeilen, verzeichneBilder);
+      fehler.push(...bildfehler);
       const imOrdner = new Set(zeilen.map((z) => z.path));
       const weg = [...bilder.keys()].filter((p) => !imOrdner.has(p));
       // In Stücken: Die Pfade stehen in der Adresse der Anfrage.
@@ -236,6 +221,13 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
             vor der Freigabe. Beim nächsten normalen Einlesen erscheinen sie unter „nicht mehr im Ordner“.
           </Label>
         </div>
+
+        <VerlassenSchutz
+          aktiv={laeuft}
+          frage="Das Einlesen läuft noch. Seite trotzdem verlassen?"
+          hinweis="Dann können Bilder fehlen, und du siehst nicht, was nicht übernommen wurde."
+          className="rounded-lg border bg-card p-3"
+        />
 
         {laeuft && (
           <div className="space-y-1">
