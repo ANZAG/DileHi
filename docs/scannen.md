@@ -575,6 +575,10 @@ Zeilen gerade, weiss, Daumen weg, 271 von 272 Wörtern richtig gelesen.
   Ende der Seitentexte steht eine Zahl, die zu „PDF-Seite + Versatz“ passt;
   der häufigste Versatz gilt, wenn er klar vorn liegt. Beim Einfügen einer
   Textebene wird nur ergänzt, was das Original nicht hat.
+- **Blattangaben:** Das kursive v in „Fol. 31v“ liest die Erkennung oft als
+  0. Nennt ein Buch viele Blätter unter 100 und kommt der Fehler mehrfach
+  vor, macht der Server aus „Fol. 310“ wieder „Fol. 31v“
+  (`blattangabenRichten`), im Suchtext und in der Textebene.
 
 ## Texterkennung
 

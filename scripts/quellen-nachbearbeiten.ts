@@ -65,7 +65,7 @@ import { textOderBild } from "../src/lib/scan/textzeilen";
 import { kontrastStrecken, type Pixel } from "../src/lib/scan/geometrie";
 import { angabenVervollstaendigen, pdfBauen, seitenBeschriftung, textEbeneEinfuegen, verwaisteEntfernen, type PdfSeite, type TextFuerSeite, type Wort } from "../src/lib/scan/pdf";
 import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib/scan/lesefassung";
-import { lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
+import { blattangabenRichten, lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
 import { einseitigUnscharf, kaumAufrechterText, klareZeilen, klarLesbar, klarWaagrecht, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, unterschriftIn, WORT_RECHT_SICHER } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
 import { inTeile } from "../src/lib/scan/pdfTeile";
@@ -410,6 +410,14 @@ function fuersPdf(bild: Pixel, woerter: Wort[], dpi: number, ppi: number): PdfSe
   };
 }
 
+/** Berichtigt eine Zahl hinter „Fol.“ auch in der Textebene: Dort sind es zwei einzelne Wörter. */
+function woerterRichten(woerter: { text: string }[], richten: (text: string) => string): void {
+  for (let k = 1; k < woerter.length; k++) {
+    const vor = woerter[k - 1].text;
+    if (/^\P{L}*fol(i[oa]|ium)?\.?$/iu.test(vor)) woerter[k].text = richten(`${vor} ${woerter[k].text}`).slice(vor.length + 1);
+  }
+}
+
 const planer = new Map<string, Promise<Scheduler>>();
 /** @param einzeln Nach einzelnen Zeilen irgendwo im Bild suchen (Unterschrift einer Tafel) statt nach Textspalten. */
 function planerFuer(schrift: Schrift, einzeln = false): Promise<Scheduler> {
@@ -596,6 +604,8 @@ function schlechtGelesen(r: Lesung, bild: Pixel): boolean {
 function nachfotografieren(r: Lesung, bild: Pixel, istBild: () => boolean): Nachfotografieren | null {
   const einseitig = einseitigUnscharf(r.woerter.map((w) => ({ ...mitSicherheit(w), mitte: (w.x0 + w.x1) / 2 }))) !== null;
   if ((!einseitig && !schlechtGelesen(r, bild)) || istBild()) return null;
+  // Auf einer leeren Seite liest die Erkennung den Schatten am Rand als Zeichen.
+  if (textLage(bild).tinte < LEER_TINTE) return null;
   // Auf der scharfen Seite des Blattes stehen genug klare Wörter; das entlastet die andere nicht.
   if (einseitig) return "unscharf";
   return klarLesbar(r.woerter.map(mitSicherheit), schaerfeMessen(bild).text) ? null : "unscharf";
@@ -879,6 +889,13 @@ async function bearbeiten(datei: string, titel: string, schreiben: boolean, epoc
           bericht.hinweis = "nicht lesbar (Handschrift?) – Zeichensalat, erst am Ende erkannt";
           for (const i of zuLesen) texte[i - 1] = imPdf[i - 1];
         }
+      }
+      const blattRichten = bericht.hinweis ? null : blattangabenRichten(texte);
+      if (blattRichten) {
+        for (const i of zuLesen) texte[i - 1] = blattRichten(texte[i - 1] ?? "");
+        for (const s of textSeiten) woerterRichten(s.woerter, blattRichten);
+        // Beim Ergänzen einer Textebene ist pdfSeiten leer.
+        for (const s of pdfSeiten) if (s?.woerter) woerterRichten(s.woerter, blattRichten);
       }
       if (!wahl.schrift && wahl.stimmen.length) wahl.schrift = mehrheit(wahl.stimmen);
       bericht.schrift = wahl.schrift ?? "antiqua";
