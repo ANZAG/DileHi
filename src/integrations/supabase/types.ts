@@ -2534,20 +2534,53 @@ export type Database = {
         }
         Relationships: []
       }
+      library_search_docs: {
+        Row: {
+          doc: unknown
+          id: string
+          keywords_fold: string[]
+          kind: string
+          text_fold: string
+          title_fold: string
+        }
+        Insert: {
+          doc: unknown
+          id: string
+          keywords_fold?: string[]
+          kind: string
+          text_fold?: string
+          title_fold?: string
+        }
+        Update: {
+          doc?: unknown
+          id?: string
+          keywords_fold?: string[]
+          kind?: string
+          text_fold?: string
+          title_fold?: string
+        }
+        Relationships: []
+      }
       library_settings: {
         Row: {
+          drive_id: string | null
+          drive_site_url: string | null
           folder: string
           id: boolean
           site_url: string | null
           updated_at: string
         }
         Insert: {
+          drive_id?: string | null
+          drive_site_url?: string | null
           folder?: string
           id?: boolean
           site_url?: string | null
           updated_at?: string
         }
         Update: {
+          drive_id?: string | null
+          drive_site_url?: string | null
           folder?: string
           id?: boolean
           site_url?: string | null
@@ -4740,7 +4773,9 @@ export type Database = {
       library_import_batch: { Args: { _entries: Json }; Returns: Json }
       library_list: { Args: { _j: Json }; Returns: string[] }
       library_query: { Args: { _q: string }; Returns: unknown }
+      library_index: { Args: { _ids?: string[]; _kind: string }; Returns: undefined }
       library_reader: { Args: { _user_id: string }; Returns: boolean }
+      library_version: { Args: never; Returns: Json }
       library_search: {
         Args: { _q: string }
         Returns: {

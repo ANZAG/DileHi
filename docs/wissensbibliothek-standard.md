@@ -670,6 +670,9 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 - Daneben die deutsche Volltextsuche mit Wortanfängen und gebeugten Formen.
 - Wer nur eine Nummer eingibt („0042“, „T27“), bekommt zuerst die Karte oder
   Tafel, nicht die Seiten, die sie nennen.
+- Der Suchtext jedes Eintrags liegt fertig in `library_search_docs`; Auslöser
+  halten ihn aktuell. Neu aufbauen:
+  `select library_index(k) from unnest(array['topic','card','source','plate']) k`.
 - Grenze: Verschiedene Wörter werden nicht gleichgesetzt. „Helm Bezug“ findet
   „Helmüberzug“ nur, weil die Seite „Helm Bezug“ unter `suchbegriffe` führt.
 
@@ -685,10 +688,11 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_images` | welcher Bild- oder Modellpfad zu welcher Datei in SharePoint gehört, mit Grösse |
 | `library_pages` | freie Seiten |
 | `library_history` | Verlauf, nur für die Pflege lesbar |
-| `library_settings` | Adresse der SharePoint-Website und Ordner |
+| `library_settings` | Adresse der SharePoint-Website und Ordner; dazu das Laufwerk, das `library-files` sich merkt |
 | `library_shares` | Freigabelinks: Umfang, Ablauf, Auswahl der Bilder, zuletzt geöffnet; nur für die Pflege lesbar |
 | `library_file_texts` | Zwischenspeicher der Texte aus SharePoint, nur für den Server; darf geleert werden |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
+| `library_search_docs` | Suchtext je Eintrag, aus den Einträgen berechnet |
 
 Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und
 `image`, Themenseiten `grp` und `frame`, Seiten `frequent`, Karten `topics` und `roles`,
@@ -697,7 +701,11 @@ Kopfdaten).
 
 Funktionen: `library_import(art, kopfdaten, text)`, `library_import_batch(einträge)`
 (mehrere auf einmal), `library_search(begriff)`
-(Abschnitt 7), `library_section(text, überschrift)`, `library_fold(text)`.
+(Abschnitt 7), `library_section(text, überschrift)`, `library_fold(text)`,
+`library_version()` (je Liste ein Kennzeichen, das sich mit jeder Änderung
+ändert). Der Browser hebt die Listen der Bibliothek auf dem Gerät auf und lädt
+nur neu, was sich danach geändert hat; beim Abmelden löscht er sie. Bei Gästen
+bleibt nichts auf dem Gerät.
 Gäste lesen nur über `library_share_open(schlüssel)` und
 `library_share_read(schlüssel, teil, filter)`; an die Tabellen kommen sie nicht.
 Edge Function `library-files`: `status`, `scan` (Ordner lesen, auf Wunsch mit

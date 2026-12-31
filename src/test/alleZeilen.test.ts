@@ -39,6 +39,21 @@ describe("alleZeilen: ganze Tabellen über die 1000er-Grenze", () => {
     expect(t.aufrufe).toHaveLength(3);
   });
 
+  it("holt alles nach der ersten Seite zugleich und hält die Reihenfolge", async () => {
+    const t = tabelle(3500, 1000);
+    let offen = 0;
+    let zugleich = 0;
+    const alle = await alleZeilen<{ path: string }>(async (von, bis) => {
+      zugleich = Math.max(zugleich, ++offen);
+      // Spätere Seiten antworten früher.
+      await new Promise((ok) => setTimeout(ok, 20 - von / 200));
+      offen--;
+      return t.abfrage(von, bis);
+    });
+    expect(alle).toEqual(t.zeilen);
+    expect(zugleich).toBe(3);
+  });
+
   it("leere Tabelle", async () => {
     expect(await alleZeilen(tabelle(0, 1000).abfrage)).toEqual([]);
   });

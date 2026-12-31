@@ -1,4 +1,5 @@
-import { useQuery } from "@tanstack/react-query";
+import { useCallback } from "react";
+import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import {
   bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKarte, ladeKarten, ladeSeiten,
   ladeTafeln, ladeThemen, ladeVerweise, sucheInBibliothek,
@@ -7,7 +8,7 @@ import { gastSchluessel } from "@/daten/bibliothekFreigabe";
 import { useAuth } from "@/hooks/useAuth";
 import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
 import { invokeFunction } from "@/lib/functionError";
-import type { BildAdresse } from "@/lib/bibliothek";
+import type { BildAdresse, Karte } from "@/lib/bibliothek";
 import { useMerker } from "@/hooks/useMerker";
 
 /** Darf die Person lesen, darf sie pflegen – und liest sie als Gast über einen Freigabelink? */
@@ -18,16 +19,40 @@ export function useBibliotheksrechte() {
   return { lesen: gast || pflegen || hasPermission("library.read"), pflegen, gast };
 }
 
-export const useDarstellungen = () => useQuery({ queryKey: bibliothekSchluessel.darstellungen(), queryFn: ladeDarstellungen });
+/**
+ * Eine ganze Liste. Sie bleibt im Speicher, solange die Website offen ist: Wer
+ * zurückkommt, sieht sie sofort; ob sie noch stimmt, prüft die Seite nebenbei.
+ */
+function useListe<T, A = T>(
+  schluessel: QueryKey,
+  laden: (nachreichen: (liste: T) => void) => Promise<T>,
+  auswahl?: (liste: T) => A,
+) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: schluessel,
+    gcTime: Infinity,
+    select: auswahl,
+    queryFn: () => laden((neu) => {
+      // Nach dem Abmelden ist der Speicher leer und soll es bleiben.
+      if (client.getQueryState(schluessel)) client.setQueryData(schluessel, neu);
+    }),
+  });
+}
 
-export const useSeiten = () => useQuery({ queryKey: bibliothekSchluessel.seiten(), queryFn: ladeSeiten });
+export const useDarstellungen = () => useListe(bibliothekSchluessel.darstellungen(), ladeDarstellungen);
 
-/** Alle Karten, ohne Text. Für Übersichten und Zählungen; bei einigen Hundert Karten billig. */
+export const useSeiten = () => useListe(bibliothekSchluessel.seiten(), ladeSeiten);
+
+/** Die Karten einer Darstellung, ohne Angabe alle; ohne Text. Geladen wird immer die ganze Liste. */
 export const useKarten = (darstellung?: string) =>
-  useQuery({ queryKey: bibliothekSchluessel.karten(darstellung), queryFn: () => ladeKarten(darstellung) });
+  useListe(bibliothekSchluessel.karten(), ladeKarten, useCallback(
+    (karten: Karte[]) => (darstellung ? karten.filter((k) => k.presentation_id === darstellung) : karten),
+    [darstellung],
+  ));
 
 /** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
-export const useThemen = () => useQuery({ queryKey: bibliothekSchluessel.themen(), queryFn: ladeThemen });
+export const useThemen = () => useListe(bibliothekSchluessel.themen(), ladeThemen);
 
 export const useKarte = (id: string | undefined) =>
   useQuery({
@@ -37,14 +62,14 @@ export const useKarte = (id: string | undefined) =>
     queryFn: () => (id ? ladeKarte(id) : { karte: null, fundstellen: [] }),
   });
 
-export const useQuellen = () => useQuery({ queryKey: bibliothekSchluessel.quellen(), queryFn: ladeBibliotheksquellen });
+export const useQuellen = () => useListe(bibliothekSchluessel.quellen(), ladeBibliotheksquellen);
 
-export const useTafeln = () => useQuery({ queryKey: bibliothekSchluessel.tafeln(), queryFn: ladeTafeln });
+export const useTafeln = () => useListe(bibliothekSchluessel.tafeln(), ladeTafeln);
 
 /** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in“ und den Filter nach Darstellung. */
-export const useVerweise = () => useQuery({ queryKey: bibliothekSchluessel.verweise(), queryFn: ladeVerweise });
+export const useVerweise = () => useListe(bibliothekSchluessel.verweise(), ladeVerweise);
 
-export const useBilder = () => useQuery({ queryKey: bibliothekSchluessel.bilder(), queryFn: ladeBilder });
+export const useBilder = () => useListe(bibliothekSchluessel.bilder(), ladeBilder);
 
 export const useSuche = (begriff: string) =>
   useQuery({

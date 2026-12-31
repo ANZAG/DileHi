@@ -3,6 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { ladeIstAktiv, ladeRollenkatalog, ladeRollenVon } from "@/daten/mitglieder";
 import { ladeRechteDerRolle, ladeRechteVon } from "@/daten/rollen";
+import { listenspeicher } from "@/lib/listenspeicher";
 import type { AuthError, User, Session } from "@supabase/supabase-js";
 
 interface AuthContextType {
@@ -118,7 +119,9 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     let initialized = false;
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      async (_event, session) => {
+      async (ereignis, session) => {
+        // Auch wenn die Anmeldung abläuft: Auf dem Gerät bleibt nichts Internes liegen.
+        if (ereignis === "SIGNED_OUT") void listenspeicher.leeren();
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {

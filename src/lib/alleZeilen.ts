@@ -16,22 +16,33 @@ const SEITENGROESSE = 1000;
  * Liest eine ganze Tabelle seitenweise.
  *
  * Supabase kürzt jede Antwort ohne Fehler auf „Max rows“ des Projekts (Vorgabe
- * 1000). Gelesen wird, bis die Gesamtzahl erreicht ist oder eine Seite leer
- * bleibt – so stimmt das Ergebnis auch, wenn diese Grenze kleiner ist als `groesse`.
+ * 1000). Die erste Seite nennt die Gesamtzahl; die übrigen kommen zugleich, in
+ * Schritten der ersten – so stimmt das Ergebnis auch, wenn diese Grenze kleiner
+ * ist als `groesse`. Ohne Gesamtzahl geht es Seite für Seite, bis eine kürzer ist.
  */
 export async function alleZeilen<T>(abfrage: Seitenabfrage<T>, groesse = SEITENGROESSE): Promise<T[]> {
-  const alle: T[] = [];
-  let gesamt: number | null = null;
-  for (;;) {
-    const { data, error, count } = await abfrage(alle.length, alle.length + groesse - 1);
+  const seite = async (von: number, anzahl: number) => {
+    const { data, error, count } = await abfrage(von, von + anzahl - 1);
     if (error) throw new Error(error.message);
-    const teil = data ?? [];
-    gesamt ??= count ?? null;
-    alle.push(...teil);
-    if (teil.length === 0) break;
-    if (gesamt !== null ? alle.length >= gesamt : teil.length < groesse) break;
+    return { zeilen: data ?? [], gesamt: count ?? null };
+  };
+
+  const { zeilen: alle, gesamt } = await seite(0, groesse);
+  const schritt = alle.length;
+  if (gesamt !== null) {
+    if (schritt === 0 || schritt >= gesamt) return alle;
+    const anfaenge = Array.from({ length: Math.ceil(gesamt / schritt) - 1 }, (_, i) => (i + 1) * schritt);
+    const weitere = await Promise.all(anfaenge.map((von) => seite(von, schritt)));
+    return [alle, ...weitere.map((w) => w.zeilen)].flat();
   }
-  return alle;
+
+  const liste = [...alle];
+  for (let letzte = schritt; letzte === groesse;) {
+    const { zeilen } = await seite(liste.length, groesse);
+    liste.push(...zeilen);
+    letzte = zeilen.length;
+  }
+  return liste;
 }
 
 /** Teilt eine Liste in Stücke – etwa für `.in(…)`, dessen Werte in der Adresse stehen. */

@@ -4,6 +4,7 @@ import { gastSchluessel, liesFreigabe, type Freigabeteil } from "@/daten/bibliot
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
 import type { Art, Eintrag, Meldung } from "@/lib/bibliothekDateien";
 import { alsJson, ausJson } from "@/lib/json";
+import { listenspeicher } from "@/lib/listenspeicher";
 import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema, Treffer } from "@/lib/bibliothek";
 
 /**
@@ -26,8 +27,7 @@ export const bibliothekSchluessel = {
   alle: ["bibliothek"] as const,
   darstellungen: () => ["bibliothek", "darstellungen"] as const,
   seiten: () => ["bibliothek", "seiten"] as const,
-  /** Die Karten einer Darstellung – ohne Angabe alle. */
-  karten: (darstellung?: string) => ["bibliothek", "karten", darstellung ?? "alle"] as const,
+  karten: () => ["bibliothek", "karten"] as const,
   themen: () => ["bibliothek", "themen"] as const,
   /** Eine Karte mit Text und Fundstellen. */
   karte: (id: string | undefined) => ["bibliothek", "karte", id] as const,
@@ -77,13 +77,66 @@ async function lesen<T>(teil: Freigabeteil, ausTabelle: () => Promise<T>, filter
   return token ? liesFreigabe<T>(token, teil, filter) : ausTabelle();
 }
 
-export const ladeDarstellungen = () =>
-  lesen("presentations", () => alle<Darstellung>((von, bis) =>
-    supabase.from("library_presentations").select("*", { count: "exact" }).order("sort_order").order("id").range(von, bis),
-  ));
+let standAnfrage: Promise<Record<string, string> | null> | null = null;
 
-export const ladeSeiten = () =>
-  lesen("pages", () => alle<Seite>((von, bis) =>
+/**
+ * Der Stand jeder Liste in der Datenbank. Fragen mehrere Listen zugleich, geht
+ * eine Anfrage hinaus.
+ *
+ * @returns `null`, wenn er sich nicht ermitteln lässt; dann wird ohne ihn geladen.
+ */
+function ladeStand(): Promise<Record<string, string> | null> {
+  standAnfrage ??= holen<Record<string, string>>(supabase.rpc("library_version"))
+    .catch(() => null)
+    .finally(() => { standAnfrage = null; });
+  return standAnfrage;
+}
+
+/** Nimmt die geltende Liste entgegen, wenn die vom letzten Besuch nicht mehr stimmt. */
+type Nachreichen<T> = (liste: T) => void;
+
+/**
+ * Liest eine ganze Liste – vom Gerät, solange sich in der Datenbank nichts
+ * geändert hat. Bei Gästen bleibt nichts auf dem Gerät: Ihr Link kann enden.
+ *
+ * @param nachreichen Beim ersten Mal seit dem Öffnen der Seite kommt die Liste
+ *   vom letzten Besuch sofort; hat sie sich geändert, folgt hierüber die neue.
+ */
+const liste = <T>(teil: Freigabeteil, spalten: string, ausTabelle: () => Promise<T[]>, nachreichen: Nachreichen<T[]>) =>
+  lesen(teil, async () => {
+    const geltende = async (): Promise<T[]> => {
+      // Der Stand muss vor den Zeilen gelesen sein. Umgekehrt gälte eine alte
+      // Liste als neu, wenn dazwischen jemand etwas ändert.
+      const stand = (await ladeStand())?.[teil];
+      if (!stand) return ausTabelle();
+      const gemerkt = await listenspeicher.lies<T[]>(teil, stand, spalten);
+      if (gemerkt) return gemerkt;
+      const zeilen = await ausTabelle();
+      // Wer sich beim Laden abmeldet, soll nichts auf dem Gerät zurücklassen.
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session) void listenspeicher.merke(teil, stand, spalten, zeilen);
+      return zeilen;
+    };
+
+    const vorige = await listenspeicher.vomLetztenBesuch<T[]>(teil, spalten);
+    if (!vorige) return geltende();
+    // Scheitert die Prüfung, etwa ohne Netz, bleibt die vorige Liste stehen.
+    void geltende().then((neu) => { if (neu !== vorige) nachreichen(neu); }, () => undefined);
+    return vorige;
+  });
+
+const KARTENSPALTEN =
+  "id, presentation_id, area, statement, grade, grade_note, level, valid_for, keywords, topics, roles, status, as_of, updated_at";
+const VERWEISSPALTEN = "card_id, source_id, plate_id, page, pointer_image, page_image";
+const BILDSPALTEN = "path, width, height";
+
+export const ladeDarstellungen = (nachreichen: Nachreichen<Darstellung[]>) =>
+  liste("presentations", "*", () => alle<Darstellung>((von, bis) =>
+    supabase.from("library_presentations").select("*", { count: "exact" }).order("sort_order").order("id").range(von, bis),
+  ), nachreichen);
+
+export const ladeSeiten = (nachreichen: Nachreichen<Seite[]>) =>
+  liste("pages", "*", () => alle<Seite>((von, bis) =>
     supabase
       .from("library_pages")
       .select("*", { count: "exact" })
@@ -91,23 +144,17 @@ export const ladeSeiten = () =>
       .order("title")
       .order("slug")
       .range(von, bis),
-  ));
+  ), nachreichen);
 
 /** Alle Karten, ohne Text. Für Übersichten und Zählungen; bei einigen Hundert Karten billig. */
-export const ladeKarten = (darstellung?: string) =>
-  lesen("cards", () => alle<Karte>((von, bis) => {
-    const q = supabase
-      .from("library_cards")
-      .select(
-        "id, presentation_id, area, statement, grade, grade_note, level, valid_for, keywords, topics, roles, status, as_of, updated_at",
-        { count: "exact" },
-      );
-    return (darstellung ? q.eq("presentation_id", darstellung) : q).order("id").range(von, bis);
-  }), darstellung);
+export const ladeKarten = (nachreichen: Nachreichen<Karte[]>) =>
+  liste("cards", KARTENSPALTEN, () => alle<Karte>((von, bis) =>
+    supabase.from("library_cards").select(KARTENSPALTEN, { count: "exact" }).order("id").range(von, bis),
+  ), nachreichen);
 
 /** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
-export const ladeThemen = () =>
-  lesen("topics", () => alle<Thema>((von, bis) =>
+export const ladeThemen = (nachreichen: Nachreichen<Thema[]>) =>
+  liste("topics", "*", () => alle<Thema>((von, bis) =>
     supabase
       .from("library_topics")
       .select("*", { count: "exact" })
@@ -116,7 +163,7 @@ export const ladeThemen = () =>
       .order("title")
       .order("id")
       .range(von, bis),
-  ));
+  ), nachreichen);
 
 /** Eine Karte mit Text und Fundstellen. */
 export const ladeKarte = (id: string) =>
@@ -128,32 +175,32 @@ export const ladeKarte = (id: string) =>
     return { karte, fundstellen };
   }, id);
 
-export const ladeBibliotheksquellen = () =>
-  lesen("sources", () => alle<Quelle>((von, bis) =>
+export const ladeBibliotheksquellen = (nachreichen: Nachreichen<Quelle[]>) =>
+  liste("sources", "*", () => alle<Quelle>((von, bis) =>
     supabase.from("library_sources").select("*", { count: "exact" }).order("title").order("id").range(von, bis),
-  ));
+  ), nachreichen);
 
-export const ladeTafeln = () =>
-  lesen("plates", () => alle<Tafel>((von, bis) =>
+export const ladeTafeln = (nachreichen: Nachreichen<Tafel[]>) =>
+  liste("plates", "*", () => alle<Tafel>((von, bis) =>
     supabase.from("library_plates").select("*", { count: "exact" }).order("id").range(von, bis),
-  ));
+  ), nachreichen);
 
 /** Welche Fundstelle auf welche Quelle oder Tafel verweist – für „zitiert in“ und den Filter nach Darstellung. */
-export const ladeVerweise = () =>
-  lesen("references", () => alle<Verweis>((von, bis) =>
+export const ladeVerweise = (nachreichen: Nachreichen<Verweis[]>) =>
+  liste("references", VERWEISSPALTEN, () => alle<Verweis>((von, bis) =>
     supabase
       .from("library_findings")
-      .select("card_id, source_id, plate_id, page, pointer_image, page_image", { count: "exact" })
+      .select(VERWEISSPALTEN, { count: "exact" })
       .order("id")
       .range(von, bis),
-  ));
+  ), nachreichen);
 
 /** Die verzeichneten Bilder und 3D-Modelle, nach ihrem Pfad. */
-export async function ladeBilder(): Promise<Map<string, Bild>> {
-  const liste = await lesen("images", () => alle<Bild>((von, bis) =>
-    supabase.from("library_images").select("path, width, height", { count: "exact" }).order("path").range(von, bis),
-  ));
-  return new Map(liste.map((b) => [b.path, b]));
+export async function ladeBilder(nachreichen: Nachreichen<Map<string, Bild>>): Promise<Map<string, Bild>> {
+  const nachPfad = (bilder: Bild[]) => new Map(bilder.map((b) => [b.path, b]));
+  return nachPfad(await liste("images", BILDSPALTEN, () => alle<Bild>((von, bis) =>
+    supabase.from("library_images").select(BILDSPALTEN, { count: "exact" }).order("path").range(von, bis),
+  ), (neu) => nachreichen(nachPfad(neu))));
 }
 
 export const sucheInBibliothek = (begriff: string) =>

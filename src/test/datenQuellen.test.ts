@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QueryClient } from "@tanstack/react-query";
 import {
-  bibliothekSchluessel,
   ladeAblage,
   ladeBilder,
   ladeKarte,
@@ -68,8 +67,6 @@ describe("Die Schlüssel der Quellensammlung", () => {
     expect(quellenSchluessel.quellenIn("a")).not.toEqual(quellenSchluessel.quellenIn("b"));
     expect(einstellungSchluessel.dateiablage()).not.toEqual(einstellungSchluessel.dateiablageVerbindung());
     expect(epochenSchluessel.quellen("alle")).not.toEqual(epochenSchluessel.alleQuellen());
-    expect(bibliothekSchluessel.karten()).toEqual(bibliothekSchluessel.karten(undefined));
-    expect(bibliothekSchluessel.karten("a")).not.toEqual(bibliothekSchluessel.karten());
   });
 });
 
@@ -160,7 +157,7 @@ describe("Die Stichpunkte der Epochen", () => {
 describe("Die Wissensbibliothek", () => {
   it("liefert die Bilder nach ihrem Pfad", async () => {
     datenbank({ "select library_images": { data: [{ path: "a/1.jpg", width: 10, height: 20 }], count: 1 } });
-    const bilder = await ladeBilder();
+    const bilder = await ladeBilder(vi.fn());
     expect(bilder.get("a/1.jpg")).toMatchObject({ width: 10, height: 20 });
   });
 
