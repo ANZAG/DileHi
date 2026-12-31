@@ -57,6 +57,10 @@ describe("fuerLesende", () => {
     expect(hintergrundOhneBeleg("Die alten Röcke wurden weitergetragen (Einordnung). Ohne alles.")).toEqual(["Ohne alles."]);
   });
 
+  it("hält „hl.“ nicht für ein Satzende", () => {
+    expect(hintergrundOhneBeleg("Der Rock des hl. Beispiel ist erhalten (TST-0001). Die Röcke der Hll. Drei auch (TST-0002).")).toEqual([]);
+  });
+
   it("lässt gewöhnlichen Text unverändert", () => {
     expect(fuerLesende("Der Helm war matt feldgrau.")).toBe("Der Helm war matt feldgrau.");
   });
