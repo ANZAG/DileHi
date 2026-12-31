@@ -890,6 +890,9 @@ const Scannen = () => {
         bilderVergessen(alt.seiten.map((s) => s.bildId));
       } catch (err) {
         setFehler(`Neu verarbeiten ging nicht: ${err instanceof Error ? err.message : String(err)}`);
+        // Sonst käme die Aufnahme beim Auffrischen endlos wieder dran. Erst hier: Wird die
+        // Seite mittendrin geschlossen, soll es beim nächsten Öffnen noch einmal versucht werden.
+        aendern((s) => ({ ...s, aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, stand: VERARBEITUNG_STAND } : a)) }));
       } finally {
         setInArbeit((n) => n - 1);
       }
@@ -908,11 +911,7 @@ const Scannen = () => {
     const roh = await rohLaden(alt.rohId).catch(() => undefined);
     if (roh && alt.dateien) {
       const lage = await neuAusschneiden(roh, alt.zuschnitt, !!alt.ausgerichtet);
-      if (lage) {
-        // Der neue Stand gilt schon jetzt: Misslingt es, käme die Aufnahme sonst endlos wieder dran.
-        aendern((s) => ({ ...s, aufnahmen: s.aufnahmen.map((a) => (a.id === aufnahmeId ? { ...a, stand: VERARBEITUNG_STAND } : a)) }));
-        return aufnahmeNeu(aufnahmeId, { ...alt.zuschnitt, ...lage }, { ausgerichtet: false }, true);
-      }
+      if (lage) return aufnahmeNeu(aufnahmeId, { ...alt.zuschnitt, ...lage }, { ausgerichtet: false }, true);
     }
     const neu = roh ? await seitenMachen(roh, alt.zuschnitt).catch(() => []) : [];
     const jetzt = sitzungRef.current?.aufnahmen.find((a) => a.id === aufnahmeId);
@@ -1606,10 +1605,10 @@ const Scannen = () => {
                   <button
                     type="button"
                     onClick={() => void hochladen()}
-                    disabled={inArbeit > 0 || (!!tausch && seitenZahl !== tausch.seiten.length)}
+                    disabled={inArbeit > 0 || (tausch ? seitenZahl !== tausch.seiten.length : veraltet > 0)}
                     className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90"
                   >
-                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : "Fertig – an den Server geben"}
+                    <FileUp size={16} /> {tausch ? "Seiten ersetzen" : veraltet > 0 ? `Noch ${veraltet} ${veraltet === 1 ? "Aufnahme wird" : "Aufnahmen werden"} verbessert …` : "Fertig – an den Server geben"}
                   </button>
                 </>
               )}
