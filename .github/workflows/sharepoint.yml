@@ -67,6 +67,8 @@ jobs:
           antwort=$(curl -sS --fail-with-body -X POST "$FUNCTIONS_URL/quellen-werkstatt" \
             -H "Content-Type: application/json" -H "x-quellen-token: $QUELLEN_TOKEN" -d '{"action":"probe"}')
           fehler=0
+          echo "Rechte bei Microsoft Graph: $(jq -r '.rechte | join(", ")' <<<"$antwort")"
+          jq -r '.freigaben[] | "Freigabe für \(.website): \(.fehler // (.rollen | join(", ") | if . == "" then "keine" else . end))"' <<<"$antwort"
           # Die Adressen gelten Stunden und stehen deshalb nicht im Protokoll.
           for was in vorschau bild quelle; do
             adresse=$(jq -r ".adressen.$was // empty" <<<"$antwort")
