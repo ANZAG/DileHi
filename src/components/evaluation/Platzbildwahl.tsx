@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from "react";
+import { Bereichswahl } from "@/components/ui/bereichswahl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useToast } from "@/hooks/use-toast";
-import { MapPin, Trash2, Upload } from "lucide-react";
+import { MapPin, Ruler, Trash2, Upload } from "lucide-react";
 import { fehlermeldung } from "@/lib/fehlermeldung";
 import { zahlAus } from "@/lib/geld";
+import Kartenmassstab from "./Kartenmassstab";
 import type { Platzbildablage } from "./platzbild";
 
 interface Props {
@@ -27,8 +29,8 @@ const HOECHSTENS_MB = 10;
 const meter = (n: number) => n.toFixed(0);
 
 /**
- * Bild vom Platz hinter den Lagerplan legen und seinen Maßstab festlegen: zwei
- * Punkte antippen, deren Abstand bekannt ist, und die Strecke eintragen.
+ * Bild vom Platz hinter den Lagerplan legen und seine Größe festlegen: am
+ * Maßstab, der an Karten hängt, oder an einer Strecke, deren Länge jemand kennt.
  */
 export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange }: Props) {
   const { toast } = useToast();
@@ -40,7 +42,8 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
   const [entfernen, setEntfernen] = useState(false);
   const [punkte, setPunkte] = useState<Punkt[]>([]);
   const [strecke, setStrecke] = useState("");
-  const [direkt, setDirekt] = useState("");
+  const [weg, setWeg] = useState<"karte" | "strecke">("karte");
+  const [misst, setMisst] = useState(false);
 
   useEffect(() => {
     setUrl(null);
@@ -48,6 +51,8 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
     setGroesse(null);
     setPunkte([]);
     setStrecke("");
+    setWeg("karte");
+    setMisst(false);
     if (!mapImagePath) return;
     let abgebrochen = false;
     ablage.adresse(mapImagePath).then(
@@ -100,17 +105,15 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
     onChange({ map_scale: massstab });
     setPunkte([]);
     setStrecke("");
-    setDirekt("");
+    setMisst(false);
   };
 
   const hatMassstab = typeof mapScale === "number" && mapScale > 0;
   const anleitung = punkte.length === 2
     ? "Daneben getippt? Einfach noch einmal tippen."
     : punkte.length === 1
-    ? "Jetzt der zweite Punkt."
-    : hatMassstab && groesse
-      ? `Das Bild zeigt ${meter(groesse.breite / mapScale)} × ${meter(groesse.hoehe / mapScale)} m. Zum Neumessen zwei Punkte antippen.`
-      : "Tippe auf dem Bild zwei Punkte an, deren Abstand du kennst, etwa die Enden eines Zauns.";
+      ? "Jetzt der zweite Punkt."
+      : "Tippe zwei Punkte an, deren Abstand du kennst, etwa die Enden eines Zauns.";
 
   return (
     <div className="border rounded-lg p-4 mb-6 space-y-4">
@@ -120,39 +123,44 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
       <input ref={dateiwahl} type="file" accept="image/*" className="hidden" aria-label="Bild vom Platz" onChange={(e) => ladeHoch(e.target.files?.[0])} />
 
       {!mapImagePath && (
-        <p className="text-sm">Ein Luftbild, ein Screenshot der Karte oder eine Skizze. Das Bild liegt dann im richtigen Maßstab hinter den Zelten.</p>
+        <p className="text-sm">Am besten ein Screenshot aus Google Maps, auf dem unten rechts der Maßstab zu sehen ist. Ein Luftbild oder eine Skizze geht auch.</p>
       )}
 
-      {mapImagePath && (
+      {mapImagePath && !url && (
+        <p className="text-sm text-muted-foreground">{fehlt ? "Das Bild ließ sich nicht laden. Wähle es bei Bedarf neu aus." : "Bild wird geladen…"}</p>
+      )}
+      {url && !groesse && (
+        <img src={url} alt="" className="hidden" onLoad={(e) => setGroesse({ breite: e.currentTarget.naturalWidth, hoehe: e.currentTarget.naturalHeight })} />
+      )}
+
+      {url && groesse && hatMassstab && !misst && (
+        <p className="text-sm">Das Bild zeigt <b>{meter(groesse.breite / mapScale)} × {meter(groesse.hoehe / mapScale)} m</b>.</p>
+      )}
+
+      {url && groesse && (misst || !hatMassstab) && (
+        <Bereichswahl bereiche={[{ id: "karte", label: "Maßstab der Karte" }, { id: "strecke", label: "Bekannte Strecke" }]} aktiv={weg} onWechsel={setWeg} />
+      )}
+      {url && groesse && (misst || !hatMassstab) && weg === "karte" && <Kartenmassstab url={url} groesse={groesse} onMassstab={uebernimm} />}
+
+      {url && groesse && (misst || !hatMassstab) && weg === "strecke" && (
         <>
-          {/* Immer zwei Zeilen hoch: Rutschte das Bild zwischen den Tipps, säße der zweite Punkt falsch. */}
-          <p className="text-sm" style={{ minHeight: "2lh" }} aria-live="polite">{anleitung}</p>
-          {url ? (
-            <div className="relative w-fit max-w-full cursor-crosshair" onClick={setzePunkt}>
-              <img
-                src={url}
-                alt="Bild vom Platz"
-                className="block max-w-full rounded-lg"
-                style={{ maxHeight: "70vh" }}
-                onLoad={(e) => setGroesse({ breite: e.currentTarget.naturalWidth, hoehe: e.currentTarget.naturalHeight })}
-              />
-              <svg className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden>
-                {punkte.length === 2 && ["#fff", "#121212"].map((farbe, i) => (
-                  <line
-                    key={farbe} stroke={farbe} strokeWidth={i ? 2 : 5}
-                    x1={`${punkte[0].x * 100}%`} y1={`${punkte[0].y * 100}%`} x2={`${punkte[1].x * 100}%`} y2={`${punkte[1].y * 100}%`}
-                  />
-                ))}
-                {punkte.map((p, i) => <circle key={i} cx={`${p.x * 100}%`} cy={`${p.y * 100}%`} r={8} fill="#ffc124" stroke="#121212" strokeWidth={2} />)}
-              </svg>
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">{fehlt ? "Das Bild ließ sich nicht laden. Wähle es bei Bedarf neu aus." : "Bild wird geladen…"}</p>
-          )}
+          <p className="text-sm" aria-live="polite">{anleitung}</p>
+          <div className="relative w-fit max-w-full cursor-crosshair" onClick={setzePunkt}>
+            <img src={url} alt="Bild vom Platz" className="block max-w-full rounded-lg" style={{ maxHeight: "70vh" }} />
+            <svg className="absolute inset-0 h-full w-full pointer-events-none" aria-hidden>
+              {punkte.length === 2 && ["#fff", "#121212"].map((farbe, i) => (
+                <line
+                  key={farbe} stroke={farbe} strokeWidth={i ? 2 : 5}
+                  x1={`${punkte[0].x * 100}%`} y1={`${punkte[0].y * 100}%`} x2={`${punkte[1].x * 100}%`} y2={`${punkte[1].y * 100}%`}
+                />
+              ))}
+              {punkte.map((p, i) => <circle key={i} cx={`${p.x * 100}%`} cy={`${p.y * 100}%`} r={8} fill="#ffc124" stroke="#121212" strokeWidth={2} />)}
+            </svg>
+          </div>
 
           {punkte.length === 2 && (
             <form
-              className="massform flex flex-wrap items-center gap-2 text-sm"
+              className="flex flex-wrap items-center gap-2 text-sm"
               onSubmit={(e) => { e.preventDefault(); uebernimm(gemessen); }}
             >
               <label htmlFor="platz-strecke">So weit liegen die Punkte auseinander:</label>
@@ -168,6 +176,11 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
         <Button type="button" variant="outline" className="h-11" onClick={() => dateiwahl.current?.click()} disabled={laedt}>
           <Upload size={16} className="mr-1.5" /> {laedt ? "Wird gespeichert…" : mapImagePath ? "Anderes Bild" : "Bild auswählen"}
         </Button>
+        {url && hatMassstab && (
+          <Button type="button" variant="outline" className="h-11" onClick={() => setMisst(!misst)}>
+            <Ruler size={16} className="mr-1.5" /> {misst ? "Doch nicht" : "Neu messen"}
+          </Button>
+        )}
         {mapImagePath && !entfernen && (
           <Button type="button" variant="ghost" className="h-11" onClick={() => setEntfernen(true)}>
             <Trash2 size={16} className="mr-1.5" /> Entfernen
@@ -182,17 +195,6 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
           onBestaetigen={entferne}
           onAbbrechen={() => setEntfernen(false)}
         />
-      )}
-
-      {mapImagePath && (
-        <details className="text-sm">
-          <summary className="cursor-pointer py-2">Maßstab als Zahl eingeben</summary>
-          <form className="massform flex flex-wrap items-center gap-2 pt-1" onSubmit={(e) => { e.preventDefault(); uebernimm(zahlAus(direkt)); }}>
-            <Input inputMode="decimal" autoComplete="off" aria-label="Bildpunkte je Meter" className="w-24" placeholder={hatMassstab ? mapScale.toFixed(1).replace(".", ",") : ""} value={direkt} onChange={(e) => setDirekt(e.target.value)} />
-            <span>Bildpunkte sind 1 m</span>
-            <Button type="submit" variant="outline" className="h-11" disabled={!(zahlAus(direkt) > 0)}>Übernehmen</Button>
-          </form>
-        </details>
       )}
     </div>
   );
