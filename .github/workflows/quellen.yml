@@ -159,7 +159,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 350
     concurrency:
-      group: quellen-nachbearbeiten
+      # modus=text mit genannten Quellen schreibt nur deren Suchtext: Solche
+      # Läufe dürfen nebeneinander gehen und halten die Aufträge der App nicht auf.
+      group: ${{ inputs.modus == 'text' && inputs.quellen != '' && format('quellen-text-{0}', github.run_id) || 'quellen-nachbearbeiten' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
