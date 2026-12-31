@@ -1,5 +1,7 @@
 import { parse as yamlLesen } from "yaml";
 import { KERNSATZ_HINWEIS, abschnitt, abschnitte, darstellungsText, hintergrundOhneBeleg, kennungenImText } from "@/lib/bibliothek";
+import { rechnerAbtrennen } from "@/lib/laengenmasse";
+import { rechnerLesen } from "@/lib/laengenmasseLesen";
 
 /**
  * Den Ordner der Wissensbibliothek lesen, so wie er in SharePoint liegt.
@@ -230,6 +232,9 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
     fehlend("Karte", "Text", funde.karte, karten, e);
     fehlend("Tafel", "Text", funde.tafel, tafeln, e);
     fehlend("Themenseite", "Text", funde.thema, themen, e);
+    for (const teil of rechnerAbtrennen(e.text ?? "")) {
+      if (teil.art === "rechner") rechnerLesen(teil.inhalt).meldungen.forEach((m) => melden(e, `laengenrechner: ${m}`));
+    }
   };
   const ohneBelegMelden = (e: Eintrag, wo: string, ohneBeleg: string[]) => {
     if (!ohneBeleg.length) return;
