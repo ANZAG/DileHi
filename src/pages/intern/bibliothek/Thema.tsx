@@ -4,11 +4,11 @@ import { ChevronLeft, ChevronRight, Info, Loader2 } from "lucide-react";
 import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/components/bibliothek/Themen";
 import {
-  useBibliotheksrechte, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
+  useBibliotheksrechte, useBilder, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
 } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, offeneFragen,
-  themenBaum, type Abschnitt, type Stufe, type ThemaImBaum, type Karte, type Thema,
+  KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, modelleVon,
+  offeneFragen, themenBaum, type Abschnitt, type Bild, type Stufe, type ThemaImBaum, type Karte, type Thema,
 } from "@/lib/bibliothek";
 import { datumDe } from "@/lib/datum";
 
@@ -75,6 +75,7 @@ export default function BibliothekThema() {
   const { data: darstellungen = [] } = useDarstellungen();
   const { data: karten = [] } = useKarten();
   const { data: tafeln = [] } = useTafeln();
+  const { data: bilder = new Map<string, Bild>() } = useBilder();
   const thema = themen.find((t) => t.id === id);
   const [rolle] = useGewaehlteRolle(thema?.presentation_id);
   const { hash } = useLocation();
@@ -314,6 +315,7 @@ export default function BibliothekThema() {
                         <span className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                           {datierungText(t) && <span>{datierungText(t)}</span>}
                           {t.situation && <span>{LAGE[t.situation] ?? t.situation}</span>}
+                          {modelleVon(t, bilder).length > 0 && <span>mit 3D-Modell</span>}
                           <span className="font-mono opacity-70">{t.id}</span>
                         </span>
                       </Link>

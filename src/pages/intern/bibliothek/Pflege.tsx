@@ -14,7 +14,7 @@ import {
   useVerweise,
 } from "@/hooks/useBibliothek";
 import {
-  ENTWURFSORDNER, REIHENFOLGE, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
+  ENTWURFSORDNER, REIHENFOLGE, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung, type OrdnerDatei,
 } from "@/lib/bibliothekDateien";
 import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
@@ -105,18 +105,22 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
         body: { action: "scan", entwuerfe },
       });
       const { eintraege, bilder: zeilen, fehler, uebergangen } = ordnerLesen(files, { entwuerfe });
+      const modelle = zeilen.filter((b) => istModell(b.path));
+      const nurBilder = zeilen.filter((b) => !istModell(b.path));
       const hinweise = warnungen(eintraege, {
         karten: karten.map((k) => k.id),
         tafeln: tafeln.map((t) => t.id),
         themen: themen.map((t) => t.id),
         darstellungen,
-        bilder: zeilen.map((b) => b.path),
+        bilder: nurBilder.map((b) => b.path),
+        modelle,
       });
       const lesefehler = fehler.length;
       const zaehlen = (art: Art) => eintraege.filter((e) => e.art === art).length;
       const gefunden = [
         ...REIHENFOLGE.filter(zaehlen).map((a) => `${zaehlen(a)} ${ART_LABEL[a]}`),
-        `${zeilen.length} Bilder`,
+        `${nurBilder.length} Bilder`,
+        ...(modelle.length ? [`${modelle.length} 3D-Modelle`] : []),
         ...(uebergangen ? [`${uebergangen} andere Dateien übergangen`] : []),
       ].join(", ");
 
@@ -245,8 +249,8 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
             <p className="text-sm text-muted-foreground">Im Ordner: {ergebnis.gefunden}.</p>
             <p className="flex items-center gap-2 text-sm">
               {ergebnis.fehler.length ? <AlertTriangle size={16} className="text-amber-600" /> : <CheckCircle2 size={16} className="text-green-600" />}
-              {ergebnis.eingespielt} Einträge eingelesen, {ergebnis.bilder} Bilder verzeichnet
-              {ergebnis.bilderEntfernt > 0 && `, ${ergebnis.bilderEntfernt} nicht mehr vorhandene Bilder ausgetragen`}.
+              {ergebnis.eingespielt} Einträge eingelesen, {ergebnis.bilder} Bilder und 3D-Modelle verzeichnet
+              {ergebnis.bilderEntfernt > 0 && `, ${ergebnis.bilderEntfernt} nicht mehr vorhandene ausgetragen`}.
             </p>
             <FehlerListe fehler={ergebnis.fehler} titel="Nicht übernommen" />
             {ergebnis.hinweise.length > 0 && (

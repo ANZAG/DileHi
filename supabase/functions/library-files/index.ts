@@ -3,7 +3,7 @@ import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
 import {
   graph, graphJson, graphReason, isInFolder, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
-import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
+import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
 
 /**
  * Der Ordner der Wissensbibliothek in SharePoint.
@@ -19,7 +19,8 @@ import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
  *
  * Aktionen (POST, JSON mit `action`):
  *   status  Website und Ordner erreichbar? Braucht library.manage.
- *   scan    Alle Dateien des Ordners; Markdown mit Inhalt, Bilder mit Grösse.
+ *   scan    Alle Dateien des Ordners; Markdown mit Inhalt, Bilder mit Grösse,
+ *           3D-Modelle.
  *           Ordner, die mit _ beginnen, bleiben aussen vor – mit
  *           `entwuerfe: true` ausser `_themen_entwurf` auf oberster Ebene.
  *           Braucht library.manage.
@@ -29,6 +30,9 @@ import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
  *           Gäste ohne Konto schicken in `share` den Schlüssel ihres
  *           Freigabelinks mit; die Datenbank gibt nur Bilder heraus, für die
  *           er gilt.
+ *   modell  Die Datei eines 3D-Modells selbst, zu `path`. Rechte wie bei urls.
+ *           Sie läuft durch die Funktion, weil der Browser sie nicht wie ein
+ *           Bild einbinden, sondern nur per fetch lesen kann.
  */
 
 interface Item {
@@ -59,6 +63,7 @@ interface Datei {
 
 const MARKDOWN = /\.md$/i;
 const BILD = /\.(jpe?g|png|webp|gif)$/i;
+const MODELL = /\.glb$/i;
 /** Obergrenze, damit ein versehentlich falsch gesetzter Ordner die Funktion nicht sprengt. */
 const MAX_DATEIEN = 5000;
 
@@ -97,7 +102,7 @@ async function auflisten(
         const pfad = relativ ? `${relativ}/${e.name}` : e.name;
         if (e.folder) {
           if (!e.name.startsWith("_") || (entwuerfe && relativ === "" && e.name === ENTWURFSORDNER)) unterordner.push(pfad);
-        } else if (e.file && (MARKDOWN.test(e.name) || BILD.test(e.name))) {
+        } else if (e.file && (MARKDOWN.test(e.name) || BILD.test(e.name) || MODELL.test(e.name))) {
           dateien.push({
             id: e.id,
             path: pfad,
@@ -121,7 +126,7 @@ async function auflisten(
 }
 
 /**
- * Die Dateien zu den Bildpfaden, soweit der Aufrufer sie sehen darf: Mitglieder
+ * Die Dateien zu den Bild- und Modellpfaden, soweit der Aufrufer sie sehen darf: Mitglieder
  * mit ihrem eigenen Schlüssel, Gäste über ihren Freigabelink.
  */
 function nachschlagen(wer: Anmeldung | null, admin: SupabaseClient, pfade: string[], share: unknown) {
@@ -220,6 +225,22 @@ bediene("library-files", async (req) => {
         }
       }
       return json({ urls });
+    }
+
+    case "modell": {
+      const pfad = String(body.path ?? "");
+      const { data: treffer, error } = await nachschlagen(wer, admin, [pfad], body.share);
+      if (error) throw error;
+      const [modell] = (treffer ?? []) as { item_id: string }[];
+      if (!modell || !MODELL.test(pfad)) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
+      const t = await target();
+      const adresse = `/drives/${t.driveId}/items/${encodeURIComponent(modell.item_id)}`;
+      const item = await graphJson<Item>(`${adresse}?$select=id,name,parentReference`);
+      if (!isInFolder(item.parentReference?.path, folder)) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
+      const datei = await graph(`${adresse}/content`);
+      if (!datei.ok) throw new Error(`SharePoint: ${await graphReason(datei)}`);
+      // supabase-js liest nur diesen Typ als Binärdaten, `model/gltf-binary` als Text.
+      return new Response(datei.body, { headers: { ...corsHeaders, "Content-Type": "application/octet-stream" } });
     }
 
     default:

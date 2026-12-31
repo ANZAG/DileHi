@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { kartenVerlinken } from "@/lib/bibliothek";
-import { artVon, bildpfadVon, dateiLesen, nichtMehrImOrdner, ordnerLesen, type OrdnerDatei } from "@/lib/bibliothekDateien";
+import { artVon, bildpfadVon, dateiLesen, nichtMehrImOrdner, ordnerLesen, warnungen, type OrdnerDatei } from "@/lib/bibliothekDateien";
 
 /**
  * Den Ordner der Wissensbibliothek lesen, so wie er im OneDrive liegt.
@@ -58,6 +58,7 @@ describe("Ordner", () => {
   it("macht aus dem Dateipfad den Bildpfad der Kopfdaten", () => {
     expect(bildpfadVon("Bibliothek/bilder/becher-2018/s29.jpg")).toBe("becher-2018/s29.jpg");
     expect(bildpfadVon("bilder/PI21/T27_a1.JPG")).toBe("PI21/T27_a1.JPG");
+    expect(bildpfadVon("Bibliothek/bilder/PI21/T27_m1.glb")).toBe("PI21/T27_m1.glb");
     expect(bildpfadVon("Bibliothek/_arbeit/c1.jpg")).toBeNull();
     expect(bildpfadVon("Bibliothek/bilder/PI21/PI21-T27.md")).toBeNull();
     expect(bildpfadVon("Bibliothek/bilder/x/tief/s1.jpg")).toBeNull();
@@ -98,6 +99,21 @@ describe("Abgleich mit dem Ordner in SharePoint", () => {
     expect(r.eintraege).toHaveLength(1);
     expect(r.fehler.map((f) => f.datei).sort()).toEqual([
       "karten/TST/Kopie von TST-0001.md", "karten/TST/kaputt.md", "karten/TST/leer.md",
+    ]);
+  });
+
+  it("weist auf fehlende, vergessene und zu grosse 3D-Modelle hin", () => {
+    const { eintraege, bilder } = ordnerLesen([
+      datei("bilder/TST/TST-T1.md", "---\nid: TST-T1\ndarstellung: TST\nmodelle:\n  - {datei: T1_m1.glb, titel: Offen}\n  - {datei: T1_m2.glb, titel: Zu}\n---\n"),
+      { ...datei("bilder/TST/T1_m1.glb"), size: 7_240_000 },
+      datei("bilder/TST/T3_m1.glb"),
+    ]);
+    expect(bilder.map((b) => b.path)).toEqual(["TST/T1_m1.glb", "TST/T3_m1.glb"]);
+    const hinweise = warnungen(eintraege, { karten: [], tafeln: [], themen: [], darstellungen: [], modelle: bilder });
+    expect(hinweise).toEqual([
+      { datei: "bilder/TST/TST-T1.md", meldung: expect.stringContaining("TST/T1_m2.glb liegt nicht") },
+      { datei: "bilder/TST/T1_m1.glb", meldung: expect.stringContaining("7,2 MB") },
+      { datei: "bilder/TST/T3_m1.glb", meldung: expect.stringContaining("auf keiner Bildtafel") },
     ]);
   });
 

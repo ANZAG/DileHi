@@ -11,7 +11,7 @@ import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema,
  *
  * Die Schnittstellen (Karte, Thema, Quelle …) und die Abfragen, die mehrere
  * Seiten teilen, stehen in `hooks/useBibliothek.ts`; hier steht, was mit der
- * Datenbank spricht. Bilder kommen aus SharePoint über die Edge Function
+ * Datenbank spricht. Bilder und 3D-Modelle kommen aus SharePoint über die Edge Function
  * `library-files` – das bleibt bei den Seiten.
  */
 
@@ -38,6 +38,8 @@ export const bibliothekSchluessel = {
   suche: (begriff: string) => ["bibliothek", "suche", begriff] as const,
   /** Die kurz gültige Adresse eines Bildes in SharePoint. */
   adresse: (pfad: string | null) => ["bibliothek", "adresse", pfad] as const,
+  /** Die Datei eines 3D-Modells. */
+  modell: (pfad: string) => ["bibliothek", "modell", pfad] as const,
   verlauf: () => ["bibliothek", "verlauf"] as const,
   ablage: () => ["bibliothek", "ablage"] as const,
   /** Die Quellensammlung in Kurzform – zum Verknüpfen einer Quelle der Bibliothek. */
@@ -146,7 +148,7 @@ export const ladeVerweise = () =>
       .range(von, bis),
   ));
 
-/** Die verzeichneten Bilder, nach ihrem Pfad. */
+/** Die verzeichneten Bilder und 3D-Modelle, nach ihrem Pfad. */
 export async function ladeBilder(): Promise<Map<string, Bild>> {
   const liste = await lesen("images", () => alle<Bild>((von, bis) =>
     supabase.from("library_images").select("path, width, height", { count: "exact" }).order("path").range(von, bis),

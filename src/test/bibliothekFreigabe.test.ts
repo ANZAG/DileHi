@@ -181,6 +181,40 @@ describe("was Gäste lesen", () => {
     }
   });
 
+  it("3D-Modelle genau dann, wenn die Tafel offensteht, als Liste und als Datei", async () => {
+    // T1 frei, T2 „nicht für Gäste“, T3 intern, BBB-T1 intern im anderen Band.
+    const alle = ["AAA/T1_m1.glb", "AAA/T1_m2.glb", "AAA/T2_m1.glb", "AAA/T3_m1.glb", "BBB/T1_m1.glb"];
+    await db.exec(`
+      update public.library_plates p set models = m.models::jsonb from (values
+        ('AAA-T1', '[{"datei": "T1_m1.glb", "titel": "Offen"}, {"datei": "T1_m2.glb", "titel": "Zu"}]'),
+        ('AAA-T2', '[{"datei": "T2_m1.glb", "titel": "Fremd"}]'),
+        ('AAA-T3', '[{"datei": "T3_m1.glb", "titel": "Rückfrage"}]'),
+        ('BBB-T1', '[{"datei": "T1_m1.glb", "titel": "Zweiter Band"}]')) as m(id, models)
+      where p.id = m.id;
+      insert into public.library_images (path, item_id) select pfad, pfad from unnest('{${alle.join(",")},AAA/T9_m1.glb}'::text[]) pfad;
+    `);
+    const [{ token: nurFreie }] = await als<{ token: string }>(PFLEGE,
+      "insert into public.library_shares (free_images_only) values (true) returning token");
+    try {
+      for (const [token, erwartet] of [
+        [links.ganz, ["AAA/T1_m1.glb", "AAA/T1_m2.glb", "AAA/T3_m1.glb", "BBB/T1_m1.glb"]],
+        [links.band, ["AAA/T1_m1.glb", "AAA/T1_m2.glb", "AAA/T3_m1.glb"]],
+        [nurFreie, ["AAA/T1_m1.glb", "AAA/T1_m2.glb"]],
+      ] as const) {
+        const gelistet = (await lies<{ path: string }[]>(token, "images")).map((b) => b.path).filter((p) => p.endsWith(".glb"));
+        expect(gelistet).toEqual(erwartet);
+        const { rows } = await db.query<{ path: string }>(
+          "select path from public.library_share_files($1, $2) order by path", [token, [...alle, "AAA/T9_m1.glb"]]);
+        expect(rows.map((z) => z.path)).toEqual(erwartet);
+      }
+      const [tafel] = await lies<{ models: unknown }[]>(links.band, "plates");
+      expect(tafel.models).toEqual([{ datei: "T1_m1.glb", titel: "Offen" }, { datei: "T1_m2.glb", titel: "Zu" }]);
+    } finally {
+      await als(PFLEGE, "delete from public.library_shares where token = $1", [nurFreie]);
+      await db.exec("delete from public.library_images where path like '%.glb'; update public.library_plates set models = '[]'");
+    }
+  });
+
   it("ohne Angabe zeigt ein Link alle Bilder", async () => {
     const gewaehlt = await als<{ free_images_only: boolean }>(PFLEGE, "select free_images_only from public.library_shares");
     expect(gewaehlt.map((z) => z.free_images_only)).toEqual([false, false, false]);

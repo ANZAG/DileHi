@@ -3,8 +3,9 @@ import { AlertTriangle, Loader2 } from "lucide-react";
 import {
   BildAnsicht, Rahmen, RechteAbzeichen, StatusAbzeichen, StufeAbzeichen, Text,
 } from "@/components/bibliothek/Bausteine";
+import { Modellknopf } from "@/components/bibliothek/Modellknopf";
 import { useBilder, useDarstellungen, useKarte, useQuellen, useTafeln, useThemen } from "@/hooks/useBibliothek";
-import { STATUS, themenDerKarte, type Fundstelle, type Quelle, type Tafel, type Bild } from "@/lib/bibliothek";
+import { STATUS, modelleVon, themenDerKarte, type Fundstelle, type Quelle, type Tafel, type Bild } from "@/lib/bibliothek";
 import { CornerUpLeft } from "lucide-react";
 import { datumDe } from "@/lib/datum";
 
@@ -186,6 +187,7 @@ function FundstelleAnzeige({
           </figure>
         )}
       </div>
+      {tafel && <Modellknopf modelle={modelleVon(tafel, bilder)} titel={tafel.title} className="mt-3" />}
     </article>
   );
 }
