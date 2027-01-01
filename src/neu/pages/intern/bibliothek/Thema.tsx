@@ -5,7 +5,7 @@ import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/components/bibliothek/Themen";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Ladekreis } from "@/components/ui/ladekreis";
-import { useBibliotheksrechte, useBilder, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen } from "@/hooks/useBibliothek";
+import { useAdressenVoraus, useBibliotheksrechte, useBilder, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen } from "@/hooks/useBibliothek";
 import {
   KAPITEL_AUSRUESTUNG, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, offeneFragen,
   type Abschnitt, type Karte, type Stufe, type Tafel, type Thema,
@@ -227,6 +227,12 @@ function Blaettern({ thema, folge }: { thema: Thema; folge: Thema[] }) {
   const stelle = folge.findIndex((t) => t.id === thema.id);
   const vorige = folge[stelle - 1];
   const naechste = stelle >= 0 ? folge[stelle + 1] : undefined;
+  const { data: tafeln } = useTafeln();
+  const { data: bilder } = useBilder();
+  useAdressenVoraus(useMemo(
+    () => (naechste && tafeln && bilder ? bildstellen(tafelnVon(naechste, tafeln), bilder).slice(0, 1 + BILDER_AM_RAND).map((b) => b.pfad) : []),
+    [naechste, tafeln, bilder],
+  ));
   return (
     <nav aria-label="Im Kapitel weiterlesen" className="blaettern">
       {vorige && (

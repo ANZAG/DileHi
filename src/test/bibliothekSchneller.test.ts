@@ -114,11 +114,31 @@ describe("Der Stand der Bibliothek", () => {
     expect(geaendert(vorher, await stand())).toEqual([liste]);
   });
 
+  it("ändert sich auch durch mehrere Änderungen in einem Vorgang nur bei deren Listen", async () => {
+    const vorher = await stand();
+    await db.exec(`begin;
+      update public.library_cards set body = 'a';
+      update public.library_sources set body = 'a';
+      update public.library_cards set body = 'b';
+      commit;`);
+    expect(geaendert(vorher, await stand()).sort()).toEqual(["cards", "sources"]);
+  });
+
+  it("bleibt gleich, wenn eine Änderung verworfen wird", async () => {
+    const vorher = await stand();
+    await db.exec("begin; update public.library_cards set body = 'c'; rollback;");
+    expect(await stand()).toEqual(vorher);
+  });
+
+  it("lässt sich von Mitgliedern nicht ändern", async () => {
+    await expect(abfragenAls(db, MITGLIED, "update public.library_list_versions set version = 'x'")).rejects.toThrow(/permission denied/);
+  });
+
   it("verrät ohne Leserecht nichts und ist für Fremde gesperrt", async () => {
     const vorher = await stand(OHNE_RECHT);
     await db.exec("update public.library_presentations set body = 'y' where id = 'TST'");
-    expect(await stand(OHNE_RECHT)).toEqual(vorher);
-    expect((await stand()).presentations).not.toBe(vorher.presentations);
+    expect(vorher).toEqual({});
+    expect(await stand(OHNE_RECHT)).toEqual({});
     await expect(stand(null)).rejects.toThrow(/permission denied/);
   });
 });

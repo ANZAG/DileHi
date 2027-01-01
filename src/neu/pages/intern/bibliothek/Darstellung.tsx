@@ -6,13 +6,13 @@ import { Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { KapitelEinleitung, RollenWahl } from "@/components/bibliothek/Themen";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { Switch } from "@/components/ui/switch";
-import { useBibliotheksrechte, useBilder, useBildAdresse, useEntwuerfeZeigen, useGewaehlteRolle, useTafeln } from "@/hooks/useBibliothek";
+import { useAdressenVoraus, useBibliotheksrechte, useBilder, useBildAdresse, useEntwuerfeZeigen, useGewaehlteRolle, useTafeln } from "@/hooks/useBibliothek";
 import {
   KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, darstellungsText, fuerRolle, nachGruppe, sichtbareEinleitung, themenBaum,
   type Darstellung, type EinleitungsAbsatz, type Thema, type ThemaImBaum,
 } from "@/lib/bibliothek";
 import { Abbildung } from "@/neu/components/bibliothek/Abbildung";
-import { bildstellen, useBuch, type Bildstelle, type Buchkapitel } from "@/neu/hooks/useBuch";
+import { aufmacher, bildstellen, useBuch, type Bildstelle, type Buchkapitel } from "@/neu/hooks/useBuch";
 
 const REGAL = { label: "Wissensbibliothek", to: "/intern/bibliothek" };
 
@@ -76,7 +76,6 @@ export default function BibliothekDarstellung() {
 
 function Titelseite({ band }: { band: Darstellung }) {
   const adresse = useBildAdresse(band.image || null);
-  const bild = adresse?.full ?? adresse?.preview;
   const { beschreibung } = useMemo(() => darstellungsText(band.body), [band.body]);
   return (
     <header className={`titelseite ${band.image ? "mit-bild" : ""}`}>
@@ -85,7 +84,12 @@ function Titelseite({ band }: { band: Darstellung }) {
         <p className="zeit">{[band.epoch, band.period].filter(Boolean).join(", ")}</p>
         <Text inhalt={beschreibung} lesetext />
       </div>
-      {band.image && <div className="titelbild">{bild && <img src={bild} alt="" decoding="async" />}</div>}
+      {band.image && (
+        // Bis das ganze Bild geladen ist, steht die Vorschau an seiner Stelle.
+        <div className="titelbild" style={adresse?.preview ? { backgroundImage: `url("${adresse.preview}")` } : undefined}>
+          {adresse && <img src={adresse.full} alt="" decoding="async" />}
+        </div>
+      )}
     </header>
   );
 }
@@ -99,6 +103,12 @@ function Kapitelfolge({ band, kapitel, bilder, rolle }: {
   const { pflegen } = useBibliotheksrechte();
   const [entwuerfe, entwuerfeSetzen] = useEntwuerfeZeigen();
   const { einleitungen } = useMemo(() => darstellungsText(band.body), [band.body]);
+  const { data: tafeln } = useTafeln();
+  const { data: verzeichnis } = useBilder();
+  useAdressenVoraus(useMemo(
+    () => (tafeln && verzeichnis ? aufmacher(kapitel.flatMap((k) => k.themen), tafeln, verzeichnis) : []),
+    [kapitel, tafeln, verzeichnis],
+  ));
   return (
     <>
       {pflegen && einleitungen.size > 0 && (
