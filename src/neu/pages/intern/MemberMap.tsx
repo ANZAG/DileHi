@@ -18,6 +18,7 @@ import {
 } from "@/daten/mitglieder";
 import { useAuth } from "@/hooks/useAuth";
 import { useMerker } from "@/hooks/useMerker";
+import { useBreit } from "@/neu/hooks/useBereiche";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster";
@@ -227,6 +228,8 @@ const MemberMap = () => {
   const [gewaehlt, setGewaehlt] = useState<Ort | null>(null);
   const [hell, setHell] = useMerker("karte-hell");
   const dunkel = hell !== "1";
+  // Neben der Karte stehen die Listen gleich offen, darunter würden sie die Seite nur verlängern.
+  const weit = useBreit(1400);
   const markenRef = useRef(new Map<string, OrtMarkierung>());
 
   useEffect(() => {
@@ -338,7 +341,7 @@ const MemberMap = () => {
             </p>
           </div>
         ) : (
-          <>
+          <div className="karte-und-orte">
             <div className={`vereinskarte${dunkel ? " dunkel" : ""}`}>
               <div className="kartenrahmen">
                 <div
@@ -384,7 +387,7 @@ const MemberMap = () => {
 
             <div className="kartenlisten">
               {wohnorte.length > 0 && (
-                <details>
+                <details open={weit}>
                   <summary>Wohnorte <span>{wohnorte.length}</span><ChevronDown size={20} aria-hidden /></summary>
                   <ul>
                     {wohnorte.map((o) => (
@@ -396,7 +399,7 @@ const MemberMap = () => {
                 </details>
               )}
               {events.length > 0 && (
-                <details>
+                <details open={weit}>
                   <summary>Veranstaltungen <span>{events.length}</span><ChevronDown size={20} aria-hidden /></summary>
                   <ul>
                     {events.map((ev) => (
@@ -415,7 +418,7 @@ const MemberMap = () => {
                 <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noreferrer">dl-de/by-2-0</a>, vereinfacht. Städte: GeoNames, CC BY 4.0.
               </p>
             </div>
-          </>
+          </div>
         )}
       </div>
     </div>

@@ -1,0 +1,57 @@
+/* Was sich auf breiten Bildschirmen nebeneinanderlegt. Gemessen wird der Inhalt, weil die Leiste eingeklappt sein kann. */
+/* Ältere Browser beziehen fest stehende Flächen auf den Container statt auf das Fenster: daher nicht im Buch, nicht hinter dem bildschirmfüllenden Plan und nicht am Handy. */
+@media (min-width:1001px){.start .inhalt:not(.buch>.inhalt,:has(.planvoll)){container:inhalt/inline-size}}
+
+@container inhalt (min-width:980px){
+  /* Veranstaltungen: Liste neben dem Kalender. */
+  .seite .nebeneinander{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 clamp(40px,5cqi,72px);align-items:start}
+  .seite .nebeneinander .monat{margin:0 0 16px;min-height:48px}
+
+  /* Forum: zwei Rubriken je Reihe, der Name über seinen Themen. */
+  .seite .rubriken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(40px,5cqi,72px)}
+  .seite .rubriken>section{display:block;padding:12px 0 22px}
+  .seite .rubriken h2 a{min-height:60px;font-size:19px}
+
+  /* Quellen: Ordner neben den Dateien; steht nur eins von beiden da, füllt es beide Spalten. */
+  .seite .quellenablage{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:0 clamp(40px,5cqi,72px);align-items:start}
+  .seite .quellenablage>:only-child{grid-column:1/-1}
+  .seite :is(.ordnerliste,.quellenliste):only-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(40px,5cqi,72px)}
+
+  /* Mitgliederkarte: die Orte neben der Karte und so hoch wie sie. */
+  .karte-und-orte{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24%);gap:0 clamp(32px,4cqi,56px)}
+  .karte-und-orte .kartenfeld.kartenfeld{height:clamp(520px,68vh,860px)}
+  .karte-und-orte .kartenlisten{max-height:clamp(520px,68vh,860px);margin:0;border:0;overflow:auto;scrollbar-width:thin}
+  .karte-und-orte .kartenlisten ul{grid-template-columns:minmax(0,1fr)}
+  .karte-und-orte .kartenlisten details:last-child{border-bottom:0}
+
+  .seite .versammlung{grid-template-columns:minmax(0,400px) minmax(0,1fr);column-gap:clamp(56px,7cqi,96px)}
+
+  /* Abstimmungen: links, was läuft und ansteht, rechts das Abgeschlossene. */
+  .wahlseite{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:clamp(48px,6cqi,80px);align-items:start}
+  .wahlseite>section{grid-column:1}
+  .wahlseite>.abgeschlossen{grid-column:2;grid-row:1/span 20}
+  .wahlseite>.abgeschlossen:only-child{grid-column:1/-1;grid-row:auto}
+
+  .seite .klappliste.ordner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5cqi,72px);align-items:start;border-top:0}
+  .seite .klappliste.ordner>*{border-top:1px solid var(--linie);border-bottom:0!important}
+
+  /* Auslagen: Anlass und Datum in eigener Spalte, sonst klafft zwischen Titel und Betrag eine Lücke. */
+  .auslagen li p{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:center;gap:2px 32px}
+  .auslagen li p small{margin:0}
+  .auslagen li p .vermerk{grid-column:2}
+
+  /* Profil: zwei Spalten mit Angaben auf einem Blatt. */
+  .profil-register,.profil-blatt,.fehlt-noch{max-width:none}
+  :is(.profil-blatt,.profil-blatt>[data-tour]):has(>.angabe){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5cqi,72px)}
+  :is(.profil-blatt,.profil-blatt>[data-tour]):has(>.angabe)>:not(.angabe){grid-column:1/-1}
+  /* In der halben Breite steht die Bezeichnung über der Angabe. */
+  :is(.profil-blatt,.profil-blatt>[data-tour])>.angabe{grid-template-columns:minmax(0,1fr) auto;align-content:center;gap:1px 20px;min-height:82px;padding:12px 0}
+  :is(.profil-blatt,.profil-blatt>[data-tour])>.angabe>:is(span:first-child,b){grid-column:1}
+  :is(.profil-blatt,.profil-blatt>[data-tour])>.angabe>span:first-child{font-size:16px}
+  :is(.profil-blatt,.profil-blatt>[data-tour])>.angabe>:is(svg,.schalter,[role=switch],input){grid-column:2;grid-row:1/span 2}
+
+  /* Verwaltung: lange Listen zweispaltig, damit Name und Schalter beieinanderbleiben. Was sich ziehen lässt, bleibt eine Spalte. */
+  .verw .flaeche:is(.b-module,.b-profilfelder) ul.divide-y.rounded-lg.border,.seite .kasse>div:has(>.beitrag):not(.raster),.verw .sprachseiten{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5cqi,72px);border:0}
+  .verw .flaeche:is(.b-module,.b-profilfelder) ul.divide-y.rounded-lg.border>li,.seite .kasse>div:not(.raster)>.beitrag{border:0;border-top:1px solid var(--linie)}
+  .seite .kasse>div:not(.raster)>.beitrag:has([aria-expanded=true]){grid-column:1/-1}
+}

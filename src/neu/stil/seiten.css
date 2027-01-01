@@ -88,7 +88,7 @@
 .seite .tage .absolute.inset-0>span[aria-hidden]{min-width:26px;height:26px;border-radius:99px;font-size:16px;line-height:26px;text-align:center}
 .seite .tage .absolute.inset-0>span.bg-primary{background:var(--ink);color:#fff}
 .seite .tage .pt-5{padding-top:36px}
-.seite .tage .-mt-6{margin-top:-46px;margin-bottom:20px}
+.seite .tage .-mt-6{margin-top:-35px;margin-bottom:9px}
 .seite .tage .min-h-\[80px\]{min-height:92px}
 
 /* Chatliste, die Rubrik steht als Klammer daneben. */
@@ -161,7 +161,7 @@
 .seite .versammlung ol>li>h2{margin:0;font-size:19px;font-weight:600;line-height:1.35}
 .seite .schritt{display:flex;align-items:center;gap:16px;width:100%;min-height:74px;padding:10px 0;border-bottom:1px solid var(--linie);text-align:left}
 .seite .schritt>svg{flex:none;width:22px;height:22px}
-.seite .schritt>svg:last-child:not(:first-child):not(.plus){color:var(--leise)}
+.seite .schritt>svg:last-child:not(:first-child):not(.plus){color:var(--leise);margin-right:-7px}
 .seite .schritt span{flex:1;min-width:0}
 .seite .schritt b{display:block;font-size:18px;font-weight:600;letter-spacing:-.015em}
 .seite .schritt small{display:block;font-size:16px;color:var(--leise)}
@@ -1782,7 +1782,7 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 }
 .massform{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:12px 0 18px}.verw .massform input{flex:none;width:110px;height:44px}.massform button{min-height:44px}
 @media (max-width:640px){.halteknopf{max-width:100%}body:has(.verw) [role=alertdialog] .flex-col-reverse:has(.halteknopf){display:grid;gap:10px;margin:0}body:has(.verw) [role=alertdialog] .flex-col-reverse:has(.halteknopf)>*{order:1;width:100%;min-height:48px;margin:0}body:has(.verw) [role=alertdialog] .flex-col-reverse>.halteknopf{order:0}}
-@media (min-width:620px) and (max-width:1000px){.seite .termin-zeile.auf,.teilnehmende .offen{margin-inline:-14px;padding-inline:14px}.seite .wahlseite .wahlzeile.auf{margin-inline:-14px;padding-inline:14px}}
+@media (min-width:620px) and (max-width:1180px){.seite .termin-zeile.auf,.teilnehmende .offen{margin-inline:-14px;padding-inline:14px}.seite .wahlseite .wahlzeile.auf{margin-inline:-14px;padding-inline:14px}}
 @media (pointer:coarse){
   .mitglieder>button,.termin-inhalt>a.weiter{min-height:44px}
   /* Der Name als Hinweis gehört zur Maus; am Finger bliebe er nach dem Tippen stehen. */

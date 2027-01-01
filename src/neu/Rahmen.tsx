@@ -9,10 +9,11 @@ import band from "./stil/band.css?inline";
 import bibliothek from "./stil/bibliothek.css?inline";
 import rahmen from "./stil/rahmen.css?inline";
 import seiten from "./stil/seiten.css?inline";
+import breite from "./stil/breite.css?inline";
 import start from "./stil/start.css?inline";
 import verwaltung from "./stil/verwaltung.css?inline";
 
-const STIL = [rahmen, start, verwaltung, seiten, bibliothek, band].join("\n");
+const STIL = [rahmen, start, verwaltung, seiten, bibliothek, band, breite].join("\n");
 
 /**
  * Der Rahmen jeder Seite im neuen Mitgliederbereich: schwebende Menüleiste,

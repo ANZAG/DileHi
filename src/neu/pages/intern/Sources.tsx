@@ -655,8 +655,8 @@ const Sources = () => {
             {isLoading ? (
               <div className="text-center text-muted-foreground py-12">Laden...</div>
             ) : (
-              <div className="space-y-2">
-                {currentFolders.map((f) => (
+              <div className="quellenablage">
+                {currentFolders.length > 0 && <div className="ordnerliste">{currentFolders.map((f) => (
                   <Wegklappen key={f.id} weg={istWeg(f.id)}>
                     <div className="ordnerzeile">
                       {folderDeleteConfirm === f.id ? (
@@ -710,16 +710,16 @@ const Sources = () => {
                       )}
                     </div>
                   </Wegklappen>
-                ))}
+                ))}</div>}
 
                 {currentSources.length === 0 && currentFolders.length === 0 ? (
                   <div className="text-center text-muted-foreground py-8">
                     {currentFolderId ? "Keine Quellen in diesem Ordner." : "Noch keine Quellen angelegt."}
                   </div>
-                ) : (
-                  currentSources.map((s: SourceRow) => (
+                ) : currentSources.length > 0 && (
+                  <div className="quellenliste">{currentSources.map((s: SourceRow) => (
                     <Wegklappen key={s.id} weg={istWeg(s.id)}><SourceItem source={s} user={user} lesefassung={gueltigeLesefassung(s, lesefassungen)} auftraege={auftraegeVon(s.id)} {...nachfotografieren(s)} onAuftragVerwerfen={(id) => auftragVerwerfen.mutate(id)} onDelete={(id) => deleteSource.mutate(id)} onDownload={downloadSourceFile} onPreview={previewSourceFile} onAttach={fileStorage === "sharepoint" && (s.created_by === user?.id || canManageStorage) ? attachToSource : undefined} onEdit={(id, title) => { setEditingSource(id); setEditTitle(title); }} editingId={editingSource} editTitle={editTitle} onEditTitleChange={setEditTitle} onEditSave={(id) => updateSourceTitle.mutate({ id, title: editTitle })} onEditCancel={() => setEditingSource(null)} folders={ordnerWege} onMove={(id, folderId) => moveSource.mutate({ id, folder_id: folderId })} /></Wegklappen>
-                  ))
+                  ))}</div>
                 )}
               </div>
             )}

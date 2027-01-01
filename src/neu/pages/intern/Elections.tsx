@@ -127,7 +127,7 @@ export default function Elections() {
             })}
 
             {(fruehere.length > 0 || ohneThema.length > 0) && (
-              <section>
+              <section className="abgeschlossen">
                 <header><h2>Abgeschlossen</h2></header>
                 {fruehere.map((t) => (
                   <div key={t.id} className={`themazeile ${auf === t.id ? "auf" : ""}`}>
