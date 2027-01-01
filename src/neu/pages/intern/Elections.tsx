@@ -57,6 +57,14 @@ export default function Elections() {
   const fruehere = themen.filter((t) => t.status === "closed" && (leitet || wahlenVon(t.id).length > 0));
   const ohneThema = wahlenVon(null);
 
+  // Was in einem früheren Jahr zu Ende ging, rutscht von selbst ins Archiv; Laufendes bleibt oben, auch über den Jahreswechsel.
+  const dieses = new Date().getFullYear();
+  const jahrVon = (x: { closed_at: string | null; created_at: string }) => new Date(x.closed_at ?? x.created_at).getFullYear();
+  const imArchiv = (w: Abstimmung) => w.status === "closed" && jahrVon(w) < dieses;
+  const jahre = [...new Set([...fruehere, ...ohneThema.filter(imArchiv)].map(jahrVon))].filter((j) => j < dieses).sort((a, b) => b - a);
+  const diesesJahr = fruehere.filter((t) => jahrVon(t) >= dieses);
+  const einzelne = ohneThema.filter((w) => !imArchiv(w));
+
   const schliesse = useMutation({
     mutationFn: (t: Thema) => schliesseThema(t.id, alle.filter((w) => w.group_id === t.id && w.status === "active").map((w) => w.id)),
     onSuccess: () => { void frisch(); toast({ variant: "erfolg", title: "Thema geschlossen" }); },
@@ -94,6 +102,18 @@ export default function Elections() {
     );
   };
 
+  const themazeile = (t: Thema) => (
+    <div key={t.id} className={`themazeile ${auf === t.id ? "auf" : ""}`}>
+      <div>
+        <h3><button type="button" aria-expanded={auf === t.id} aria-controls={`thema-${t.id}`} onClick={() => setAuf(auf === t.id ? null : t.id)}>
+          <span><b>{t.title}</b><small>{t.closed_at && `${nachMuster(t.closed_at, "d. MMMM yyyy")}, `}{wahlenVon(t.id).length} {wahlenVon(t.id).length === 1 ? "Abstimmung" : "Abstimmungen"}</small></span>
+          <Plus aria-hidden strokeWidth={1.7} className="plus" />
+        </button></h3>
+      </div>
+      {auf === t.id && <div id={`thema-${t.id}`} className="darin">{wahlenVon(t.id).map((w) => zeile(w, t))}<div className="unten">{menue(t)}</div></div>}
+    </div>
+  );
+
   const leer = !laufende.length && !kommende.length && !fruehere.length && !ohneThema.length;
   return (
     <div className={SEITE}>
@@ -126,21 +146,30 @@ export default function Elections() {
               );
             })}
 
-            {(fruehere.length > 0 || ohneThema.length > 0) && (
+            {!laufende.length && !kommende.length && !einzelne.some((w) => w.status !== "closed") && <p className="still">Gerade läuft keine Abstimmung.</p>}
+
+            {(diesesJahr.length > 0 || einzelne.length > 0) && (
               <section className="abgeschlossen">
-                <header><h2>Abgeschlossen</h2></header>
-                {fruehere.map((t) => (
-                  <div key={t.id} className={`themazeile ${auf === t.id ? "auf" : ""}`}>
-                    <div>
-                      <h3><button type="button" aria-expanded={auf === t.id} aria-controls={`thema-${t.id}`} onClick={() => setAuf(auf === t.id ? null : t.id)}>
-                        <span><b>{t.title}</b><small>{t.closed_at && `${nachMuster(t.closed_at, "d. MMMM yyyy")}, `}{wahlenVon(t.id).length} {wahlenVon(t.id).length === 1 ? "Abstimmung" : "Abstimmungen"}</small></span>
-                        <Plus aria-hidden strokeWidth={1.7} className="plus" />
-                      </button></h3>
-                    </div>
-                    {auf === t.id && <div id={`thema-${t.id}`} className="darin">{wahlenVon(t.id).map((w) => zeile(w, t))}<div className="unten">{menue(t)}</div></div>}
-                  </div>
-                ))}
-                {ohneThema.map((w) => zeile(w, null))}
+                <header><h2>{diesesJahr.length ? "Abgeschlossen" : "Ohne Thema"}</h2></header>
+                {diesesJahr.map(themazeile)}
+                {einzelne.map((w) => zeile(w, null))}
+              </section>
+            )}
+
+            {jahre.length > 0 && (
+              <section className="archiv">
+                <header><h2>Archiv</h2></header>
+                {jahre.map((jahr) => {
+                  const themenImJahr = fruehere.filter((t) => jahrVon(t) === jahr), einzelneImJahr = ohneThema.filter((w) => imArchiv(w) && jahrVon(w) === jahr);
+                  const zahl = themenImJahr.reduce((n, t) => n + wahlenVon(t.id).length, einzelneImJahr.length);
+                  return (
+                    <details key={jahr}>
+                      <summary><b>{jahr}</b><small>{zahl} {zahl === 1 ? "Abstimmung" : "Abstimmungen"}</small><Plus aria-hidden strokeWidth={1.7} className="plus" /></summary>
+                      {themenImJahr.map(themazeile)}
+                      {einzelneImJahr.map((w) => zeile(w, null))}
+                    </details>
+                  );
+                })}
               </section>
             )}
           </div>

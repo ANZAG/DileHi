@@ -52,7 +52,15 @@ const NACH = "(?![\\p{L}\\p{N}])";
 const wort = (muster: string, schalter: string) => new RegExp(`${VOR}(${muster})${NACH}`, schalter);
 
 const AUSLAND = wort(
-  "österreich|austria|schweiz|switzerland|frankreich|france|belgien|belgium|niederlande|netherlands|italien|italy|polen|poland|tschechien|czech|luxemburg|luxembourg|dänemark|denmark",
+  [
+    "österreich|austria|schweiz|switzerland|liechtenstein|frankreich|france|belgien|belgium|niederlande|netherlands|luxemburg|luxembourg",
+    "italien|italy|san marino|spanien|spain|andorra|portugal|malta|monaco|griechenland|greece|zypern|cyprus|türkei|turkey",
+    "großbritannien|great britain|vereinigtes königreich|united kingdom|england|schottland|scotland|wales|nordirland|irland|ireland",
+    "dänemark|denmark|schweden|sweden|norwegen|norway|finnland|finland|island|iceland|estland|estonia|lettland|latvia|litauen|lithuania",
+    "polen|poland|tschechien|czech|czechia|slowakei|slovakia|ungarn|hungary|slowenien|slovenia|kroatien|croatia|serbien|serbia",
+    "bosnien|bosnia|montenegro|kosovo|albanien|albania|nordmazedonien|north macedonia|rumänien|romania|bulgarien|bulgaria",
+    "moldau|moldova|ukraine|belarus|russland|russia",
+  ].join("|"),
   "iu",
 );
 

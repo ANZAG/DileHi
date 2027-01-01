@@ -17,20 +17,23 @@
   .seite .quellenablage>:only-child{grid-column:1/-1}
   .seite :is(.ordnerliste,.quellenliste):only-child{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(40px,5cqi,72px)}
 
-  /* Mitgliederkarte: die Orte neben der Karte und so hoch wie sie. */
-  .karte-und-orte{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24%);gap:0 clamp(32px,4cqi,56px)}
+  /* Mitgliederkarte: die Orte neben der Karte; wird die Liste länger, bleibt die Karte stehen. */
+  .karte-und-orte{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,24%);gap:0 clamp(32px,4cqi,56px);align-items:start}
+  .karte-und-orte .vereinskarte{position:sticky;top:96px}
   .karte-und-orte .kartenfeld.kartenfeld{height:clamp(520px,68vh,860px)}
-  .karte-und-orte .kartenlisten{max-height:clamp(520px,68vh,860px);margin:0;border:0;overflow:auto;scrollbar-width:thin}
+  .karte-und-orte .kartenlisten{gap:32px;margin:0}
   .karte-und-orte .kartenlisten ul{grid-template-columns:minmax(0,1fr)}
-  .karte-und-orte .kartenlisten details:last-child{border-bottom:0}
+  .karte-und-orte .kartenlisten summary{min-height:52px}
 
   .seite .versammlung{grid-template-columns:minmax(0,400px) minmax(0,1fr);column-gap:clamp(56px,7cqi,96px)}
 
-  /* Abstimmungen: links, was läuft und ansteht, rechts das Abgeschlossene. */
+  /* Abstimmungen: links, was läuft und ansteht, rechts das Abgeschlossene und das Archiv. */
   .wahlseite{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);column-gap:clamp(48px,6cqi,80px);align-items:start}
   .wahlseite>section{grid-column:1}
-  .wahlseite>.abgeschlossen{grid-column:2;grid-row:1/span 20}
-  .wahlseite>.abgeschlossen:only-child{grid-column:1/-1;grid-row:auto}
+  .wahlseite>.abgeschlossen,.wahlseite>.archiv{grid-column:2;grid-row:1/span 20}
+  .wahlseite>.abgeschlossen+.archiv{grid-row:21}
+  /* Läuft nichts, bliebe die linke Spalte leer. */
+  .wahlseite:has(>.still)>*{grid-column:1/-1;grid-row:auto}
 
   .seite .klappliste.ordner{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5cqi,72px);align-items:start;border-top:0}
   .seite .klappliste.ordner>*{border-top:1px solid var(--linie);border-bottom:0!important}
