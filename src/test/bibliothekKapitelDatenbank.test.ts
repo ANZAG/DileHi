@@ -28,6 +28,7 @@ const NEUE_ANGABEN = {
   handybilder: { "AAA/karte.webp": "AAA/karte-handy.webp" },
   blaetter: { gruppen: [{ id: "a", name: "A", blaetter: [{ nr: 1, titel: "Eins", schritte: [{ bild: "AAA/blatt.webp", text: "x" }] }] }] },
   spiele: [{ id: "muehle", name: "Mühle", schritte: [{ titel: "Setzen", text: "Abwechselnd", zuege: ["a1"] }] }],
+  uebungen: { gruppen: [{ id: "griffe", name: "Griffe", uebungen: [{ id: "halt", name: "Halt", modell: "AAA/griffe.glb", schritte: [{ kommando: "Halt!", von: 0, bis: 1 }] }] }] },
   modelle: { gruppen: [{ id: "g", name: "G", stuecke: [{ id: "s", name: "S", ansichten: [{ name: "a", modell: "BBB/T1_m1.glb" }, { name: "b", modell: "BBB/T2_m1.glb" }] }] }] },
 };
 
@@ -47,7 +48,7 @@ beforeAll(async () => {
       ('BBB-T1', 'BBB', 'Gerät der Nachbarn', '[{"datei": "T1_m1.glb"}]', 'internal', 'nicht für Gäste', '2026-12-01'),
       ('BBB-T2', 'BBB', 'Freies Gerät', '[{"datei": "T2_m1.glb"}]', 'free', null, '2026-12-01');
     insert into public.library_images (path, item_id) select p, p from unnest(
-      '{AAA/helm.jpg,AAA/T2.jpg,AAA/figur.glb,AAA/figur.webp,AAA/privat.jpg,AAA/entwurf.jpg,AAA/gesperrt.jpg,AAA/gesperrt.glb,AAA/nirgends.jpg,AAA/titel.jpg,AAA/karte.webp,AAA/karte-handy.webp,AAA/karte-ohne.webp,AAA/blatt.webp,BBB/T1_m1.glb,BBB/T2_m1.glb}'::text[]) p;
+      '{AAA/helm.jpg,AAA/T2.jpg,AAA/figur.glb,AAA/figur.webp,AAA/privat.jpg,AAA/entwurf.jpg,AAA/gesperrt.jpg,AAA/gesperrt.glb,AAA/nirgends.jpg,AAA/titel.jpg,AAA/karte.webp,AAA/karte-handy.webp,AAA/karte-ohne.webp,AAA/blatt.webp,AAA/griffe.glb,BBB/T1_m1.glb,BBB/T2_m1.glb}'::text[]) p;
   `);
   link = (await als<{ token: string }>(PFLEGE, "insert into public.library_shares (presentation_id) values ('AAA') returning token"))[0].token;
   expect(await einlesen(kopf(0), "```bilder\nAAA/helm.jpg | Helm\nAAA/T2.jpg | Fremd\nAAA/privat.jpg | Privat\n```")).toEqual([]);
@@ -113,7 +114,7 @@ describe("lesen", () => {
 
   it("Bilder und Modelle für Gäste nur aus freigegebenen Kapiteln, gesperrte Modelle anderer Bände nie", async () => {
     expect(await bilder()).toEqual([
-      "AAA/blatt.webp", "AAA/figur.glb", "AAA/figur.webp", "AAA/helm.jpg", "AAA/karte-handy.webp", "AAA/karte-ohne.webp", "AAA/karte.webp", "AAA/titel.jpg",
+      "AAA/blatt.webp", "AAA/figur.glb", "AAA/figur.webp", "AAA/griffe.glb", "AAA/helm.jpg", "AAA/karte-handy.webp", "AAA/karte-ohne.webp", "AAA/karte.webp", "AAA/titel.jpg",
       "BBB/T2_m1.glb",
     ]);
   });

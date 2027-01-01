@@ -1,0 +1,32 @@
+.vormachen{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px 56px;align-items:start;margin:26px 0 18px}
+.vormachen>div:first-child{position:sticky;top:96px}
+.vormachen .buehne{position:relative;height:min(64svh,620px);min-height:380px;border-radius:32px;overflow:hidden;background:radial-gradient(ellipse 70% 60% at 50% 45%,#fff,#e4e0d5)}
+.vormachen .zuruf{position:absolute;left:20px;top:16px;z-index:3;max-width:calc(100% - 40px);margin:0;padding:6px 18px;border-radius:22px;background:#ffffffd9;font:var(--serife);font-size:24px;line-height:1.3;transition:background .25s}
+.vormachen .zuruf.laut{background:var(--gold)}
+.steuerung{display:flex;align-items:center;gap:20px;margin-top:14px}
+.steuerung .knopf{flex:none;min-width:150px;justify-content:center;gap:8px}
+.steuerung .knopf svg{width:18px;height:18px}
+.steuerung input{flex:1;min-width:0;height:44px;margin:0;accent-color:#8a6100;cursor:pointer}
+.vormachen .lage{min-height:1.5em;margin:4px 0 12px;font-size:16px;line-height:1.5;color:var(--leise)}
+.regieplatz{display:flex;flex-wrap:wrap;gap:10px 32px}
+.buch .kommando .franzoesisch{margin:-6px 0 12px;font-size:17px;font-style:italic;color:var(--leise)}
+.buch .kommando>.prose{font-size:19px;line-height:1.5}
+.verw .flaeche .kommando .bewegungen{display:grid;gap:2px;margin:12px 0 0!important;padding:0;list-style:none;counter-reset:bewegung}
+.kommando .bewegungen button{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;width:100%;padding:8px 10px 8px 6px;border-radius:18px;font-size:17px;line-height:1.45;text-align:left;transition:background .2s}
+.kommando .bewegungen button::before{counter-increment:bewegung;content:counter(bewegung);display:grid;place-items:center;width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 1px var(--linie);font-size:15px;font-weight:600}
+.kommando .bewegungen [aria-current]{background:#fff3d1}
+.kommando .bewegungen [aria-current]::before{background:var(--gold);box-shadow:none}
+.buch .uebungsbuch .woher{margin:10px 0 0;font-size:16px;color:var(--leise)}
+.buch .uebungsbuch>.pillen{margin-bottom:12px}
+
+@media (max-width:1000px){
+  .vormachen{grid-template-columns:minmax(0,1fr);gap:20px}
+  .vormachen>div:first-child{position:static}
+}
+@media (max-width:760px){
+  .vormachen .buehne{height:min(56svh,460px);min-height:340px;border-radius:28px}
+  .vormachen .zuruf{left:12px;top:12px;font-size:21px}
+  .buch .uebungsbuch .wahlband{margin-inline:-20px;padding-inline:20px}
+  .buch .regieplatz .pillen{flex-wrap:nowrap;width:calc(100% + 40px);margin-inline:-20px;padding:2px 20px;overflow-x:auto;scrollbar-width:none}
+  .buch .regieplatz .pillen button{flex:none}
+}

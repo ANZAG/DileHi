@@ -70,16 +70,16 @@
 .spielbuch .wurfplatz .wuerfel svg{width:clamp(64px,8vw,104px);height:clamp(64px,8vw,104px)}
 .spielbuch .wurfplatz p{color:var(--leise);font-size:17px}
 
-.spielfeld .wieweit{margin:0 0 6px;font-size:15px;color:var(--leise)}
-.verw.seite .flaeche .spielfeld h4{margin-bottom:12px;font-size:clamp(25px,2.3vw,31px)!important}
+:is(.spielfeld,.vormachen) .wieweit{margin:0 0 6px;font-size:15px;color:var(--leise)}
+.verw.seite .flaeche :is(.spielfeld,.vormachen) h4{margin-bottom:12px;font-size:clamp(25px,2.3vw,31px)!important}
 .buch .spielfeld .spielschritt .prose{font-size:19px;line-height:1.5}
-.spielfeld .blaettern-schritte{display:flex;gap:10px;margin:18px 0 22px}
-.spielfeld .blaettern-schritte .knopf{gap:4px}
-.verw .flaeche .spielfeld .schrittpunkte{margin:0!important;padding:0;list-style:none;border-top:1px solid var(--linie)}
-.spielfeld .schrittpunkte button{display:flex;gap:14px;align-items:baseline;width:100%;min-height:44px;padding:10px 0;border-bottom:1px solid var(--linie);font-size:17px;text-align:left;color:var(--leise)}
-.spielfeld .schrittpunkte i{flex:none;width:1.4em;font-style:normal;color:var(--beleg);font-variant-numeric:tabular-nums}
-.spielfeld .schrittpunkte button:hover,.spielfeld .schrittpunkte [aria-current]{color:var(--ink)}
-.spielfeld .schrittpunkte [aria-current]{font-weight:600;box-shadow:inset 0 -3px var(--beleg)}
+:is(.spielfeld,.vormachen) .blaettern-schritte{display:flex;gap:10px;margin:18px 0 22px}
+:is(.spielfeld,.vormachen) .blaettern-schritte .knopf{gap:4px}
+.verw .flaeche :is(.spielfeld,.vormachen) .schrittpunkte{margin:0!important;padding:0;list-style:none;border-top:1px solid var(--linie)}
+:is(.spielfeld,.vormachen) .schrittpunkte button{display:flex;gap:14px;align-items:baseline;width:100%;min-height:44px;padding:10px 0;border-bottom:1px solid var(--linie);font-size:17px;text-align:left;color:var(--leise)}
+:is(.spielfeld,.vormachen) .schrittpunkte i{flex:none;width:1.4em;font-style:normal;color:var(--beleg);font-variant-numeric:tabular-nums}
+:is(.spielfeld,.vormachen) .schrittpunkte button:hover,:is(.spielfeld,.vormachen) .schrittpunkte [aria-current]{color:var(--ink)}
+:is(.spielfeld,.vormachen) .schrittpunkte [aria-current]{font-weight:600;box-shadow:inset 0 -3px var(--beleg)}
 
 .partie{display:grid;gap:20px;justify-items:start}
 .partie p{margin:0;font-size:18px;line-height:1.5}
@@ -136,7 +136,7 @@
   .spielbuch{margin-block:36px 44px}
   .buch .spielkopf .vorspann{font-size:20px}
   .spielreiter{flex-direction:column-reverse;align-items:stretch;gap:0}
-  .spielfeld .blaettern-schritte .knopf{flex:1;justify-content:center}
+  :is(.spielfeld,.vormachen) .blaettern-schritte .knopf{flex:1;justify-content:center}
   .spielfeld .schrittpunkte{display:none}
   .partie>.knopf{width:100%;justify-content:center}
   .figurenwahl svg{width:42px;height:46px}

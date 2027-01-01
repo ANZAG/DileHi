@@ -151,6 +151,7 @@ export function wortlaut(block: Kapitelblock): string {
       case "liste": return "Liste zum Abhaken";
       case "modelle": return "3D-Modelle";
       case "blaetter": return "Zeichenblätter";
+      case "uebungen": return "Übungen zum Ansehen";
       case "spiel": return `Spiel: ${block.spiele.join(" | ")}`;
       case "stellen": return `Bild mit Stellen: ${block.stellen.map((s) => s.name).join(" | ")}`;
       case "stufen": return `Stufen: ${block.stufen.flat().map((s) => s.name).filter((name) => name !== FREIER_PLATZ).join(" | ")}`;

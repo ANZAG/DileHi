@@ -368,7 +368,8 @@ die Quelle) und diese Blöcke, je Zeile ein Eintrag, Felder durch `|` getrennt:
 | ```` ```hinweis ```` | Text | ein kleiner grauer Satz unter einer Zeichnung oder Tabelle |
 | ```` ```spalten ```` | kurze Listen, jede mit `#### …` darüber | Listen nebeneinander |
 | ```` ```kette ```` | Name, Text, Teile durch ` / ` getrennt | vom Großen ins Kleine; je Glied ist genau ein Teil mit `**` hervorgehoben und öffnet sich zum nächsten. Eine Zahl hinter einem Teil ist seine Breite |
-| ```` ```figur ````, ```` ```auslage ````, ```` ```liste ````, ```` ```modelle ````, ```` ```blaetter ```` | leer | was in den Kopfdaten unter demselben Namen steht |
+| ```` ```figur ````, ```` ```auslage ````, ```` ```liste ````, ```` ```blaetter ````, ```` ```uebungen ```` | leer | was in den Kopfdaten unter demselben Namen steht |
+| ```` ```modelle ```` | leer oder je Zeile die `id` einer Gruppe | die Modelle aus den Kopfdaten; mit Kennungen nur diese Gruppen, so stehen Modelle beim passenden Text |
 | ```` ```spiel ```` | je Zeile die `id` eines Spiels aus den Kopfdaten (`spiele`) | Anleitung zum Zusehen, Rätsel, Partie am Gerät und Druckblätter; mehrere Zeilen stehen zur Auswahl in einem Kasten |
 
 Ein Bild ist die Kennung einer Bildtafel (`PI21-T27`) oder ein Pfad unter
@@ -395,7 +396,10 @@ In den Kopfdaten stehen außerdem:
 `stuecke`. Ein Stück hat `id`, `name`, `text`, `angaben`, `tafel` (Quellen),
 `teile` (`name`, `knoten`, `mass`, `anzahl`, `herkunft`) und `ansichten`. Eine
 Ansicht nennt `modell` (GLB) und wahlweise `gestalt`, `schilder`, `vorn`,
-`fuellt` und `verborgen`. Ansichten mit derselben Datei gehen ineinander über.
+`laengs` (fast von der Seite, für Langes wie ein Gewehr), `fuellt`, `auf`
+(`[0.2, 0.7, 0.5]`: welche Stelle in der Bildmitte steht, als Anteile der Länge,
+Höhe und Tiefe) und `verborgen`. Eine Gruppe kann ein eigenes `standbild`
+haben; es gilt, wenn ein Block nur sie zeigt. Ansichten mit derselben Datei gehen ineinander über.
 Dafür trägt der oberste Knoten im GLB unter `extras` die `gestalten`
 (`{genaeht: {ablauf: 2}}`: bei welcher Zeit welcher Animation sie erreicht ist).
 Knoten mit `blende` (`{ablauf: [[0, 1], [2, 0]]}`) werden unterwegs durchsichtig.
@@ -404,6 +408,30 @@ anderer Bände.
 
 **Zeichenblätter** (`blaetter`): `titel`, `text` und `gruppen` mit `blaetter`
 (`nr`, `titel`, `text`, `tafel`, `angaben`, `schritte` aus `bild` und `text`).
+
+**Übungen zum Ansehen** (`uebungen`): `titel`, `text`, `standbild`, `lagen`,
+`hinweise` (`name`, `text`) und `gruppen` mit `uebungen`. Eine Übung hat `id`,
+`name`, `modell` (GLB), `schritte` und wahlweise `animation` (Name der Bewegung
+im GLB, sonst die `id`), `leute`, `text`, `tafel`, `quelle` und `luecke` (was das
+Modell nicht zeigt). Ein Schritt ist ein Kommando:
+
+```yaml
+schritte:
+  - kommando: "Präsentirt’s — Gewehr!"
+    franzoesisch: "Présentez — vos armes."
+    text: "Das Gewehr kommt senkrecht vor die Mitte des Leibes."
+    von: 0.5        # Sekunden im GLB; hier wird gerufen
+    los: 1.25       # hier beginnt die Bewegung
+    bis: 4.7
+    bewegungen: [{von: 1.25, bis: 2.1}, {von: 2.5, bis: 3.4}]
+```
+
+Die Sätze unter `lagen` (`ruf`, `bewegung`, `stellung`, `ablauf`) stehen beim
+Abspielen unter dem Bild und sagen, was belegt und was angenommen ist. Der
+oberste Knoten im GLB trägt unter `extras` je Bewegung `rahmen` (`x`, `y`, `z`,
+`hoch`, `halb` in Zentimetern: was im Bild sein soll; `folge`: die Kamera geht
+mit; `schritt`: Kreuze am Boden in diesem Abstand) und `rauch` (Zeit, Mündung,
+Pfanne, Richtung). Jeder Mann trägt `mann: true`.
 
 **Spiele** (`spiele`): Liste der Anleitungen, auf die der Block `spiel` verweist.
 Jede hat `id`, `name`, `text`, `schritte` und wahlweise
