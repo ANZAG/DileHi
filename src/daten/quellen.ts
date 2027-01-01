@@ -221,6 +221,8 @@ export interface TextTreffer {
   page: number;
   /** Ausschnitt; Treffer stehen zwischen ⟦ und ⟧. */
   snippet: string;
+  /** Bild oder Word-Datei: Der ganze Text zählt als eine Seite, eine Seitenzahl sagt dort nichts. */
+  ohneSeiten: boolean;
   rank: number;
 }
 
@@ -337,9 +339,14 @@ export const gueltigeLesefassung = (
 
 /** Sucht im Text aller Quellen, höchstens 60 Fundstellen. */
 export async function sucheImText(begriff: string): Promise<TextTreffer[]> {
-  const { data, error } = await supabase.rpc("source_text_search", { _q: begriff, _max: 60 });
+  const [{ data, error }, { data: andere, error: andereFehler }] = await Promise.all([
+    supabase.rpc("source_text_search", { _q: begriff, _max: 60 }),
+    supabase.from("sources").select("id").not("drive_item_id", "is", null).not("file_name", "ilike", "%.pdf"),
+  ]);
   if (error) throw error;
-  return data ?? [];
+  if (andereFehler) throw andereFehler;
+  const ohneSeiten = new Set((andere ?? []).map((q) => q.id));
+  return (data ?? []).map((t) => ({ ...t, ohneSeiten: ohneSeiten.has(t.source_id) }));
 }
 
 /** Welche Dateien schon durchsuchbar sind: Kennung → Zahl der Seiten. */

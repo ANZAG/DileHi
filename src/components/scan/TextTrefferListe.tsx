@@ -13,7 +13,8 @@ import { ausschnittTeile } from "@/lib/scan/quelltext";
 interface Props {
   suche: string;
   epochName: (wert: string) => string;
-  onOeffnen: (sourceId: string, seite: number) => void;
+  /** `seite` fehlt bei Bildern und Word-Dateien. */
+  onOeffnen: (sourceId: string, seite?: number) => void;
 }
 
 export function TextTrefferListe({ suche, epochName, onOeffnen }: Props) {
@@ -54,10 +55,10 @@ export function TextTrefferListe({ suche, epochName, onOeffnen }: Props) {
             <button
               key={t.page}
               type="button"
-              onClick={() => onOeffnen(t.source_id, t.page)}
+              onClick={() => onOeffnen(t.source_id, t.ohneSeiten ? undefined : t.page)}
               className="block w-full text-left text-xs rounded-md px-2 py-1.5 hover:bg-muted"
             >
-              <span className="font-medium text-primary mr-2 whitespace-nowrap">PDF-Seite {t.page}</span>
+              <span className="font-medium text-primary mr-2 whitespace-nowrap">{t.ohneSeiten ? "Im Text" : `PDF-Seite ${t.page}`}</span>
               <span className="text-muted-foreground">
                 {ausschnittTeile(t.snippet).map(([text, hervor], i) =>
                   hervor ? <mark key={i} className="bg-primary/20 text-foreground rounded-sm px-0.5">{text}</mark> : <span key={i}>{text}</span>

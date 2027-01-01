@@ -477,13 +477,13 @@ const Sources = () => {
    * Eine Fundstelle aus der Textsuche ansehen. Die Vorschau von SharePoint
    * springt anders als `PdfAnzeige` nicht auf eine Seite; deshalb steht die Seite im Titel.
    */
-  const fundstelleOeffnen = async (sourceId: string, seite: number) => {
+  const fundstelleOeffnen = async (sourceId: string, seite?: number) => {
     const data = await ladeQuelleFuerVorschau(sourceId).catch(() => null);
     if (!data) {
       toast({ title: "Quelle nicht gefunden", variant: "destructive" });
       return;
     }
-    await previewSourceFile({ ...data, title: `${data.title} – PDF-Seite ${seite}` }, seite);
+    await previewSourceFile({ ...data, title: seite ? `${data.title} – PDF-Seite ${seite}` : data.title }, seite);
   };
 
   const searchResults = search

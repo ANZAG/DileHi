@@ -11,6 +11,8 @@
  *     (Beleuchtung, Lage, Schräglage) und gelesen – Antiqua oder Fraktur,
  *     an der ersten Seite entschieden.
  *   Der Text geht über die Edge Function `quellen-werkstatt` in die Suche.
+ *   Ausdrücklich genannte Bilder (.jpg, etwa lange Bildschirmfotos) und
+ *   Word-Dateien (.docx) gehen auch; ihr ganzer Text steht auf Seite 1.
  *
  * MODUS=pruefen: nur nachsehen und berichten, nichts schreiben.
  *
@@ -70,6 +72,7 @@ import { lesefassungBauen, type KleinesBild, type Verkleinern } from "../src/lib
 import { blattangabenRichten, lesetext, markdownBauen, seitentextAufraeumen } from "../src/lib/scan/text";
 import { einseitigUnscharf, kaumAufrechterText, klareZeilen, klarLesbar, klarWaagrecht, LESBAR_GRENZE, lesbarkeit, lesbarkeitOhneText, streifenLesbarkeit, unterschriftIn, WORT_RECHT_SICHER } from "../src/lib/scan/pruefung";
 import { ZUR_SPRACHE } from "../src/lib/scan/ocr";
+import { ABSCHNITT_PPI, abschnittsGrenzen, textAusWordXml } from "../src/lib/scan/ohnePdf";
 import { inTeile } from "../src/lib/scan/pdfTeile";
 import { andereLiestBesser, schriftwechselZaehlen, SICHER_GELESEN, type Leseprobe } from "../src/lib/scan/schriftwahl";
 import { alteTextebeneEntfernen, schriftSchluessel } from "../src/lib/scan/textebeneEntfernen";
@@ -227,6 +230,48 @@ const SPRACHE_NAME: Record<Schrift, string> = {
  * Thema das Werk; Stichwörter Epoche, Sprache, Quellensammlung; Zählung aus
  * den erkannten Seitenzahlen.
  */
+/** Legt ein Bild abschnittsweise in ein PDF, damit es wie ein Scan gelesen werden kann. */
+async function bildAlsPdf(bytes: Uint8Array): Promise<Uint8Array> {
+  const roh = jpeg.decode(bytes, { useTArray: true, maxMemoryUsageInMB: 2048 });
+  const bild: Pixel = { breite: roh.width, hoehe: roh.height, daten: new Uint8ClampedArray(roh.data.buffer, roh.data.byteOffset, roh.data.byteLength) };
+  const grenzen = abschnittsGrenzen(bild);
+  const pdf = await PDFDocument.create();
+  for (const [k, oben] of grenzen.slice(0, -1).entries()) {
+    const hoehe = grenzen[k + 1] - oben;
+    const teil = Buffer.from(roh.data.buffer, roh.data.byteOffset + oben * roh.width * 4, hoehe * roh.width * 4);
+    const eingebettet = await pdf.embedJpg(jpeg.encode({ data: teil, width: roh.width, height: hoehe }, 92).data);
+    const masse = { width: (roh.width * 72) / ABSCHNITT_PPI, height: (hoehe * 72) / ABSCHNITT_PPI };
+    pdf.addPage([masse.width, masse.height]).drawImage(eingebettet, { x: 0, y: 0, ...masse });
+  }
+  return pdf.save();
+}
+
+const endung = (name: string | null) => /\.([a-z0-9]+)$/i.exec(name ?? "")?.[1].toLowerCase() ?? "";
+const istBilddatei = (name: string | null) => ["jpg", "jpeg"].includes(endung(name));
+const istWordDatei = (name: string | null) => endung(name) === "docx";
+
+/**
+ * Liest eine Quelle, die kein PDF ist. Die Suche kennt dort keine Seiten zum
+ * Aufschlagen, deshalb bildet der ganze Text eine einzige Seite.
+ */
+async function ohnePdfLesen(datei: string, q: Pick<Quelle, "title" | "file_name" | "epoch">): Promise<{ bericht: Bericht; texte: string[] }> {
+  if (istWordDatei(q.file_name)) {
+    const text = textAusWordXml(lauf("unzip", ["-p", datei, "word/document.xml"]).toString("utf8"));
+    return {
+      bericht: { titel: q.title, seiten: 1, ausPdf: 1, gelesen: 0, leer: text ? 0 : 1, unsicher: 0, woerter: echteWoerter(text), schrift: "–", megabyte: 0, sekunden: 0 },
+      texte: [text],
+    };
+  }
+  const alsPdf = `${datei}.abschnitte.pdf`;
+  try {
+    writeFileSync(alsPdf, await bildAlsPdf(readFileSync(datei)));
+    const { bericht, texte } = await bearbeiten(alsPdf, q.title, true, q.epoch);
+    return { bericht, texte: [texte.filter((t) => t.trim()).join("\n\n")] };
+  } finally {
+    rmSync(alsPdf, { force: true });
+  }
+}
+
 function angabenFuer(datei: string, titel: string, epoche: string | null | undefined, texte: string[], schrift?: Schrift) {
   const info = lauf("pdfinfo", [datei]).toString("utf8");
   const feld = (name: string) => new RegExp(`^${name}:\\s+(.+)$`, "m").exec(info)?.[1]?.trim() || undefined;
@@ -1339,7 +1384,9 @@ async function main() {
     return;
   }
   if (process.env.DATEI) {
-    const { bericht, texte, pdf } = await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE, undefined, NACHTS && NEU ? NEU_LESEN : undefined);
+    const name = basename(process.env.DATEI);
+    const ohnePdf = istBilddatei(name) || istWordDatei(name);
+    const { bericht, texte, pdf = undefined } = ohnePdf ? { ...await ohnePdfLesen(process.env.DATEI, { title: name, file_name: name, epoch: process.env.EPOCHE }), pdf: undefined } : await bearbeiten(process.env.DATEI, basename(process.env.DATEI).replace(/\.pdf$/i, ""), MODUS !== "pruefen", process.env.EPOCHE, undefined, NACHTS && NEU ? NEU_LESEN : undefined);
     console.log(JSON.stringify(bericht, null, 2));
     if (pdf && process.env.NEU_PDF) writeFileSync(process.env.NEU_PDF, pdf);
     if (process.env.AUSGABE) writeFileSync(process.env.AUSGABE, texte.map((t, i) => `--- Seite ${i + 1} ---\n${t}`).join("\n\n"));
@@ -1351,7 +1398,8 @@ async function main() {
   // Quelle mit Auftrag „Text lesen“ und wird in diesem Lauf gleich gelesen.
   if (NACHTS) await buecherFertigstellen();
   const { quellen } = await werkstatt<{ quellen: Quelle[] }>("liste");
-  let auswahl = quellen.filter((q) => (q.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(q.file_name ?? "") || (MODUS === "doppelt" && WAHL.includes(q.id)));
+  let auswahl = quellen.filter((q) => (q.mime_type ?? "").includes("pdf") || /\.pdf$/i.test(q.file_name ?? "") || (MODUS === "doppelt" && WAHL.includes(q.id))
+    || (MODUS === "text" && WAHL.includes(q.id) && (istBilddatei(q.file_name) || istWordDatei(q.file_name))));
   if (WAHL.length) auswahl = auswahl.filter((q) => WAHL.includes(q.id));
   if (AUSSER.length) auswahl = auswahl.filter((q) => !AUSSER.includes(q.id));
   // Wenige Seiten mit Text: wahrscheinlich ein abgebrochener Lauf – noch einmal.
@@ -1594,6 +1642,8 @@ async function main() {
       await pipeline(Readable.fromWeb(r.body as never), createWriteStream(datei));
       let { bericht, texte, pdf, pruefung, unsicher, gelesen } = nurSuchtext
         ? await bearbeiten(datei, q.title, true, q.epoch, false, NUR_SUCHTEXT)
+        : istBilddatei(q.file_name) || istWordDatei(q.file_name)
+        ? { ...await ohnePdfLesen(datei, q), pdf: undefined, pruefung: [], unsicher: new Set<number>(), gelesen: null }
         : await bearbeiten(datei, q.title, LIEST, q.epoch, undefined, nochEinmalLesen(q) ? NEU_LESEN : undefined);
       // Neubau zu gross: dann nur die Textebene – die Bilder bleiben, der Text kommt dazu.
       if (NEU_BAUEN && bericht.weg === "neu gebaut" && bericht.ersetzen === "nein – grösser") {
