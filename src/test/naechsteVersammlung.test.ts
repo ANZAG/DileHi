@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { istVersammlung, mitEntlastung, naechsterTitel } from "@/neu/components/versammlung/stand";
+import { istJhv, istVersammlung, mitEntlastung, naechsterTitel } from "@/neu/components/versammlung/stand";
 
 describe("Versammlung am Titel erkennen", () => {
   it.each(["JHV 2026", "MV am Samstag", "Mitgliederversammlung", "Außerordentliche Versammlung"])("erkennt „%s“", (titel) => expect(istVersammlung(titel)).toBe(true));
@@ -7,6 +7,10 @@ describe("Versammlung am Titel erkennen", () => {
   it("sieht Entlastungen nur in der Jahreshaupt- und Mitgliederversammlung vor", () => {
     expect(mitEntlastung("JHV 2027")).toBe(true);
     expect(mitEntlastung("Außerordentliche Versammlung")).toBe(false);
+  });
+  it("trennt die Jahreshauptversammlung von anderen Mitgliederversammlungen", () => {
+    expect(["JHV 2027", "Jahreshauptversammlung 2027"].every(istJhv)).toBe(true);
+    expect(istJhv("Mitgliederversammlung")).toBe(false);
   });
 });
 

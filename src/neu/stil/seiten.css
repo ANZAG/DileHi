@@ -1710,6 +1710,10 @@ body:has(.verw) .namen .namensfeld input{display:block;width:100%;height:50px;mi
 .namen .vorschlaege{display:grid;margin-top:-4px;padding:6px;border-radius:18px;background:#fff;box-shadow:0 12px 36px -10px rgba(20,16,8,.3)}
 .namen .vorschlaege button{min-height:46px;padding:0 14px;border-radius:14px;text-align:left;font-size:17px}.namen .vorschlaege button:hover{background:#fff3d1}
 .termin-felder .hinweis{margin:8px 0 0;font-size:15px;line-height:1.45;color:#5a554b}.termin-felder .hinweis:empty{display:none}
+.termin-felder .wann .hinweis{grid-column:1/-1;margin:0}.termin-felder>.hinweis{margin:-8px 0 0}
+.termin-felder .mit-vorlage{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 16px;margin-bottom:7px}.termin-felder .mit-vorlage label{margin:0}
+.termin-felder .mit-vorlage button{display:inline-flex;align-items:center;gap:8px;min-height:44px;font-size:16px;font-weight:500;text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px}
+.termin-felder .mit-vorlage button:hover{text-decoration-thickness:2px}
 .versammlung .stimmpunkt:has(+.namen){border-bottom:0}
 .versammlung .namen{max-width:520px;margin:0;padding:0 0 22px 38px}
 .versammlung .namen+*{border-top:1px solid var(--linie)}
