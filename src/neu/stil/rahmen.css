@@ -52,41 +52,20 @@
 @media (min-width:768px){#inhalt:where(.neu)>section.py-16:first-child:has(>img:first-child){padding-top:144px}}
 html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
 
-.schluss{position:relative;margin-top:clamp(64px,12vh,140px);height:max(84svh,680px);overflow:clip;clip-path:inset(0 round 44px 44px 0 0);font-size:17px}
-.schluss>img{position:absolute;inset:0;top:-6%;width:100%;max-width:none;height:112%;object-fit:cover;object-position:50% 40%}
-.schluss .glas{position:absolute;left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,28px);border-radius:36px;padding:clamp(24px,3vw,44px);display:grid;grid-template-columns:1.2fr 1fr;gap:26px 60px}
-/* Ohne hinterlegtes Foto ist die Fußzeile nur so hoch wie ihr Inhalt. */
-.schluss.schluss:not(:has(>img)){height:auto;clip-path:none;padding:clamp(12px,2vw,28px)}
-.schluss:not(:has(>img)) .glas{position:static}
-.schluss h2{margin:0;font:400 clamp(30px,3.4vw,52px)/1.13 Coelacanth,"Instrument Sans",serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt";text-wrap:balance}
-.schluss .knopf{display:inline-flex;align-items:center;min-height:52px;margin-top:22px;padding:0 26px;border-radius:99px;background:var(--ink);color:#fff;font-weight:500;transition:background .2s}
-.schluss .knopf:hover{background:var(--gold);color:var(--ink)}
-.schluss .zwei p{margin:0 0 6px;font-weight:500;font-size:20px;letter-spacing:-.02em}
-.schluss .zwei a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:6px}
-.schluss nav{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:15px;color:#3a3936}
+/* So breit wie Menüleiste und Inhalt, damit alle Kanten in einer Flucht liegen. */
+.schluss{width:var(--seitenbreite,min(100vw - 32px,1120px));margin:clamp(48px,9vh,104px) auto 0;padding-bottom:18px}
+/* Festes Seitenverhältnis: Der Ausschnitt bleibt in jeder Breite derselbe und schneidet keine Köpfe ab. */
+.schluss>img{display:block;width:100%;height:auto;aspect-ratio:5.2/1;object-fit:cover;object-position:50% 33%;border-radius:28px}
+.schluss nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-top:10px;font-size:15px;color:#3a3936}
+.schluss:not(:has(>img)) nav{border-top:1px solid #e6e2d8}
 .schluss nav a{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
 .schluss nav a:hover{text-decoration:underline}
 .schluss .claim{color:var(--leise);margin-left:12px;padding-left:14px;border-left:1px solid currentColor}
-/* Auf breiten Bildschirmen wächst die Fußzeile mit, sonst bliebe vom Foto nur ein Streifen ohne Köpfe. */
-.schluss.kurz{height:max(clamp(380px,48svh,480px),25vw)}
-.schluss.kurz>img{object-position:50% 26%}
-.schluss.kurz nav{margin:-12px 0}
 @media (max-width:760px){
-  .schluss{height:max(100svh,860px);clip-path:none}
-  .schluss>img{top:0;height:76%;object-position:62% 100%}
-  .schluss .glas{grid-template-columns:minmax(0,1fr);border-radius:28px}
+  .schluss>img{aspect-ratio:2.4/1;object-position:50% 50%;border-radius:24px}
   .schluss nav a{margin:0 18px 0 0}
   .schluss .claim{display:block;margin:0;padding:0;border:0}
-  .schluss.kurz{height:clamp(340px,44svh,420px)}
-  .schluss.kurz>img{height:112%}
 }
-@media (prefers-reduced-motion:no-preference){
-  @supports (animation-timeline:view()){
-    .schluss>img{animation:schluss-bild linear both;animation-timeline:view()}
-    @keyframes schluss-bild{from{transform:translateY(5%)}to{transform:translateY(-5%)}}
-  }
-}
-@media (max-width:760px){.schluss>img{animation:none}}
 
 /* Ab hier wächst die Seite mit dem Fenster. Die Kopfleiste nimmt dieselbe Breite, damit ihre Ränder über Leiste und Inhalt liegen. */
 @media (min-width:1400px){
