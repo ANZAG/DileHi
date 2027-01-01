@@ -36,6 +36,10 @@
 .seite .werkzeug input:not(.w-20){height:48px;padding-left:46px!important;box-shadow:none}
 .seite .werkzeug .relative>svg{left:18px;width:20px;height:20px;color:var(--ink)}
 .seite .leer{padding:14px 0;color:var(--leise)}
+/* „Noch nichts da“ ist ein leiser Satz an der Textkante, kein eigener Kasten. */
+.seite :is(.py-6,.py-8,.py-10,.py-12,.py-16).text-center:is(p,div){padding:14px 0;border:0;border-radius:0;background:none;box-shadow:none;font-size:17px;text-align:left}
+.seite :is(.py-8,.py-10,.py-12,.py-16).text-center:is(p,div)>svg.mx-auto{display:none}
+.seite :is(.py-8,.py-10,.py-12,.py-16).text-center:is(p,div) p{font-size:17px}
 
 /* Zeilen statt Kästen: ein Name, darunter eine leise Angabe, feine Linie. */
 .seite .was{flex:1;min-width:0}
@@ -44,10 +48,10 @@
 .seite .was>small{display:block;margin-top:2px;font-size:16px;color:var(--leise);overflow-wrap:anywhere}
 .seite .zahl{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:44px;font-size:16px;color:var(--leise);font-variant-numeric:tabular-nums}
 .seite .zahl svg{width:18px;height:18px}
-.seite em{flex:none;padding:6px 14px;border-radius:99px;background:var(--gold);font-size:15px;font-style:normal;font-weight:600;white-space:nowrap}
-.seite em.da{display:flex;align-items:center;gap:6px;padding:0;background:none;font-weight:500;color:var(--leise)}
-.seite em svg{width:18px;height:18px}
-.seite .plus{flex:none;width:24px;height:24px;transition:transform .25s cubic-bezier(.23,1,.32,1)}
+.seite .marke{flex:none;padding:6px 14px;border-radius:99px;background:var(--gold);font-size:15px;font-style:normal;font-weight:600;white-space:nowrap}
+.seite .marke.da{display:flex;align-items:center;gap:6px;padding:0;background:none;font-weight:500;color:var(--leise)}
+.seite .marke svg{width:18px;height:18px}
+.seite .plus{flex:none;margin-right:-4px;width:24px;height:24px;transition:transform .25s cubic-bezier(.23,1,.32,1)}
 .seite .plus path{transform-origin:center;transition:transform .25s cubic-bezier(.23,1,.32,1)}
 /* Offen wird das Plus zum Minus; ein Kreuz läse sich als „Löschen“. */
 .seite [aria-expanded=true]>.plus path:last-child{transform:scaleY(0)}
@@ -97,6 +101,7 @@
 .seite .chat{margin:0;padding:0;list-style:none}
 .seite .chat a{display:flex;align-items:center;gap:16px;min-height:72px;padding:8px 0}
 .seite .chat .leer{display:flex;align-items:center;min-height:72px;padding:0}
+.seite .chat i.tag{align-content:center;gap:1px;font-size:12px;font-weight:500;line-height:1}.seite .chat i.tag b{font-size:17px;font-weight:600}
 .seite .chat .leer a{min-height:48px;text-decoration:underline;text-underline-offset:4px}
 .seite .chat i{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:50%;background:#f4f2ed;font-size:15px;font-style:normal;font-weight:600}
 .seite .chat .was>b{font-weight:500}
@@ -135,6 +140,9 @@
 .seite .datei button:hover svg.text-destructive{color:#b42318}
 
 /* Versammlung: links der Termin, rechts der Ablauf. */
+.seite .keine-versammlung{display:grid;justify-items:start;gap:12px;max-width:620px;margin-bottom:48px;font-size:17px;line-height:1.5}
+.seite .keine-versammlung h2{margin:0;font-size:19px;font-weight:600}
+.seite .keine-versammlung button{height:50px;margin-top:6px;padding:0 24px;border-radius:99px;font-size:17px}
 .seite .versammlung{display:grid;grid-template-columns:minmax(0,310px) minmax(0,1fr);gap:20px 48px;margin-bottom:56px}
 .seite .versammlung .wann>div:first-child{display:grid;gap:2px;padding:28px 28px 26px;border-radius:32px;background:var(--gold)}
 .seite .versammlung .wann small{font-size:16px}
@@ -223,6 +231,7 @@
   .seite .versammlung{grid-template-columns:minmax(0,1fr);margin-bottom:36px}
   .seite .rubriken>section{display:block;padding:10px 0 14px}
   .seite .rubriken h2 a{min-height:52px}
+  .seite .rubriken .leer:only-child{min-height:0;padding:0 0 12px 33px}
 }
 @media (max-width:619px){
   .seite .taten{gap:8px}
@@ -236,9 +245,9 @@
   .seite .termin-zeile>button{display:grid;grid-template-columns:44px minmax(0,1fr) 24px;gap:6px 12px}
   .seite .termin-zeile>button>:is(time,.plus){grid-row:1/3}
   .seite .termin-zeile>button>.plus{grid-column:3}
-  .seite .termin-zeile>button:not(:has(>em))>:is(time,.plus,.was){grid-row:1}
-  .seite .termin-zeile em{grid-column:2;justify-self:start;padding:4px 11px;font-size:14px}
-  .seite .termin-zeile em.da{padding:0}
+  .seite .termin-zeile>button:not(:has(>.marke))>:is(time,.plus,.was){grid-row:1}
+  .seite .termin-zeile .marke{grid-column:2;justify-self:start;padding:4px 11px;font-size:14px}
+  .seite .termin-zeile .marke.da{padding:0}
   .seite .termin-zeile .zahl{display:none}
   .seite .termin-zeile.auf{margin:0 -16px;padding:0 16px}
   .seite .termin-rumpf{padding-left:0}
@@ -293,13 +302,21 @@
 .verw .flaeche [role=checkbox]{flex:none;width:22px;height:22px;border:1.5px solid #6d6a63}
 .verw .flaeche [role=checkbox][data-state=checked]{border-color:#121212;background:#121212;color:#fff}
 
-/* Eine einzelne Quelle steht als Zeile unter den Ordnern. */
-.seite .quelle{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0;padding:16px 0;border-bottom:1px solid var(--linie)}
-.seite .quelle h3{white-space:normal;overflow-wrap:anywhere;font-size:17px!important;font-weight:600}
-.seite .quelle svg{width:18px;height:18px}
-.seite .quelle .mt-2{gap:0 22px;margin-top:0}
-.seite .quelle .mt-2>:is(a,button){min-height:44px;font-size:16px;color:var(--ink)}
-.seite .quelle .p-1\.5{display:grid;place-items:center;width:40px;height:40px;border-radius:50%}
+/* Eine einzelne Quelle steht als Zeile unter den Ordnern: Symbol, Text, Menü. Alles Geschriebene beginnt an der Kante des Titels. */
+.seite .quelle{display:grid;grid-template-columns:21px minmax(0,1fr) auto;column-gap:14px;align-items:start;padding:16px 0 10px;border-bottom:1px solid var(--linie);font-size:16px;line-height:1.4}
+.seite .quelle>svg{width:21px;height:24px}
+.seite .quelle h2{margin:0;overflow-wrap:anywhere;font-size:17px;font-weight:600;line-height:24px}
+.seite .quelle p{margin-top:2px;color:var(--leise)}
+.seite .quelle .abruf{display:flex;flex-wrap:wrap;align-items:center;gap:0 18px}
+.seite .quelle:has(>.mehr) .abruf{margin-right:-44px}
+.verw .flaeche .quelle .abruf>:is(a,button){display:inline-flex;padding:0;border-radius:0;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:#cfc9ba;text-underline-offset:5px}
+.seite .quelle .abruf>:is(a,button):hover{text-decoration-color:var(--gold);text-decoration-thickness:3px}
+.seite .quelle .abruf svg{width:18px;height:18px}
+.seite .quelle>.mehr{margin:-10px -12px 0 0}
+
+/* In Listen schließt das Symbol selbst mit der rechten Kante ab, nicht die unsichtbare Fläche darum. */
+.seite :is(.quelle,.ordnerzeile) :is(.mehr,.p-1\.5){width:44px;height:44px;box-shadow:none}
+.seite .ordnerzeile .p-1\.5{margin-right:-12px}
 
 /* Mitgliederkarte: eigene ruhige Karte aus Umrissen, Mitglieder als goldene Zahl, Termine als Kalender. */
 .kartenhinweis{margin:0 0 16px;padding:12px 20px;border-radius:24px;background:#fff3d3;font-size:16px}
@@ -1317,6 +1334,15 @@ ul.einfuehrung-schritte .angabe-felder{padding-left:0}
 .b-sitepages ul.divide-y .text-xs{font-size:14px}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]{border-radius:99px!important;border:0;background:#f4f2ee;padding:0 18px}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]:hover{background:var(--gold)}
+.b-sitepages ul.divide-y span.font-medium+*{margin-left:7px}
+/* Am Handy stehen die Symbole neben dem Titel, und zum Bearbeiten genügt der Stift. */
+@media (max-width:639px){
+  .b-sitepages ul.divide-y>li .p-3.flex-wrap{flex-wrap:nowrap;gap:0;margin-right:-12px;padding:10px 0}
+  .b-sitepages ul.divide-y>li .p-3.flex-wrap :is(a,button){width:44px;height:44px;padding:0;background:none}
+  .b-sitepages ul.divide-y a[href*="/intern/seiten/"] svg{margin:0}
+  .b-sitepages ul.divide-y a[href*="/intern/seiten/"] span,
+  .b-sitepages ul.divide-y:not(:has(.text-destructive)) span.w-10{display:none}
+}
 .b-sitepages div.flex:has(>[data-tour="knopf-seite-anlegen"]){align-items:center}
 .b-sitepages .bg-card.space-y-3{margin-bottom:20px}
 .b-sitepages .bg-card.space-y-3 label{display:block;margin-bottom:7px;font-size:16px;font-weight:500}
@@ -1419,7 +1445,7 @@ body:has(.verw) .mitgliedfenster h4{margin:0 0 10px;font-size:18px!important;tex
 :is(.wahlzeile,.themazeile) h3 b{display:block;font-size:18px;font-weight:600;letter-spacing:-.015em}
 :is(.wahlzeile,.themazeile) h3>button:hover b{text-decoration:underline;text-decoration-color:#ffc124;text-decoration-thickness:3px;text-underline-offset:5px}
 :is(.wahlzeile,.themazeile) h3 small{display:block;margin-top:2px;font-size:16px;color:#5a554b;font-variant-numeric:tabular-nums}
-.wahlzeile em{flex:none;padding:5px 13px;border-radius:99px;background:#ffc124;font-size:15px;font-style:normal;font-weight:600}
+.wahlzeile .marke{flex:none;padding:5px 13px;border-radius:99px;background:#ffc124;font-size:15px;font-style:normal;font-weight:600}
 .wahlzeile.dran.auf{margin:12px -24px;padding:6px 24px 4px;border:0;border-radius:28px;background:var(--hell,#fff3d1)}
 .wahlseite header+.wahlzeile.dran.auf{margin-top:16px}
 .wahlinhalt{display:grid;gap:18px;padding:0 0 24px}
@@ -1861,3 +1887,12 @@ html:where(:has(#inhalt.neu)) :is(h1,h2,h3,h4,h5,h6){font-family:Coelacanth,"Ins
   .verw .auslagen-ansicht button{padding:0 14px;font-size:15px}
   .verw .flaeche form.auslage-neu{grid-template-columns:1fr}.auslage-neu>div:last-child .knopf{flex:1}
 }
+
+/* Rechte Flucht der Listen: Abschließen soll, was man sieht, nicht die Tastfläche darum. */
+.verw :is(.aufklapper>button,.kopfzeile-anfrage,.kartenlisten summary,.rollenstueck,.rollenstueck>button)>svg:last-child{justify-self:end;margin-right:-4px}
+.verw.seite .konto dl>div>.rund:last-child,.verw.seite .datei>.shrink-0>button:last-child,.verw .auslagen .knoepfe>.rund:last-child,.verw .flaeche [data-rfd-draggable-id]>.p-3>.w-10:last-child{justify-self:end;margin-right:-13px}
+.verw .flaeche:is(.b-sources,.b-visitor) ul.space-y-2>li>button:last-child{margin-right:-13px}
+@media (max-width:639px){.verw .b-forum [data-rfd-draggable-id]>.p-3>[role=combobox]{width:calc(100% - 14px);margin-left:14px}}
+.verw .flaeche .divide-y.rounded-lg.border>li>a.px-3,.verw .flaeche .divide-y.rounded-lg.border>li.p-3,.verw .flaeche .divide-y.rounded-lg.border>li .p-3:not(.rounded-lg *.rounded-lg *){padding-inline:0}
+.verw .flaeche .divide-y.rounded-lg.border>li.p-3>button:last-child{margin-right:-12px}
+.verw .b-menue .divide-y>li .p-3>button:last-child{margin-right:-13px}

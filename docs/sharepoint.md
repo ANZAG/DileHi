@@ -157,8 +157,8 @@ Sehr grosse Scans über die Website hochzuladen ist mühsam. Schneller geht es
    Der Ordner erscheint dann im Explorer.
 2. Die Dateien in den Ordner **Posteingang** legen (DING legt ihn selbst an).
 3. In DING unter **Verwaltung → Mitgliederbereich → Eingangskorb** auf **Neu einlesen**. Dort steht
-   jede Datei, die in der Website liegt und zu keiner Quelle gehört – auch aus
-   anders benannten Ordnern.
+   jede Datei aus diesem Ordner, die noch zu keiner Quelle gehört. Was in anderen
+   Ordnern der Website liegt, etwa Fotos, bleibt aussen vor.
 4. Bei jeder Datei auswählen, wohin sie gehört: an eine vorhandene Quelle oder
    als neue Quelle in einer Epoche. Dann einmal **Dateien zuordnen** für alle.
    Die Dateien wandern dabei nach `Quellensammlung/<Epoche>/`.
@@ -169,11 +169,6 @@ Sehr grosse Scans über die Website hochzuladen ist mühsam. Schneller geht es
 Auch Scans aus **Quellensammlung → Scannen** mit „Weiß ich noch nicht" landen
 im Posteingang; ihr erkannter Text liegt schon bereit und gehört nach dem
 Zuordnen zur Quelle ([scannen.md](scannen.md)).
-
-Der Ordner der **Wissensbibliothek** erscheint nicht im Eingangskorb, wenn er
-auf derselben Website liegt (oder für die Bibliothek noch keine eigene Website
-eingetragen ist). Seine Dateien liest die Bibliothek selbst ein; zuordnen
-lassen sie sich hier auch nicht.
 
 ## 9. Ein Zertifikat für grosse Dateien
 

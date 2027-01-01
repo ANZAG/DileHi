@@ -333,43 +333,31 @@ export async function neuerOrdner(target: SharePointTarget, eltern: DriveItem, n
 }
 
 /**
- * Listet den Eingangskorb: alles in der Bibliothek ausser der Quellensammlung.
+ * Listet den Eingangskorb: die Dateien im Ordner `Posteingang`.
  *
- * Absichtlich nicht nur `Posteingang`, damit auch Dateien in anders benannten
- * Ordnern auftauchen. Höchstens vier Ebenen und `max` Dateien, damit eine
- * grosse Bibliothek die Funktion nicht sprengt.
- *
- * @param ausgenommen Ordner (Weg ab der Bibliothek) mit anderem Zweck, etwa
- *                    die Wissensbibliothek auf derselben Website.
+ * Nur dieser Ordner, weil in der Bibliothek auch liegt, was nie eine Quelle
+ * werden soll: Vereinsfotos, Sicherungen, die Wissensbibliothek. Höchstens vier
+ * Ebenen und `max` Dateien, damit ein grosser Ordner die Funktion nicht sprengt.
  */
-export async function listUnsorted(
-  target: SharePointTarget,
-  max = 300,
-  ausgenommen: string[] = []
-): Promise<UnsortedFile[]> {
-  const gesperrt = new Set(ausgenommen.map(ordnerSchluessel));
+export async function listUnsorted(target: SharePointTarget, max = 300): Promise<UnsortedFile[]> {
   const gefunden: UnsortedFile[] = [];
 
-  const besuche = async (relativ: string, tiefe: number): Promise<void> => {
+  const besuche = async (ordner: string, tiefe: number): Promise<void> => {
     if (gefunden.length >= max || tiefe > 4) return;
-    const adresse = relativ === ""
-      ? `/drives/${target.driveId}/root/children`
-      : `/drives/${target.driveId}/root:/${relativ.split("/").map(encodeURIComponent).join("/")}:/children`;
+    const weg = ordner.split("/").map(encodeURIComponent).join("/");
     const { value } = await graphJson<{ value: DriveItem[] }>(
-      `${adresse}?$select=id,name,size,file,folder&$top=200`
+      `/drives/${target.driveId}/root:/${weg}:/children?$select=id,name,size,file,folder&$top=200`
     );
     for (const eintrag of value) {
       if (gefunden.length >= max) return;
-      const weg = relativ === "" ? eintrag.name : `${relativ}/${eintrag.name}`;
+      const pfad = `${ordner}/${eintrag.name}`;
       if (eintrag.folder) {
-        if (relativ === "" && eintrag.name === FOLDER) continue; // die Ablage selbst
-        if (gesperrt.has(ordnerSchluessel(weg))) continue;
-        await besuche(weg, tiefe + 1);
+        await besuche(pfad, tiefe + 1);
       } else if (eintrag.file) {
         gefunden.push({
           id: eintrag.id,
           name: eintrag.name,
-          path: weg,
+          path: pfad,
           size: eintrag.size ?? 0,
           mimeType: eintrag.file.mimeType ?? null,
         });
@@ -377,7 +365,7 @@ export async function listUnsorted(
     }
   };
 
-  await besuche("", 0);
+  await besuche(INBOX, 1);
   return gefunden;
 }
 
@@ -388,19 +376,19 @@ export async function listUnsorted(
 export async function moveIntoCollection(
   target: SharePointTarget,
   itemId: string,
-  epoch: string,
-  ausgenommen: string[] = []
+  epoch: string
 ): Promise<DriveItem> {
   const item = await graphJson<DriveItem>(
     `/drives/${target.driveId}/items/${encodeURIComponent(itemId)}` +
       "?$select=id,name,size,file,parentReference"
   );
   if (!item.file) throw new Error("Das ist keine Datei, sondern ein Ordner.");
+  if (isInFolder(item.parentReference?.path)) return item; // liegt schon richtig
   // Was der Eingangskorb nicht zeigt, lässt sich auch nicht über eine
   // erfundene Kennung zuordnen.
-  const gesperrt = ausgenommen.find((f) => isInFolder(item.parentReference?.path?.toLowerCase(), f.toLowerCase()));
-  if (gesperrt) throw new Error(`Diese Datei gehört zum Ordner „${gesperrt}“ und nicht in die Quellensammlung.`);
-  if (isInFolder(item.parentReference?.path)) return item; // liegt schon richtig
+  if (!isInFolder(item.parentReference?.path, INBOX)) {
+    throw new Error(`Diese Datei liegt nicht im Ordner „${INBOX}“ und gehört nicht in die Quellensammlung.`);
+  }
 
   await ensureFolder(target);
   const ziel = await ensureFolder(target, safeSegment(epoch), FOLDER);
@@ -412,21 +400,6 @@ export async function moveIntoCollection(
       "@microsoft.graph.conflictBehavior": "rename",
     }),
   });
-}
-
-/** SharePoint unterscheidet bei Ordnernamen nicht nach Gross- und Kleinschreibung. */
-function ordnerSchluessel(weg: string): string {
-  return weg.replace(/^\/+|\/+$/g, "").toLowerCase();
-}
-
-/**
- * Prüft, ob die Wissensbibliothek auf derselben Website liegt – auch dann,
- * wenn für sie keine eigene eingetragen ist. Dann ist ihr Ordner für den
- * Eingangskorb tabu.
- */
-export function sameSite(a: string | null | undefined, b: string): boolean {
-  const norm = (u: string) => u.trim().replace(/\/+$/, "").toLowerCase();
-  return !a || norm(a) === norm(b);
 }
 
 /** Ersetzt Zeichen, die SharePoint in Dateinamen nicht annimmt. Umlaute bleiben. */

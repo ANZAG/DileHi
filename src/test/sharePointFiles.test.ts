@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { supabase } from "@/integrations/supabase/client";
 import { CHUNK, chunkRanges, uploadToSharePoint } from "@/lib/sharePointFiles";
 import {
-  CHUNK as SERVER_CHUNK, fileInFolder, isInFolder, listUnsorted, moveIntoCollection, safeFileName, sameSite,
+  CHUNK as SERVER_CHUNK, fileInFolder, isInFolder, listUnsorted, moveIntoCollection, safeFileName,
 } from "../../supabase/functions/_shared/sharepoint";
 
 /**
@@ -154,22 +154,26 @@ describe("Download-Adresse", () => {
   });
 });
 
-describe("Eingangskorb und Wissensbibliothek", () => {
+describe("Eingangskorb", () => {
   /*
-   * Liegt der Ordner der Wissensbibliothek auf derselben Website wie die
-   * Quellensammlung, dürfen seine Karten und Bilder nicht im Eingangskorb
-   * erscheinen – sonst liessen sie sich mit einem Klick in die
-   * Quellensammlung verschieben.
+   * In der Bibliothek liegen auch Vereinsfotos, Sicherungen und die
+   * Wissensbibliothek. Erschienen sie im Eingangskorb, wären sie mit einem Klick
+   * in die Quellensammlung verschoben.
    */
   const ZIEL = { siteId: "s", siteName: "Vereinsablage", driveId: "b!abc", driveName: "Dokumente" };
   const ordner: Record<string, unknown[]> = {
     "": [
       { id: "q", name: "Quellensammlung", folder: {} },
-      { id: "b", name: "Bibliothek", folder: {} },
+      { id: "f", name: "Bilder", folder: {} },
       { id: "p", name: "Posteingang", folder: {} },
     ],
-    Bibliothek: [{ id: "k1", name: "PI21-0001.md", file: {}, size: 1 }],
-    Posteingang: [{ id: "scan", name: "Scan.pdf", file: { mimeType: "application/pdf" }, size: 9 }],
+    Bilder: [{ id: "foto", name: "IMG_0001.JPEG", file: { mimeType: "image/jpeg" }, size: 1 }],
+    Posteingang: [
+      { id: "scan", name: "Scan.pdf", file: { mimeType: "application/pdf" }, size: 9 },
+      { id: "tafel", name: "Tafel.jpg", file: { mimeType: "image/jpeg" }, size: 4 },
+      { id: "u", name: "Karten", folder: {} },
+    ],
+    "Posteingang/Karten": [{ id: "karte", name: "Karte.pdf", file: { mimeType: "application/pdf" }, size: 3 }],
   };
 
   const graphNachbauen = (eltern: string) => {
@@ -181,27 +185,24 @@ describe("Eingangskorb und Wissensbibliothek", () => {
       }
       const m = a.match(/root(?::\/(.*?):)?\/children/);
       if (m) return new Response(JSON.stringify({ value: ordner[m[1] ?? ""] ?? [] }), { status: 200 });
-      return new Response(JSON.stringify({ id: "k1", name: "PI21-0001.md", file: {}, parentReference: { path: eltern } }), { status: 200 });
+      return new Response(JSON.stringify({ id: "foto", name: "IMG_0001.JPEG", file: {}, parentReference: { path: eltern } }), { status: 200 });
     }));
   };
 
-  it("lässt den Ordner der Bibliothek aus, alles andere nicht", async () => {
+  it("zeigt nur, was im Posteingang liegt, auch Bilder und Unterordner", async () => {
     graphNachbauen("");
-    const ohne = await listUnsorted(ZIEL, 300, ["bibliothek"]);
-    expect(ohne.map((d) => d.path)).toEqual(["Posteingang/Scan.pdf"]);
-    const mit = await listUnsorted(ZIEL);
-    expect(mit.map((d) => d.path).sort()).toEqual(["Bibliothek/PI21-0001.md", "Posteingang/Scan.pdf"]);
+    expect((await listUnsorted(ZIEL)).map((d) => d.path)).toEqual([
+      "Posteingang/Scan.pdf", "Posteingang/Tafel.jpg", "Posteingang/Karten/Karte.pdf",
+    ]);
   });
 
-  it("ordnet eine Datei der Bibliothek nicht der Quellensammlung zu", async () => {
-    graphNachbauen("/drives/b!abc/root:/Bibliothek/karten/PI21");
-    await expect(moveIntoCollection(ZIEL, "k1", "weltkrieg", ["Bibliothek"])).rejects.toThrow(/gehört zum Ordner/);
+  it("ordnet keine Datei aus einem anderen Ordner zu", async () => {
+    graphNachbauen("/drives/b!abc/root:/Bilder");
+    await expect(moveIntoCollection(ZIEL, "foto", "wk1")).rejects.toThrow(/nicht im Ordner „Posteingang“/);
   });
 
-  it("nimmt den Ordner aus, solange die Bibliothek keine eigene Website hat", () => {
-    const hier = "https://dilehi.sharepoint.com/sites/Vereinsablage";
-    expect(sameSite(null, hier)).toBe(true);
-    expect(sameSite("https://DiLeHi.sharepoint.com/sites/Vereinsablage/", hier)).toBe(true);
-    expect(sameSite("https://dilehi.sharepoint.com/sites/Bibliothek", hier)).toBe(false);
+  it("nimmt eine Datei an, die schon in der Quellensammlung liegt", async () => {
+    graphNachbauen("/drives/b!abc/root:/Quellensammlung/wk1");
+    expect((await moveIntoCollection(ZIEL, "foto", "wk1")).id).toBe("foto");
   });
 });

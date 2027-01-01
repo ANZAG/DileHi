@@ -74,7 +74,7 @@ export function Zeile({ wahl, ergebnisse, thema, moeglich, meine, vertritt, vert
       <h3>
         <button type="button" aria-expanded={offen} onClick={() => setOffen(!offen)}>
           <span><b>{wahl.title}</b><small>{stand}</small></span>
-          {laeuft && uebrig > 0 && !offen && <em>Stimme fehlt</em>}
+          {laeuft && uebrig > 0 && !offen && <em className="marke">Stimme fehlt</em>}
           <Plus aria-hidden strokeWidth={1.7} className="plus" />
         </button>
       </h3>

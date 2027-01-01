@@ -15,7 +15,10 @@ import VorhandeneQuelle, { type GewaehlteQuelle } from "@/neu/components/quellen
 interface Eingang { id: string; name: string; path: string; size: number; mimeType: string | null }
 
 const groesse = (bytes: number) => `${(bytes / 1048576).toLocaleString("de-DE", { maximumFractionDigits: 1 })} MB`;
-const ohneEndung = (name: string) => name.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/_/g, " ");
+/** Macht aus einem Dateinamen einen lesbaren Titel; Scans tragen vorn einen Zeitstempel. */
+const lesbar = (name: string) => name.replace(/\.[a-z0-9]{2,4}$/i, "").replace(/^\d{13}_/, "").replace(/_+ ?/g, " ").trim();
+/** Der Unterordner, in dem eine Datei liegt; direkt im Posteingang leer. */
+const unterordner = (d: Eingang) => d.path.split("/").slice(1, -1).join("/");
 const dateien = (n: number) => (n === 1 ? "1 Datei" : `${n} Dateien`);
 /** Nur aus PDFs liest der Server den Text; das Einsortieren bestellt das Lesen. */
 const istPdf = (d: Eingang) => (d.mimeType ?? "").includes("pdf") || /\.pdf$/i.test(d.name);
@@ -63,8 +66,7 @@ export default function FileStorageAdmin() {
               <button key={d.id} type="button" className="korbzeile" aria-pressed={an} onClick={() => umschalten(d.id)}>
                 <i aria-hidden>{an && <Check />}</i>
                 <Zeichen aria-hidden strokeWidth={1.6} />
-                <span>{d.name}<small>{d.path}</small></span>
-                <small>{groesse(d.size)}</small>
+                <span>{lesbar(d.name)}<small>{[groesse(d.size), unterordner(d)].filter(Boolean).join(", ")}</small></span>
               </button>
             );
           })}
@@ -88,7 +90,7 @@ function Einsortieren({ dateien: auswahl, onSchluss }: { dateien: Eingang[]; onS
   const [liste] = useState(auswahl);
   const einzeln = liste.length === 1;
   const [weg, setWeg] = useState<"ordner" | "quelle">("ordner");
-  const [titel, setTitel] = useState(einzeln ? ohneEndung(liste[0].name) : "");
+  const [titel, setTitel] = useState(einzeln ? lesbar(liste[0].name) : "");
   const [epochWahl, setEpoch] = useState("");
   // Die Zeiten sind beim Öffnen womöglich noch nicht geladen.
   const epoch = epochWahl || kategorien[0]?.value || "";
@@ -109,7 +111,7 @@ function Einsortieren({ dateien: auswahl, onSchluss }: { dateien: Eingang[]; onS
         await invokeFunction("sharepoint-files", {
           body: weg === "quelle"
             ? { action: "claim", driveItemId: d.id, sourceId: quelle!.id }
-            : { action: "claim", driveItemId: d.id, epoch, folderId: ordner, title: einzeln ? titel.trim() : ohneEndung(d.name) },
+            : { action: "claim", driveItemId: d.id, epoch, folderId: ordner, title: einzeln ? titel.trim() : lesbar(d.name) },
         });
         geschafft.push(d.id);
         setFertig([...geschafft]);

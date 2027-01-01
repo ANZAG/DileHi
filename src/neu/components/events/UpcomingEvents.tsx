@@ -86,7 +86,7 @@ export default function UpcomingEvents({
                       {/* Ein Link in der Schaltfläche wäre nicht bedienbar; der Ort ist erst aufgeklappt einer. */}
                       {ev.location && !offen && <small>{ev.location}</small>}
                     </span>
-                    {offeneTermine.has(ev.id) ? <em>Antwort fehlt</em> : attending ? <em className="da"><Check aria-hidden strokeWidth={2} />Dabei</em> : hasDeclined(ev.id) ? <em className="da">Abgesagt</em> : null}
+                    {offeneTermine.has(ev.id) ? <em className="marke">Antwort fehlt</em> : attending ? <em className="marke da"><Check aria-hidden strokeWidth={2} />Dabei</em> : hasDeclined(ev.id) ? <em className="marke da">Abgesagt</em> : null}
                     <span className="zahl"><Users aria-hidden strokeWidth={1.7} />{att.length}<span className="sr-only"> Zusagen</span></span>
                     <Plus aria-hidden strokeWidth={1.7} className="plus" />
                   </button>

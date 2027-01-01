@@ -32,6 +32,7 @@ export default function Kopfleiste() {
   const eintraege = useSiteMenuInSprache("header").filter((e) => e.path !== pfad("/") && e.path !== pfad(KONTAKT));
   const fuerGaeste = (e: MenuEintrag) => e.path === pfad(ANFRAGE);
   const [offen, setOffen] = useState(false);
+  const [ohneSchriftzug, setOhneSchriftzug] = useState(false);
 
   useEffect(() => setOffen(false), [ort.pathname]);
   useEscape(offen, () => setOffen(false));
@@ -53,7 +54,10 @@ export default function Kopfleiste() {
     <header lang={sprache} className={`menue glas ${offen ? "offen" : ""}`}>
       <Link to={pfad("/")} className="heim" aria-label={`${org_name}, ${t.startseite}`}>
         {zeichenUrl && <img src={zeichenUrl} alt="" />}
-        {schriftzugUrl ? <img src={schriftzugUrl} alt="" className="name" /> : <span className="name">{org_short_name}</span>}
+        {/* Lädt der Schriftzug nicht, steht der Name da statt eines kaputten Bildes. */}
+        {schriftzugUrl && !ohneSchriftzug
+          ? <img src={schriftzugUrl} alt="" className="name" onError={() => setOhneSchriftzug(true)} />
+          : <span className="name">{org_short_name}</span>}
       </Link>
       <nav id="hauptmenue" className="links" aria-label={t.hauptmenue}>
         {eintraege.filter((e) => !fuerGaeste(e)).map((e) => (e.children ? <NavGruppe key={e.path} eintrag={e} /> : verweis(e)))}
@@ -62,7 +66,7 @@ export default function Kopfleiste() {
           aria-current={ort.pathname.startsWith("/intern") ? "true" : undefined}
           onClick={() => setOffen(false)}
         >
-          {t.mitglieder}
+          {t.intern}
         </Link>
         {eintraege.filter(fuerGaeste).map((e) => verweis(e, gast ? undefined : "nur-klein"))}
       </nav>

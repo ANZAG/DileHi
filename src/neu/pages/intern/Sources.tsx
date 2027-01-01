@@ -10,7 +10,7 @@ import {
 import { nachfotografierenText, seitenLesen, seitenText, TAUSCH_MAX } from "@/lib/scan/seitentausch";
 import { bilderMitgeben } from "@/lib/scan/uebernahme";
 import { useAuth } from "@/hooks/useAuth";
-import { Plus, Search, ExternalLink, Trash2, Folder, FolderPlus, Upload, FileText, Globe, ArrowUp, Loader2, CheckCircle2, Pencil, Eye, FolderInput, AlertTriangle, ScanLine, Camera, Smartphone } from "lucide-react";
+import { Plus, Search, BookOpen, Trash2, Folder, FolderPlus, Upload, FileText, Globe, ArrowUp, Loader2, CheckCircle2, Pencil, FolderInput, AlertTriangle, ScanLine, Camera } from "lucide-react";
 import {
   attachFile, deleteSourceWithFile, downloadUrl, previewUrl as sharePointPreview, quelleSpeichern, registerSource, uploadToSharePoint,
 } from "@/lib/sharePointFiles";
@@ -23,6 +23,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Feld } from "@/components/ui/feld";
+import { MehrMenue } from "@/neu/components/intern/MehrMenue";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
 import { useKategorien } from "@/hooks/useKategorien";
 import { SEITE } from "@/lib/layout";
@@ -856,6 +857,12 @@ const WischenWennErlaubt = ({ onWischen, children }: { onWischen?: () => void; c
     <>{children}</>
   );
 
+/** Woran man sieht, was hinter einer Quelle steckt: Datei, Internetseite oder eine Datei, die fehlt. */
+const Art = ({ s, hasFile, link }: { s: SourceRow; hasFile: boolean; link: string | null | undefined }) =>
+  s.file_missing ? <AlertTriangle className="text-amber-600" aria-label="Datei fehlt" strokeWidth={1.7} />
+    : hasFile ? <FileText aria-hidden strokeWidth={1.7} />
+      : link ? <Globe aria-label="Internetquelle" strokeWidth={1.7} /> : <BookOpen aria-hidden strokeWidth={1.7} />;
+
 const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfen, neuFotografieren, onNeuFotografieren, onVorschlagVerwerfen, onDelete, onDownload, onPreview, onAttach, onEdit, editingId, editTitle, onEditTitleChange, onEditSave, onEditCancel, folders, onMove }: SourceItemProps) => {
   const [showMove, setShowMove] = useState(false);
   const [loeschenOffen, setLoeschenOffen] = useState(false);
@@ -888,11 +895,13 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
 
   return (
     <div className="quelle">
-      <div className="min-w-0 flex-1">
+      <Art s={s} hasFile={hasFile} link={link} />
+      <div className="min-w-0">
         {editingId === s.id ? (
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <input
               value={editTitle}
+              aria-label="Neuer Titel"
               onChange={(e) => onEditTitleChange(e.target.value)}
               className="flex-1 h-8 rounded-md border border-input bg-background px-2 text-sm min-w-0"
               onKeyDown={(e) => { if (e.key === "Enter") onEditSave(s.id); if (e.key === "Escape") onEditCancel(); }}
@@ -902,34 +911,9 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
             <button onClick={onEditCancel} className="text-xs text-muted-foreground hover:underline shrink-0">Abbrechen</button>
           </div>
         ) : (
-          <div className="flex items-center gap-2 min-w-0">
-            {hasFile && <FileText size={14} className="text-primary shrink-0" />}
-            {link && !hasFile && !s.file_missing && <Globe size={14} className="text-primary shrink-0" aria-label="Internetquelle" />}
-            {s.file_missing && <AlertTriangle size={14} className="text-amber-600 shrink-0" />}
-            <h2 className="font-semibold break-words min-w-0 sm:truncate">{s.title}</h2>
-            {s.created_by === user?.id && (
-              <>
-                <button
-                  onClick={() => onEdit(s.id, s.title)}
-                  title="Umbenennen"
-                  aria-label={`„${s.title}“ umbenennen`}
-                  className="text-muted-foreground hover:text-foreground p-1.5 shrink-0"
-                >
-                  <Pencil size={14} />
-                </button>
-                <button
-                  onClick={() => setShowMove(!showMove)}
-                  title="Verschieben"
-                  aria-label={`„${s.title}“ verschieben`}
-                  aria-expanded={showMove}
-                  className="text-muted-foreground hover:text-foreground p-1.5 shrink-0"
-                >
-                  <FolderInput size={14} />
-                </button>
-              </>
-            )}
-          </div>
+          <h2>{s.title}</h2>
         )}
+        {s.content && <p className="line-clamp-2">{s.content}</p>}
         {showMove && (
           <div className="mt-2 flex flex-wrap items-center gap-2">
             <span className="text-xs text-muted-foreground">Verschieben nach:</span>
@@ -952,26 +936,25 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
             ))}
           </div>
         )}
-        {s.content && <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{s.content}</p>}
-        <div className="flex flex-wrap gap-3 mt-2">
+        <div className="abruf">
           {link && (
-            <a href={link} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <ExternalLink size={12} /> Link öffnen
+            <a href={link} target="_blank" rel="noopener noreferrer">
+              Link öffnen
             </a>
           )}
           {hasFile && kannVorschau(s) && (
-            <button onClick={() => onPreview(s)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <Eye size={12} /> Vorschau
+            <button onClick={() => onPreview(s)}>
+              Vorschau
             </button>
           )}
           {hasFile && (
-            <button onClick={() => onDownload(s)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <FileText size={12} /> Herunterladen{lesefassung && ` (${megabyte(s.file_size ?? 0)})`}
+            <button onClick={() => onDownload(s)} title="Datei in voller Größe herunterladen">
+              {lesefassung ? `Laden ${megabyte(s.file_size ?? 0)}` : "Herunterladen"}
             </button>
           )}
           {hasFile && lesefassung && (
-            <button onClick={() => onDownload(s, true)} className="inline-flex items-center gap-1 text-xs text-primary hover:underline">
-              <Smartphone size={12} /> Kleine Fassung ({megabyte(lesefassung.groesse)})
+            <button onClick={() => onDownload(s, true)} title="Kleinere Fassung herunterladen, fürs Handy">
+              Klein {megabyte(lesefassung.groesse)}
             </button>
           )}
           {auftraege.map((a) => a.fehler ? (
@@ -1023,14 +1006,11 @@ const SourceItem = ({ source: s, user, lesefassung, auftraege, onAuftragVerwerfe
         </div>
       </div>
       {s.created_by === user?.id && (
-        <button
-          onClick={() => setLoeschenOffen(true)}
-          title="Löschen"
-          aria-label={`„${s.title}“ löschen`}
-          className="text-muted-foreground hover:text-destructive p-1.5 shrink-0"
-        >
-          <Trash2 size={16} />
-        </button>
+        <MehrMenue name={`Mehr zu „${s.title}“`} aktionen={[
+          { label: "Umbenennen", icon: Pencil, onSelect: () => onEdit(s.id, s.title) },
+          { label: "Verschieben", icon: FolderInput, onSelect: () => setShowMove(!showMove) },
+          { label: "Löschen", icon: Trash2, onSelect: () => setLoeschenOffen(true) },
+        ]} />
       )}
     </div>
   );

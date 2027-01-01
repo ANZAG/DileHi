@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import {
-  MessageSquare, Megaphone, CalendarDays, Wrench, BookOpen,
+  MessageSquare, Megaphone, CalendarDays, CalendarPlus, Wrench, BookOpen,
   Users, Lightbulb, Shield, Swords, Target, Hammer, Tent, Coins, ChevronRight, FolderPlus,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
  * weil der Sternchen-Import die ganze Icon-Bibliothek ins Bundle zieht.
  */
 const ICONS: Record<string, React.ElementType> = {
-  MessageSquare, Megaphone, CalendarDays, Wrench, BookOpen,
+  MessageSquare, Megaphone, CalendarDays, CalendarPlus, Wrench, BookOpen,
   Users, Lightbulb, Shield, Swords, Target, Hammer, Tent, Coins,
 };
 
@@ -128,10 +128,7 @@ export default function Forum() {
 
         {nurUngelesen ? (
           ungelesen.length === 0 ? (
-            <div className="py-16 text-center border rounded-lg bg-card">
-              <MessageSquare className="mx-auto mb-3 text-muted-foreground" size={30} />
-              <p className="text-sm text-muted-foreground">Alles gelesen.</p>
-            </div>
+            <p className="leer">Alles gelesen.</p>
           ) : (
             <ul className="chat">{ungelesen.map((t) => <Themenzeile key={t.id} thema={t} name={names[t.created_by]} neu zusatz={rubrikName(t.category_id)} />)}</ul>
           )
@@ -155,10 +152,7 @@ export default function Forum() {
             })}
 
             {active.length === 0 && (
-              <div className="py-16 text-center border rounded-lg bg-card">
-                <MessageSquare className="mx-auto mb-3 text-muted-foreground" size={30} />
-                <p className="text-sm text-muted-foreground">Noch keine Rubriken freigegeben.</p>
-              </div>
+              <p className="leer">Noch keine Rubriken freigegeben.</p>
             )}
           </div>
         )}
