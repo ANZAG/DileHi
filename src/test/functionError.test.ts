@@ -70,6 +70,7 @@ describe("Aufrufe von Edge Functions", () => {
     //     der Zeitplan holt ihn ab, wenn das Anstossen nicht klappt.
     //   send-reset-email – sagt absichtlich nie, ob eine Adresse existiert.
     //   mail-test – zeigt die Meldung des Mailservers selbst an.
+    // Dateien unter src/neu sind die neuen Fassungen derselben Seiten.
     // Wer hier eine neue Zeile ergänzen will, braucht einen ebenso guten Grund.
     const { readFileSync } = await import("node:fs");
     const { globSync } = await import("node:fs");
@@ -85,6 +86,8 @@ describe("Aufrufe von Edge Functions", () => {
       "src/components/kontakt/KontaktFelder.tsx: notify-contact",
       "src/components/kontakt/VeranstalterFelder.tsx: notify-contact",
       "src/daten/quellen.ts: quellen-anstossen",
+      "src/neu/components/admin/erscheinungsbild/teile.tsx: mail-test",
+      "src/neu/pages/EventRegistration.tsx: confirm-registration",
       "src/pages/EventRegistration.tsx: confirm-registration",
       "src/pages/Login.tsx: send-reset-email",
     ]);

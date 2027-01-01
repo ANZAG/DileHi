@@ -43,6 +43,8 @@ interface Props {
   members?: MentionMember[];
   /** Von außen eingefügter Text (Zitat). `nonce` erzwingt das erneute Einfügen. */
   insert?: { html: string; nonce: number };
+  /** Fügt `insert` an der Schreibmarke ein statt am Ende des Textes. */
+  einfuegenAmCursor?: boolean;
 }
 
 /**
@@ -94,6 +96,7 @@ export default function ForumEditor({
   umfang = "voll",
   members,
   insert,
+  einfuegenAmCursor = false,
 }: Props) {
   const { user } = useAuth();
   const { t } = useSprache();
@@ -213,7 +216,7 @@ export default function ForumEditor({
 
   useEffect(() => {
     if (!editor || editor.isDestroyed || !insert) return;
-    editor.chain().focus("end").insertContent(insert.html).run();
+    editor.chain().focus(einfuegenAmCursor ? undefined : "end").insertContent(insert.html).run();
     // Absichtlich nur auf den Zähler hören: derselbe Text darf zweimal
     // eingefügt werden, wenn zweimal auf „Zitieren“ geklickt wird.
     // eslint-disable-next-line react-hooks/exhaustive-deps

@@ -299,7 +299,9 @@ function Karte({
 
   let stil: React.CSSProperties | undefined;
   if (loch && !schmal) {
-    const unten = window.innerHeight - (loch.top + loch.hoehe) > 260;
+    // Passt die Karte weder darunter noch darüber, etwa bei einem aufgeklappten Termin, liegt sie unten auf ihm.
+    const unten = window.innerHeight - (loch.top + loch.hoehe) > 330;
+    const oben = loch.top > 330;
     stil = {
       position: "absolute",
       width: `min(${KARTE_BREIT}px, calc(100vw - 2rem))`,
@@ -309,7 +311,7 @@ function Karte({
       ),
       ...(unten
         ? { top: loch.top + loch.hoehe + RAND * 2 }
-        : { bottom: window.innerHeight - loch.top + RAND * 2 }),
+        : { bottom: oben ? window.innerHeight - loch.top + RAND * 2 : 24 }),
     };
   }
 
@@ -317,7 +319,7 @@ function Karte({
     <div
       className={
         mittig
-          ? "absolute inset-0 flex items-end sm:items-center justify-center p-4 pointer-events-none"
+          ? `absolute inset-0 flex sm:items-center justify-center p-4 pointer-events-none ${loch && loch.top + loch.hoehe / 2 > window.innerHeight / 2 ? "items-start" : "items-end"}`
           : "pointer-events-none"
       }
       style={stil}

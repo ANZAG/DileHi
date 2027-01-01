@@ -171,3 +171,4 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16
 .verw .griffel{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
 .verw .griffel svg{width:20px;height:20px}
 .verw .griffel:hover{background:rgba(18,18,18,.07)}
+.verw .sprachstand.sprachstand.sprachstand{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;font-size:14px;line-height:1}

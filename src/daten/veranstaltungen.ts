@@ -50,6 +50,8 @@ export const veranstaltungSchluessel = {
   kopf: (eventId: string | undefined) => ["veranstaltungen", "kopf", eventId] as const,
   /** Kommende Termine mit Ort für die Mitgliederkarte. */
   fuerKarte: () => ["veranstaltungen", "karte"] as const,
+  /** Orte, an denen der Verein schon war. */
+  orte: () => ["veranstaltungen", "orte"] as const,
   teilnahmen: () => ["veranstaltungen", "teilnahmen"] as const,
   abspracheThemen: () => ["veranstaltungen", "absprache-themen"] as const,
   kalenderToken: (userId: string | undefined) => ["veranstaltungen", "kalender-token", userId] as const,
@@ -144,6 +146,13 @@ export async function ladeTermineFuerKarte(jetzt = new Date()): Promise<KartenTe
 export async function merkeOrtskoordinaten(eventId: string, lat: number, lng: number): Promise<void> {
   const { error } = await supabase.from("events").update({ location_lat: lat, location_lng: lng }).eq("id", eventId);
   if (error) throw error;
+}
+
+/** Orte, an denen der Verein schon war, der jüngste zuerst. */
+export async function ladeFruehereOrte(): Promise<string[]> {
+  const { data, error } = await supabase.from("events").select("location").order("start_date", { ascending: false });
+  if (error) throw error;
+  return [...new Set((data ?? []).map((e) => e.location?.trim()).filter((ort): ort is string => !!ort))];
 }
 
 export async function legeVeranstaltungAn(zeile: TablesInsert<"events">): Promise<void> {
