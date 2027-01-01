@@ -9,6 +9,8 @@ name: Quellen nachbearbeiten
 #            übernehmen, wo es selbst welchen hat (am Rechner erstellt);
 #            Scan-Seiten aufbereiten und lesen. Die Datei bleibt, wie sie
 #            ist – nur der Text kommt in die Suche.
+#            Ausdrücklich genannte Bilder (.jpg) und Word-Dateien (.docx)
+#            gehen auch.
 #   probe    Stufe 2 zum Ansehen: für reine Scans (jede Seite ein grosses
 #            Bild) ein neues PDF bauen – aufbereitete Seiten, Textebene je
 #            Zeile, eine Seitengrösse, nicht feiner als das Original – und

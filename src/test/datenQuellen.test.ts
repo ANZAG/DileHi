@@ -18,6 +18,7 @@ import {
   ordnerMitWeg,
   quellenSchluessel,
   passtZurSuche,
+  sucheImText,
   sucheQuellenOhneDatei,
 } from "@/daten/quellen";
 import { datenbank, filterVon } from "./hilfe/nachbau";
@@ -124,6 +125,17 @@ describe("Die Quellen einer Epoche", () => {
     expect(linkVon({ url: " https://archive.org/ " })).toBe("https://archive.org/");
     expect(linkVon({ url: "javascript:alert(1)" })).toBeNull();
     expect(linkVon({ url: null })).toBeNull();
+  });
+});
+
+describe("Die Suche im Text der Quellen", () => {
+  it("sagt dazu, welche Fundstelle in einem Bild oder einer Word-Datei keine Seitenzahl hat", async () => {
+    const aufrufe = datenbank({
+      "rpc source_text_search": { data: [{ source_id: "buch", page: 7 }, { source_id: "bild", page: 1 }] },
+      "select sources": { data: [{ id: "bild" }] },
+    });
+    expect((await sucheImText("Habit")).map((t) => [t.source_id, t.ohneSeiten])).toEqual([["buch", false], ["bild", true]]);
+    expect(aufrufe.find((a) => a.schritte.some(([s]) => s === "not"))?.schritte).toContainEqual(["not", "file_name", "ilike", "%.pdf"]);
   });
 });
 
