@@ -24,11 +24,13 @@ const tag = (iso: string) => nachMuster(iso, "d. MMMM yyyy");
 export default function Announcements() {
   const { user, hasPermission } = useAuth();
   const moderiert = hasPermission("announcements.moderate");
+  // Termine darf die Datenbank jedem erlauben; Versammlungen setzt an, wer sie leitet.
+  const darfAnkuendigen = moderiert || hasPermission("elections.manage");
   const { toast } = useToast();
   const qc = useQueryClient();
   const [params] = useSearchParams();
   const [schreibt, setSchreibt] = useState(false);
-  const [offen, setOffen] = useState<string[]>([]);
+  const [umgeschaltet, setUmgeschaltet] = useState<Record<string, boolean>>({});
 
   const { data: ankuendigungen = [], isLoading } = useQuery({ queryKey: ankuendigungSchluessel.liste(), queryFn: ladeAnkuendigungen });
   const { data: antworten = [] } = useQuery({ queryKey: ankuendigungSchluessel.antworten(), queryFn: ladeAntworten });
@@ -62,15 +64,15 @@ export default function Announcements() {
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
         <Seitenkopf titel="Versammlungen"
-          aktion={moderiert && <Button size="sm" onClick={() => setSchreibt(!schreibt)} aria-expanded={schreibt}><Plus size={18} /> Ankündigung</Button>} />
+          aktion={darfAnkuendigen && <Button size="sm" onClick={() => setSchreibt(true)}><Plus size={18} /> {moderiert ? "Ankündigen" : "Versammlung"}</Button>} />
 
-        {schreibt && <NeueAnkuendigung termin={einladung ? undefined : termin} onFertig={() => setSchreibt(false)} />}
+        {schreibt && <NeueAnkuendigung offenerTermin={moderiert && !einladung ? termin : undefined} terminSteht={!!termin} darfSchreiben={moderiert} onFertig={() => setSchreibt(false)} />}
 
         {termin ? (
           <NaechsteVersammlung termin={termin} einladung={einladung} antworten={einladung ? antwortenZu(einladung.id).length : 0}>
             {einladung && inhalt(einladung)}
           </NaechsteVersammlung>
-        ) : termineDa && <KeineVersammlung darfAnlegen={moderiert || hasPermission("elections.manage")} />}
+        ) : termineDa && <KeineVersammlung />}
 
         {protokolle.length > 0 && (
           <section className="protokolle">
@@ -91,12 +93,12 @@ export default function Announcements() {
               <div className="klappliste">
                 <h2 className="davor">Bisherige Ankündigungen</h2>
                 {uebrige.map((a) => {
-                  const auf = offen.includes(a.id), zahl = antwortenZu(a.id).length;
+                  const auf = umgeschaltet[a.id] ?? a.id === ankuendigungen[0].id, zahl = antwortenZu(a.id).length;
                   return (
                     <Wegklappen key={a.id} weg={istWeg(a.id)}>
                       <div>
                         <h2 className="font-sans font-normal">
-                          <button type="button" aria-expanded={auf} aria-controls={`ankuendigung-${a.id}`} onClick={() => setOffen(auf ? offen.filter((x) => x !== a.id) : [...offen, a.id])}
+                          <button type="button" aria-expanded={auf} aria-controls={`ankuendigung-${a.id}`} onClick={() => setUmgeschaltet({ ...umgeschaltet, [a.id]: !auf })}
                             className="w-full flex items-start gap-1 p-4 hover:bg-muted/50 transition-colors text-left">
                             <span className="min-w-0 flex-1">
                               <span className="font-serif text-base sm:text-lg font-semibold">{a.title}</span>{" "}

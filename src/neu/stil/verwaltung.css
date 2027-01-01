@@ -174,7 +174,7 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16
 .verw .sprachstand.sprachstand.sprachstand{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;font-size:14px;line-height:1}
 
 /* Listen stehen auf Linien, ohne Rahmen; Kästen sind weich getönte Flächen. */
-.verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen){--ton:#f5f4f1}
+.verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen){--ton:var(--sand)}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen):not(.frei) :is(ul,ol,div).divide-y.rounded-lg.border{border-width:1px 0;border-color:var(--linie);border-radius:0;background:none;overflow:visible}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) :is(ul,ol).divide-y>li>.p-3,.verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) :is(ul,ol).divide-y>li.p-3{padding:14px 0}
 .verw .flaeche:is(.b-sources,.b-visitor) ul.space-y-2{border-top:1px solid var(--linie)}

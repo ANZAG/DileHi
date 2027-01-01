@@ -101,7 +101,11 @@ describe("Die Reihenfolge der Fragen", () => {
     expect(nenntAusland("Österreich")).toBe(true);
     expect(nenntAusland("Festung Hohensalzburg, Salzburg, österreich")).toBe(true);
     expect(adressKandidaten("Salzburg, Österreich")[0]).toBe("Salzburg, Austria");
+    for (const ort of ["Hastings, Großbritannien", "Visby, Schweden", "Waterloo, Belgien", "Toledo, Spanien", "Budapest, Hungary"]) {
+      expect(nenntAusland(ort), ort).toBe(true);
+    }
     // Kein Treffer mitten im Wort.
+    expect(nenntAusland("Islandstraße 4, Kassel")).toBe(false);
     expect(nenntAusland("Polenzer Hof, Schweizerstrasse 3, Mainz")).toBe(false);
     expect(nenntAusland("Burg Reichenstein, Trechtingshausen")).toBe(false);
   });

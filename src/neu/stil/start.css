@@ -1,8 +1,10 @@
 /* Startseite des Mitgliederbereichs: weiße Flächen auf einem Hauch Vereinsgold, der nach unten ins Weiß ausläuft. */
 .start{--ink:#121212;--leise:#55534f;--gold:#ffc124;--hell:#fff3d1;--linie:rgba(18,18,18,.1);position:relative;isolation:isolate;margin-bottom:-40px;color:var(--ink);font:400 17px/1.45 "Instrument Sans",system-ui,sans-serif}
-:has(>#inhalt>.start){background:#fff!important}
+/* Derselbe Hauch auf jeder Seite; die Bände der Bibliothek bringen ihren eigenen Grund mit. */
+:has(>#inhalt>.start){--grund:#fff8e7;background:#fff!important}
+:has(>#inhalt>.start):not(:has(>#inhalt .planvoll,>#inhalt>.buch)){background:linear-gradient(var(--grund),var(--grund) 380px,#fff 1000px)!important}
 /* Die Farbe liegt auf der ganzen Seite, damit sie auch hinter dem Menü beginnt. */
-:has(>#inhalt>.startseite){--grund:#fff8e7;background:linear-gradient(var(--grund),var(--grund) 42%,#fff 66%)!important}
+:has(>#inhalt>.startseite){background:linear-gradient(var(--grund),var(--grund) 42%,#fff 66%)!important}
 #inhalt>.start:first-child{padding-top:0}
 .start .rahmen{max-width:1152px;margin:0 auto;padding:64px 16px 72px}
 .start.mit-leiste .rahmen{display:grid;grid-template-columns:256px minmax(0,1fr);gap:40px;transition:grid-template-columns .28s cubic-bezier(.23,1,.32,1)}

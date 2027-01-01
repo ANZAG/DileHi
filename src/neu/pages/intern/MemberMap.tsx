@@ -24,10 +24,12 @@ import "leaflet/dist/leaflet.css";
 import "leaflet.markercluster";
 import "leaflet.markercluster/dist/MarkerCluster.css";
 import { datumDe, zeitpunktDe } from "@/lib/datum";
+import { nachMuster } from "@/lib/datumsmuster";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
 import { geocodeAdresse, geocodeOrt, type Koordinaten } from "@/lib/geocode";
-import { legeGrund, type Flaeche } from "@/neu/components/karte/grund";
+import { EUROPA, legeGrund, type Flaeche } from "@/neu/components/karte/grund";
+import { derselbeOrt, grundname, ortDerAdresse } from "@/neu/components/karte/orte";
 
 // Feste Leerwerte: Ein neues [] oder {} bei jedem Rendern liesse die Karte
 // jedes Mal neu aufbauen.
@@ -214,20 +216,25 @@ const MemberMap = () => {
 
   // Wer am selben Ort wohnt, steht in einer Markierung; einzelne Punkte lägen übereinander.
   const orteAufKarte = useMemo(() => {
-    const je = new Map<string, Ort>();
-    const ort = (art: string, lat: number, lng: number, name: string) => {
-      const schluessel = `${art}|${name}`;
-      if (!je.has(schluessel)) je.set(schluessel, { schluessel, lat, lng, name, mitglieder: [], termine: [] });
-      return je.get(schluessel)!;
+    const alle: Ort[] = [];
+    const ort = (art: "m" | "t", lat: number, lng: number, name: string) => {
+      const vorhanden = alle.find((o) => o.schluessel.startsWith(art) && (o.name === name || (art === "m" && derselbeOrt(o, { name, lat, lng }))));
+      if (!vorhanden) {
+        const neu: Ort = { schluessel: `${art}|${name}`, lat, lng, name, mitglieder: [], termine: [] };
+        alle.push(neu);
+        return neu;
+      }
+      if (name.length > vorhanden.name.length) vorhanden.name = name;
+      return vorhanden;
     };
     for (const m of members) ort("m", m.map_lat, m.map_lng, m.city === "–" ? "Ohne Ortsangabe" : m.city).mitglieder.push(m.display_name ?? "Mitglied");
     for (const e of events) ort("t", e.lat, e.lng, e.location).termine.push(e);
-    return [...je.values()];
+    return alle;
   }, [members, events]);
 
   const [gewaehlt, setGewaehlt] = useState<Ort | null>(null);
-  const [hell, setHell] = useMerker("karte-hell");
-  const dunkel = hell !== "1";
+  const [gemerkt, setGemerkt] = useMerker("karte-dunkel");
+  const dunkel = gemerkt === "1";
   // Neben der Karte stehen die Listen gleich offen, darunter würden sie die Seite nur verlängern.
   const weit = useBreit(1400);
   const markenRef = useRef(new Map<string, OrtMarkierung>());
@@ -238,13 +245,15 @@ const MemberMap = () => {
     const map = L.map(containerRef.current, {
       zoomControl: false,
       attributionControl: false,
-      minZoom: 5,
       maxZoom: 11,
       zoomSnap: 0.5,
       // Sonst bliebe man beim Scrollen durch die Seite in der Karte hängen.
       scrollWheelZoom: false,
-      maxBounds: [[44, -2], [57.5, 21]],
+      maxBounds: EUROPA.pad(0.15),
     });
+    // Ganz herausgeholt füllt Europa die Karte, am Handy wie am großen Bildschirm.
+    // Ganze Zahl: Mit einer halben Stufe verschluckt markercluster einzeln stehende Markierungen.
+    map.setMinZoom(Math.round(map.getBoundsZoom(EUROPA)));
     mapRef.current = map;
 
     const summe = (cluster: L.MarkerCluster, feld: "mitglieder" | "termine") =>
@@ -275,13 +284,13 @@ const MemberMap = () => {
     map.addLayer(mitgliederGruppe);
     map.addLayer(terminGruppe);
 
-    // Zuerst ganz Deutschland: Am Umriss erkennt man die Lage auf einen Blick, ein Tipp auf die Zahl führt hinein.
+    // Zuerst Deutschland und alles, was eingetragen ist: Am Umriss erkennt man die Lage auf einen Blick, ein Tipp auf die Zahl führt hinein.
     const grenzen = L.latLngBounds([[47.3, 5.9], [54.9, 15]]);
     for (const o of orteAufKarte) grenzen.extend([o.lat, o.lng]);
     map.fitBounds(grenzen, { padding: [12, 12] });
 
     const feld = containerRef.current;
-    const zeichneGrund = legeGrund(map, new Set(orteAufKarte.map((o) => o.name)), () => {
+    const zeichneGrund = legeGrund(map, new Set(orteAufKarte.flatMap((o) => [o.name, grundname(o.name)])), () => {
       // Die eigenen Orte tragen ihren Namen erst, wenn genug Platz zwischen den Markierungen ist.
       feld.classList.toggle("nah", map.getZoom() >= 9);
       return entzerre(feld);
@@ -314,7 +323,6 @@ const MemberMap = () => {
     [orteAufKarte],
   );
   const mitgliederZahl = `${members.length} ${members.length === 1 ? "Mitglied" : "Mitglieder"}`;
-  const terminZahl = `${events.length} ${events.length === 1 ? "Veranstaltung" : "Veranstaltungen"}`;
 
   return (
     <div className={SEITE}>
@@ -350,7 +358,7 @@ const MemberMap = () => {
                   aria-label="Karte der Wohnorte und Veranstaltungen; dieselben Angaben stehen als Liste darunter"
                   className="kartenfeld"
                 />
-                <button type="button" className="rund ton" onClick={() => setHell(dunkel ? "1" : null)} aria-label={dunkel ? "Helle Karte" : "Dunkle Karte"}>
+                <button type="button" className="rund ton" onClick={() => setGemerkt(dunkel ? null : "1")} aria-label={dunkel ? "Helle Karte" : "Dunkle Karte"}>
                   {dunkel ? <Sun size={20} /> : <Moon size={20} />}
                 </button>
                 <div className="zoom">
@@ -358,11 +366,6 @@ const MemberMap = () => {
                   <button type="button" className="rund" onClick={() => mapRef.current?.zoomOut()} aria-label="Verkleinern"><Minus size={20} /></button>
                 </div>
               </div>
-
-              <p className="legende">
-                <span><i className="punkt-m" />{mitgliederZahl}</span>
-                <span><i className="punkt-t"><CalendarDays size={12} aria-hidden /></i>{terminZahl}</span>
-              </p>
 
               <div aria-live="polite">
                 {gewaehlt && (
@@ -383,12 +386,18 @@ const MemberMap = () => {
                   </div>
                 )}
               </div>
+              <p className="kartenquelle">
+                Europa, Gewässer und Lage der Orte: ©{" "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, ODbL. Deutsche Grenzen: ©{" "}
+                <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">GeoBasis-DE / BKG</a> 2021,{" "}
+                <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noreferrer">dl-de/by-2-0</a>, vereinfacht. Städte: GeoNames, CC BY 4.0.
+              </p>
             </div>
 
             <div className="kartenlisten">
               {wohnorte.length > 0 && (
                 <details open={weit}>
-                  <summary>Wohnorte <span>{wohnorte.length}</span><ChevronDown size={20} aria-hidden /></summary>
+                  <summary><i className="punkt-m" aria-hidden />Wohnorte <span>{mitgliederZahl}</span><ChevronDown size={20} aria-hidden /></summary>
                   <ul>
                     {wohnorte.map((o) => (
                       <li key={o.schluessel}>
@@ -399,24 +408,20 @@ const MemberMap = () => {
                 </details>
               )}
               {events.length > 0 && (
-                <details open={weit}>
-                  <summary>Veranstaltungen <span>{events.length}</span><ChevronDown size={20} aria-hidden /></summary>
+                <details open={weit} className="kartentermine">
+                  <summary><i className="punkt-t"><CalendarDays size={14} aria-hidden /></i>Veranstaltungen <span>{events.length}</span><ChevronDown size={20} aria-hidden /></summary>
                   <ul>
                     {events.map((ev) => (
                       <li key={ev.id}>
                         <button type="button" onClick={() => zeige(orteAufKarte.find((o) => o.termine.some((t) => t.id === ev.id))!)}>
-                          <b>{ev.title}</b><small>{terminZeit(ev)}, {ev.location}</small>
+                          <time dateTime={ev.start_date}><b>{nachMuster(ev.start_date, "d.")}</b>{nachMuster(ev.start_date, nachMuster(ev.start_date, "yyyy") === String(new Date().getFullYear()) ? "MMM" : "MMM yy")}</time>
+                          <span><b>{ev.title}</b><small>{ortDerAdresse(ev.location)}</small></span>
                         </button>
                       </li>
                     ))}
                   </ul>
                 </details>
               )}
-              <p className="kartenquelle">
-                Lage der Orte und Gewässer: © OpenStreetMap-Mitwirkende. Grenzen: ©{" "}
-                <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">GeoBasis-DE / BKG</a> 2021,{" "}
-                <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noreferrer">dl-de/by-2-0</a>, vereinfacht. Städte: GeoNames, CC BY 4.0.
-              </p>
             </div>
           </div>
         )}
