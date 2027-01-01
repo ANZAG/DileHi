@@ -198,6 +198,10 @@ const Profile = () => {
           <Switch checked={!!p.show_on_map} onCheckedChange={setzeKarte} aria-label="Meinen Wohnort auf der Mitgliederkarte zeigen" />
         </label>
       )}
+      <label className="angabe schalten"><span>Farben</span>
+        <b>{p.area_colors ? "Jeder Bereich in eigener Farbe" : "Überall der Goldton"}<small>Gilt nur für dich, auf allen deinen Geräten.</small></b>
+        <Switch checked={p.area_colors} onCheckedChange={(area_colors) => sofort({ area_colors })} aria-label="Jeder Bereich in eigener Farbe" />
+      </label>
     </>
   );
 
