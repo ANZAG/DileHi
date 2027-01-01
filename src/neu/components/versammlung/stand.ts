@@ -15,6 +15,9 @@ export const istVersammlung = (titel: string) => /versammlung|\b(JHV|MV)\b/i.tes
 /** Ob in der Versammlung nach ihrem Titel die Entlastungen anstehen. */
 export const mitEntlastung = (titel: string) => /(mitglieder|haupt)versammlung|\b(JHV|MV)\b/i.test(titel);
 
+/** Ob es die Jahreshauptversammlung ist. Für andere Mitgliederversammlungen gelten laut Satzung weder ihre Frist noch ihre Tagesordnung. */
+export const istJhv = (titel: string) => /hauptversammlung|\bJHV\b/i.test(titel);
+
 /** Titel für die nächste Jahreshauptversammlung: dieses Jahr, oder das folgende, wenn die diesjährige schon war. */
 export function naechsterTitel(termine: { title: string; start_date: string }[], jetzt = new Date()) {
   const jahr = jetzt.getFullYear();

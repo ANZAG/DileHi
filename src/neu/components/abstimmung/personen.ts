@@ -48,9 +48,15 @@ const wahl = (amt: string): Eingabe => ({ titel: `Wahl des ${amt}`, beschreibung
 /** Gehört zu jeder Jahreshauptversammlung. */
 export const ENTLASTUNGEN = [entlastung("Schatzmeisters"), entlastung("Vorstands")];
 
+const VORSTANDSWAHL = [wahl("1. Officiatus"), wahl("2. Officiatus"), wahl("Schatzmeisters")];
+const REVISORWAHL = [wahl("Revisors")];
+
+/** Kommt dazu, wenn die Amtszeit des Vorstands endet; der Revisor wird laut Satzung im selben Zug gewählt. */
+export const WAHLEN = [...VORSTANDSWAHL, ...REVISORWAHL];
+
 /** Was in Mitgliederversammlungen wiederkehrt, mit den Ämtern aus der Satzung. */
 export const VORLAGEN: { name: string; wahlen: Eingabe[] }[] = [
   { name: "Entlastungen", wahlen: ENTLASTUNGEN },
-  { name: "Vorstandswahl", wahlen: [wahl("1. Officiatus"), wahl("2. Officiatus"), wahl("Schatzmeisters")] },
-  { name: "Revisorwahl", wahlen: [wahl("Revisors")] },
+  { name: "Vorstandswahl", wahlen: VORSTANDSWAHL },
+  { name: "Revisorwahl", wahlen: REVISORWAHL },
 ];
