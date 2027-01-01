@@ -682,6 +682,7 @@ export const DATIERUNG: Record<string, string> = {
   beschriftung: "Beschriftung",
   dateiname: "Dateiname",
   objekt: "nur durch ein abgebildetes Stück",
+  literatur: "Fachliteratur",
   keine: "keine",
 };
 
