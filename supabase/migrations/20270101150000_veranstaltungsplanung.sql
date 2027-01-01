@@ -307,8 +307,11 @@ language sql stable security definer set search_path to 'public' as $$
 $$;
 
 -- Wer ein Formular anlegt, bestimmt darin die Leitung, und die sieht Anmeldungen
--- und Auslagen. Für fremde Termine legt deshalb nur der Vorstand eines an.
+-- und Auslagen. Für fremde Termine legt deshalb nur der Vorstand eines an, und
+-- ein Formular angelegt zu haben reicht nicht, um es zu ändern: Sonst ließe es
+-- sich an einen fremden Termin hängen und dort die Leitung bestimmen.
 drop policy "Creator can insert forms" on public.event_forms;
+drop policy "Creator or moderator can update forms" on public.event_forms;
 create policy "Event leads create forms" on public.event_forms
   for insert to authenticated
   with check (created_by = (select auth.uid()) and public.leads_event_planning((select auth.uid()), event_id));
@@ -325,7 +328,6 @@ create or replace function public.update_form_settings(_form_id uuid, _patch jso
 returns jsonb
 language plpgsql security definer set search_path to 'public' as $$
 declare
-  _created_by uuid;
   _event_id uuid;
   _result jsonb;
 begin
@@ -333,14 +335,13 @@ begin
     raise exception 'Einstellungen müssen ein JSON-Objekt sein';
   end if;
 
-  select created_by, event_id into _created_by, _event_id from public.event_forms where id = _form_id;
+  select event_id into _event_id from public.event_forms where id = _form_id;
   if not found then
     raise exception 'Formular nicht gefunden';
   end if;
 
-  -- Dieselbe Bedingung wie die Policies auf event_forms.
-  if not (coalesce(_created_by = auth.uid(), false) or public.has_permission(auth.uid(), 'events.moderate')
-          or public.leads_event_planning(auth.uid(), _event_id)) then
+  -- Dieselbe Bedingung wie die Policy auf event_forms.
+  if not public.leads_event_planning(auth.uid(), _event_id) then
     raise exception 'Keine Berechtigung, dieses Formular zu ändern';
   end if;
 

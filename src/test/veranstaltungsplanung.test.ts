@@ -60,6 +60,18 @@ describe("Wer die Planung ändert", () => {
     await expect(als(ANNA, "select public.update_form_settings($1, '{}')", [formular])).rejects.toThrow("Berechtigung");
   });
 
+  it("niemand macht sich über ein Formular zur Leitung eines fremden Termins", async () => {
+    const eigener = await eine("insert into public.events (title, start_date, created_by) values ('Eigenes', now() + interval '60 days', $1) returning id", [ANNA]);
+    const [{ id }] = await als(ANNA, "insert into public.event_forms (event_id, title, created_by) values ($1, 'Eigenes', $2) returning id", [eigener, ANNA]);
+    await expect(als(ANNA, "update public.event_forms set event_id = $2 where id = $1", [id, termin])).rejects.toThrow("row-level security");
+    await db.query("delete from public.events where id = $1", [eigener]);
+
+    // Ein früher zum fremden Termin angelegtes Formular hilft auch nicht.
+    const altes = await eine("insert into public.event_forms (event_id, title, created_by) values ($1, 'Altes', $2) returning id", [termin, BERT]);
+    await expect(als(BERT, "select public.update_form_settings($1, $2)", [altes, JSON.stringify({ event_lead_id: BERT })])).rejects.toThrow("Berechtigung");
+    expect(await als(BERT, "update public.event_forms set settings = $2 where id = $1 returning 1", [altes, JSON.stringify({ event_lead_id: BERT })])).toHaveLength(0);
+  });
+
   it("die Küche nur ihren Bereich", async () => {
     await trageEin(KUECHE, "meal", "m", { tag: "2027-06-05", art: "Abend" });
     await trageEin(KUECHE, "task", "frist-kueche", { fertig: true });
