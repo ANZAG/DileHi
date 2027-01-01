@@ -131,8 +131,8 @@ const Titel = ({ text }: { text: string }) => (
 
 /** Ein Bild, das sofort in der Vorschau da ist; die große Fassung legt sich darüber, wo der Platz sie braucht. */
 function Ladebild({ pfad, alt }: { pfad: string; alt: string }) {
-  const adresse = useBildAdresse(pfad);
   const breit = useBreit();
+  const adresse = useBildAdresse(pfad, breit ? "ganz" : "vorschau");
   const bild = adresse?.preview ?? adresse?.full;
   return (
     <>

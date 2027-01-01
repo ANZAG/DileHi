@@ -218,7 +218,7 @@ export function KartenLink({ id, children, fussnote = false, nummer }: {
           <p className="leading-snug">{karte.statement}</p>
         </div>
         {offen && zeigebild && (
-          <BildAnsicht pfad={zeigebild} alt={`Zeigebild zu ${id}`} className="max-h-60" />
+          <BildAnsicht pfad={zeigebild} vorschau alt={`Zeigebild zu ${id}`} className="max-h-60" />
         )}
         <Link to={`/intern/bibliothek/karte/${id}`} className="inline-flex items-center gap-1 text-primary hover:underline">
           Karte <span className="font-mono">{id}</span> öffnen <ChevronRight size={14} />
@@ -285,9 +285,8 @@ export function RechteAbzeichen({ rechte }: { rechte: Rechte }) {
  * gross; dort lässt es sich in Originalgrösse ansehen und verschieben – für
  * Kleingedrucktes auf einer ganzen Seite.
  *
- * `vorschau` zeigt erst die Fassung mit 800 px, die SharePoint selbst
- * erzeugt: Ein Seitenscan hat gern ein Megabyte, und auf dem Handy am
- * Lagerplatz zählt jedes. Die ganze Datei lädt erst, wer das Bild öffnet.
+ * `vorschau` zeigt erst die Fassung mit 800 px: Ein Seitenscan hat gern ein
+ * Megabyte, und auf dem Handy am Lagerplatz zählt jedes. Die ganze Datei lädt erst, wer das Bild öffnet.
  */
 export function BildAnsicht({
   pfad, alt, vorschau = false, className = "", beschriftung,
@@ -305,7 +304,7 @@ export function BildAnsicht({
   const fehlt = !pfad || (!!bilder && !bild);
   // Schon anfragen, während das Verzeichnis der Bilder noch lädt: Bis die
   // Adresse da ist, vergeht am meisten Zeit.
-  const adresse = useBildAdresse(fehlt ? null : pfad);
+  const adresse = useBildAdresse(fehlt ? null : pfad, vorschau && !offen ? "vorschau" : "ganz");
   const { gast } = useBibliotheksrechte();
 
   if (fehlt) {
@@ -317,7 +316,7 @@ export function BildAnsicht({
     );
   }
 
-  const src = adresse && (vorschau ? adresse.preview ?? adresse.full : adresse.full);
+  const src = adresse && (vorschau ? adresse.preview ?? adresse.full : adresse.full ?? adresse.preview);
   return (
     <>
       <button
@@ -352,7 +351,7 @@ export function BildAnsicht({
           <div className="flex-1 min-h-0 overflow-auto rounded bg-muted/30">
             {adresse ? (
               <img
-                src={adresse.full}
+                src={adresse.full ?? adresse.preview ?? undefined}
                 alt={alt}
                 onClick={() => setVoll((v) => !v)}
                 // Bis das ganze Bild geladen ist, steht die Vorschau an seiner Stelle.

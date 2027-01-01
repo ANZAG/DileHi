@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useMemo, useRef, useState } from "react";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { CalendarDays, ChevronDown, MapPin, Minus, Moon, Plus, Sun, X } from "lucide-react";
+import { CalendarDays, ChevronDown, MapPin, Moon, Sun, X } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -19,90 +19,32 @@ import {
 import { useAuth } from "@/hooks/useAuth";
 import { useMerker } from "@/hooks/useMerker";
 import { useBreit } from "@/neu/hooks/useBereiche";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
-import "leaflet.markercluster";
-import "leaflet.markercluster/dist/MarkerCluster.css";
 import { datumDe, zeitpunktDe } from "@/lib/datum";
 import { nachMuster } from "@/lib/datumsmuster";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
 import { geocodeAdresse, geocodeOrt, type Koordinaten } from "@/lib/geocode";
-import { EUROPA, legeGrund, type Flaeche } from "@/neu/components/karte/grund";
-import { derselbeOrt, grundname, ortDerAdresse } from "@/neu/components/karte/orte";
+import type { KartenOrt } from "@/neu/components/karte/buendel";
+import type { KartenGriff } from "@/neu/components/karte/Karte";
+import { derselbeOrt, ortDerAdresse } from "@/neu/components/karte/orte";
+
+// Das Zeichenprogramm der Karte ist groß; Überschrift und Listen warten nicht darauf.
+const Karte = lazy(() => import("@/neu/components/karte/Karte"));
 
 // Feste Leerwerte: Ein neues [] oder {} bei jedem Rendern liesse die Karte
 // jedes Mal neu aufbauen.
 const KEINE_MITGLIEDER: KartenMitglied[] = [];
 const KEINE_TERMINE: KartenTermin[] = [];
+const KEINE_ORTE: KartenOrt[] = [];
 const NICHTS_NACHGESCHLAGEN: Record<string, Koordinaten> = {};
-
-const KALENDER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
-
-interface Ort {
-  schluessel: string;
-  lat: number;
-  lng: number;
-  name: string;
-  mitglieder: string[];
-  termine: { id: string; title: string; start_date: string; all_day: boolean | null; location: string }[];
-}
-
-type OrtMarkierung = L.Marker & { ort?: Ort };
-
-/** Eine runde Markierung mit Zahl oder Kalender; ab 44 px bleibt sie am Handy treffbar. */
-function markierung(art: "mitglied" | "termin", zahl: number, gewaehlt = false): L.DivIcon {
-  return L.divIcon({
-    className: `ortsmarke marke-${art}${gewaehlt ? " gewaehlt" : ""}`,
-    html: `<i>${art === "termin" ? KALENDER + (zahl > 1 ? `<b>${zahl}</b>` : "") : zahl}</i>`,
-    iconSize: [44, 44],
-    iconAnchor: [22, 22],
-  });
-}
 
 function terminZeit(t: { start_date: string; all_day: boolean | null }): string {
   return t.all_day ? datumDe(t.start_date) : zeitpunktDe(t.start_date);
 }
 
-/** Abstand, den zwei Markierungen brauchen, damit beide ganz zu sehen sind. */
-const ABSTAND = 36;
-
-/**
- * Rückt Termine zur Seite, die auf einer Zahl von Mitgliedern lägen.
- *
- * Nur das Zeichen rückt, nicht die Markierung: Ihr Ort auf der Karte stimmt weiter.
- *
- * @returns Die Flächen, die Zeichen und Ortsnamen danach bedecken.
- */
-function entzerre(karte: HTMLElement): Flaeche[] {
-  const mitte = (e: HTMLElement) => L.DomUtil.getPosition(e);
-  const fest = [...karte.querySelectorAll<HTMLElement>(".marke-mitglied")].map(mitte);
-  const termine = [...karte.querySelectorAll<HTMLElement>(".marke-termin")].map((e) => {
-    let p = mitte(e);
-    for (const m of fest) {
-      const weg = p.subtract(m);
-      const d = Math.hypot(weg.x, weg.y);
-      if (d >= ABSTAND) continue;
-      // Liegt beides genau aufeinander, geht der Termin nach rechts oben.
-      p = m.add(d < 1 ? L.point(ABSTAND * 0.7, -ABSTAND * 0.7) : weg.multiplyBy(ABSTAND / d));
-    }
-    const rueck = p.subtract(mitte(e));
-    e.style.setProperty("--rueck", `${Math.round(rueck.x)}px ${Math.round(rueck.y)}px`);
-    return p;
-  });
-  const namen = karte.classList.contains("nah")
-    ? [...karte.querySelectorAll<HTMLElement>(".ortsname")].map((e): Flaeche => {
-        const { x, y } = L.DomUtil.getPosition(e);
-        return [x, y, x + e.offsetWidth, y + e.offsetHeight];
-      })
-    : [];
-  return [...namen, ...[...fest, ...termine].map((p): Flaeche => [p.x - 24, p.y - 24, p.x + 24, p.y + 24])];
-}
-
 const MemberMap = () => {
   const { user } = useAuth();
-  const mapRef = useRef<L.Map | null>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
+  const karteRef = useRef<KartenGriff>(null);
 
   // Die Datenbankfunktion gibt nur die für die Karte nötigen Spalten heraus.
   const { data: gespeichert = KEINE_MITGLIEDER, isLoading } = useQuery({
@@ -216,11 +158,11 @@ const MemberMap = () => {
 
   // Wer am selben Ort wohnt, steht in einer Markierung; einzelne Punkte lägen übereinander.
   const orteAufKarte = useMemo(() => {
-    const alle: Ort[] = [];
+    const alle: KartenOrt[] = [];
     const ort = (art: "m" | "t", lat: number, lng: number, name: string) => {
       const vorhanden = alle.find((o) => o.schluessel.startsWith(art) && (o.name === name || (art === "m" && derselbeOrt(o, { name, lat, lng }))));
       if (!vorhanden) {
-        const neu: Ort = { schluessel: `${art}|${name}`, lat, lng, name, mitglieder: [], termine: [] };
+        const neu: KartenOrt = { schluessel: `${art}|${name}`, lat, lng, name, mitglieder: [], termine: [] };
         alle.push(neu);
         return neu;
       }
@@ -232,89 +174,17 @@ const MemberMap = () => {
     return alle;
   }, [members, events]);
 
-  const [gewaehlt, setGewaehlt] = useState<Ort | null>(null);
+  const [gewaehlt, setGewaehlt] = useState<KartenOrt[]>(KEINE_ORTE);
   const [gemerkt, setGemerkt] = useMerker("karte-dunkel");
   const dunkel = gemerkt === "1";
   // Neben der Karte stehen die Listen gleich offen, darunter würden sie die Seite nur verlängern.
   const weit = useBreit(1400);
-  const markenRef = useRef(new Map<string, OrtMarkierung>());
 
-  useEffect(() => {
-    if (!containerRef.current || !hasData || isLoading) return;
-
-    const map = L.map(containerRef.current, {
-      zoomControl: false,
-      attributionControl: false,
-      maxZoom: 11,
-      zoomSnap: 0.5,
-      // Sonst bliebe man beim Scrollen durch die Seite in der Karte hängen.
-      scrollWheelZoom: false,
-      maxBounds: EUROPA.pad(0.15),
-    });
-    // Ganz herausgeholt füllt Europa die Karte, am Handy wie am großen Bildschirm.
-    // Ganze Zahl: Mit einer halben Stufe verschluckt markercluster einzeln stehende Markierungen.
-    map.setMinZoom(Math.round(map.getBoundsZoom(EUROPA)));
-    mapRef.current = map;
-
-    const summe = (cluster: L.MarkerCluster, feld: "mitglieder" | "termine") =>
-      cluster.getAllChildMarkers().reduce((s, m) => s + ((m as OrtMarkierung).ort?.[feld].length ?? 0), 0);
-    const gruppe = (art: "mitglied" | "termin") =>
-      L.markerClusterGroup({
-        maxClusterRadius: 44,
-        showCoverageOnHover: false,
-        spiderfyOnMaxZoom: true,
-        iconCreateFunction: (c) => markierung(art, summe(c, art === "mitglied" ? "mitglieder" : "termine")),
-      });
-    const mitgliederGruppe = gruppe("mitglied");
-    const terminGruppe = gruppe("termin");
-
-    const marken = markenRef.current;
-    marken.clear();
-    for (const o of orteAufKarte) {
-      const art = o.termine.length > 0 ? "termin" : "mitglied";
-      const zahl = o.termine.length || o.mitglieder.length;
-      const name = art === "termin" ? o.termine.map((t) => t.title).join(", ") : `${o.name}, ${zahl} ${zahl === 1 ? "Mitglied" : "Mitglieder"}`;
-      const marke: OrtMarkierung = L.marker([o.lat, o.lng], { icon: markierung(art, zahl), alt: name, zIndexOffset: art === "termin" ? 500 : 0 });
-      marke.ort = o;
-      marke.on("click", () => setGewaehlt((vorher) => (vorher?.schluessel === o.schluessel ? null : o)));
-      if (art === "mitglied") marke.bindTooltip(o.name, { permanent: true, direction: "bottom", offset: [0, 14], className: "ortsname" });
-      marken.set(o.schluessel, marke);
-      (art === "termin" ? terminGruppe : mitgliederGruppe).addLayer(marke);
-    }
-    map.addLayer(mitgliederGruppe);
-    map.addLayer(terminGruppe);
-
-    // Zuerst Deutschland und alles, was eingetragen ist: Am Umriss erkennt man die Lage auf einen Blick, ein Tipp auf die Zahl führt hinein.
-    const grenzen = L.latLngBounds([[47.3, 5.9], [54.9, 15]]);
-    for (const o of orteAufKarte) grenzen.extend([o.lat, o.lng]);
-    map.fitBounds(grenzen, { padding: [12, 12] });
-
-    const feld = containerRef.current;
-    const zeichneGrund = legeGrund(map, new Set(orteAufKarte.flatMap((o) => [o.name, grundname(o.name)])), () => {
-      // Die eigenen Orte tragen ihren Namen erst, wenn genug Platz zwischen den Markierungen ist.
-      feld.classList.toggle("nah", map.getZoom() >= 9);
-      return entzerre(feld);
-    });
-    zeichneGrund();
-    // Beim Zoomen fasst die Karte Markierungen neu zusammen und verschiebt sie erst danach.
-    mitgliederGruppe.on("animationend", zeichneGrund);
-    terminGruppe.on("animationend", zeichneGrund);
-
-    return () => {
-      map.remove();
-      mapRef.current = null;
-    };
-  }, [orteAufKarte, isLoading, hasData]);
-
-  useEffect(() => {
-    for (const [schluessel, marke] of markenRef.current) marke.getElement()?.classList.toggle("gewaehlt", schluessel === gewaehlt?.schluessel);
-  }, [gewaehlt]);
-
-  const zeige = (o: Ort) => {
-    setGewaehlt(o);
-    mapRef.current?.setView([o.lat, o.lng], Math.max(mapRef.current.getZoom(), 9));
-    containerRef.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  const zeige = (o: KartenOrt) => {
+    setGewaehlt([o]);
+    karteRef.current?.zeige(o);
   };
+  const gewaehlteTermine = gewaehlt.flatMap((o) => o.termine);
 
   // Die Karte in Worten: für Bildschirmleser und für alle, die eine Liste
   // schneller lesen als Punkte auf einer Karte.
@@ -351,28 +221,20 @@ const MemberMap = () => {
         ) : (
           <div className="karte-und-orte">
             <div className={`vereinskarte${dunkel ? " dunkel" : ""}`}>
-              <div className="kartenrahmen">
-                <div
-                  ref={containerRef}
-                  role="region"
-                  aria-label="Karte der Wohnorte und Veranstaltungen; dieselben Angaben stehen als Liste darunter"
-                  className="kartenfeld"
-                />
-                <button type="button" className="rund ton" onClick={() => setGemerkt(dunkel ? null : "1")} aria-label={dunkel ? "Helle Karte" : "Dunkle Karte"}>
-                  {dunkel ? <Sun size={20} /> : <Moon size={20} />}
-                </button>
-                <div className="zoom">
-                  <button type="button" className="rund" onClick={() => mapRef.current?.zoomIn()} aria-label="Vergrößern"><Plus size={20} /></button>
-                  <button type="button" className="rund" onClick={() => mapRef.current?.zoomOut()} aria-label="Verkleinern"><Minus size={20} /></button>
-                </div>
-              </div>
+              <Suspense fallback={<div className="kartenrahmen"><div className="kartenfeld" /></div>}>
+                <Karte griff={karteRef} orte={orteAufKarte} gewaehlt={gewaehlt} waehle={setGewaehlt} dunkel={dunkel}>
+                  <button type="button" className="rund ton" onClick={() => setGemerkt(dunkel ? null : "1")} aria-label={dunkel ? "Helle Karte" : "Dunkle Karte"}>
+                    {dunkel ? <Sun size={20} /> : <Moon size={20} />}
+                  </button>
+                </Karte>
+              </Suspense>
 
               <div aria-live="polite">
-                {gewaehlt && (
+                {gewaehlt.length > 0 && (
                   <div className="ortsleiste">
-                    {gewaehlt.termine.length > 0 ? (
+                    {gewaehlteTermine.length > 0 ? (
                       <ul>
-                        {gewaehlt.termine.map((t) => (
+                        {gewaehlteTermine.map((t) => (
                           <li key={t.id}>
                             <Link to={`/intern/veranstaltungen?termin=${t.id}`}>{t.title}</Link>
                             <small>{terminZeit(t)}, {t.location}</small>
@@ -380,15 +242,17 @@ const MemberMap = () => {
                         ))}
                       </ul>
                     ) : (
-                      <p><b>{gewaehlt.name}</b><small>{gewaehlt.mitglieder.join(", ")}</small></p>
+                      <ul>
+                        {gewaehlt.map((o) => <li key={o.schluessel}><b>{o.name}</b><small>{o.mitglieder.join(", ")}</small></li>)}
+                      </ul>
                     )}
-                    <button type="button" onClick={() => setGewaehlt(null)} aria-label="Schließen"><X size={20} /></button>
+                    <button type="button" onClick={() => setGewaehlt(KEINE_ORTE)} aria-label="Schließen"><X size={20} /></button>
                   </div>
                 )}
               </div>
               <p className="kartenquelle">
-                Europa, Gewässer und Lage der Orte: ©{" "}
-                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, ODbL. Deutsche Grenzen: ©{" "}
+                Karte: ©{" "}
+                <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap-Mitwirkende</a>, ODbL (<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noreferrer">Fehler melden</a>). Übersicht: ©{" "}
                 <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">GeoBasis-DE / BKG</a> 2021,{" "}
                 <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noreferrer">dl-de/by-2-0</a>, vereinfacht. Städte: GeoNames, CC BY 4.0.
               </p>

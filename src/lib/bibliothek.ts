@@ -150,7 +150,8 @@ export function modelleVon(tafel: Pick<Tafel, "presentation_id" | "models">, ver
 
 /** Wo der Browser ein Bild holt: die ganze Datei und eine Vorschau mit 800 px. */
 export interface BildAdresse {
-  full: string;
+  /** Fehlt, solange nur die Vorschau gefragt oder schon da ist. */
+  full: string | null;
   preview: string | null;
 }
 

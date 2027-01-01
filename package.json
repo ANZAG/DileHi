@@ -73,6 +73,7 @@
     "leaflet": "^1.9.4",
     "leaflet.markercluster": "^1.5.3",
     "lucide-react": "^0.462.0",
+    "maplibre-gl": "^6.23.1",
     "onnxruntime-web": "^1.22.0",
     "pdf-lib": "^1.17.1",
     "pdfjs-dist": "^6.5.438",

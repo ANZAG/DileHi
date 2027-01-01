@@ -82,11 +82,18 @@ SharePoint führt dabei einen Versionsverlauf je Datei.
   des Vereins, Tabellen `library_*`. Dort laufen Suche, Rechte und Verlauf
   (`library_history`, mit altem und neuem Stand; unverändertes Einlesen
   hinterlässt nichts).
-- **Bilder bleiben in SharePoint.** Die Datenbank merkt sich nur, welche Datei
+- **Bilder bleiben in SharePoint**, bis auf kleine Vorschaubilder. Die Datenbank merkt sich nur, welche Datei
   zu welchem Bildpfad gehört (`library_images`). Angezeigt werden sie über
   Adressen, die die Edge Function `library-files` ausstellt und die nur kurz
-  gelten. Seitenbilder erscheinen zuerst als Vorschau mit 800 px, die
-  SharePoint selbst erzeugt; die ganze Datei lädt, wer das Bild öffnet.
+  gelten. Die ganze Datei lädt erst, wer ein Bild öffnet.
+- **Vorschaubilder** (800 px, WebP) sind Kopien in der nicht öffentlichen
+  Ablage `library-previews` bei Supabase. Die GitHub-Action „Vorschaubilder der
+  Bibliothek“ legt sie stündlich zu neuen und geänderten Bildern an und löscht
+  überflüssige; bis dahin zeigt die Seite die Vorschau von SharePoint. Adressen
+  stellt `library-files` nach derselben Prüfung der Rechte aus. Sie gelten
+  höchstens einen Tag und werden so lange wiederverwendet, damit der Browser
+  ein Bild nicht zweimal lädt. In der Sicherung fehlen die Kopien, sie
+  entstehen neu. Wo sie liegen, steht nur in `_shared/vorschaubilder.ts`.
 - **3D-Modelle** bleiben ebenso in SharePoint und stehen auch in
   `library_images`. Ihre Datei reicht `library-files` selbst durch, erst wenn
   jemand das Modell öffnet und nach derselben Prüfung der Rechte.
