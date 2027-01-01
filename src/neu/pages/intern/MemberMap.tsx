@@ -63,7 +63,7 @@ type OrtMarkierung = L.Marker & { ort?: Ort };
 /** Eine runde Markierung mit Zahl oder Kalender; ab 44 px bleibt sie am Handy treffbar. */
 function markierung(art: "mitglied" | "termin", zahl: number, gewaehlt = false): L.DivIcon {
   return L.divIcon({
-    className: `ortsmarke ${art}${gewaehlt ? " gewaehlt" : ""}`,
+    className: `ortsmarke marke-${art}${gewaehlt ? " gewaehlt" : ""}`,
     html: `<i>${art === "termin" ? KALENDER + (zahl > 1 ? `<b>${zahl}</b>` : "") : zahl}</i>`,
     iconSize: [44, 44],
     // Termine sitzen über der Zahl, damit am selben Ort beides sichtbar bleibt.

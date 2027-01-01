@@ -67,7 +67,9 @@ html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
 .schluss nav a{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
 .schluss nav a:hover{text-decoration:underline}
 .schluss .claim{color:var(--leise);margin-left:12px;padding-left:14px;border-left:1px solid currentColor}
-.schluss.kurz{height:clamp(380px,48svh,480px)}
+/* Auf breiten Bildschirmen wächst die Fußzeile mit, sonst bliebe vom Foto nur ein Streifen ohne Köpfe. */
+.schluss.kurz{height:max(clamp(380px,48svh,480px),25vw)}
+.schluss.kurz>img{object-position:50% 26%}
 .schluss.kurz nav{margin:-12px 0}
 @media (max-width:760px){
   .schluss{height:max(100svh,860px);clip-path:none}
