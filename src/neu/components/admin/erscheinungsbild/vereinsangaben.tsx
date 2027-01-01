@@ -37,6 +37,7 @@ export function Verein({ e }: { e: Erscheinungsbild }) {
           <Feld label="Name (vollständig)" wert={entwurf.org_name} setze={(v) => setze({ org_name: v })} />
           <Feld label="Kurzform (Kopfzeile)" wert={entwurf.org_short_name} setze={(v) => setze({ org_short_name: v })} />
           <Feld label="Untertitel" wert={entwurf.org_tagline ?? ""} setze={(v) => setze({ org_tagline: v })} />
+          <Feld label="Claim (Fußzeile im Mitgliederbereich)" wert={entwurf.org_claim ?? ""} setze={(v) => setze({ org_claim: v || null })} />
           <Feld label="Website" wert={entwurf.website_url ?? ""} setze={(v) => setze({ website_url: v })} />
           <Feld label="Straße" wert={entwurf.org_street ?? ""} setze={(v) => setze({ org_street: v })} />
           <div className="grid grid-cols-3 gap-2">

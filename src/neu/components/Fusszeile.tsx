@@ -13,7 +13,8 @@ const BILDPLATZ = "fusszeile";
  * aus Milchglas, dahinter ein Foto des Vereins, wenn eines hinterlegt ist.
  */
 export default function Fusszeile() {
-  const { org_name, org_tagline } = useBranding();
+  const { org_name, org_tagline, org_claim } = useBranding();
+  const claim = org_claim || org_tagline;
   const { t } = useSprache();
   const rechtliches = useSiteMenuInSprache("footer_legal");
   const foto = useSiteImage(BILDPLATZ);
@@ -23,7 +24,7 @@ export default function Fusszeile() {
       {foto.src && <img src={foto.src} alt={foto.alt} loading="lazy" />}
       <div className="glas">
         <nav aria-label={t.fusszeile}>
-          <span>{org_name} {org_tagline && <span className="claim">{org_tagline}</span>}</span>
+          <span>{org_name} {claim && <span className="claim">{claim}</span>}</span>
           <span>
             <Link to="/kontakt">{t.kontakt}</Link>
             {rechtliches.map((e) => (

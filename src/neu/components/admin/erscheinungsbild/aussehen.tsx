@@ -16,7 +16,7 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
       >
         <div>
           <h3 className="text-sm font-medium mb-1">Logo und Symbol</h3>
-          <p className="text-sm text-muted-foreground mb-3">Das Logo steht in der Kopfzeile, das Symbol im Browsertab.</p>
+          <p className="text-sm text-muted-foreground mb-3">Das Logo steht auf der Website und auf dem Aufnahmeantrag, Zeichen und Schriftzug im Kopf des Mitgliederbereichs, das Symbol im Browsertab.</p>
         <div className="grid sm:grid-cols-2 gap-6">
           {/* Beide zeigen, was gerade wirkt, nicht „leer“: Das Favicon liegt
               auch ohne Eintrag als Datei im Projekt, und ohne Logo zeigt die
@@ -31,6 +31,28 @@ export function Aussehen({ e }: { e: Erscheinungsbild }) {
             formate="image/png,image/jpeg,image/svg+xml"
             onDatei={(d) => void bildHochladen("logo", d)}
             onEntfernen={() => void bildEntfernen("logo")}
+          />
+          <BildKasten
+            titel="Zeichen"
+            adresse={bildAdresse(entwurf.emblem_path)}
+            ersatz={bildAdresse(entwurf.logo_path)}
+            ersatzHinweis="Zurzeit das Logo."
+            laedt={laedtBild === "zeichen"}
+            hinweis="Ein kleines Wappen oder Symbol, das auch in 28 Pixel Höhe erkennbar bleibt. Am besten als SVG."
+            formate="image/png,image/jpeg,image/svg+xml"
+            onDatei={(d) => void bildHochladen("zeichen", d)}
+            onEntfernen={() => void bildEntfernen("zeichen")}
+          />
+          <BildKasten
+            titel="Schriftzug"
+            adresse={bildAdresse(entwurf.wordmark_path)}
+            ersatz={null}
+            ersatzHinweis="Ohne Schriftzug steht die Kurzform als Text neben dem Zeichen."
+            laedt={laedtBild === "schriftzug"}
+            hinweis="Der Vereinsname als Bild in einer Zeile, mit durchsichtigem Hintergrund. Am besten als SVG."
+            formate="image/png,image/svg+xml"
+            onDatei={(d) => void bildHochladen("schriftzug", d)}
+            onEntfernen={() => void bildEntfernen("schriftzug")}
           />
           <BildKasten
             titel="Symbol (Favicon)"

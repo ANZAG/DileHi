@@ -3,6 +3,7 @@ export interface Einstellungen {
   org_name: string;
   org_short_name: string;
   org_tagline: string | null;
+  org_claim: string | null;
   org_street: string | null;
   org_zip: string | null;
   org_city: string | null;
@@ -10,6 +11,8 @@ export interface Einstellungen {
   org_phone: string | null;
   website_url: string | null;
   logo_path: string | null;
+  emblem_path: string | null;
+  wordmark_path: string | null;
   favicon_path: string | null;
   logo_in_header: boolean;
   color_primary: string;

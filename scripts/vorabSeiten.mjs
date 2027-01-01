@@ -87,11 +87,13 @@ export function mitVorverbindung(vorlage, datenbank) {
 /**
  * Öffentliche Adresse einer Datei im Speicher „gallery“, genauso gebildet wie
  * in der Anwendung (supabase.storage.from("gallery").getPublicUrl). Nur bei
- * gleicher Adresse nutzt der Browser ein vorgeladenes Bild.
+ * gleicher Adresse nutzt der Browser ein vorgeladenes Bild. Ein Pfad mit
+ * führendem Schrägstrich meint eine Datei der Website und bleibt, wie er ist.
  *
  * @returns Leer, wenn Pfad oder Datenbank fehlen.
  */
 export function speicherAdresse(pfad, datenbank) {
+  if (/^\/[^/]/.test(String(pfad ?? ""))) return String(pfad);
   const basis = String(datenbank ?? "").replace(/\/+$/, "");
   const sauber = String(pfad ?? "").replace(/^\/|\/$/g, "").replace(/\/+/g, "/");
   return sauber && basis ? encodeURI(`${basis}/storage/v1/object/public/gallery/${sauber}`) : "";
