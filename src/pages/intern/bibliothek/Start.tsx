@@ -250,7 +250,7 @@ export default function BibliothekStart() {
  * hielt jedes Vorschaubild um diesen Aufruf auf.
  */
 function DarstellungsEintrag({ d, themen, karten }: { d: Darstellung; themen: number; karten: number }) {
-  const adresse = useBildAdresse(d.image || null);
+  const adresse = useBildAdresse(d.image || null, "vorschau");
   const src = adresse?.preview ?? adresse?.full;
   const ziel = `/intern/bibliothek/${d.id}`;
   return (

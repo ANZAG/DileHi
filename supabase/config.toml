@@ -51,6 +51,11 @@ verify_jwt = false
 # Sitzung hat. Abgesichert ueber das gemeinsame Geheimnis QUELLEN_TOKEN.
 verify_jwt = false
 
+[functions.vorschau-werkstatt]
+# Wird von der GitHub-Action „Vorschaubilder der Bibliothek“ aufgerufen, die
+# keine Sitzung hat. Abgesichert ueber das gemeinsame Geheimnis QUELLEN_TOKEN.
+verify_jwt = false
+
 [functions.backup-export]
 # Wird von einer geplanten GitHub-Action aufgerufen, die keine Sitzung hat.
 # Abgesichert ueber das gemeinsame Geheimnis BACKUP_SECRET.

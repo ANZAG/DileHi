@@ -76,7 +76,7 @@ export function Auslage({ auslage, liste, haken, nummern, zeigeAmModell }: Ausla
 }
 
 function Stueckbild({ pfad }: { pfad: string }) {
-  const adresse = useBildAdresse(pfad);
+  const adresse = useBildAdresse(pfad, "vorschau");
   const src = adresse?.preview ?? adresse?.full;
   return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : null;
 }

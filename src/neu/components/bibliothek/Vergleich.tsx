@@ -10,7 +10,7 @@ interface Seite {
 }
 
 function Lage({ pfad, alt, oben }: { pfad: string; alt: string; oben?: boolean }) {
-  const adresse = useBildAdresse(pfad);
+  const adresse = useBildAdresse(pfad, "vorschau");
   const src = adresse?.preview ?? adresse?.full;
   return src ? <img src={src} alt={alt} className={oben ? "oben" : undefined} loading="lazy" /> : null;
 }

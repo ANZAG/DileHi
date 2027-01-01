@@ -1,0 +1,61 @@
+name: Vorschaubilder der Bibliothek
+
+# Legt zu neuen und geänderten Bildern der Wissensbibliothek kleine Kopien an
+# (800 px, WebP) und löscht die, zu denen es kein Bild mehr gibt. Bis dahin
+# zeigt die Bibliothek die Vorschau von SharePoint. Einzelheiten stehen in
+# scripts/bibliothek-vorschaubilder.mjs.
+#
+# Gebraucht wird dasselbe Geheimnis wie für „Quellen nachbearbeiten“
+# (QUELLEN_TOKEN, bei GitHub und bei Supabase).
+
+on:
+  # Nicht zur vollen Stunde, da drängeln sich bei GitHub die geplanten Läufe.
+  schedule:
+    - cron: "41 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vorschaubilder
+  cancel-in-progress: false
+
+jobs:
+  vorschaubilder:
+    runs-on: ubuntu-latest
+    timeout-minutes: 70
+    env:
+      FUNCTIONS_URL: ${{ secrets.FUNCTIONS_URL || vars.FUNCTIONS_URL || format('https://{0}.supabase.co/functions/v1', secrets.SUPABASE_PROJECT_REF) }}
+      QUELLEN_TOKEN: ${{ secrets.QUELLEN_TOKEN }}
+    steps:
+      - name: Etwas zu tun?
+        id: offen
+        run: |
+          # Eine kurze Störung soll keine Fehlermail schicken; in einer Stunde
+          # fragt der nächste Lauf wieder.
+          if ! antwort=$(curl -sS --fail-with-body --retry 2 -X POST "$FUNCTIONS_URL/vorschau-werkstatt" \
+            -H "Content-Type: application/json" -H "x-quellen-token: $QUELLEN_TOKEN" \
+            -d '{"action":"offen"}'); then
+            echo "::warning::Nicht abfragbar: $antwort"
+            exit 0
+          fi
+          echo "$antwort"
+          if [ "$(echo "$antwort" | jq '.fehlen + .ueberzaehlig')" -gt 0 ]; then echo "los=ja" >> "$GITHUB_OUTPUT"; fi
+
+      # Nur das Skript: Ohne package.json installiert npm nicht die ganze Website.
+      - uses: actions/checkout@v5
+        if: steps.offen.outputs.los == 'ja'
+        with:
+          sparse-checkout: scripts/bibliothek-vorschaubilder.mjs
+          sparse-checkout-cone-mode: false
+      - uses: actions/setup-node@v5
+        if: steps.offen.outputs.los == 'ja'
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Anlegen
+        if: steps.offen.outputs.los == 'ja'
+        run: |
+          npm install --no-save sharp@0.34.4
+          node scripts/bibliothek-vorschaubilder.mjs
