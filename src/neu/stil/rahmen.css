@@ -55,14 +55,21 @@ html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
 /* So breit wie Menüleiste und Inhalt, damit alle Kanten in einer Flucht liegen. */
 .schluss{width:var(--seitenbreite,min(100vw - 32px,1120px));margin:clamp(48px,9vh,104px) auto 0;padding-bottom:18px}
 /* Festes Seitenverhältnis: Der Ausschnitt bleibt in jeder Breite derselbe und schneidet keine Köpfe ab. */
-.schluss>img{display:block;width:100%;height:auto;aspect-ratio:5.2/1;object-fit:cover;object-position:50% 33%;border-radius:28px}
+.schluss>img{display:block;width:100%;height:auto;aspect-ratio:4.5/1;object-fit:cover;object-position:50% 37%;border-radius:28px 28px 32px 32px}
 .schluss nav{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;padding-top:10px;font-size:15px;color:#3a3936}
 .schluss:not(:has(>img)) nav{border-top:1px solid #e6e2d8}
+/* Mit Foto liegt die Zeile auf einem milchigen Streifen im Bild; der deckt so weit, dass die Schrift über jedem Motiv lesbar bleibt. Unten ist das Bild stärker gerundet als der Streifen, sonst schimmert an den Ecken ein dunkler Rand durch. */
+.schluss:has(>img){display:grid}
+.schluss:has(>img)>:is(img,nav){grid-area:1/1}
+.schluss>img+nav{align-self:end;padding:5px 28px;border-radius:0 0 28px 28px;background:rgba(255,255,255,.8);backdrop-filter:blur(18px);color:#121212}
+.schluss>img+nav .claim{color:#3a3936}
+@media (prefers-reduced-transparency:reduce){.schluss>img+nav{background:#fff}}
 .schluss nav a{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
 .schluss nav a:hover{text-decoration:underline}
 .schluss .claim{color:var(--leise);margin-left:12px;padding-left:14px;border-left:1px solid currentColor}
 @media (max-width:760px){
-  .schluss>img{aspect-ratio:2.4/1;object-position:50% 50%;border-radius:24px}
+  .schluss>img{aspect-ratio:1.4/1;object-position:50% 50%;border-radius:24px 24px 28px 28px}
+  .schluss>img+nav{padding:10px 20px 4px;border-radius:0 0 24px 24px}
   .schluss nav a{margin:0 18px 0 0}
   .schluss .claim{display:block;margin:0;padding:0;border:0}
 }
