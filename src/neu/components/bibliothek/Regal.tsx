@@ -4,7 +4,9 @@ import { Ladekreis } from "@/components/ui/ladekreis";
 import { useBibliotheksrechte, useBildAdresse, useDarstellungen, useKarten, useQuellen, useThemen, useVerweise } from "@/hooks/useBibliothek";
 import { useMerker } from "@/hooks/useMerker";
 import type { Darstellung } from "@/lib/bibliothek";
+import { unveroeffentlicht } from "@/lib/werkstatt";
 import { erstesJahr, useLesezeichen } from "@/neu/hooks/useBuch";
+import { useVorgaenge } from "@/neu/hooks/useWerkstatt";
 
 /** Farben eines Einbands: Leinen, Schrift und das Band am Kopf. */
 const EINBAENDE = [
@@ -121,9 +123,21 @@ function useInsBild(gewaehlt: string | undefined) {
   return boden;
 }
 
+/** Die Bände für das Regal. Wer an einem Buch der Werkstatt beteiligt ist, darf es schon lesen; ins Regal kommt es erst mit dem Veröffentlichen. */
+function useRegalbaende() {
+  const { gast } = useBibliotheksrechte();
+  const { data: alle = [], isLoading } = useDarstellungen();
+  const { data: vorgaenge = [], isLoading: wartet } = useVorgaenge({ enabled: !gast });
+  const baende = useMemo(() => {
+    const verborgen = unveroeffentlicht(vorgaenge);
+    return alle.filter((b) => !verborgen.has(b.id));
+  }, [alle, vorgaenge]);
+  return { baende, laedt: isLoading || wartet };
+}
+
 /** Das Bücherregal: jeder Band ein Buch, so dick wie die Zahl seiner Belege. */
 export function Regal() {
-  const { data: baende = [], isLoading } = useDarstellungen();
+  const { baende, laedt } = useRegalbaende();
   const { data: themen = [] } = useThemen();
   const { data: karten = [] } = useKarten();
   const { pflegen } = useBibliotheksrechte();
@@ -134,7 +148,7 @@ export function Regal() {
 
   const boden = useInsBild(gewaehlt?.id);
 
-  if (isLoading) return <Ladekreis />;
+  if (laedt) return <Ladekreis />;
   if (!gewaehlt) {
     return (
       <p className="leise">

@@ -30,7 +30,8 @@ create table public.library_requests (
     'draft', 'requested', 'postponed', 'declined', 'waiting', 'building', 'review', 'revising', 'second_reading', 'approved', 'published')),
   title text not null default '' check (length(title) <= 90),
   question text not null default '' check (length(question) <= 4000),
-  period text check (period in ('medieval', 'napoleonic', 'great_war', 'other')),
+  -- Der Schlüssel einer Kategorie aus der Quellensammlung oder „other“.
+  period text check (length(period) <= 60),
   source_ids uuid[] not null default '{}' check (cardinality(source_ids) <= 200),
   wanted_sources text[] not null default '{}' check (length(array_to_string(wanted_sources, '')) <= 10000),
   links text[] not null default '{}' check (length(array_to_string(links, '')) <= 20000),
@@ -289,9 +290,8 @@ create function public.library_visibility_changed()
 returns trigger
 language plpgsql security definer set search_path to 'public' as $$
 begin
-  if num_nonnulls(new.presentation_id, new.plate_id, old.presentation_id, old.plate_id) > 0
-    and (new.status = 'published') is distinct from (old.status = 'published')
-      or (new.presentation_id, new.plate_id, new.second_reader) is distinct from (old.presentation_id, old.plate_id, old.second_reader) then
+  if (num_nonnulls(new.presentation_id, new.plate_id) > 0 and (new.status = 'published') <> (old.status = 'published'))
+    or (new.presentation_id, new.plate_id, new.second_reader) is distinct from (old.presentation_id, old.plate_id, old.second_reader) then
     update public.library_list_versions set version = pg_current_xact_id()::text;
   end if;
   return null;

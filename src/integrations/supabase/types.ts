@@ -2829,6 +2829,297 @@ export type Database = {
         }
         Relationships: []
       }
+      library_request_books: {
+        Row: {
+          created_at: string
+          id: string
+          reason: string
+          request_id: string
+          taken_by: string | null
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          reason?: string
+          request_id: string
+          taken_by?: string | null
+          title: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          reason?: string
+          request_id?: string
+          taken_by?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_request_books_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "library_requests"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_request_books_taken_by_fkey"
+            columns: ["taken_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_request_files: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          is_image: boolean
+          name: string
+          note_id: string | null
+          origin: string | null
+          path: string
+          people: string | null
+          request_id: string
+          size: number
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_image?: boolean
+          name: string
+          note_id?: string | null
+          origin?: string | null
+          path: string
+          people?: string | null
+          request_id: string
+          size: number
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          is_image?: boolean
+          name?: string
+          note_id?: string | null
+          origin?: string | null
+          path?: string
+          people?: string | null
+          request_id?: string
+          size?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_request_files_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_request_files_note_id_fkey"
+            columns: ["note_id"]
+            isOneToOne: false
+            referencedRelation: "library_request_notes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_request_files_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "library_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_request_notes: {
+        Row: {
+          author: string | null
+          body: string
+          chapter: number | null
+          created_at: string
+          id: string
+          passage: string | null
+          replied_at: string | null
+          reply: string | null
+          request_id: string
+        }
+        Insert: {
+          author?: string | null
+          body: string
+          chapter?: number | null
+          created_at?: string
+          id?: string
+          passage?: string | null
+          replied_at?: string | null
+          reply?: string | null
+          request_id: string
+        }
+        Update: {
+          author?: string | null
+          body?: string
+          chapter?: number | null
+          created_at?: string
+          id?: string
+          passage?: string | null
+          replied_at?: string | null
+          reply?: string | null
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_request_notes_author_fkey"
+            columns: ["author"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_request_notes_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "library_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_request_questions: {
+        Row: {
+          answer: string | null
+          answered_at: string | null
+          asked_at: string
+          id: string
+          question: string
+          request_id: string
+        }
+        Insert: {
+          answer?: string | null
+          answered_at?: string | null
+          asked_at?: string
+          id?: string
+          question: string
+          request_id: string
+        }
+        Update: {
+          answer?: string | null
+          answered_at?: string | null
+          asked_at?: string
+          id?: string
+          question?: string
+          request_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_request_questions_request_id_fkey"
+            columns: ["request_id"]
+            isOneToOne: false
+            referencedRelation: "library_requests"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      library_requests: {
+        Row: {
+          assessment: string | null
+          belongs_to: string
+          created_at: string
+          dates: Json
+          decision_note: string | null
+          id: string
+          kind: string
+          links: string[]
+          measures: string
+          models: string[]
+          note: string
+          passed: number[]
+          period: string | null
+          plate_id: string | null
+          presentation_id: string | null
+          question: string
+          requested_by: string | null
+          second_passed: number[]
+          second_reader: string | null
+          source_ids: string[]
+          status: string
+          step: number
+          title: string
+          updated_at: string
+          wanted_sources: string[]
+        }
+        Insert: {
+          assessment?: string | null
+          belongs_to?: string
+          created_at?: string
+          dates?: Json
+          decision_note?: string | null
+          id?: string
+          kind: string
+          links?: string[]
+          measures?: string
+          models?: string[]
+          note?: string
+          passed?: number[]
+          period?: string | null
+          plate_id?: string | null
+          presentation_id?: string | null
+          question?: string
+          requested_by?: string | null
+          second_passed?: number[]
+          second_reader?: string | null
+          source_ids?: string[]
+          status?: string
+          step?: number
+          title?: string
+          updated_at?: string
+          wanted_sources?: string[]
+        }
+        Update: {
+          assessment?: string | null
+          belongs_to?: string
+          created_at?: string
+          dates?: Json
+          decision_note?: string | null
+          id?: string
+          kind?: string
+          links?: string[]
+          measures?: string
+          models?: string[]
+          note?: string
+          passed?: number[]
+          period?: string | null
+          plate_id?: string | null
+          presentation_id?: string | null
+          question?: string
+          requested_by?: string | null
+          second_passed?: number[]
+          second_reader?: string | null
+          source_ids?: string[]
+          status?: string
+          step?: number
+          title?: string
+          updated_at?: string
+          wanted_sources?: string[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_requests_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_requests_second_reader_fkey"
+            columns: ["second_reader"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_search_docs: {
         Row: {
           doc: unknown
@@ -4889,6 +5180,10 @@ export type Database = {
         }[]
       }
       backup_schema_ddl: { Args: never; Returns: string }
+      called_by_application: {
+        Args: never
+        Returns: boolean
+      }
       can_vote: {
         Args: { _election_id: string; _user_id: string }
         Returns: boolean
@@ -4941,6 +5236,10 @@ export type Database = {
         Returns: boolean
       }
       count_members: { Args: never; Returns: number }
+      edits_library_request: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: boolean
+      }
       ensure_event_thread: { Args: { _event_id: string }; Returns: string }
       event_attendee_care: {
         Args: { _event_id: string }
@@ -5109,6 +5408,69 @@ export type Database = {
       leads_event_planning: {
         Args: { _user_id: string; _event_id: string }
         Returns: boolean
+      }
+      library_hidden: {
+        Args: { _user_id: string }
+        Returns: string[]
+      }
+      library_request_answer: {
+        Args: { _answer: string; _question_id: string }
+        Returns: undefined
+      }
+      library_request_ask: {
+        Args: { _id: string; _question: string }
+        Returns: undefined
+      }
+      library_request_assess: {
+        Args: { _id: string; _text: string }
+        Returns: undefined
+      }
+      library_request_link: {
+        Args: { _id: string; _target: string }
+        Returns: undefined
+      }
+      library_request_list: {
+        Args: never
+        Returns: {
+          chapters_done: number
+          chapters_passed: number
+          chapters_total: number
+          dates: Json
+          id: string
+          involved: boolean
+          kind: string
+          open_question: boolean
+          period: string
+          plate_id: string
+          presentation_id: string
+          reader_name: string
+          requested_by: string
+          requester_name: string
+          second_reader: string
+          status: string
+          step: number
+          title: string
+        }[]
+      }
+      library_request_move: {
+        Args: { _id: string; _note?: string; _reader?: string; _to: string }
+        Returns: undefined
+      }
+      library_request_need_book: {
+        Args: { _id: string; _reason: string; _title: string }
+        Returns: undefined
+      }
+      library_request_pass: {
+        Args: { _chapter: number; _id: string; _passes: boolean }
+        Returns: undefined
+      }
+      library_request_reply: {
+        Args: { _note_id: string; _reply: string }
+        Returns: undefined
+      }
+      library_request_take_book: {
+        Args: { _book_id: string; _take: boolean }
+        Returns: undefined
       }
       may_assign_role: {
         Args: { _role: string; _user_id: string }
@@ -5301,6 +5663,10 @@ export type Database = {
         Args: { _version_id: string }
         Returns: string
       }
+      reviews_library_request: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: boolean
+      }
       role_status: {
         Args: never
         Returns: {
@@ -5320,6 +5686,10 @@ export type Database = {
         }[]
       }
       save_club_tent_places: { Args: { _places: Json }; Returns: undefined }
+      sees_library_request: {
+        Args: { _request_id: string; _user_id: string }
+        Returns: boolean
+      }
       seo_organization_pages: {
         Args: never
         Returns: {

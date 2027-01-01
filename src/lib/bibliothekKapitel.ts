@@ -212,6 +212,10 @@ export function kapitelbloecke(body: string | null | undefined): Kapitelblock[] 
   return [...bloecke, ...textbloecke(text.slice(ende))];
 }
 
+/** Dieselben Blöcke mit jedem Absatz für sich, damit sich einer davon anmerken lässt. */
+export const absatzweise = (bloecke: Kapitelblock[]): Kapitelblock[] =>
+  bloecke.flatMap((b) => (b.art === "text" ? b.text.split(/\n[ \t]*\n(?=\S)/).map((text) => ({ art: "text" as const, text: text.trim() })) : [b]));
+
 function blockLesen(name: string, zusatz: string, inhalt: string): Kapitelblock | null {
   switch (name) {
     case "bilder":
