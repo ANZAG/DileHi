@@ -33,6 +33,8 @@ const HOECHST = 90;
 const SCHRAEG = { dreh: -0.5, neige: 0.36 };
 /** Was aufrecht steht wie ein Mensch, sieht man auf Augenhöhe an. */
 const AUFRECHT = { dreh: -0.35, neige: 0.08 };
+/** Was lang und schmal ist, verschwindet von schräg oben fast. */
+const LAENGS = { dreh: -0.22, neige: 0.1 };
 const VORN = { dreh: 0, neige: 0.04 };
 const LUFT = 1.1;
 /** Ein Mensch darf das Bild fast ganz füllen, ausgestreckte Arme machen ihn sonst klein. */
@@ -61,6 +63,8 @@ interface Rahmen {
   hoch: number;
   breit: number;
   tief: number;
+  /** In dieser Höhe steht die Bildmitte. */
+  mitte: number;
 }
 
 /** Alles Gezeichnete an einem Objekt: Flächen und Linien, etwa Nähte. */
@@ -90,7 +94,7 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
   /** Wo die Teile in der Gestalt liegen, in der sie Schilder tragen. */
   let lagen = new Map<string, { mitte: Vector3; rechts: number }[]>();
   let beschriftet: Modellblick | null = null;
-  const ziel = { ...SCHRAEG, nah: 1, fuellt: 1, x: 0, z: 0, boden: 0, hoch: HOECHST, breit: HOECHST, tief: 0 };
+  const ziel = { ...SCHRAEG, nah: 1, fuellt: 1, x: 0, z: 0, boden: 0, hoch: HOECHST, breit: HOECHST, tief: 0, mitte: HOECHST / 2 };
   const jetzt = { ...ziel };
   let griff = { dreh: 0, neige: 0 };
 
@@ -115,9 +119,9 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
     }
     raum.inhalt.rotation.y = drehung;
     const { x, y, z } = huelle.getSize(new Vector3());
-    const mitte = huelle.getCenter(new Vector3());
-    const vonVorn = ansicht?.vorn || steht?.bewegung?.gewand;
-    return { x: -mitte.x, z: -mitte.z, boden: -huelle.min.y, hoch: y, breit: vonVorn ? x : Math.hypot(x, z), tief: vonVorn ? z : Math.min(x, z) };
+    const vonVorn = ansicht?.vorn || ansicht?.laengs || steht?.bewegung?.gewand;
+    const [laenge, hoehe, tiefe] = ansicht?.auf ?? [0.5, 0.5, 0.5];
+    return { x: -huelle.min.x - x * laenge, z: -huelle.min.z - z * tiefe, mitte: y * hoehe, boden: -huelle.min.y, hoch: y, breit: vonVorn ? x : Math.hypot(x, z), tief: vonVorn ? z : Math.min(x, z) };
   };
   const istZuSehen = (o: Object3D | null): boolean => !o || (o.visible && istZuSehen(o.parent));
 
@@ -160,7 +164,7 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
       const halb = Math.tan(MathUtils.degToRad(BLICKWINKEL) / 2);
       const hoch = jetzt.hoch * Math.cos(jetzt.neige) + jetzt.breit * Math.abs(Math.sin(jetzt.neige));
       const abstand = ((Math.max(hoch, jetzt.breit / kamera.aspect) / 2 / halb) * LUFT + jetzt.tief / 2) / jetzt.nah / jetzt.fuellt;
-      const mitte = jetzt.hoch / 2;
+      const { mitte } = jetzt;
       kamera.position.set(0, mitte + Math.sin(jetzt.neige) * abstand, Math.cos(jetzt.neige) * abstand);
       kamera.lookAt(0, mitte, 0);
       return abstand;
@@ -219,7 +223,7 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
       const rahmen = bewegung ? bewegung.amZiel(() => miss(gruppe)) : miss(gruppe);
       const blick = bewegung?.gewand || rahmen.hoch > rahmen.breit * 1.5 ? AUFRECHT : SCHRAEG;
       const fuellt = neu.fuellt ?? (bewegung?.gewand && !neu.vorn ? MENSCH_FUELLT : 1);
-      Object.assign(ziel, rahmen, neu.vorn ? VORN : blick, { nah: 1, fuellt });
+      Object.assign(ziel, rahmen, neu.vorn ? VORN : neu.laengs ? LAENGS : blick, { nah: 1, fuellt });
       raum.zentriere();
       jetzt.dreh = Math.atan2(Math.sin(jetzt.dreh), Math.cos(jetzt.dreh));
       if (frisch) {

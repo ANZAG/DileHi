@@ -23,7 +23,7 @@ describe("Stil der Bibliotheksbände", () => {
   // Alle Seiten laden dasselbe Stylesheet. Eine Regel ohne `.buch` davor träfe
   // gleichnamige Elemente im übrigen Mitgliederbereich, etwa die Seitenleiste.
   it("trifft keine Elemente außerhalb der Bibliothek", () => {
-    const offen = offeneKlassen(["band", "spiele"].map((name) => readFileSync(`src/neu/stil/${name}.css`, "utf8")).join("\n"));
+    const offen = offeneKlassen(["band", "spiele", "uebungen"].map((name) => readFileSync(`src/neu/stil/${name}.css`, "utf8")).join("\n"));
     const treffer = lies("src/neu")
       .filter((datei) => !/bibliothek/i.test(datei))
       .flatMap((datei) =>

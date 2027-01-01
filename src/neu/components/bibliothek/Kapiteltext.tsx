@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { useBilder } from "@/hooks/useBibliothek";
 import { useMerker } from "@/hooks/useMerker";
-import { BLAETTER_ANKER, FIGUR_ANKER, FREIER_PLATZ, MODELLE_ANKER, absatzweise, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel, type Linienbild } from "@/lib/bibliothekKapitel";
+import { BLAETTER_ANKER, FIGUR_ANKER, FREIER_PLATZ, MODELLE_ANKER, UEBUNGEN_ANKER, absatzweise, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel, type Linienbild, type Modellschau as Schau } from "@/lib/bibliothekKapitel";
 import { gleitend } from "@/neu/hooks/useNaehe";
 import { belegeIn, belegnummern, useKurzbeleg } from "@/neu/hooks/useKapiteltext";
 import { Ankleiden, type Figurziel } from "./Ankleiden";
@@ -12,6 +12,7 @@ import { Modellschau } from "./Modellschau";
 import { Spielbuch } from "./spiele/Spielbuch";
 import { Stellenbild } from "./Stellenbild";
 import { Handybilder, Textbild, useBildpfad } from "./Textbild";
+import { Uebungsbuch } from "./Uebungsbuch";
 import { Wendebild } from "./Wendebild";
 import { Vergleich } from "./Vergleich";
 import { Zeichenblaetter } from "./Zeichenblaetter";
@@ -20,13 +21,20 @@ type Nummern = ReadonlyMap<string, number>;
 type Randbilder = Extract<Kapitelblock, { art: "bilder" }>["bilder"];
 
 /** Die Gruppe von Modellen, auf die die Adresse zeigt; jeder neue Sprung gibt ein neues Objekt. */
-function useModellgruppe(anker: string) {
+function useVerlangteGruppe(anker: string) {
   const { hash, key } = useLocation();
   return useMemo(() => {
     const ziel = decodeURIComponent(hash.slice(1));
     return ziel.startsWith(`${anker}-`) ? { id: ziel.slice(anker.length + 1), sprung: key } : null;
   }, [hash, key, anker]);
 }
+
+/** Nur die genannten Gruppen einer Modellschau; ohne Namen alle. */
+const auswahlAus = (schau: Schau, namen: string[]): Schau => {
+  if (!namen.length) return schau;
+  const gruppen = schau.gruppen.filter((g) => namen.includes(g.id));
+  return { gruppen, standbild: gruppen[0]?.standbild };
+};
 
 /** Die abgehakten Zeilen der Liste eines Bandes, gemerkt auf diesem Gerät. */
 function useHaken(band: string): Haken {
@@ -73,14 +81,18 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
   const haken = useHaken(kapitel.presentation_id);
   const [ziel, setZiel] = useState<Figurziel | null>(null);
   const figur = useRef<HTMLDivElement>(null);
-  const { figur: figurdaten, auslage, liste, modelle, blaetter, spiele, linien, handybilder = OHNE_HANDYBILDER } = kapitel.data;
+  const { figur: figurdaten, auslage, liste, modelle, blaetter, spiele, uebungen, linien, handybilder = OHNE_HANDYBILDER } = kapitel.data;
   const zeigeAmModell = figurdaten && ((stueck: string) => {
     setZiel({ stueck });
     figur.current?.scrollIntoView({ behavior: gleitend() });
   });
   const ankerId = (anker: string) => `kapitel-${kapitel.chapter}-${anker}`;
 
-  const modellgruppe = useModellgruppe(ankerId(MODELLE_ANKER));
+  const modellgruppe = useVerlangteGruppe(ankerId(MODELLE_ANKER));
+  const uebungsgruppe = useVerlangteGruppe(ankerId(UEBUNGEN_ANKER));
+
+  const erstesModell = bloecke.findIndex((b) => b.art === "modelle");
+  const schauen = useMemo(() => bloecke.map((b) => (b.art === "modelle" && modelle ? auswahlAus(modelle, b.gruppen) : null)), [bloecke, modelle]);
 
   const ausgabe: React.ReactNode[] = [];
   let amRand: Randbilder = [];
@@ -140,18 +152,30 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
       case "auslage":
         if (auslage) setze(i, <Auslage key={i} auslage={auslage} liste={liste ?? []} haken={haken} nummern={nummern} zeigeAmModell={zeigeAmModell} />);
         break;
-      case "modelle":
-        if (modelle) {
+      case "modelle": {
+        const schau = schauen[i];
+        if (schau) {
           setze(i,
-            <div key={i} id={ankerId(MODELLE_ANKER)} className="ziele">
-              {modelle.gruppen.map((g) => <span key={g.id} id={`${ankerId(MODELLE_ANKER)}-${g.id}`} />)}
-              <Modellschau schau={modelle} gruppe={modellgruppe} nummern={nummern} />
+            <div key={i} id={i === erstesModell ? ankerId(MODELLE_ANKER) : undefined} className="ziele">
+              {schau.gruppen.map((g) => <span key={g.id} id={`${ankerId(MODELLE_ANKER)}-${g.id}`} />)}
+              <Modellschau schau={schau} gruppe={modellgruppe} nummern={nummern} />
             </div>,
           );
         }
         break;
+      }
       case "blaetter":
         if (blaetter) setze(i, <div key={i} id={ankerId(BLAETTER_ANKER)}><Zeichenblaetter buch={blaetter} nummern={nummern} /></div>);
+        break;
+      case "uebungen":
+        if (uebungen) {
+          setze(i,
+            <div key={i} id={ankerId(UEBUNGEN_ANKER)} className="ziele">
+              {uebungen.gruppen.map((g) => <span key={g.id} id={`${ankerId(UEBUNGEN_ANKER)}-${g.id}`} />)}
+              <Uebungsbuch buch={uebungen} gruppe={uebungsgruppe} nummern={nummern} />
+            </div>,
+          );
+        }
         break;
       case "spiel": {
         const gezeigt = (spiele ?? []).filter((s) => b.spiele.includes(s.id));
