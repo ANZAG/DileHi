@@ -25,7 +25,8 @@ Ein 3D-Objekt braucht kein Gegenlesen.
 veröffentlichen: Es gibt dafür kein Werkzeug, und die Datenbank weist es ab
 (`library_request_move`).
 
-**Unveröffentlichtes** sehen nur Antragsteller, Gegenleser und wer freigibt.
+**Unveröffentlichtes** sehen nur Antragsteller, Gegenleser und wer freigibt oder
+die Bibliothek pflegt.
 Das gilt für Bücher, Suche, Bilder, Geräte und Gäste mit Freigabelink
 (`library_hidden`).
 
