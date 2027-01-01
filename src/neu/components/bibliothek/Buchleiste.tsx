@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Library, Menu, Search } from "lucide-react";
 import { TeilenKnopf } from "@/components/bibliothek/Teilen";
@@ -38,6 +38,32 @@ function useSichtbaresKapitel(kapitel: Buchkapitel[], an: boolean): number | nul
   return nr;
 }
 
+/** Zieht auf der Seite des Bandes die Linie mit, die zeigt, wie viel davon schon gelesen ist. */
+function useFortschritt(kapitel: Buchkapitel[], an: boolean) {
+  const leiste = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!an) {
+      leiste.current?.style.removeProperty("--fort");
+      return;
+    }
+    let geplant = 0;
+    const messen = () => {
+      geplant = 0;
+      const linie = innerHeight / 2;
+      const oben = kapitel.map((k) => document.getElementById(`kapitel-${k.nr}`)?.getBoundingClientRect().top ?? Infinity);
+      const n = oben.filter((y) => y < linie).length;
+      const ende = oben[n] ?? document.querySelector(".aufgeschlagen")?.getBoundingClientRect().bottom ?? linie;
+      const imKapitel = n ? Math.min(1, (linie - oben[n - 1]) / (ende - oben[n - 1])) : 0;
+      leiste.current?.style.setProperty("--fort", String(n ? (n - 1 + imKapitel) / kapitel.length : 0));
+    };
+    const planen = () => { geplant ||= requestAnimationFrame(messen); };
+    messen();
+    window.addEventListener("scroll", planen, { passive: true });
+    return () => { window.removeEventListener("scroll", planen); cancelAnimationFrame(geplant); };
+  }, [kapitel, an]);
+  return leiste;
+}
+
 /**
  * Die schwebende Leiste eines Bandes: zurück ins Regal, das
  * Inhaltsverzeichnis, die Kapitel und das Nachschlagen. Sie steht
@@ -50,6 +76,7 @@ export function Buchleiste({ id }: { id: string }) {
   const { pflegen } = useBibliotheksrechte();
   const aufgeschlagen = pathname === `/intern/bibliothek/${id}` && !search.includes("reiter=");
   const gelesen = useSichtbaresKapitel(kapitel, aufgeschlagen);
+  const leiste = useFortschritt(kapitel, aufgeschlagen && !!band);
   const [inhalt, setInhalt] = useState(false);
 
   useEffect(() => { setInhalt(false); }, [pathname, search]);
@@ -63,7 +90,7 @@ export function Buchleiste({ id }: { id: string }) {
   const ziel = (nr: number) => `/intern/bibliothek/${id}#kapitel-${nr}`;
 
   return (
-    <div className="buchleiste glas">
+    <div className="buchleiste glas" ref={leiste}>
       <Link to="/intern/bibliothek" className="regalweg"><Library aria-hidden strokeWidth={1.7} /><span>Regal</span></Link>
       <Dialog open={inhalt} onOpenChange={setInhalt}>
         <DialogTrigger asChild>

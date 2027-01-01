@@ -1,7 +1,20 @@
+import { createContext, useContext } from "react";
 import { Link } from "react-router-dom";
 import { BildAnsicht, Text } from "@/components/bibliothek/Bausteine";
 import { useTafeln } from "@/hooks/useBibliothek";
-import type { Blockbild } from "@/lib/bibliothekKapitel";
+import type { Blockbild, Linienbild } from "@/lib/bibliothekKapitel";
+import { useSchmal } from "@/neu/hooks/useSchmal";
+import { Linienzug } from "./Linienzug";
+
+/** Zu Bildern mit kleiner Schrift die Fassung fürs Handy, in der sie größer ist. */
+export const Handybilder = createContext<Record<string, string>>({});
+
+/** Das Bild, das auf diesem Bildschirm zu lesen ist. */
+export function useLesbar(): (bild: string) => string {
+  const handybilder = useContext(Handybilder);
+  const schmal = useSchmal();
+  return (bild) => (schmal && handybilder[bild]) || bild;
+}
 
 /** Der Pfad eines Bildes im Ordner `bilder/`, auch wenn nur die Kennung seiner Tafel bekannt ist. */
 export function useBildpfad(bild: string): string | null {
@@ -13,13 +26,20 @@ export function useBildpfad(bild: string): string | null {
 }
 
 /** Ein Bild im Text eines Kapitels: Antippen zeigt es groß, die Quelle führt zur Bildtafel. */
-export function Textbild({ bild: { bild, text, quelle, alt }, nummern }: { bild: Blockbild; nummern: ReadonlyMap<string, number> }) {
-  const pfad = useBildpfad(bild);
+export function Textbild({ bild: { bild, text, quelle, alt }, nummern, linien }: {
+  bild: Blockbild;
+  nummern: ReadonlyMap<string, number>;
+  /** Linien der Zeichnung, die beim Scrollen entstehen. */
+  linien?: Linienbild;
+}) {
+  const lesbar = useLesbar();
+  const pfad = useBildpfad(lesbar(bild));
   const tafel = bild.includes("/") ? null : bild;
   const beschreibung = alt || text.replace(/\*\*|\s*\([^)]*\)/g, "");
   return (
-    <figure className="textbild">
+    <figure className={`textbild ${linien ? "mit-linien" : ""}`}>
       <BildAnsicht pfad={pfad} vorschau alt={beschreibung} beschriftung={beschreibung} />
+      {linien && <Linienzug linien={{ ...linien, bild: lesbar(linien.bild), ohne: lesbar(linien.ohne) }} />}
       {(text || quelle) && (
         <figcaption>
           <Text inhalt={text} lesetext nummern={nummern} />
