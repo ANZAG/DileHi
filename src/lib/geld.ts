@@ -8,6 +8,13 @@ export function euro(betrag: number): string {
   return `${betragDe(betrag)}\u00A0€`;
 }
 
+/** Ein runder Betrag ohne Nachkommastellen: „36 €“, sonst „18,50 €“. */
+export const euroKurz = (betrag: number) =>
+  `${betrag.toLocaleString("de-DE", { minimumFractionDigits: betrag % 1 ? 2 : 0, maximumFractionDigits: 2 })}\u00A0€`;
+
+/** Ein Betrag für Maschinen, etwa den Überweisungscode: „1234.50“. */
+export const betragMitPunkt = (betrag: number): string => betrag.toFixed(2);
+
 /** „1.234“: Der Punkt trennt Tausender, nicht Nachkommastellen. */
 const NUR_TAUSENDER = /^[1-9]\d{0,2}(\.\d{3})+$/;
 

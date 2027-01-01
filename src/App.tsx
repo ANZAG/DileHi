@@ -43,14 +43,14 @@ const Profile              = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/
 const Konto                = lazyPage(() => import("./pages/intern/Konto"));
 const Sources              = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Sources") : import("./pages/intern/Sources")));
 const Scannen              = lazyPage(() => import("./pages/intern/Scannen"));
-const Announcements        = lazyPage(() => import("./pages/intern/Announcements"));
-const Elections            = lazyPage(() => import("./pages/intern/Elections"));
+const Announcements        = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Announcements") : import("./pages/intern/Announcements")));
+const Elections            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Elections") : import("./pages/intern/Elections")));
 const EventsPage           = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Events") : import("./pages/intern/Events")));
 const Admin                = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Admin") : import("./pages/intern/Admin")));
 const AuditLog             = lazyPage(() => import("./pages/intern/AuditLog"));
 const RolesPermissions     = lazyPage(() => import("./pages/intern/RolesPermissions"));
 const Documents            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Documents") : import("./pages/intern/Documents")));
-const Contributions        = lazyPage(() => import("./pages/intern/Contributions"));
+const Contributions        = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Contributions") : import("./pages/intern/Contributions")));
 const MemberMap            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/MemberMap") : import("./pages/intern/MemberMap")));
 const Inventar             = lazyPage(() => import("./pages/intern/Inventar"));
 const BibliothekStart      = lazyPage(() => import("./pages/intern/bibliothek/Start"));

@@ -98,6 +98,10 @@ export const mitgliedSchluessel = {
   beitragszahler: () => ["mitglieder", "beitragszahler"] as const,
   beitraege: (jahr: string) => ["mitglieder", "beitraege", jahr] as const,
   meineBeitraege: (userId: string | undefined) => ["mitglieder", "meine-beitraege", userId] as const,
+  /** Präfix: einzelne Beitragszahlungen nach Jahr und nach Mitglied. */
+  zahlungen: () => ["mitglieder", "zahlungen"] as const,
+  zahlungenImJahr: (jahr: number) => ["mitglieder", "zahlungen", "jahr", jahr] as const,
+  zahlungenVon: (userId: string | undefined) => ["mitglieder", "zahlungen", "von", userId] as const,
 };
 
 // ── Verzeichnis ─────────────────────────────────────────────────────────────
@@ -464,6 +468,31 @@ export async function ladeMeineBeitraege(userId: string): Promise<Tables<"contri
   const { data, error } = await supabase.from("contributions").select("*").eq("user_id", userId);
   if (error) throw error;
   return data;
+}
+
+/** Eine eingegangene Beitragszahlung. Ein Irrtum wird storniert, nicht gelöscht. */
+export type Beitragszahlung = Tables<"contribution_payments">;
+
+/** Zahlungen für ein Beitragsjahr oder die eines Mitglieds über alle Jahre, älteste zuerst. */
+export async function ladeZahlungen(welche: { jahr: number } | { userId: string }): Promise<Beitragszahlung[]> {
+  const abfrage = supabase.from("contribution_payments").select("*");
+  const { data, error } = await ("jahr" in welche ? abfrage.eq("year", welche.jahr) : abfrage.eq("user_id", welche.userId))
+    .order("paid_at").order("created_at");
+  if (error) throw error;
+  return data;
+}
+
+/** Trägt eine Zahlung ein; Stand und Summe des Jahresbeitrags zieht die Datenbank nach. */
+export async function trageZahlungEin(z: { userId: string; jahr: number; betrag: number; eingang: string; notiz?: string }): Promise<void> {
+  const { error } = await supabase.rpc("record_contribution_payment", {
+    _user_id: z.userId, _year: z.jahr, _amount: z.betrag, _paid_at: z.eingang, _note: z.notiz,
+  });
+  if (error) throw error;
+}
+
+export async function storniereZahlung(zahlungId: string): Promise<void> {
+  const { error } = await supabase.rpc("void_contribution_payment", { _payment_id: zahlungId });
+  if (error) throw error;
 }
 
 /** Ein Tag als YYYY-MM-DD in Ortszeit. */

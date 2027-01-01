@@ -56,6 +56,23 @@ export async function entscheideAntrag(
   if (error) throw error;
 }
 
+/**
+ * Stellt einen Antrag allen Mitgliedern zur Debatte: mit einem Gespräch im
+ * Forum und einer Abstimmung über sieben Tage.
+ *
+ * @param vorstellung Ein paar Worte zur Person, reiner Text.
+ */
+export async function stelleZurDebatte(antragId: string, vorstellung: string): Promise<void> {
+  const { error } = await supabase.rpc("open_application_debate", { _application_id: antragId, _introduction: vorstellung });
+  if (error) throw error;
+}
+
+/** Beendet die Abstimmung über einen Antrag; danach entscheidet der Vorstand. */
+export async function zaehleAus(antragId: string): Promise<void> {
+  const { error } = await supabase.rpc("close_application_debate", { _application_id: antragId });
+  if (error) throw error;
+}
+
 export async function ladeAntragsfelder(): Promise<Antragsfeldzeile[]> {
   const { data, error } = await supabase.from("application_fields").select("*").order("sort_order");
   if (error) throw error;

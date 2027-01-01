@@ -164,11 +164,14 @@ export async function themaHatStimmen(themaId: string): Promise<boolean> {
  *
  * Wer Mitglied ist, sagt `get_member_ids()` – so bleibt die Rollenlogik in
  * der Datenbank, und eine neue Rolle braucht hier keine Änderung.
+ *
+ * @param terminId Die Versammlung, zu der das Thema gehört.
+ * @returns Die Kennung des neuen Themas.
  */
-export async function legeThemaAn(titel: string, userId: string): Promise<void> {
+export async function legeThemaAn(titel: string, userId: string, terminId?: string): Promise<string> {
   const { data: thema, error } = await supabase
     .from("election_groups")
-    .insert({ title: titel, votes_per_member: 1, created_by: userId })
+    .insert({ title: titel, votes_per_member: 1, created_by: userId, ...(terminId && { event_id: terminId }) })
     .select()
     .single();
   if (error) throw error;
@@ -181,6 +184,7 @@ export async function legeThemaAn(titel: string, userId: string): Promise<void> 
       .insert(mitglieder.map((m) => ({ group_id: thema.id, user_id: m.user_id, vote_count: 1 })));
     if (eintragFehler) throw eintragFehler;
   }
+  return thema.id;
 }
 
 /** Aus dem Textfeld „eine Option pro Zeile“ die Namen: ohne Rand, ohne leere Zeilen. */
@@ -193,6 +197,8 @@ export async function legeAbstimmungAn(eingabe: {
   kandidaten: string[];
   themaId: string;
   userId: string;
+  /** Die Namen kommen erst in der Versammlung dazu. */
+  personenwahl?: boolean;
 }): Promise<void> {
   const { data: abstimmung, error } = await supabase
     .from("elections")
@@ -201,6 +207,7 @@ export async function legeAbstimmungAn(eingabe: {
       description: eingabe.beschreibung,
       created_by: eingabe.userId,
       group_id: eingabe.themaId,
+      ...(eingabe.personenwahl && { is_person_vote: true }),
     })
     .select()
     .single();
@@ -216,11 +223,15 @@ export async function legeAbstimmungAn(eingabe: {
 /** Titel, Beschreibung und Kandidaten eines Entwurfs; die Kandidaten werden ersetzt. */
 export async function aendereAbstimmung(
   abstimmungId: string,
-  eingabe: { titel: string; beschreibung: string | null; kandidaten: string[] },
+  eingabe: { titel: string; beschreibung: string | null; kandidaten: string[]; personenwahl?: boolean },
 ): Promise<void> {
   const { error } = await supabase
     .from("elections")
-    .update({ title: eingabe.titel, description: eingabe.beschreibung })
+    .update({
+      title: eingabe.titel,
+      description: eingabe.beschreibung,
+      ...(eingabe.personenwahl !== undefined && { is_person_vote: eingabe.personenwahl }),
+    })
     .eq("id", abstimmungId);
   if (error) throw error;
 

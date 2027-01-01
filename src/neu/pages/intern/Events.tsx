@@ -17,6 +17,7 @@ import CalendarSyncDialog from "@/components/events/CalendarSyncDialog";
 import Sichtbarkeitsfilter from "@/neu/components/events/Sichtbarkeitsfilter";
 import type { TerminAktionen } from "@/components/events/types";
 import { SEITE } from "@/lib/layout";
+import { useEntlastungen } from "@/neu/components/abstimmung/useEntlastungen";
 import { nachMuster } from "@/lib/datumsmuster";
 import { useModule } from "@/hooks/useModule";
 import { moduleOn } from "@/lib/module";
@@ -25,8 +26,9 @@ import { moduleOn } from "@/lib/module";
 const ortZuerst = (e: KeyboardEvent) => { if (document.querySelector(".ort-vorschlaege")) e.preventDefault(); };
 
 const EventsPage = () => {
-  const ev = useEvents();
   const { data: module } = useModule();
+  const legeEntlastungenBereit = useEntlastungen();
+  const ev = useEvents({ nachAnlegen: legeEntlastungenBereit });
   const terminAktionen: TerminAktionen = {
     eventAttendees: ev.eventAttendees,
     isAttending: ev.isAttending,
