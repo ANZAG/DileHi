@@ -1536,6 +1536,61 @@ export type Database = {
           },
         ]
       }
+      event_plan_items: {
+        Row: {
+          assigned_to: string | null
+          created_by: string | null
+          data: Json
+          event_id: string
+          item_id: string
+          kind: string
+          position: number
+          updated_at: string
+        }
+        Insert: {
+          assigned_to?: string | null
+          created_by?: string | null
+          data?: Json
+          event_id: string
+          item_id: string
+          kind: string
+          position?: number
+          updated_at?: string
+        }
+        Update: {
+          assigned_to?: string | null
+          created_by?: string | null
+          data?: Json
+          event_id?: string
+          item_id?: string
+          kind?: string
+          position?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "event_plan_items_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_plan_items_assigned_to_fkey"
+            columns: ["assigned_to"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "event_plan_items_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       events: {
         Row: {
           all_day: boolean
@@ -4722,6 +4777,10 @@ export type Database = {
         }
         Returns: boolean
       }
+      answers_for_event: {
+        Args: { _user_id: string; _event_id: string }
+        Returns: boolean
+      }
       assembly_correct_times: {
         Args: { _closed_at?: string; _event_id: string; _opened_at: string }
         Returns: undefined
@@ -4769,6 +4828,15 @@ export type Database = {
         Returns: undefined
       }
       certificate_reminders: { Args: never; Returns: number }
+      claim_event_plan_item: {
+        Args: {
+          _event_id: string
+          _kind: string
+          _item_id: string
+          _claim: boolean
+        }
+        Returns: undefined
+      }
       close_application_debate: {
         Args: { _application_id: string }
         Returns: undefined
@@ -4794,6 +4862,10 @@ export type Database = {
           sort_order: number
         }[]
       }
+      cooks_for_event: {
+        Args: { _user_id: string; _event_id: string }
+        Returns: boolean
+      }
       count_members: { Args: never; Returns: number }
       ensure_event_thread: { Args: { _event_id: string }; Returns: string }
       event_attendee_care: {
@@ -4814,6 +4886,18 @@ export type Database = {
           valid_until: string
           verified: boolean
         }[]
+      }
+      event_food_summary: {
+        Args: { _event_id: string }
+        Returns: Json
+      }
+      event_plan_access: {
+        Args: { _event_id: string }
+        Returns: Json
+      }
+      event_plan_responses: {
+        Args: { _event_id: string }
+        Returns: Json
       }
       forum_can: {
         Args: { _category_id: string; _what: string }
@@ -4948,6 +5032,10 @@ export type Database = {
         Returns: boolean
       }
       import_paid_contributions: { Args: { _year: number }; Returns: number }
+      leads_event_planning: {
+        Args: { _user_id: string; _event_id: string }
+        Returns: boolean
+      }
       may_assign_role: {
         Args: { _role: string; _user_id: string }
         Returns: boolean
@@ -5028,6 +5116,10 @@ export type Database = {
           requires: string
           sort_order: number
         }[]
+      }
+      my_responsible_events: {
+        Args: never
+        Returns: string[]
       }
       onboarding_completed_tasks: { Args: never; Returns: string[] }
       open_application_debate: {
@@ -5202,6 +5294,16 @@ export type Database = {
       submit_form_response: {
         Args: { _answers: Json; _email: string; _name: string; _token: string }
         Returns: string
+      }
+      tick_event_plan_item: {
+        Args: {
+          _event_id: string
+          _kind: string
+          _item_id: string
+          _field: string
+          _value: Json
+        }
+        Returns: undefined
       }
       transfer_own_vote: {
         Args: { _group_id: string; _to?: string }

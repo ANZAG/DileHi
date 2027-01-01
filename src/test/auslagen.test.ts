@@ -173,14 +173,15 @@ describe("Auslagen eines gelöschten Mitglieds", () => {
 });
 
 describe("Belege", () => {
-  it("liegen in einem privaten Speicher mit Regeln je Mitglied", async () => {
+  it("liegen in einem privaten Speicher mit Regeln je Mitglied und für Verantwortliche", async () => {
     const [bucket] = await zeilen<{ public: boolean }>("select public from storage.buckets where id = 'receipts'");
     expect(bucket.public).toBe(false);
     const regeln = await zeilen<{ policyname: string; bedingung: string }>(
       `select policyname, coalesce(qual, '') || coalesce(with_check, '') as bedingung
        from pg_policies where schemaname = 'storage' and policyname like 'Receipts:%'`
     );
-    expect(regeln).toHaveLength(3);
+    expect(regeln.filter((r) => r.policyname.endsWith("responsible for the event") || r.policyname.endsWith("as responsible"))).toHaveLength(2);
+    expect(regeln).toHaveLength(5);
     for (const r of regeln) {
       expect(r.bedingung).toContain("receipts");
       expect(r.bedingung).toContain("foldername");

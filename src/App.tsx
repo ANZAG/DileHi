@@ -64,13 +64,13 @@ const BibliothekTafel      = lazyPage(() => import("./pages/intern/bibliothek/Re
 const BibliothekFreigabe   = lazyPage(() => import("./pages/BibliothekFreigabe"));
 const BibliothekSeite      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekSeite })));
 const Beschluesse          = lazyPage(() => import("./pages/intern/Beschluesse"));
-const Zeltplaner           = lazyPage(() => import("./pages/intern/Zeltplaner"));
-const Vereinszelte         = lazyPage(() => import("./pages/intern/Vereinszelte"));
-const Auslagen             = lazyPage(() => import("./pages/intern/Auslagen"));
+const Zeltplaner           = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Zeltplaner") : import("./pages/intern/Zeltplaner")));
+const Vereinszelte         = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Vereinszelte") : import("./pages/intern/Vereinszelte")));
+const Auslagen             = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Auslagen") : import("./pages/intern/Auslagen")));
 const Zuwendungen          = lazyPage(() => import("./pages/intern/Zuwendungen"));
 // Formular und Anmeldungen liegen auf einer Seite mit zwei Reitern. Beide
 // Adressen bleiben gueltig und waehlen nur den Reiter vor.
-const EventFormPage        = lazyPage(() => import("./pages/intern/EventFormPage"));
+const EventFormPage        = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/EventFormPage") : import("./pages/intern/EventFormPage")));
 // Anmeldung fuer Mitglieder – gleiches Formular, aber im Mitgliederbereich
 // statt auf der oeffentlichen Seite.
 const EventRegistrationInternal = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/EventRegistrationInternal") : import("./pages/intern/EventRegistrationInternal")));

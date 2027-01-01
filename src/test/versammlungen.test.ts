@@ -118,6 +118,17 @@ describe("Die eigene Stimme weitergeben", () => {
     await eroeffne();
     await expect(gib(ANNA, BERT)).rejects.toThrow("hat begonnen");
   });
+
+  it("nicht mehr, sobald eine Abstimmung läuft oder gelaufen ist, auch ohne eröffnete Versammlung", async () => {
+    const [{ id }] = await zeilen<{ id: string }>("insert into public.elections (title, group_id, created_by) values ('Kasse', $1, $2) returning id", [thema, LEITUNG]);
+    await gib(ANNA, BERT);
+    for (const stand of ["active", "closed"]) {
+      await db.query("update public.elections set status = $2 where id = $1", [id, stand]);
+      await expect(gib(ANNA, null)).rejects.toThrow("schon begonnen");
+      await expect(gib(konto(4), BERT)).rejects.toThrow("schon begonnen");
+    }
+    expect((await stimmrecht(BERT)).vote_count).toBe(2);
+  });
 });
 
 describe("Mitgliedsantrag zur Debatte", () => {

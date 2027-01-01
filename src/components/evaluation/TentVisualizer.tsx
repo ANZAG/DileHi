@@ -131,7 +131,7 @@ function Zeichnung({ zelte, plaetze, umriss, ansicht, wiese, bild, eng, gewaehlt
           >
             <g transform={`rotate(${p.winkel})`}>
               {z.guyRope > 0 && form(z.w, z.h, { fill: "transparent", stroke: rand, strokeDasharray: "4 3", opacity: 0.8 })}
-              {form(z.innerW, z.innerH, { fill: verein ? FARBE.verein : FARBE.mitglied, stroke: rand, strokeWidth: eng.has(z.id) ? 2.5 : 1.25 })}
+              {form(z.innerW, z.innerH, { fill: verein ? FARBE.verein : FARBE.mitglied, stroke: rand, strokeWidth: eng.has(z.id) ? 2.5 : 1.25, strokeDasharray: z.category === "frei" ? "4 3" : undefined })}
             </g>
             {zeilen.map((zeile, i) => (
               <text

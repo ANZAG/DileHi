@@ -17,6 +17,8 @@ interface Props {
   /** Bildpunkte je Meter. */
   mapScale?: number | null;
   onChange: (patch: { map_image_path?: string | null; map_scale?: number | null }) => void;
+  /** Ohne Rahmen und Überschrift, wo beides schon darum steht. */
+  ohneRahmen?: boolean;
 }
 
 /** Punkt auf dem Bild, als Anteil von Breite und Höhe. */
@@ -32,7 +34,7 @@ const meter = (n: number) => n.toFixed(0);
  * Bild vom Platz hinter den Lagerplan legen und seine Größe festlegen: am
  * Maßstab, der an Karten hängt, oder an einer Strecke, deren Länge jemand kennt.
  */
-export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange }: Props) {
+export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange, ohneRahmen = false }: Props) {
   const { toast } = useToast();
   const dateiwahl = useRef<HTMLInputElement>(null);
   const [url, setUrl] = useState<string | null>(null);
@@ -116,10 +118,12 @@ export default function Platzbildwahl({ ablage, mapImagePath, mapScale, onChange
       : "Tippe zwei Punkte an, deren Abstand du kennst, etwa die Enden eines Zauns.";
 
   return (
-    <div className="border rounded-lg p-4 mb-6 space-y-4">
-      <h2 className="font-semibold flex items-center gap-2 text-sm sm:text-base">
-        <MapPin size={18} /> Bild vom Platz
-      </h2>
+    <div className={ohneRahmen ? "space-y-4" : "border rounded-lg p-4 mb-6 space-y-4"}>
+      {!ohneRahmen && (
+        <h2 className="font-semibold flex items-center gap-2 text-sm sm:text-base">
+          <MapPin size={18} /> Bild vom Platz
+        </h2>
+      )}
       <input ref={dateiwahl} type="file" accept="image/*" className="hidden" aria-label="Bild vom Platz" onChange={(e) => ladeHoch(e.target.files?.[0])} />
 
       {!mapImagePath && (
