@@ -29,7 +29,20 @@ export interface Schreibfahrschein {
   sitzung?: string;
 }
 
-export type Fahrschein = Lesefahrschein | Schreibfahrschein;
+/**
+ * Die Dateien eines Bandes ablegen, den die Bücherwerkstatt baut. Ein
+ * Fahrschein für alle: Ein Buch besteht aus Hunderten kleiner Dateien.
+ */
+export interface Bandfahrschein {
+  art: "band";
+  drive: string;
+  /** Der Ordner der Bibliothek. */
+  ordner: string;
+  /** Der Antrag; `datei` prüft bei jeder Datei, ob er noch in Arbeit ist. */
+  antrag: string;
+}
+
+export type Fahrschein = Lesefahrschein | Schreibfahrschein | Bandfahrschein;
 
 const STUNDE = 60 * 60 * 1000;
 /**
@@ -56,9 +69,9 @@ function schluessel(): Promise<CryptoKey> {
   );
 }
 
-/** Ende der Gültigkeit: Lesen ein bis vier Stunden im festen Takt, Hochladen zwölf Stunden. */
+/** Ende der Gültigkeit: Lesen ein bis vier Stunden im festen Takt, Ablegen zwölf Stunden. */
 function gueltigBis(art: Fahrschein["art"], jetzt: number): number {
-  return art === "schreiben" ? jetzt + 12 * STUNDE : Math.ceil((jetzt + STUNDE) / TAKT) * TAKT;
+  return art !== "lesen" ? jetzt + 12 * STUNDE : Math.ceil((jetzt + STUNDE) / TAKT) * TAKT;
 }
 
 /** Stellt eine Adresse der Edge Function `datei` aus. */

@@ -486,6 +486,11 @@ kennt.
 Bilder, die im Ordner fehlen, werden dagegen sofort ausgetragen: Sie sind nur
 ein Verweis, und die Karte zeigt dann „Bild fehlt".
 
+**Bände aus der Bücherwerkstatt** liest Claude selbst ein, Kapitel für Kapitel
+(docs/buecherwerkstatt.md). Bis zur Veröffentlichung sehen sie nur die
+Beteiligten, auch wenn ihr Status `bereit` ist. Das Einlesen auf dieser Seite
+ändert daran nichts.
+
 ### Per SQL, etwa aus einem Claude-Chat mit Supabase-Konnektor
 
 Für Texte geht es auch ohne Ordner: Kopfdaten als JSON, Text als dritter

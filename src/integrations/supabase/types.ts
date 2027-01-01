@@ -3047,6 +3047,7 @@ export type Database = {
           step: number
           title: string
           updated_at: string
+          worked_at: string | null
           wanted_sources: string[]
         }
         Insert: {
@@ -3074,6 +3075,7 @@ export type Database = {
           step?: number
           title?: string
           updated_at?: string
+          worked_at?: string | null
           wanted_sources?: string[]
         }
         Update: {
@@ -3101,6 +3103,7 @@ export type Database = {
           step?: number
           title?: string
           updated_at?: string
+          worked_at?: string | null
           wanted_sources?: string[]
         }
         Relationships: [
@@ -5470,6 +5473,10 @@ export type Database = {
       }
       library_request_take_book: {
         Args: { _book_id: string; _take: boolean }
+        Returns: undefined
+      }
+      library_request_work: {
+        Args: { _id: string; _working: boolean }
         Returns: undefined
       }
       may_assign_role: {

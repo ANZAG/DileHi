@@ -123,6 +123,7 @@ describe("vom Ja bis ins Regal", () => {
     const zweites = await beantrage(FREMD, "Feldküche");
     await claude("select public.library_request_assess($1, 'Gut machbar.')", [id]);
     await expect(claude("select public.library_request_link($1, 'LED')", [id])).rejects.toThrow("geht im Stand");
+    await expect(claude("select public.library_request_work($1, true)", [id])).rejects.toThrow("geht im Stand");
     await geh(FREIGABE, id, "waiting");
     await geh(FREIGABE, zweites, "waiting");
     await claude("select public.library_request_move($1, 'building')", [id]);
@@ -136,6 +137,8 @@ describe("vom Ja bis ins Regal", () => {
 
   it("vor dem Veröffentlichen sehen ihn nur die Beteiligten, auch Gäste nicht", async () => {
     await claude("select public.library_request_link($1, 'LED')", [id]);
+    await claude("select public.library_request_work($1, true)", [id]);
+    expect((await db.query<{ da: boolean }>("select worked_at is not null as da from public.library_requests where id = $1", [id])).rows[0].da).toBe(true);
     await expect(claude("select public.library_request_move($1, 'review')", [id])).rejects.toThrow("noch nichts zum Prüfen");
     await db.exec(`
       insert into public.library_presentations (id, title, as_of) values ('LED', 'Lederhandwerk', '2027-01-01');

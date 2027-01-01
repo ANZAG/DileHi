@@ -81,6 +81,7 @@ dann der Reiter „Secrets"):
 | `DIGEST_SECRET` | Die abendliche Zusammenfassung | nein |
 | `BACKUP_TOKEN` | Automatische Sicherung | empfohlen |
 | `DEEPL_API_KEY` | Maschinelle Übersetzung der öffentlichen Seite (Englisch, Französisch), siehe [mehrsprachig.md](mehrsprachig.md) | nein |
+| `WERKSTATT_AUSLOESER_URL`, `WERKSTATT_AUSLOESER_SCHLUESSEL` | Startet Claude, sobald in der Bücherwerkstatt etwas bereitliegt, siehe [buecherwerkstatt.md](buecherwerkstatt.md) | nein |
 
 Absenderadresse und Absendername stehen **nicht** hier, sondern im
 Mitgliederbereich unter Verwaltung → Erscheinungsbild. Dort gibt es auch einen

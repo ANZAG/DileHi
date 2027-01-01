@@ -50,11 +50,13 @@ create table public.library_requests (
   passed smallint[] not null default '{}',
   second_passed smallint[] not null default '{}',
   dates jsonb not null default '{}'::jsonb,
+  worked_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
 comment on table public.library_requests is 'Anträge der Bücherwerkstatt. Den Stand ändert nur library_request_move().';
 comment on column public.library_requests.dates is 'Wann der Antrag in welchen Stand kam.';
+comment on column public.library_requests.worked_at is 'Wann zuletzt ein Lauf der Werkstatt daran gearbeitet hat; leer, wenn keiner mehr daran sitzt.';
 comment on column public.library_requests.passed is 'Kapitel, die der Antragsteller für gut befunden hat; second_passed dasselbe vom Gegenleser.';
 create index library_requests_requested_by_idx on public.library_requests (requested_by);
 create index library_requests_second_reader_idx on public.library_requests (second_reader) where second_reader is not null;
@@ -392,6 +394,7 @@ begin
   update public.library_requests set
     status = _to,
     step = 0,
+    worked_at = null,
     decision_note = case when _to in ('postponed', 'declined') then _notiz when _to = 'waiting' then null else decision_note end,
     -- Wer neu gegenliest, beginnt von vorn.
     second_passed = case when _to = 'second_reading' and _reader is distinct from second_reader then '{}' else second_passed end,
@@ -535,6 +538,17 @@ begin
 end;
 $$;
 
+-- Jedes Wecken startet einen eigenen Lauf. Daran erkennt er, ob schon einer
+-- am selben Buch sitzt.
+create function public.library_request_work(_id uuid, _working boolean)
+returns void
+language plpgsql security definer set search_path to 'public' as $$
+begin
+  perform public.library_request_require_workshop(_id, '{building,revising}');
+  update public.library_requests set worked_at = case when _working then now() end where id = _id;
+end;
+$$;
+
 -- Hält fest, welcher Band oder welche Tafel zum Antrag gehört. Nur, was es noch
 -- nicht gibt: Sonst verschwände ein Band aus dem Regal, den längst alle lesen.
 create function public.library_request_link(_id uuid, _target text)
@@ -590,11 +604,11 @@ revoke execute on function public.library_requests_stamp(), public.library_reque
 revoke execute on function public.library_request_move(uuid, text, text, uuid), public.library_request_pass(uuid, smallint, boolean),
   public.library_request_answer(uuid, text), public.library_request_take_book(uuid, boolean), public.library_request_assess(uuid, text),
   public.library_request_ask(uuid, text), public.library_request_need_book(uuid, text, text), public.library_request_reply(uuid, text),
-  public.library_request_link(uuid, text), public.library_request_list() from public, anon;
+  public.library_request_link(uuid, text), public.library_request_work(uuid, boolean), public.library_request_list() from public, anon;
 grant execute on function public.library_request_move(uuid, text, text, uuid), public.library_request_pass(uuid, smallint, boolean),
   public.library_request_answer(uuid, text), public.library_request_take_book(uuid, boolean), public.library_request_assess(uuid, text),
   public.library_request_ask(uuid, text), public.library_request_need_book(uuid, text, text), public.library_request_reply(uuid, text),
-  public.library_request_link(uuid, text), public.library_request_list() to authenticated, service_role;
+  public.library_request_link(uuid, text), public.library_request_work(uuid, boolean), public.library_request_list() to authenticated, service_role;
 
 -- ── Unveröffentlichte Bände ─────────────────────────────────────────────────
 
