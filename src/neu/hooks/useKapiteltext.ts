@@ -13,6 +13,7 @@ export const belegeIn = (text: string): string[] => [...new Set(text.match(BELEG
 function blocktext(block: Kapitelblock, data: Kapiteltext["data"]): string {
   switch (block.art) {
     case "text":
+    case "hinweis":
     case "ueberschrift":
       return block.text;
     case "bilder":

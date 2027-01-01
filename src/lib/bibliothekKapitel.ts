@@ -286,11 +286,11 @@ export interface Blockbild {
 
 /**
  * Wie Bilder stehen: nebeneinander, am Rand des nächsten Absatzes, schmal, als
- * kleine Zeichnungen, randlos groß, zum Umdrehen oder mit einem hohen Bild am
+ * kleine Zeichnungen, als Figuren mit ihren Merkmalen, randlos groß, zum Umdrehen oder mit einem hohen Bild am
  * Ende. `frei`, `karte`, `stueck` und `schnitt` stehen neben der Überschrift und
  * dem Text über ihnen, `neben` neben den Listen, die folgen.
  */
-export type Bildweise = "reihe" | "rand" | "schmal" | "klein" | "gross" | "frei" | "wenden" | "erkennen" | "karte" | "stueck" | "schnitt" | "neben";
+export type Bildweise = "reihe" | "rand" | "schmal" | "klein" | "figuren" | "gross" | "frei" | "wenden" | "erkennen" | "karte" | "stueck" | "schnitt" | "neben";
 
 /** Was als Daten im Kopf der Datei steht und im Text nur seinen Platz hat. */
 export const DATENBLOECKE = ["figur", "auslage", "liste", "modelle", "blaetter"] as const;
@@ -308,13 +308,15 @@ export type Kapitelblock =
   /** Von oben nach unten, je Stufe einer oder mehrere. */
   | { art: "stufen"; stufen: { name: string; text: string; hervor: boolean }[][] }
   | { art: "anzahl"; zeilen: { name: string; zahl: number }[] }
+  /** Ein kleiner Satz zu dem, was darüber steht, etwa unter einer Zeichnung. */
+  | { art: "hinweis"; text: string }
   /** Kurze Listen nebeneinander, jede mit ihrer kleinen Überschrift. */
   | { art: "spalten"; spalten: string[] }
   /** Vom Großen ins Kleine: je Glied ein Band aus Teilen, das hervorgehobene öffnet sich zum nächsten Glied. */
   | { art: "kette"; glieder: { name: string; text: string; teile: { name: string; breite: number; hervor: boolean }[] }[] }
   | { art: Datenblock };
 
-const WEISEN: readonly string[] = ["reihe", "rand", "schmal", "klein", "gross", "frei", "wenden", "erkennen", "karte", "stueck", "schnitt", "neben"] satisfies Bildweise[];
+const WEISEN: readonly string[] = ["reihe", "rand", "schmal", "klein", "figuren", "gross", "frei", "wenden", "erkennen", "karte", "stueck", "schnitt", "neben"] satisfies Bildweise[];
 const ZAUN = /^```([a-zäöü]+)[ \t]*([^\n]*)\n([\s\S]*?)^```[ \t]*$/gm;
 const BILDPFAD = /^[A-Za-z0-9][A-Za-z0-9-]*\/[A-Za-z0-9][\w.-]*\.(?:jpe?g|png|webp|gif)$/i;
 const TAFEL = /^[A-Z][A-Z0-9]{1,9}-T\d+$/;
@@ -393,6 +395,8 @@ function blockLesen(name: string, zusatz: string, inhalt: string): Kapitelblock 
       };
     case "anzahl":
       return { art: name, zeilen: zeilenVon(inhalt).map((z) => { const [titel, zahl] = felder(z); return { name: titel, zahl: Number(zahl) }; }) };
+    case "hinweis":
+      return { art: name, text: inhalt.trim() };
     case "spalten":
       return { art: name, spalten: inhalt.split(/^(?=####[ \t])/m).map((s) => s.trim()).filter(Boolean) };
     case "kette":
@@ -413,6 +417,9 @@ function blockLesen(name: string, zusatz: string, inhalt: string): Kapitelblock 
       return istDatenblock(name) ? { art: name } : null;
   }
 }
+
+/** Hält in einer Stufe einen Platz frei, damit das Hervorgehobene in der Mitte steht und die nächste Stufe an ihm hängt. */
+export const FREIER_PLATZ = "–";
 
 /** Unter diesen Adressen im Kapitel stehen Figur, Modelle und Blätter. */
 export const FIGUR_ANKER = "ankleiden";

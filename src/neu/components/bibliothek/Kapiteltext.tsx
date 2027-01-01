@@ -3,7 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { useBilder } from "@/hooks/useBibliothek";
 import { useMerker } from "@/hooks/useMerker";
-import { BLAETTER_ANKER, FIGUR_ANKER, MODELLE_ANKER, absatzweise, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel, type Linienbild } from "@/lib/bibliothekKapitel";
+import { BLAETTER_ANKER, FIGUR_ANKER, FREIER_PLATZ, MODELLE_ANKER, absatzweise, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel, type Linienbild } from "@/lib/bibliothekKapitel";
 import { gleitend } from "@/neu/hooks/useNaehe";
 import { belegeIn, belegnummern, useKurzbeleg } from "@/neu/hooks/useKapiteltext";
 import { Ankleiden, type Figurziel } from "./Ankleiden";
@@ -42,6 +42,9 @@ function useHaken(band: string): Haken {
     vergiss: () => setze(null),
   };
 }
+
+/** Ab hier treten die Striche einer Anzahl zurück, damit die kleinen Zahlen daneben noch auffallen. */
+const VIELE = 20;
 
 const OHNE_HANDYBILDER: Record<string, string> = {};
 
@@ -157,7 +160,7 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
           <ol key={i} className="stufen">
             {b.stufen.map((stufe, n) => (
               <li key={n} style={{ "--anzahl": stufe.length } as React.CSSProperties}>
-                <ul>{stufe.map((s) => <li key={s.name} className={s.hervor ? "hervor" : undefined}><b>{s.name}</b>{s.text && <small>{s.text}</small>}</li>)}</ul>
+                <ul>{stufe.map((s) => <li key={s.name} className={s.hervor ? "hervor" : s.name === FREIER_PLATZ ? "leer" : undefined} aria-hidden={s.name === FREIER_PLATZ || undefined}><b>{s.name}</b>{s.text && <small>{s.text}</small>}</li>)}</ul>
               </li>
             ))}
           </ol>,
@@ -166,9 +169,12 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
       case "anzahl":
         setze(i,
           <dl key={i} className="anzahl">
-            {b.zeilen.map((z) => <div key={z.name}><dt>{z.name}</dt><dd><b>{z.zahl}</b><span aria-hidden>{Array.from({ length: z.zahl }, (_, n) => <i key={n} />)}</span></dd></div>)}
+            {b.zeilen.map((z) => <div key={z.name} className={z.zahl > VIELE ? "viele" : undefined}><dt>{z.name}</dt><dd><b>{z.zahl}</b><span aria-hidden>{Array.from({ length: z.zahl }, (_, n) => <i key={n} />)}</span></dd></div>)}
           </dl>,
         );
+        break;
+      case "hinweis":
+        setze(i, <Text key={i} inhalt={b.text} lesetext nummern={nummern} className="hinweis" />);
         break;
       case "spalten":
         setze(i, <div key={i} className="spalten" data-anzahl={b.spalten.length}>{b.spalten.map((s, n) => <Text key={n} inhalt={s} lesetext nummern={nummern} />)}</div>);
@@ -237,6 +243,12 @@ function Kette({ glieder }: { glieder: Extract<Kapitelblock, { art: "kette" }>["
   );
 }
 
+/** Aus „**Name** eins / zwei“ wird der Name mit einer Liste seiner Merkmale. */
+const alsMerkmale = (text: string) => {
+  const [, name, merkmale] = text.match(/^(\*\*[^*]+\*\*)\s*(.+)$/s) ?? [];
+  return name ? `${name}\n\n${merkmale.split(/\s+\/\s+/).map((m) => `- ${m}`).join("\n")}` : text;
+};
+
 /** Mehrere Bilder nebeneinander, am Rechner alle gleich hoch. */
 function Bilderreihe({ weise, bilder, nummern, linien }: { weise: string; bilder: Randbilder; nummern: Nummern; linien?: Linienbild[] }) {
   const spalten = useSpalten(bilder);
@@ -244,7 +256,7 @@ function Bilderreihe({ weise, bilder, nummern, linien }: { weise: string; bilder
     <div className={`bilderreihe ${weise}`} style={{ "--spalten": spalten, "--anzahl": bilder.length } as React.CSSProperties}>
       {bilder.map((b) => (b.rueckseite
         ? <Wendebild key={b.bild} bild={b} nummern={nummern} />
-        : <Textbild key={b.bild} bild={b} nummern={nummern} linien={linien?.find((l) => l.bild === b.bild)} />))}
+        : <Textbild key={b.bild} bild={weise.startsWith("figuren") ? { ...b, text: alsMerkmale(b.text) } : b} nummern={nummern} linien={linien?.find((l) => l.bild === b.bild)} />))}
     </div>
   );
 }

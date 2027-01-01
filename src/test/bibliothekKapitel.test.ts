@@ -86,13 +86,15 @@ describe("Blöcke zum Ansehen und Umdrehen", () => {
     expect(erster(zaun("stufen", "Abt", "**Cellerar**: Vorräte | Prior"))).toEqual({ art: "stufen", stufen: [
       [{ name: "Abt", text: "", hervor: false }],
       [{ name: "Cellerar", text: "Vorräte", hervor: true }, { name: "Prior", text: "", hervor: false }]] });
+    expect(erster(zaun("hinweis", "Unsere Zeichnung. (TST-0001)"))).toEqual({ art: "hinweis", text: "Unsere Zeichnung. (TST-0001)" });
     expect(erster(zaun("anzahl", "Maurer | 12"))).toEqual({ art: "anzahl", zeilen: [{ name: "Maurer", zahl: 12 }] });
     expect(erster(zaun("spalten", "#### Eins", "- a", "#### Zwei", "- b"))).toEqual({ art: "spalten", spalten: ["#### Eins\n- a", "#### Zwei\n- b"] });
     expect(erster(zaun("kette", "Korps | oben | I / **II** 3"))).toEqual({ art: "kette", glieder: [
       { name: "Korps", text: "oben", teile: [{ name: "I", breite: 1, hervor: false }, { name: "II", breite: 3, hervor: true }] }] });
   });
 
-  it("kennt Bilder zum Umdrehen und Zeilen fürs Handy", () => {
+  it("kennt Bilder zum Umdrehen, Figuren und Zeilen fürs Handy", () => {
+    expect(erster(zaun("bilder figuren zeilen", "TST/a.webp | **Abt** Stab / Ring"))).toMatchObject({ weise: "figuren", zeilen: true });
     expect(erster(zaun("bilder wenden", "TST/a.jpg | x | | | TST/b.jpg"))).toMatchObject({ weise: "wenden", bilder: [{ rueckseite: "TST/b.jpg" }] });
     expect(erster(zaun("bilder klein zeilen", "TST/a.jpg | x"))).toMatchObject({ weise: "klein", zeilen: true });
   });
@@ -138,6 +140,10 @@ describe("Belege", () => {
   it("zählt im Kapitel durch, derselbe Beleg behält seine Zahl", () => {
     expect(belegeIn("A TST-0003, B TST-T4, C TST-0003")).toEqual(["TST-0003", "TST-T4"]);
     expect([...belegnummern(kapitelbloecke(TEXT), {})]).toEqual([["TST-0001", 1], ["TST-0002", 2]]);
+  });
+
+  it("zählt auch Belege in kleinen Hinweisen", () => {
+    expect([...belegnummern(kapitelbloecke("```hinweis\nSiehe TST-0009.\n```"), {})]).toEqual([["TST-0009", 1]]);
   });
 
   it("kürzt Quellen auf Name und Jahr", () => {
