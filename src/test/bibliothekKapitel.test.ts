@@ -76,6 +76,48 @@ describe("Blöcke", () => {
   });
 });
 
+describe("Blöcke zum Ansehen und Umdrehen", () => {
+  const erster = (text: string) => kapitelbloecke(text)[0];
+  const zaun = (kopf: string, ...zeilen: string[]) => `\`\`\`${kopf}\n${zeilen.join("\n")}\n\`\`\`\n`;
+
+  it("liest Stellen, Stufen, Anzahl, Spalten und Kette", () => {
+    expect(erster(zaun("stellen", "TST-T1 | Lager", "12,5 40 | Küche | mit Strich | dahinter"))).toMatchObject({
+      bild: { bild: "TST-T1" }, stellen: [{ x: 12.5, y: 40, name: "Küche", text: "mit Strich | dahinter" }] });
+    expect(erster(zaun("stufen", "Abt", "**Cellerar**: Vorräte | Prior"))).toEqual({ art: "stufen", stufen: [
+      [{ name: "Abt", text: "", hervor: false }],
+      [{ name: "Cellerar", text: "Vorräte", hervor: true }, { name: "Prior", text: "", hervor: false }]] });
+    expect(erster(zaun("anzahl", "Maurer | 12"))).toEqual({ art: "anzahl", zeilen: [{ name: "Maurer", zahl: 12 }] });
+    expect(erster(zaun("spalten", "#### Eins", "- a", "#### Zwei", "- b"))).toEqual({ art: "spalten", spalten: ["#### Eins\n- a", "#### Zwei\n- b"] });
+    expect(erster(zaun("kette", "Korps | oben | I / **II** 3"))).toEqual({ art: "kette", glieder: [
+      { name: "Korps", text: "oben", teile: [{ name: "I", breite: 1, hervor: false }, { name: "II", breite: 3, hervor: true }] }] });
+  });
+
+  it("kennt Bilder zum Umdrehen und Zeilen fürs Handy", () => {
+    expect(erster(zaun("bilder wenden", "TST/a.jpg | x | | | TST/b.jpg"))).toMatchObject({ weise: "wenden", bilder: [{ rueckseite: "TST/b.jpg" }] });
+    expect(erster(zaun("bilder klein zeilen", "TST/a.jpg | x"))).toMatchObject({ weise: "klein", zeilen: true });
+  });
+
+  it("nennt auch Titelbild, Linien, Handybilder, Modelle und Blätter, denn ohne sie fehlt beim Einlesen das Bild", () => {
+    const data: Kapiteltext["data"] = {
+      titelbild: { bild: "TST/titel.jpg" }, handybilder: { "TST/karte.webp": "TST/karte-handy.webp" },
+      linien: [{ bild: "TST/karte.webp", ohne: "TST/ohne.webp", feld: [0, 0, 1, 1], wege: [{ d: "M0 0", breite: 1 }] }],
+      modelle: { gruppen: [{ id: "g", name: "G", stuecke: [{ id: "s", name: "S", tafel: "TST-T9", ansichten: [{ name: "a", modell: "TST/s.glb" }] }] }] },
+      blaetter: { gruppen: [{ id: "g", name: "G", blaetter: [{ nr: 1, titel: "B", schritte: [{ bild: "TST/b1.webp", text: "" }] }] }] },
+    };
+    const genannt = genannteBilder(kapitelbloecke(zaun("bilder karte", "TST/karte.webp | Karte")), data);
+    expect(genannt.tafeln).toEqual(["TST-T9"]);
+    expect(genannt.pfade.sort()).toEqual(["TST/b1.webp", "TST/karte-handy.webp", "TST/karte.webp", "TST/ohne.webp", "TST/s.glb", "TST/titel.jpg"]);
+  });
+
+  it("meldet, was an ihnen fehlt", () => {
+    const bloecke = kapitelbloecke([
+      zaun("bilder wenden", "TST/a.jpg | x"), zaun("stellen", "TST-T1", "120 4 | weit draußen"), zaun("kette", "Korps | | I / II"), zaun("anzahl", "Maurer | viele"), zaun("modelle"),
+    ].join("\n"));
+    const maengel = kapitelMaengel(bloecke, { linien: [{ bild: "TST/fehlt.webp", ohne: "TST/o.webp", feld: [0, 0, 1, 1], wege: [{ d: "M0 0", breite: 1 }] }] });
+    expect(maengel.map((m) => m.split(":")[0])).toEqual(["bilder wenden", "stellen", "kette", "anzahl", "modelle", "linien"]);
+  });
+});
+
 describe("Figur", () => {
   it("trägt die Anfangsformen, bis Wahl, Anlass oder ein fehlendes Stück etwas ändert", () => {
     expect(formenFuer(figur, zustand())).toEqual({ kopf: "helm", rock: "standard", koppel: "standard" });

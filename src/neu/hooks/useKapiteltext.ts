@@ -22,6 +22,16 @@ function blocktext(block: Kapitelblock, data: Kapiteltext["data"]): string {
     case "zeitleiste":
     case "meldungen":
       return block.zeilen.map((z) => z.text).join("\n");
+    case "stellen":
+      return [block.bild.text, ...block.stellen.map((s) => s.text)].join("\n");
+    case "stufen":
+      return block.stufen.flat().map((s) => s.text).join("\n");
+    case "anzahl":
+      return block.zeilen.map((z) => z.name).join("\n");
+    case "spalten":
+      return block.spalten.join("\n");
+    case "kette":
+      return block.glieder.map((g) => g.text).join("\n");
     default:
       return JSON.stringify(data[block.art] ?? "");
   }

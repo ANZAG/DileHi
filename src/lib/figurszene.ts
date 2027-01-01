@@ -1,11 +1,8 @@
-import {
-  CircleGeometry, Color, DirectionalLight, DoubleSide, Group, MathUtils, Mesh, MeshBasicMaterial,
-  NeutralToneMapping, Object3D, PCFShadowMap, PMREMGenerator, PerspectiveCamera, PlaneGeometry, Raycaster, Scene,
-  ShadowMaterial, Vector2, Vector3, WebGLRenderer, type Material, type WebGLRenderTarget,
-} from "three";
+import { Group, MathUtils, Mesh, Vector3, type Material, type Object3D } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Blick, Figurdaten, Punkt } from "@/lib/bibliothekKapitel";
-import { freigeben, nurEingebettetes } from "@/lib/modellszene";
+import { nurEingebettetes } from "@/lib/modellszene";
+import { BLICKWINKEL, eigeneMaterialien, richteRaumEin, wenigBewegung } from "@/lib/raum3d";
 
 /** Was die Figur zeigen soll; die Szene geht von selbst dorthin über. */
 export interface Figuransicht {
@@ -24,6 +21,8 @@ export interface Figurszene {
   drehe: (um: number) => void;
   /** Über 1 rückt näher heran, unter 1 weiter weg. */
   naeher: (faktor: number) => void;
+  /** Wählt, ob Ziehen den Ausschnitt verschiebt statt zu drehen. */
+  schiebe: (an: boolean) => void;
   /** Wo das Schild eines Stücks ansetzt, in Bildpunkten der Fläche. */
   stelle: (stueck: string) => [number, number];
   /** Gibt Grafikspeicher und Zeichenfläche frei; danach ist die Szene unbrauchbar. */
@@ -32,11 +31,9 @@ export interface Figurszene {
 
 /** Die Maße der Szene sind Zentimeter, ein Modell misst in Metern. */
 const MASSSTAB = 100;
-const BLICKWINKEL = 24;
 const NEIGUNG = 0.07;
 /** Im Hochformat rücken die Stücke weniger weit zur Seite, sonst lägen sie außerhalb. */
 const SCHMAL = 0.62;
-const TIPPWEITE = 6;
 
 const begrenze = MathUtils.clamp;
 const weich = MathUtils.smoothstep;
@@ -47,35 +44,6 @@ interface Stueck {
   formen: Map<string, { knoten: Object3D; materialien: { material: Material; klar: boolean }[] }>;
   da: number;
   soll: number;
-}
-
-/** Licht aus wenigen großen Flächen, wie in einem Ausstellungsraum. */
-function raumlicht(): Scene {
-  const raum = new Scene();
-  raum.background = new Color("#8c8b86");
-  const flaechen: [string, number, number, number, Punkt][] = [
-    ["#fff4e2", 7, 9, 5, [-7, 7, 6]], ["#dfe9f5", 3.2, 5, 10, [10, 2, 1]], ["#ffffff", 3.4, 12, 3, [0, 9, -5]], ["#57534a", 1, 30, 30, [0, -6, 0]],
-  ];
-  for (const [farbe, staerke, breit, hoch, ort] of flaechen) {
-    const flaeche = new Mesh(new PlaneGeometry(breit, hoch), new MeshBasicMaterial({ color: new Color(farbe).multiplyScalar(staerke), side: DoubleSide }));
-    flaeche.position.set(...ort);
-    flaeche.lookAt(0, 0, 0);
-    raum.add(flaeche);
-  }
-  return raum;
-}
-
-function sonnenlicht(): DirectionalLight {
-  const sonne = new DirectionalLight("#fff1dc", 2.2);
-  sonne.position.set(-110, 400, 220);
-  sonne.target.position.set(0, 90, 0);
-  sonne.castShadow = true;
-  sonne.shadow.mapSize.set(2048, 2048);
-  sonne.shadow.bias = -0.0006;
-  sonne.shadow.normalBias = 0.5;
-  sonne.shadow.radius = 5;
-  Object.assign(sonne.shadow.camera, { left: -150, right: 150, top: 150, bottom: -130, near: 60, far: 760 });
-  return sonne;
 }
 
 /** Sortiert die Knoten `stück/form` des Modells nach Stücken. */
@@ -99,26 +67,10 @@ function stueckeAus(modell: Object3D, figur: Group): Map<string, Stueck> {
     rahmen.scale.multiplyScalar(MASSSTAB);
     rahmen.add(o);
     stueck.gruppe.add(rahmen);
-    stueck.formen.set(form, { knoten: rahmen, materialien: eigeneMaterialien(rahmen, id) });
+    rahmen.traverse((teil) => { teil.userData.stueck = id; });
+    stueck.formen.set(form, { knoten: rahmen, materialien: eigeneMaterialien(rahmen).map((material) => ({ material, klar: material.transparent })) });
   }
   return stuecke;
-}
-
-/** Gibt einer Form eigene Materialien: Blendet ein Stück ein, sollen andere nicht mitblenden. */
-function eigeneMaterialien(form: Object3D, stueck: string): { material: Material; klar: boolean }[] {
-  const kopien = new Map<Material, Material>();
-  const kopie = (m: Material) => {
-    const neu = kopien.get(m) ?? m.clone();
-    kopien.set(m, neu);
-    return neu;
-  };
-  form.traverse((o) => {
-    if (!(o instanceof Mesh)) return;
-    o.userData.stueck = stueck;
-    o.castShadow = o.receiveShadow = true;
-    o.material = Array.isArray(o.material) ? o.material.map(kopie) : kopie(o.material);
-  });
-  return [...kopien.values()].map((material) => ({ material, klar: material.transparent }));
 }
 
 /** Teile, die sich nach einem anderen Stück richten, mit dem Stück, von dem sie abhängen. */
@@ -160,46 +112,13 @@ export async function stelleFigurAuf(
   const wege = new Map(figurdaten.stuecke.map((s) => [s.id, { weg: s.weg ?? [0, 0, 0] as Punkt, punkt: s.punkt ?? [0, 100, 0] as Punkt }]));
   const richtetSich = abhaengige(figur);
 
-  const ruhig = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const zeichner = new WebGLRenderer({ antialias: true, alpha: true });
-  zeichner.toneMapping = NeutralToneMapping;
-  zeichner.toneMappingExposure = 1.14;
-  zeichner.shadowMap.enabled = true;
-  zeichner.shadowMap.type = PCFShadowMap;
-  const leinwand = zeichner.domElement;
-  // Senkrechtes Wischen scrollt weiter die Seite.
-  leinwand.style.touchAction = "pan-y";
-  flaeche.append(leinwand);
-
-  const szene = new Scene();
-  szene.environmentIntensity = 0.62;
-  const sonne = sonnenlicht();
-  const kante = new DirectionalLight("#dbe8ff", 1.1);
-  kante.position.set(170, 190, -190);
-  const boden = new Mesh(new CircleGeometry(400, 64), new ShadowMaterial({ opacity: 0.2 }));
-  boden.rotation.x = -Math.PI / 2;
-  boden.receiveShadow = true;
-  szene.add(figur, sonne, sonne.target, kante, boden);
-  const kamera = new PerspectiveCamera(BLICKWINKEL, 1, 20, 2400);
-
-  let umgebung: WebGLRenderTarget | null = null;
-  const beleuchten = () => {
-    const raum = raumlicht();
-    const generator = new PMREMGenerator(zeichner);
-    umgebung?.dispose();
-    umgebung = generator.fromScene(raum, 0.03);
-    szene.environment = umgebung.texture;
-    generator.dispose();
-    freigeben(raum);
-  };
-  beleuchten();
-
+  const ruhig = wenigBewegung();
   let ansicht = anfang;
   const ort = new Vector3(...anfang.blick.ziel);
   /** Jetziger Stand; der Zielstand steht in `ansicht` und `ziel`. */
   const jetzt = { dreh: anfang.blick.dreh, hoch: anfang.blick.hoch, zerlegt: anfang.zerlegt, eigen: 0, neige: NEIGUNG, nah: 1 };
   const ziel = { eigen: 0, neige: NEIGUNG, nah: 1 };
-  const seitlich = () => (kamera.aspect < 0.9 ? SCHMAL : 1);
+  const seitlich = () => (raum.kamera.aspect < 0.9 ? SCHMAL : 1);
 
   const ordne = () => {
     for (const [id, s] of stuecke) {
@@ -228,7 +147,8 @@ export async function stelleFigurAuf(
     }
   };
 
-  const zeichne = () => {
+  const stelle = () => {
+    const { kamera } = raum;
     ordne();
     figur.rotation.y = jetzt.dreh + jetzt.eigen;
     const breit = MathUtils.lerp(0.62, kamera.aspect < 0.9 ? 0.72 : 1.02, jetzt.zerlegt) * jetzt.hoch;
@@ -236,11 +156,15 @@ export async function stelleFigurAuf(
     const abstand = hoehe / 2 / Math.tan(MathUtils.degToRad(BLICKWINKEL) / 2);
     kamera.position.set(ort.x, ort.y + Math.sin(jetzt.neige) * abstand, ort.z + Math.cos(jetzt.neige) * abstand);
     kamera.lookAt(ort);
-    zeichner.render(szene, kamera);
-    nachBild();
+    return abstand;
   };
 
-  /** Rückt alles ein Stück auf sein Ziel zu. @returns Ob noch etwas unterwegs ist. */
+  const naeher = (faktor: number) => {
+    ziel.nah = begrenze(ziel.nah * faktor, 0.7, 6);
+    // Wer alles sehen will, will es in der Mitte sehen.
+    if (ziel.nah <= 1) raum.zentriere();
+  };
+
   const ruecke = (sekunden: number): boolean => {
     const anteil = ruhig ? 1 : 1 - Math.exp(-sekunden * 4.2);
     let unterwegs = false;
@@ -266,74 +190,30 @@ export async function stelleFigurAuf(
     return unterwegs;
   };
 
-  let bild = 0;
-  let zuletzt = 0;
-  let sichtbar = true;
-  const laufe = (zeit: number) => {
-    bild = 0;
-    if (!sichtbar) return;
-    const unterwegs = ruecke(begrenze((zeit - zuletzt) / 1000, 0.001, 0.2));
-    zuletzt = zeit;
-    zeichne();
-    if (unterwegs) bild = requestAnimationFrame(laufe);
-  };
-  const wecke = () => {
-    if (bild || !sichtbar) return;
-    zuletzt = performance.now();
-    bild = requestAnimationFrame(laufe);
-  };
-
-  const anpassen = () => {
-    const { clientWidth: breite, clientHeight: hoehe } = flaeche;
-    if (!breite || !hoehe) return;
-    zeichner.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    zeichner.setSize(breite, hoehe, false);
-    kamera.aspect = breite / hoehe;
-    kamera.updateProjectionMatrix();
-    // Eine neue Größe leert die Fläche; ohne sofortiges Bild flackerte sie.
-    zeichne();
-  };
   const trage = () => { for (const [id, s] of stuecke) if (s !== koerper) s.soll = ansicht.getragen.includes(id) ? 1 : 0; };
   trage();
   for (const s of stuecke.values()) s.da = s.soll;
-  anpassen();
-  const groesse = new ResizeObserver(anpassen);
-  groesse.observe(flaeche);
-  const sicht = new IntersectionObserver(([e]) => { sichtbar = e.isIntersecting; wecke(); }, { rootMargin: "100px" });
-  sicht.observe(flaeche);
 
-  const strahl = new Raycaster();
-  const getroffen = (e: PointerEvent): string | undefined => {
-    const r = leinwand.getBoundingClientRect();
-    strahl.setFromCamera(new Vector2(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), kamera);
-    const zuSehen = (o: Object3D | null): boolean => !o || (o.visible && zuSehen(o.parent));
-    return strahl.intersectObject(figur, true).find((t) => zuSehen(t.object))?.object.userData.stueck;
-  };
-  let griff: { x: number; y: number; eigen: number; neige: number; weit: number } | null = null;
-  leinwand.addEventListener("pointerdown", (e) => {
-    griff = { x: e.clientX, y: e.clientY, eigen: ziel.eigen, neige: ziel.neige, weit: 0 };
-    leinwand.setPointerCapture(e.pointerId);
+  let griff = { eigen: 0, neige: 0 };
+  const raum = richteRaumEin(flaeche, {
+    ruecke,
+    stelle,
+    nah: () => jetzt.nah,
+    naeher,
+    nachBild,
+    greife: () => { griff = { eigen: ziel.eigen, neige: ziel.neige }; },
+    ziehe: (rechts, unten, maus) => {
+      ziel.eigen = griff.eigen + rechts * 0.009;
+      jetzt.eigen = MathUtils.lerp(jetzt.eigen, ziel.eigen, 0.6);
+      if (maus) ziel.neige = begrenze(griff.neige + unten * 0.006, -0.5, 1.1);
+    },
+    tippe: (objekt) => {
+      const stueck = objekt?.userData.stueck;
+      if (stueck && stueck !== figurdaten.koerper) tippen(stueck);
+    },
   });
-  leinwand.addEventListener("pointermove", (e) => {
-    if (!griff) return;
-    const x = e.clientX - griff.x;
-    const y = e.clientY - griff.y;
-    griff.weit = Math.max(griff.weit, Math.hypot(x, y));
-    ziel.eigen = griff.eigen + x * 0.009;
-    jetzt.eigen = MathUtils.lerp(jetzt.eigen, ziel.eigen, 0.6);
-    if (e.pointerType === "mouse") ziel.neige = begrenze(griff.neige + y * 0.006, -0.5, 1.1);
-    wecke();
-  });
-  leinwand.addEventListener("pointerup", (e) => {
-    const stueck = griff && griff.weit < TIPPWEITE ? getroffen(e) : undefined;
-    griff = null;
-    if (stueck && stueck !== figurdaten.koerper) tippen(stueck);
-  });
-  leinwand.addEventListener("pointercancel", () => { griff = null; });
-
-  // Handys nehmen einer Seite im Hintergrund die Grafik weg; das berechnete Licht ist dann verloren.
-  const wiederDa = () => { beleuchten(); wecke(); };
-  leinwand.addEventListener("webglcontextrestored", wiederDa);
+  raum.inhalt.add(figur);
+  raum.wecke();
 
   const punkt = new Vector3();
   return {
@@ -346,28 +226,20 @@ export async function stelleFigurAuf(
         // Nach mehreren Umdrehungen nimmt die Figur den kürzesten Weg zurück.
         jetzt.eigen = Math.atan2(Math.sin(jetzt.eigen), Math.cos(jetzt.eigen));
         Object.assign(ziel, { eigen: 0, neige: NEIGUNG, nah: 1 });
+        raum.zentriere();
       }
-      wecke();
+      raum.wecke();
     },
-    drehe: (um) => { ziel.eigen += um; wecke(); },
-    naeher: (faktor) => { ziel.nah = begrenze(ziel.nah * faktor, 0.7, 4); wecke(); },
+    drehe: (um) => { ziel.eigen += um; raum.wecke(); },
+    naeher: (faktor) => { naeher(faktor); raum.wecke(); },
+    schiebe: raum.schiebe,
     stelle: (id) => {
       const lage = wege.get(id);
       if (!lage) return [0, 0];
       punkt.set(lage.punkt[0] - lage.weg[0] * (1 - seitlich()), lage.punkt[1], lage.punkt[2]);
-      figur.localToWorld(punkt).project(kamera);
+      figur.localToWorld(punkt).project(raum.kamera);
       return [((punkt.x + 1) / 2) * flaeche.clientWidth, ((1 - punkt.y) / 2) * flaeche.clientHeight];
     },
-    schliessen: () => {
-      cancelAnimationFrame(bild);
-      groesse.disconnect();
-      sicht.disconnect();
-      leinwand.removeEventListener("webglcontextrestored", wiederDa);
-      freigeben(szene);
-      umgebung?.dispose();
-      zeichner.dispose();
-      zeichner.forceContextLoss();
-      leinwand.remove();
-    },
+    schliessen: raum.schliessen,
   };
 }

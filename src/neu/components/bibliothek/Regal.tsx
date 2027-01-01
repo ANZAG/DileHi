@@ -8,9 +8,11 @@ import { unveroeffentlicht } from "@/lib/werkstatt";
 import { erstesJahr, useLesezeichen } from "@/neu/hooks/useBuch";
 import { useVorgaenge } from "@/neu/hooks/useWerkstatt";
 
+const DUNKLE_SCHRIFT = "#22201b";
+
 /** Farben eines Einbands: Leinen, Schrift und das Band am Kopf. */
 const EINBAENDE = [
-  ["#d9d3c6", "#22201b", "#2c4a8a"], ["#9c5436", "#fbf3e8", "#e9cfa6"], ["#6e2a33", "#fbf3e8", "#ffc124"], ["#1f4a37", "#f4f0e6", "#ffc124"],
+  ["#d9d3c6", DUNKLE_SCHRIFT, "#2c4a8a"], ["#9c5436", "#fbf3e8", "#e9cfa6"], ["#6e2a33", "#fbf3e8", "#ffc124"], ["#1f4a37", "#f4f0e6", "#ffc124"],
   ["#5b6459", "#f4f0e6", "#c8362b"], ["#2c4a8a", "#f4f0e6", "#ffc124"], ["#8a6a2c", "#fbf3e8", "#f0e2bd"], ["#4b4036", "#f4f0e6", "#d9a33a"],
 ] as const;
 const QUELLENFARBEN = ["#3d4640", "#7a2c2c", "#9c5436", "#2c4a8a", "#5f5446", "#2b2b2b", "#8a6a2c", "#6f8089", "#1f4a37", "#b9b2a2", "#4f6f92", "#58243a"];
@@ -35,6 +37,12 @@ export function einbaende(kennungen: string[]): Map<string, readonly [string, st
     belegt.add(n);
     return [id, EINBAENDE[n]];
   }));
+}
+
+/** Die Farbe des Einbands, wenn weiße Schrift darauf zu lesen ist. */
+export function hausfarbe(kennungen: string[], band: string): string | undefined {
+  const [leinen, schrift] = einbaende(kennungen).get(band) ?? [];
+  return schrift === DUNKLE_SCHRIFT ? undefined : leinen;
 }
 
 /** Die Bände nach Zeit geordnet; was in dieselbe Epoche gehört, steht zusammen. */

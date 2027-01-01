@@ -351,17 +351,52 @@ die Quelle) und diese Blöcke, je Zeile ein Eintrag, Felder durch `|` getrennt:
 
 | Block | Zeile | Zeigt |
 |---|---|---|
-| ```` ```bilder ```` | Bild, Unterschrift, Quelle, Vorlesetext | Bilder nebeneinander; `rand`, `schmal`, `gross` oder `frei` hinter `bilder` stellt sie anders |
+| ```` ```bilder ```` | Bild, Unterschrift, Quelle, Vorlesetext | Bilder nebeneinander; ein Wort hinter `bilder` stellt sie anders, siehe unten |
 | ```` ```zeitleiste ```` | Wann, Text | senkrechte Zeitleiste |
 | ```` ```meldungen ```` | Wann, Text | kurze Meldungen |
 | ```` ```vergleich ```` | Name, Bild, Text | zwei Bilder mit Schieber, genau zwei Zeilen |
-| ```` ```figur ````, ```` ```auslage ````, ```` ```liste ```` | leer | was in den Kopfdaten unter demselben Namen steht |
+| ```` ```stellen ```` | zuerst Bild, Unterschrift, Quelle, Vorlesetext; dann je Stelle `x y`, Name, Text | ein Bild mit Nummern zum Antippen; `x y` in Prozent von links und oben |
+| ```` ```stufen ```` | `Name: Text`, mehrere auf einer Stufe durch `\|` getrennt | wer über wem steht; `**Name**` hebt hervor |
+| ```` ```anzahl ```` | Name, ganze Zahl | so viele Zeichen nebeneinander |
+| ```` ```spalten ```` | kurze Listen, jede mit `#### …` darüber | Listen nebeneinander |
+| ```` ```kette ```` | Name, Text, Teile durch ` / ` getrennt | vom Großen ins Kleine; je Glied ist genau ein Teil mit `**` hervorgehoben und öffnet sich zum nächsten. Eine Zahl hinter einem Teil ist seine Breite |
+| ```` ```figur ````, ```` ```auslage ````, ```` ```liste ````, ```` ```modelle ````, ```` ```blaetter ```` | leer | was in den Kopfdaten unter demselben Namen steht |
 
 Ein Bild ist die Kennung einer Bildtafel (`PI21-T27`) oder ein Pfad unter
 `bilder/` (`PI21/mantel.webp`).
 
+| Hinter `bilder` | So stehen die Bilder |
+|---|---|
+| `rand` | am Rand des nächsten Absatzes |
+| `neben` | neben den Listen, die folgen |
+| `frei`, `karte`, `stueck`, `schnitt` | neben Überschrift und Text darüber: freigestelltes Bild, Landkarte, einzelnes Stück, Schnittzeichnung |
+| `schmal`, `klein`, `gross` | schmal, als kleine Zeichnungen, über die volle Breite |
+| `erkennen` | nebeneinander, mit einem hohen Bild am Ende |
+| `wenden` | zum Umdrehen; die fünfte Angabe ist das Bild der Rückseite |
+| `zeilen` zusätzlich | auf dem Handy Bild und Text je Zeile nebeneinander |
+
+In den Kopfdaten stehen außerdem:
+
+- `titelbild` (nur Kapitel 0): `bild`, `satz` (unter dem Titel), `text` (Unterschrift), `alt`, `ausschnitt` („66 40“: welche Stelle immer zu sehen bleibt).
+- `linien`: Linien, die beim Scrollen entstehen. `bild` ist das fertige Bild, wie es im Text steht, `ohne` dasselbe ohne die Linien, `feld` das Maß der Zeichnung (links, oben, Breite, Höhe), `wege` je Linie `d` (wie in SVG) und `breite`.
+- `handybilder`: zu Bildern mit kleiner Schrift die Fassung fürs Handy, `PI21/karte.webp: PI21/karte-handy.webp`.
+
+**Modelle zum Drehen** (`modelle`): `titel`, `text`, `standbild` und `gruppen` mit
+`stuecke`. Ein Stück hat `id`, `name`, `text`, `angaben`, `tafel` (Quellen),
+`teile` (`name`, `knoten`, `mass`, `anzahl`, `herkunft`) und `ansichten`. Eine
+Ansicht nennt `modell` (GLB) und wahlweise `gestalt`, `schilder`, `vorn`,
+`fuellt` und `verborgen`. Ansichten mit derselben Datei gehen ineinander über.
+Dafür trägt der oberste Knoten im GLB unter `extras` die `gestalten`
+(`{genaeht: {ablauf: 2}}`: bei welcher Zeit welcher Animation sie erreicht ist).
+Knoten mit `blende` (`{ablauf: [[0, 1], [2, 0]]}`) werden unterwegs durchsichtig.
+Ist die Tafel eines Modells für Gäste gesperrt, fehlt es auch in den Kapiteln
+anderer Bände.
+
+**Zeichenblätter** (`blaetter`): `titel`, `text` und `gruppen` mit `blaetter`
+(`nr`, `titel`, `text`, `tafel`, `angaben`, `schritte` aus `bild` und `text`).
+
 **Figur zum Ankleiden** (`figur`): `modell` (GLB) und `standbild` (gleiche
-Haltung, durchsichtiger Grund; das Modell lädt erst, wer es öffnet), `koerper`
+Haltung, durchsichtiger Grund; das Modell lädt erst, wenn man in seine Nähe kommt), `koerper`
 (Knoten, der immer zu sehen ist), `blicke` (`ganz`, `zerlegt`), `stuecke` in der
 Reihenfolge des Anziehens, `wahl` (andere Ausführungen mit Urteil je Anlass) und
 `regeln` (wann ein Stück eine andere Form annimmt). Im Modell heißen die Knoten

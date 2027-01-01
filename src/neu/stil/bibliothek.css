@@ -44,7 +44,7 @@
 .band .ruecken b{flex:1;min-height:0;margin:14px 0;writing-mode:vertical-rl;font:400 20px/1.12 Coelacanth,"Instrument Sans",serif;font-feature-settings:"lnum","salt";text-align:center;overflow:hidden;text-wrap:balance}
 .band .ruecken small{font-size:14px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
 .band .deckel{left:var(--b);display:flex;flex-direction:column;width:var(--c);overflow:hidden;border-radius:0 6px 6px 0;text-align:left;transform:rotateY(90deg);transform-origin:0 50%;transition:transform var(--weich);box-shadow:inset 9px 0 12px -8px #0007}
-.band .deckel img{flex:1;width:100%;min-height:0;object-fit:cover;object-position:50% 18%}
+.band .deckel img{flex:1;width:100%;min-height:0;object-fit:cover;object-position:50% 15%}
 .band .deckel span{padding:15px 16px 17px 20px;font:400 21px/1.2 Coelacanth,"Instrument Sans",serif;font-feature-settings:"lnum","salt";border-top:5px solid var(--a);text-wrap:balance}
 .band .deckel span:only-child{margin:auto 0;padding-block:24px;border-bottom:5px solid var(--a);font-size:27px}
 .verw .flaeche .band[aria-expanded=true]{width:calc(var(--c) + 46px);margin:0 12px}

@@ -7,13 +7,14 @@ import { KapitelEinleitung, RollenWahl } from "@/components/bibliothek/Themen";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { Switch } from "@/components/ui/switch";
 import {
-  useAdressenVoraus, useBibliotheksrechte, useBilder, useBildAdresse, useEntwuerfeZeigen, useGewaehlteRolle, useKapitel, useKarten, useTafeln,
+  useAdressenVoraus, useBibliotheksrechte, useBilder, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKapitel, useKarten, useTafeln,
 } from "@/hooks/useBibliothek";
+import { hausfarbe } from "@/neu/components/bibliothek/Regal";
 import {
   KAPITEL_AUSRUESTUNG, darstellungsText, fuerRolle, nachGruppe, sichtbareEinleitung, themenBaum,
   type Darstellung, type EinleitungsAbsatz, type Thema, type ThemaImBaum,
 } from "@/lib/bibliothek";
-import { kapitelbloecke, kapitelstellen, sichtbareKapitel, type Kapiteltext as Kapitel } from "@/lib/bibliothekKapitel";
+import { kapitelbloecke, kapitelstellen, sichtbareKapitel, type Kapiteltext as Kapitel, type Titelbild } from "@/lib/bibliothekKapitel";
 import { Abbildung } from "@/neu/components/bibliothek/Abbildung";
 import { Kapiteltext } from "@/neu/components/bibliothek/Kapiteltext";
 import { Nachschlagefenster } from "@/neu/components/bibliothek/Nachschlagen";
@@ -76,11 +77,14 @@ interface Rollenstand {
 function Buch({ band, kapitel, bilder, ...rollen }: Rollenstand & { band: Darstellung; kapitel: Buchkapitel[]; bilder: Map<number, Bildstelle> }) {
   const { pflegen } = useBibliotheksrechte();
   const { data: alleTexte = [] } = useKapitel();
+  const { data: baende = [] } = useDarstellungen();
   const [entwuerfe, entwuerfeSetzen] = useEntwuerfeZeigen();
   const { beschreibung, einleitungen } = useMemo(() => darstellungsText(band.body), [band.body]);
   const texte = useMemo(() => sichtbareKapitel(alleTexte, band.id, entwuerfe), [alleTexte, band.id, entwuerfe]);
   const einstieg = texte.get(EINSTIEG);
-  const [vorspann, ...mehr] = (beschreibung ?? "").trim().split(/\n\s*\n/);
+  const titelbild = einstieg?.data.titelbild;
+  const absaetze = (beschreibung ?? "").trim().split(/\n\s*\n/).filter(Boolean);
+  const [vorspann = "", ...mehr] = titelbild?.satz ? [titelbild.satz, ...absaetze] : absaetze;
   const { data: tafeln } = useTafeln();
   const { data: verzeichnis } = useBilder();
   useAdressenVoraus(useMemo(
@@ -89,8 +93,8 @@ function Buch({ band, kapitel, bilder, ...rollen }: Rollenstand & { band: Darste
   ));
   const mitEntwuerfen = pflegen && (einleitungen.size > 0 || alleTexte.some((k) => k.presentation_id === band.id && k.status === "draft"));
   return (
-    <article className="aufgeschlagen">
-      <Titelseite band={band} vorspann={vorspann} anfang={einstieg || mehr.length ? "einstieg" : `kapitel-${kapitel[0]?.nr}`} />
+    <article className="aufgeschlagen" style={{ "--hervor": hausfarbe(baende.map((b) => b.id), band.id) } as React.CSSProperties}>
+      <Titelseite band={band} titelbild={titelbild} vorspann={vorspann} mitListe={[...texte.values()].some((t) => t.data.liste?.length)} anfang={einstieg || mehr.length ? "einstieg" : `kapitel-${kapitel[0]?.nr}`} />
       {mitEntwuerfen && (
         <label className="entwuerfe">
           <Switch checked={entwuerfe} onCheckedChange={entwuerfeSetzen} />
@@ -125,31 +129,55 @@ const Titel = ({ text }: { text: string }) => (
   <>{text.replace(/\b(Nr\.) /g, "$1\u00a0").split(/(\S+-\S+)/).map((teil, i) => (i % 2 && teil.length <= 18 ? <span key={i} className="ganz">{teil}</span> : teil))}</>
 );
 
-/** Titel, ein Satz dazu, zwei Wege hinein und das Bild des Bandes. */
-function Titelseite({ band, vorspann, anfang }: { band: Darstellung; vorspann: string; anfang: string }) {
-  const adresse = useBildAdresse(band.image || null);
-  const bild = adresse?.preview ?? adresse?.full;
+/** Ein Bild, das sofort in der Vorschau da ist; die große Fassung legt sich darüber, wo der Platz sie braucht. */
+function Ladebild({ pfad, alt }: { pfad: string; alt: string }) {
+  const adresse = useBildAdresse(pfad);
   const breit = useBreit();
+  const bild = adresse?.preview ?? adresse?.full;
+  return (
+    <>
+      {bild && <img src={bild} alt={alt} decoding="async" />}
+      {breit && adresse?.full && adresse.full !== bild && <img src={adresse.full} alt="" decoding="async" />}
+    </>
+  );
+}
+
+/**
+ * Titel, ein Satz dazu, zwei Wege hinein und das Bild des Bandes. Mit eigenem
+ * Titelbild wächst es beim Scrollen über die ganze Seite.
+ */
+function Titelseite({ band, titelbild, vorspann, mitListe, anfang }: { band: Darstellung; titelbild: Titelbild | undefined; vorspann: string; mitListe: boolean; anfang: string }) {
+  const titel = (
+    <div className="titel">
+      <h1><Titel text={band.title} /></h1>
+      {!titelbild?.satz && <p className="zeit">{[band.epoch, band.period].filter(Boolean).join(", ")}</p>}
+      <Text inhalt={vorspann} lesetext />
+      <div className="tueren">
+        <Link to={{ hash: anfang }}><b>Ich fange neu an</b><small>{mitListe ? "Lesen, Bilder ansehen, Liste mitnehmen" : "Lesen, Bilder ansehen, Kapitel für Kapitel"}</small><ArrowRight aria-hidden strokeWidth={1.7} /></Link>
+        <Nachschlagefenster band={band.id}>
+          <button type="button"><b>Ich suche eine Quelle</b><small>Frage eingeben, Antwort mit Fundstelle</small><ArrowRight aria-hidden strokeWidth={1.7} /></button>
+        </Nachschlagefenster>
+      </div>
+    </div>
+  );
+  if (titelbild?.bild) {
+    const [links = "50", oben = "50"] = (titelbild.ausschnitt ?? "").split(/\s+/).filter(Boolean);
+    return (
+      <header className="auftakt">
+        <div className="halt">
+          {titel}
+          <figure className="wachsend" style={{ "--ausschnitt": `${links}% ${oben}%` } as React.CSSProperties}>
+            <Ladebild pfad={titelbild.bild} alt={titelbild.alt ?? titelbild.text ?? ""} />
+            {titelbild.text && <figcaption>{titelbild.text}</figcaption>}
+          </figure>
+        </div>
+      </header>
+    );
+  }
   return (
     <header className={`titelseite ${band.image ? "mit-bild" : ""}`}>
-      <div>
-        <h1><Titel text={band.title} /></h1>
-        <p className="zeit">{[band.epoch, band.period].filter(Boolean).join(", ")}</p>
-        <Text inhalt={vorspann} lesetext />
-        <div className="tueren">
-          <Link to={{ hash: anfang }}><b>Ich fange neu an</b><small>Lesen, Bilder ansehen, Kapitel für Kapitel</small><ArrowRight aria-hidden strokeWidth={1.7} /></Link>
-          <Nachschlagefenster band={band.id}>
-            <button type="button"><b>Ich suche eine Quelle</b><small>Frage eingeben, Antwort mit Fundstelle</small><ArrowRight aria-hidden strokeWidth={1.7} /></button>
-          </Nachschlagefenster>
-        </div>
-      </div>
-      {band.image && (
-        <div className="titelbild">
-          {/* Die Vorschau ist sofort da; die große Fassung legt sich darüber, wo der Platz sie braucht. */}
-          {bild && <img src={bild} alt="" decoding="async" />}
-          {breit && adresse?.full && adresse.full !== bild && <img src={adresse.full} alt="" decoding="async" />}
-        </div>
-      )}
+      {titel}
+      {band.image && <div className="titelbild"><Ladebild pfad={band.image} alt="" /></div>}
     </header>
   );
 }
@@ -159,7 +187,7 @@ const Entwurfsmarke = ({ text }: { text: Kapitel }) =>
 
 /** Die Überschriften eines ausgearbeiteten Kapitels als Sprungziele. */
 function Stellen({ text }: { text: Kapitel | undefined }) {
-  const stellen = useMemo(() => kapitelstellen(kapitelbloecke(text?.body)), [text]);
+  const stellen = useMemo(() => kapitelstellen(kapitelbloecke(text?.body), text?.data), [text]);
   if (!text || !stellen.length) return null;
   return (
     <ul className="stellen">

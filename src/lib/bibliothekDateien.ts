@@ -1,6 +1,6 @@
 import { parse as yamlLesen } from "yaml";
 import { KERNSATZ_HINWEIS, abschnitt, abschnitte, darstellungsText, hintergrundOhneBeleg, kennungenImText } from "@/lib/bibliothek";
-import { genannteBilder, kapitelKennungen, kapitelMaengel, kapitelbloecke, type Kapiteltext } from "@/lib/bibliothekKapitel";
+import { DATENBLOECKE, genannteBilder, kapitelKennungen, kapitelMaengel, kapitelbloecke, type Kapiteltext } from "@/lib/bibliothekKapitel";
 import { rechnerAbtrennen } from "@/lib/laengenmasse";
 import { rechnerLesen } from "@/lib/laengenmasseLesen";
 
@@ -373,7 +373,7 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
       const weg = genannt.pfade.filter((p) => (istModell(p) ? imOrdner && !imOrdner.has(p) : bilder && !bilder.has(p)));
       if (weg.length) melden(e, `${weg.join(", ")}: liegt nicht im Ordner bilder/.`);
       kapitelMaengel(bloecke, data).forEach((m) => melden(e, m));
-      const funde = kapitelKennungen(e.text, { figur: data.figur, auslage: data.auslage, liste: data.liste });
+      const funde = kapitelKennungen(e.text, Object.fromEntries(DATENBLOECKE.map((name) => [name, data[name]])));
       fehlend("Karte", "Text", funde.karte, karten, e);
       fehlend("Tafel", "Text", funde.tafel, tafeln, e);
       fehlend("Themenseite", "Text", funde.thema, themen, e);

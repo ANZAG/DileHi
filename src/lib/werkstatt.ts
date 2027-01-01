@@ -148,6 +148,13 @@ export function wortlaut(block: Kapitelblock): string {
       case "figur": return "Figur zum Ankleiden";
       case "auslage": return "Auslage";
       case "liste": return "Liste zum Abhaken";
+      case "modelle": return "3D-Modelle";
+      case "blaetter": return "Zeichenblätter";
+      case "stellen": return `Bild mit Stellen: ${block.stellen.map((s) => s.name).join(" | ")}`;
+      case "stufen": return `Stufen: ${block.stufen.flat().map((s) => s.name).join(" | ")}`;
+      case "anzahl": return `Anzahl: ${block.zeilen.map((z) => z.name).join(" | ")}`;
+      case "kette": return `Kette: ${block.glieder.map((g) => g.name).join(" | ")}`;
+      case "spalten": return `Spalten: ${block.spalten.join(" | ")}`;
     }
   })();
   return text.replace(/\s+/g, " ").trim().slice(0, STELLE_LAENGE);

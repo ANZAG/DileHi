@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { Check, X } from "lucide-react";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useBildAdresse } from "@/hooks/useBibliothek";
+import { gleitend } from "@/neu/hooks/useNaehe";
 import { URTEIL, type Auslagedaten, type Auslagestueck, type Listenzeile } from "@/lib/bibliothekKapitel";
 
 /** Was jemand von der Liste schon hat; Auslage und Liste teilen es sich. */
@@ -20,6 +22,9 @@ interface AuslageProps {
   /** Zieht die Figur bis zu diesem Stück an; fehlt, wenn das Kapitel keine Figur hat. */
   zeigeAmModell?: (stueck: string) => void;
 }
+
+/** So viele Stücke legen sich nacheinander hin; alle späteren zusammen mit dem letzten, sonst läge der Tisch zu lange halb leer. */
+const HINTEREINANDER = 20;
 
 const lage = ([x, y, breit, dreh]: Auslagestueck["breit"], hoehe: number, vor: string) => ({
   [`--${vor}x`]: `${x / 10}%`, [`--${vor}y`]: `${(y / hoehe) * 100}%`, [`--${vor}b`]: `${breit / 10}%`, [`--${vor}w`]: `${dreh}deg`,
@@ -43,7 +48,7 @@ export function Auslage({ auslage, liste, haken, nummern, zeigeAmModell }: Ausla
         className={`flaeche-tisch ${offen ? "wahl" : ""}`}
         style={{ "--breit": `1000 / ${auslage.hoehe.breit}`, "--schmal": `1000 / ${auslage.hoehe.schmal}` } as React.CSSProperties}
       >
-        {auslage.stuecke.map((s) => {
+        {auslage.stuecke.map((s, i) => {
           const name = zeile(s)?.name;
           const da = !!name && haken.hat(name);
           return (
@@ -52,7 +57,7 @@ export function Auslage({ auslage, liste, haken, nummern, zeigeAmModell }: Ausla
               type="button"
               aria-pressed={s.id === offen}
               aria-label={da ? `${s.name}, hast du schon` : s.name}
-              style={{ ...lage(s.breit, auslage.hoehe.breit, ""), ...lage(s.schmal, auslage.hoehe.schmal, "s") } as React.CSSProperties}
+              style={{ ...lage(s.breit, auslage.hoehe.breit, ""), ...lage(s.schmal, auslage.hoehe.schmal, "s"), "--i": Math.min(i, HINTEREINANDER) } as React.CSSProperties}
               onClick={() => setOffen(s.id === offen ? null : s.id)}
             >
               <Stueckbild pfad={s.bild} />
@@ -92,7 +97,7 @@ function Schild({ stueck, zeile, haken, nummern, schliesse, zeigeAmModell, links
     const hoehe = schild.current?.offsetHeight ?? 0;
     const knopf = schild.current?.closest(".tisch")?.querySelector("[aria-pressed=true]");
     const zuviel = (knopf?.getBoundingClientRect().bottom ?? 0) + 30 - (innerHeight - hoehe - 90);
-    if (innerWidth <= 760 && zuviel > 0) scrollBy({ top: zuviel, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    if (innerWidth <= 760 && zuviel > 0) scrollBy({ top: zuviel, behavior: gleitend() });
   }, []);
   return (
     <div ref={schild} className={`schild ${links ? "links" : ""}`} role="status">
@@ -114,7 +119,7 @@ export function Packliste({ liste, haken, zeigeAmModell }: Pick<AuslageProps, "l
   return (
     <div className="packliste">
       <p className="stand" aria-live="polite">
-        {da ? `${da} von ${liste.length} hast du schon.` : `${liste.length} Dinge. Hake ab, was du hast.`}
+        {da ? `${da} von ${liste.length} hast du schon.` : `0 von ${liste.length} hast du schon.`}
         {da > 0 && <button type="button" className="weg" onClick={haken.vergiss}>Alle Haken entfernen</button>}
       </p>
       <ul>
@@ -124,6 +129,7 @@ export function Packliste({ liste, haken, zeigeAmModell }: Pick<AuslageProps, "l
               <Checkbox checked={haken.hat(z.name)} onCheckedChange={(an) => haken.setze(z.name, an === true)} />
               <span><b>{z.name}</b>{z.text && <small>{z.text}</small>}</span>
             </label>
+            {z.ziel && <Link className="weg" to={z.ziel} aria-label={`${z.name}: im Text nachlesen`}>Nachlesen</Link>}
             {z.figur && zeigeAmModell && <button type="button" className="weg" aria-label={`${z.name} am Modell ansehen`} onClick={() => zeigeAmModell(z.figur!)}>Ansehen</button>}
           </li>
         ))}

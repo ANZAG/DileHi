@@ -1,5 +1,5 @@
 import {
-  Box3, DirectionalLight, LoadingManager, Material, MathUtils, Mesh, NeutralToneMapping, PMREMGenerator, PerspectiveCamera,
+  Box3, DirectionalLight, LineSegments, LoadingManager, Material, MathUtils, Mesh, NeutralToneMapping, PMREMGenerator, PerspectiveCamera,
   Scene, Sphere, Texture, Vector3, WebGLRenderer, type Object3D, type WebGLRenderTarget,
 } from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -44,7 +44,7 @@ export function nurEingebettetes(): LoadingManager {
 /** Gibt Formen, Texturen und Materialien eines Objekts und seiner Teile frei. */
 export function freigeben(objekt: Object3D) {
   objekt.traverse((teil) => {
-    if (!(teil instanceof Mesh)) return;
+    if (!(teil instanceof Mesh || teil instanceof LineSegments)) return;
     teil.geometry.dispose();
     for (const material of [teil.material].flat() as Material[]) {
       for (const wert of Object.values(material)) if (wert instanceof Texture) wert.dispose();
