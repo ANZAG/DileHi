@@ -13,7 +13,7 @@
 .menue .heim .name{height:27px;margin:0 6px 0 11px}
 .menue .heim span.name{font-size:17px;line-height:27px}
 /* Kurz oberhalb der ausgeklappten Zeile und auf sehr schmalen Handys fehlt der Platz für den Namen. */
-@media (min-width:1001px) and (max-width:1140px),(max-width:379px){.menue .heim .name{display:none}}
+@media (min-width:1001px) and (max-width:1140px),(max-width:379px){.menue .heim img+.name{display:none}}
 @media (max-width:480px){.menue .heim .name{height:24px;margin:0 0 0 9px}}
 .menue .links{display:flex;align-items:center;margin-left:16px}
 .menue .konto{display:flex;align-items:center;white-space:normal}
@@ -30,6 +30,10 @@
 
 @media (max-width:1000px){
   .menue{left:16px;right:16px;transform:none;flex-wrap:wrap;border-radius:28px}
+  /* Nur das ausgeklappte Menü darf in eine zweite Zeile. Ein langer Name wird gekürzt, statt den Knopf „Menü“ nach unten zu schieben. */
+  .menue .heim{flex:1 1 0;min-width:0}
+  .menue .heim img{flex:none}
+  .menue .heim span.name{min-width:0;overflow:hidden;text-overflow:ellipsis}
   .menue .konto{margin-left:auto}
   /* Die Liste der Benachrichtigungen richtet sich hier an der ganzen Leiste aus, sonst ragt sie links aus dem Bild. */
   .menue .konto>div{position:static}

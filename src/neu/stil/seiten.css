@@ -408,7 +408,7 @@ html:has(.bib-platz.im-band){scroll-padding-top:0}
 .vertretung li small{display:block;font-size:15px;line-height:1.4;color:#5a584f}
 .vertretung li>span:last-child{text-align:right}
 .vertretung li.fehlt b{font-weight:500;color:#5a584f}
-.vertretung select{appearance:none;width:100%;padding:0 40px 0 18px;border:0;background:#f5f4f1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23121212' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat;font-size:16px;text-overflow:ellipsis}
+.vertretung select{appearance:none;width:100%;padding:0 40px 0 18px;border:1px solid #cfccc3;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23121212' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat;font-size:16px;text-overflow:ellipsis}
 .vertretung li.fehlt select{border-color:transparent;background-color:#fff2cf;font-weight:600}
 .vertretung .mehr{display:flex;align-items:center;justify-content:space-between;min-height:64px;font-size:17px;font-weight:600;text-align:left}
 .vertretung .mehr::after{content:"+";font-size:26px;font-weight:400;line-height:1}
@@ -513,7 +513,7 @@ body:has(.verw) [role=alertdialog]{width:calc(100% - 2rem)}
 .verw .knopf:disabled,.vollmacht .knopf:disabled{opacity:.4}
 .seite .schritt.still{color:var(--leise)}
 .seite .schritt.still b{font-weight:500}
-.seite .schritt select{flex:none;width:230px;min-height:48px;padding:0 40px 0 18px;border:0;border-radius:99px;background-color:#f5f4f1;font-size:17px}
+.seite .schritt select{flex:none;width:230px;min-height:48px;padding:0 40px 0 18px;border:1px solid #cfccc3;border-radius:99px;font-size:17px}
 .seite .schritt.stimmpunkt:has(+.stimmzettel){border-bottom:0}
 .seite .stimmzettel{display:grid;gap:12px;padding:0 0 24px 38px;border-bottom:1px solid var(--linie)}
 .seite .stimmzettel p{margin:0;font-size:17px}
@@ -1223,7 +1223,7 @@ button.angabe>svg{overflow:visible}
 /* Mailvorlagen */
 .verw .vorlagen .aufklapper>button{grid-template-columns:minmax(220px,.6fr) minmax(0,1fr) auto}
 .vorlagen .aufklapper>div{max-width:760px}
-.vorlagen :is(input,textarea):not(.ProseMirror *){width:100%;min-height:48px;padding:0 20px;border:0;border-radius:99px;background:#f5f4f1;font-size:17px}
+.vorlagen :is(input,textarea):not(.ProseMirror *){width:100%;min-height:48px;padding:0 20px;border:1px solid #cfc9ba;border-radius:99px;background:#fff;font-size:17px}
 .vorlagen textarea{padding:14px 20px!important;border-radius:24px!important}
 .vorlagen label small{display:block;margin:6px 0 0 20px;font-size:15px;color:var(--leise)}
 .mailtext .ProseMirror{min-height:180px;font-size:17px}.mailtext .ProseMirror p{font-size:17px}

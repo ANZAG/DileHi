@@ -11,6 +11,11 @@ import { useSiteMenuInSprache } from "@/hooks/useSiteMenuInSprache";
 import { useSprache } from "@/hooks/useSprache";
 import { zielFenster } from "@/lib/zielFenster";
 
+/** Steht schon in der Fußzeile jeder Seite. */
+const KONTAKT = "/kontakt";
+/** Mitglieder fragen den eigenen Verein nicht an; für sie steht der Punkt nur im ausgeklappten Menü. */
+const ANFRAGE = "/fuer-veranstalter";
+
 /**
  * Die schwebende Menüleiste aus Milchglas.
  *
@@ -22,19 +27,21 @@ export default function Kopfleiste() {
   const ort = useLocation();
   const { user, loading } = useAuth();
   const gast = !user && !loading;
-  const { org_name, org_short_name, logoUrl, schriftzugUrl } = useBranding();
+  const { org_name, org_short_name, zeichenUrl, schriftzugUrl } = useBranding();
   const { sprache, t, pfad } = useSprache();
-  const eintraege = useSiteMenuInSprache("header").filter((e) => e.path !== pfad("/"));
+  const eintraege = useSiteMenuInSprache("header").filter((e) => e.path !== pfad("/") && e.path !== pfad(KONTAKT));
+  const fuerGaeste = (e: MenuEintrag) => e.path === pfad(ANFRAGE);
   const [offen, setOffen] = useState(false);
 
   useEffect(() => setOffen(false), [ort.pathname]);
   useEscape(offen, () => setOffen(false));
 
-  const verweis = (e: MenuEintrag) => (
+  const verweis = (e: MenuEintrag, klasse?: string) => (
     <Link
       key={e.path}
       to={e.path}
       {...zielFenster(e)}
+      className={klasse}
       aria-current={ort.pathname === e.path ? "page" : undefined}
       onClick={() => setOffen(false)}
     >
@@ -45,11 +52,11 @@ export default function Kopfleiste() {
   return (
     <header lang={sprache} className={`menue glas ${offen ? "offen" : ""}`}>
       <Link to={pfad("/")} className="heim" aria-label={`${org_name}, ${t.startseite}`}>
-        {logoUrl ? <img src={logoUrl} alt="" /> : org_short_name}
-        {logoUrl && (schriftzugUrl ? <img src={schriftzugUrl} alt="" className="name" /> : <span className="name">{org_short_name}</span>)}
+        {zeichenUrl && <img src={zeichenUrl} alt="" />}
+        {schriftzugUrl ? <img src={schriftzugUrl} alt="" className="name" /> : <span className="name">{org_short_name}</span>}
       </Link>
       <nav id="hauptmenue" className="links" aria-label={t.hauptmenue}>
-        {eintraege.map((e) => (e.children ? <NavGruppe key={e.path} eintrag={e} /> : verweis(e)))}
+        {eintraege.filter((e) => !fuerGaeste(e)).map((e) => (e.children ? <NavGruppe key={e.path} eintrag={e} /> : verweis(e)))}
         <Link
           to={gast ? "/login" : "/intern"}
           aria-current={ort.pathname.startsWith("/intern") ? "true" : undefined}
@@ -57,6 +64,7 @@ export default function Kopfleiste() {
         >
           {t.mitglieder}
         </Link>
+        {eintraege.filter(fuerGaeste).map((e) => verweis(e, gast ? undefined : "nur-klein"))}
       </nav>
       <div className="konto">
         {!gast && <NotificationBell />}

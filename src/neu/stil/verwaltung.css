@@ -9,7 +9,7 @@
 .verw .inhalt>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;margin-bottom:32px}
 .verw .inhalt>header>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
 .verw .inhalt>header>div button{min-height:44px;font-size:15px;color:var(--ink);border-radius:99px;transform:translateY(5px)}
-.verw:where(:not(.baukasten)) form:where([role=search]){display:flex;align-items:center;gap:12px;flex:0 1 340px;height:52px;padding:0 20px;border-radius:99px;background:#f5f4f1;transition:box-shadow .2s}
+.verw:where(:not(.baukasten)) form:where([role=search]){display:flex;align-items:center;gap:12px;flex:0 1 340px;height:52px;padding:0 20px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px rgba(18,18,18,.16);transition:box-shadow .2s}
 .verw:where(:not(.baukasten)) form:where([role=search]):focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 .verw:where(:not(.baukasten)) form:where([role=search]) input{flex:1;min-width:0;height:100%;background:none;font-size:17px;outline:none}
 .verw:where(:not(.baukasten)) form:where([role=search]) input::placeholder{color:var(--leise)}
@@ -121,7 +121,7 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16
 .mitglieder .umschalter button{padding:0 20px;border-radius:99px;font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
 .mitglieder .umschalter span{margin-left:3px;font-variant-numeric:tabular-nums}
 .mitglieder .umschalter [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
-.mitglieder .suche{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:48px;padding:0 18px;border-radius:99px;background:#f5f4f1}
+.mitglieder .suche{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:48px;padding:0 18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(18,18,18,.2)}
 .mitglieder .suche:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
 .mitglieder .suche svg{flex:none;width:20px;height:20px}
 .verw .mitglieder .suche input{flex:1;min-width:0;min-height:0;height:100%;border-radius:0;background:none;outline:none}
@@ -194,8 +194,6 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) .p-0\.5:is(.inline-flex,.flex).rounded-md.border>button[aria-pressed=true]{background:#121212;color:#fff}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) pre{border-radius:16px;background:#fff}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) :is(.border-amber-500\/40,[class*="border-amber"],[class*="border-zustand-warnung"]).border{border:0!important;background:#fff3d1!important;color:#121212}
-/* Felder sind überall weich getönt und ohne Rahmen; auf getönten Flächen sind sie weiß. */
-:where(.verw .flaeche,body:has(.verw) :is([role=dialog],[role=alertdialog])) :where(input,textarea,select,[role=combobox]):is(.border,.border-input){border-color:transparent;background-color:#f5f4f1}
 @media(max-width:640px){
   .verw .flaeche:is(.b-kategorien,.b-menue,.b-module,.b-profilfelder) li .flex-1:is(.basis-full,.sm\:basis-auto){flex-basis:0}
 }

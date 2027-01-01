@@ -16,7 +16,10 @@ const QUELLENFARBEN = ["#3d4640", "#7a2c2c", "#9c5436", "#2c4a8a", "#5f5446", "#
 /** So viele Quellen passen nebeneinander, ohne dass die Rücken unlesbar schmal werden. */
 const QUELLEN_IM_REGAL = 16;
 
-const streuung = (text: string) => [...text].reduce((n, z) => (n * 31 + z.charCodeAt(0)) % 9973, 7);
+const streuung = (text: string, faktor = 31, start = 7) => [...text].reduce((n, z) => (n * faktor + z.charCodeAt(0)) % 9973, start);
+
+/** Faktor und Startwert, mit denen die Einbände zur Zeit ihrer Bände passen, etwa Feldgrau zum Ersten Weltkrieg. */
+const EINBANDSTREUUNG = [25, 14] as const;
 
 /**
  * Gibt jedem Band einen Einband. Er hängt an der Kennung, damit ein neuer Band
@@ -25,7 +28,7 @@ const streuung = (text: string) => [...text].reduce((n, z) => (n * 31 + z.charCo
 export function einbaende(kennungen: string[]): Map<string, readonly [string, string, string]> {
   const belegt = new Set<number>();
   return new Map([...kennungen].sort().map((id) => {
-    let n = streuung(id) % EINBAENDE.length;
+    let n = streuung(id, ...EINBANDSTREUUNG) % EINBAENDE.length;
     for (let i = 0; i < EINBAENDE.length && belegt.has(n); i++) n = (n + 1) % EINBAENDE.length;
     belegt.add(n);
     return [id, EINBAENDE[n]];
@@ -67,7 +70,7 @@ function Ruecken({ band, farben, dicke, gewaehlt, onWahl }: {
       aria-expanded={gewaehlt}
       aria-label={band.title}
       onClick={onWahl}
-      style={masse({ "--b": `${dicke}px`, "--h": `${322 + (streuung(band.id) % 5) * 7}px`, "--f": farben[0], "--t": farben[1], "--a": farben[2] })}
+      style={masse({ "--breite": `${dicke}px`, "--hoehe": `${322 + (streuung(band.id) % 5) * 7}px`, "--f": farben[0], "--t": farben[1], "--a": farben[2] })}
     >
       <span className="koerper">
         <span className="ruecken"><i /><b>{rueckentitel(band.title)}</b><small>{erstesJahr(band.period)}</small></span>
@@ -86,7 +89,7 @@ function Wege({ band, themen, karten }: { band: Darstellung; themen: number; kar
   return (
     <div className="unter-dem-regal" aria-live="polite">
       <h2>{band.title}</h2>
-      <p>{[band.epoch, band.period, `${themen} ${themen === 1 ? "Thema" : "Themen"}`, `${karten} ${karten === 1 ? "Beleg" : "Belege"}`].filter(Boolean).join(" · ")}</p>
+      <p>{[[band.epoch, band.period].filter(Boolean).join(", "), `${themen} ${themen === 1 ? "Thema" : "Themen"}, ${karten} ${karten === 1 ? "Beleg" : "Belege"}`].filter(Boolean).join(". ")}.</p>
       <div>
         {gelesen && <Link className="knopf" to={`/intern/bibliothek/thema/${gelesen.id}`}>Weiterlesen: {gelesen.title}</Link>}
         <Link className={`knopf ${gelesen ? "still" : ""}`} to={ziel}>{gelesen ? "Von vorn" : "Aufschlagen"}</Link>
@@ -197,7 +200,7 @@ export function Quellenregal() {
                 aria-pressed={i === gewaehlt}
                 aria-label={`${q.title}, ${n} Belegstellen`}
                 onClick={() => setGewaehlt(i)}
-                style={masse({ "--b": `${Math.round(34 + 46 * (n / meist[0].stellen))}px`, "--h": `${196 + (streuung(q.id) % 34)}px`, "--f": farbe, "--t": farbe === "#b9b2a2" ? "#22201b" : "#f4f0e6" })}
+                style={masse({ "--breite": `${Math.round(34 + 46 * (n / meist[0].stellen))}px`, "--hoehe": `${196 + (streuung(q.id) % 34)}px`, "--f": farbe, "--t": farbe === "#b9b2a2" ? "#22201b" : "#f4f0e6" })}
               >
                 <span className="koerper"><span className="ruecken"><b>{rueckentitel(q.title)}</b><small>{n}</small></span></span>
               </button>

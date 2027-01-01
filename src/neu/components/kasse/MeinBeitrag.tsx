@@ -24,9 +24,9 @@ export function MeinBeitrag() {
     const gezahlt = aufCent(gueltig.reduce((summe, z) => summe + Number(z.amount), 0));
     const bezahlt = beitraege.find((b) => b.year === jahr)?.status === "bezahlt" || (gezahlt > 0 && gezahlt >= (satz ?? 0));
     const rest = bezahlt ? 0 : aufCent(Math.max(0, (satz ?? 0) - gezahlt));
-    const einzeln = gueltig.map((z) => `${euroKurz(Number(z.amount))} am ${nachMuster(z.paid_at, "d. M. yyyy")}`).join(", ");
+    const einzeln = gueltig.map((z) => `${euroKurz(Number(z.amount))} am ${nachMuster(z.paid_at, "d.\u00a0M.\u00a0yyyy")}`).join(", ");
     const text = rest > 0 ? (einzeln ? `Noch offen. Bezahlt: ${einzeln}` : "Noch zu zahlen")
-      : gueltig.length === 1 ? `Bezahlt am ${nachMuster(gueltig[0].paid_at, "d. M. yyyy")}`
+      : gueltig.length === 1 ? `Bezahlt am ${nachMuster(gueltig[0].paid_at, "d.\u00a0M.\u00a0yyyy")}`
         : einzeln ? `Bezahlt: ${einzeln}`
           : bezahlt ? "Bezahlt"
             : satz === null ? "Der Beitrag steht noch nicht fest" : "Kein Beitrag";

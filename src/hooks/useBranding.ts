@@ -16,8 +16,12 @@ export interface Branding {
   org_name: string;
   org_short_name: string;
   org_tagline: string | null;
+  /** Claim in der Fußzeile des Mitgliederbereichs; ohne ihn steht dort der Untertitel. */
+  org_claim?: string | null;
   logo_path: string | null;
-  /** Der Vereinsname als gezeichneter Schriftzug; ohne ihn steht in der Kopfleiste nur das Logo. */
+  /** Kleines Zeichen für die Kopfleiste; ohne es steht dort das Logo. */
+  emblem_path?: string | null;
+  /** Der Vereinsname als gezeichneter Schriftzug; ohne ihn steht in der Kopfleiste die Kurzform als Text. */
   wordmark_path?: string | null;
   favicon_path: string | null;
   /** Steht das Logo neben dem Vereinsnamen in der Kopfzeile? */
@@ -135,6 +139,7 @@ export function useBranding() {
   return {
     ...branding,
     logoUrl: oeffentlicheAdresse(branding.logo_path),
+    zeichenUrl: oeffentlicheAdresse(branding.emblem_path ?? branding.logo_path),
     schriftzugUrl: oeffentlicheAdresse(branding.wordmark_path ?? null),
     faviconUrl: oeffentlicheAdresse(branding.favicon_path),
     // Das Bild, das bei einem geteilten Link erscheint. Ohne Eintrag keines –

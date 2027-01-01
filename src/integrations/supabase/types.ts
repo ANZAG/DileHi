@@ -190,6 +190,7 @@ export type Database = {
           exemption_notice_date: string | null
           exemption_notice_kind: string | null
           exemption_notice_period: string | null
+          emblem_path: string | null
           favicon_path: string | null
           fees_deductible: boolean
           file_storage: string
@@ -208,6 +209,7 @@ export type Database = {
           mail_from_name: string | null
           mail_reply_to: string | null
           mail_transport: string
+          org_claim: string | null
           org_city: string | null
           org_country: string
           org_email: string | null
@@ -239,6 +241,7 @@ export type Database = {
           vat_id: string | null
           volunteer_allowance: number
           website_url: string | null
+          wordmark_path: string | null
         }
         Insert: {
           bank_bic?: string | null
@@ -257,6 +260,7 @@ export type Database = {
           exemption_notice_date?: string | null
           exemption_notice_kind?: string | null
           exemption_notice_period?: string | null
+          emblem_path?: string | null
           favicon_path?: string | null
           fees_deductible?: boolean
           file_storage?: string
@@ -275,6 +279,7 @@ export type Database = {
           mail_from_name?: string | null
           mail_reply_to?: string | null
           mail_transport?: string
+          org_claim?: string | null
           org_city?: string | null
           org_country?: string
           org_email?: string | null
@@ -306,6 +311,7 @@ export type Database = {
           vat_id?: string | null
           volunteer_allowance?: number
           website_url?: string | null
+          wordmark_path?: string | null
         }
         Update: {
           bank_bic?: string | null
@@ -324,6 +330,7 @@ export type Database = {
           exemption_notice_date?: string | null
           exemption_notice_kind?: string | null
           exemption_notice_period?: string | null
+          emblem_path?: string | null
           favicon_path?: string | null
           fees_deductible?: boolean
           file_storage?: string
@@ -342,6 +349,7 @@ export type Database = {
           mail_from_name?: string | null
           mail_reply_to?: string | null
           mail_transport?: string
+          org_claim?: string | null
           org_city?: string | null
           org_country?: string
           org_email?: string | null
@@ -373,6 +381,7 @@ export type Database = {
           vat_id?: string | null
           volunteer_allowance?: number
           website_url?: string | null
+          wordmark_path?: string | null
         }
         Relationships: [
           {
@@ -5143,6 +5152,7 @@ export type Database = {
           color_muted: string
           color_primary: string
           color_surface: string
+          emblem_path: string
           favicon_path: string
           font_body: string
           font_headings: string
@@ -5152,6 +5162,7 @@ export type Database = {
           hosting_provider: string
           logo_in_header: boolean
           logo_path: string
+          org_claim: string
           org_city: string
           org_country: string
           org_email: string
@@ -5172,6 +5183,7 @@ export type Database = {
           statutes_link: boolean
           vat_id: string
           website_url: string
+          wordmark_path: string
         }[]
       }
       public_contribution_settings: {

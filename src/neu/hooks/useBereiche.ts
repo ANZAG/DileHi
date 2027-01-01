@@ -114,8 +114,8 @@ export function useBereiche(): Bereich[] {
   const { hasPermission } = useAuth();
   const { data: module } = useModule();
   return onlyActive(BEREICHE, module)
-    // Der eigene Beitrag steht im Kontomenü; die Kasse braucht nur, wer sie führt.
-    .filter((b) => b.module !== "contributions" || hasPermission("contributions.manage"));
+    // Der eigene Beitrag steht im Kontomenü; die Kasse steht hier nur für jemanden, der sie ohne Zugang zur Verwaltung führt.
+    .filter((b) => b.module !== "contributions" || (hasPermission("contributions.manage") && !hasPermission("admin.access")));
 }
 
 /** Ob alle Bereiche auf einmal in die Leiste passen, sodass es nichts aufzuklappen gibt. */

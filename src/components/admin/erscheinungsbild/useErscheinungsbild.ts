@@ -28,9 +28,9 @@ export type Erscheinungsbild = Omit<ReturnType<typeof useErscheinungsbild>, "ent
  * schriebe er dort veraltete Werte zurück.
  */
 const FELDER: (keyof Einstellungen)[] = [
-  "org_name", "org_short_name", "org_tagline",
+  "org_name", "org_short_name", "org_tagline", "org_claim",
   "org_street", "org_zip", "org_city", "org_email", "org_phone", "website_url",
-  "logo_path", "favicon_path", "logo_in_header",
+  "logo_path", "emblem_path", "wordmark_path", "favicon_path", "logo_in_header",
   "color_primary", "color_surface", "color_dark", "color_muted", "color_accent_text",
   "font_headings", "font_body",
   "seo_description",
@@ -43,6 +43,15 @@ const FELDER: (keyof Einstellungen)[] = [
   "bank_recipient", "bank_iban", "bank_bic",
 ];
 
+/** Die Bilder dieser Maske: wo der Pfad steht und wie die Erfolgsmeldung das Bild nennt. */
+const BILDER = {
+  logo: { spalte: "logo_path", name: "Logo" },
+  zeichen: { spalte: "emblem_path", name: "Zeichen" },
+  schriftzug: { spalte: "wordmark_path", name: "Schriftzug" },
+  favicon: { spalte: "favicon_path", name: "Symbol" },
+} as const;
+type Bildart = keyof typeof BILDER;
+
 /** Zustand und Speichern der Seite „Vereinsangaben und Erscheinungsbild“. */
 export function useErscheinungsbild() {
   const { hasPermission } = useAuth();
@@ -54,7 +63,7 @@ export function useErscheinungsbild() {
   const marke = useBranding();
   const queryClient = useQueryClient();
   const [entwurf, setEntwurf] = useState<Einstellungen | null>(null);
-  const [laedtBild, setLaedtBild] = useState<"logo" | "favicon" | null>(null);
+  const [laedtBild, setLaedtBild] = useState<Bildart | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: einstellungSchluessel.vereinsangaben(),
@@ -110,7 +119,7 @@ export function useErscheinungsbild() {
     meta: { fehler: "Nicht gespeichert" },
   });
 
-  const bildHochladen = async (art: "logo" | "favicon", datei: File | undefined) => {
+  const bildHochladen = async (art: Bildart, datei: File | undefined) => {
     if (!datei || !entwurf) return;
     setLaedtBild(art);
     try {
@@ -120,17 +129,17 @@ export function useErscheinungsbild() {
       const pfad = `branding/${art}-${Date.now()}_${sichererName(datei.name)}`;
       await legeDateiAb("gallery", pfad, datei);
 
-      const spalte = art === "logo" ? "logo_path" : "favicon_path";
+      const { spalte, name } = BILDER[art];
       setEntwurf({ ...entwurf, [spalte]: pfad });
 
       // Sofort sichern: Ein Hochladen wirkt abgeschlossen, und ohne
       // „Speichern“ läge die Datei sonst verweislos im Speicher. Nur diese
       // eine Spalte, damit andere offene Änderungen unberührt bleiben.
-      await aendereEinstellungen(art === "logo" ? { logo_path: pfad } : { favicon_path: pfad });
+      await aendereEinstellungen({ [spalte]: pfad });
 
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.vereinsangaben() });
       queryClient.invalidateQueries({ queryKey: einstellungSchluessel.erscheinungsbild() });
-      toast({ title: art === "logo" ? "Logo gespeichert" : "Symbol gespeichert" });
+      toast({ title: `${name} gespeichert` });
     } catch (err) {
       toast({
         title: "Hochladen fehlgeschlagen",
@@ -143,12 +152,12 @@ export function useErscheinungsbild() {
   };
 
   /** Entfernen wirkt sofort – aus demselben Grund wie das Hochladen. */
-  const bildEntfernen = async (art: "logo" | "favicon") => {
+  const bildEntfernen = async (art: Bildart) => {
     if (!entwurf) return;
-    const spalte = art === "logo" ? "logo_path" : "favicon_path";
+    const { spalte } = BILDER[art];
     setEntwurf({ ...entwurf, [spalte]: null });
     try {
-      await aendereEinstellungen(art === "logo" ? { logo_path: null } : { favicon_path: null });
+      await aendereEinstellungen({ [spalte]: null });
     } catch (err) {
       toast({ title: "Nicht entfernt", description: (err as Error).message, variant: "destructive" });
       return;

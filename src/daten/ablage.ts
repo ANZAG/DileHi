@@ -76,6 +76,11 @@ export async function ladeDatei(ablage: Ablage, pfad: string): Promise<Blob> {
   return data;
 }
 
-/** Die dauerhafte Adresse eines Bildes in der öffentlichen Galerie. */
+/**
+ * Die dauerhafte Adresse eines Bildes in der öffentlichen Galerie.
+ *
+ * Ein Pfad mit führendem Schrägstrich meint eine Datei, die mit der Website
+ * ausgeliefert wird, und bleibt, wie er ist.
+ */
 export const galerieAdresse = (pfad: string): string =>
-  supabase.storage.from("gallery").getPublicUrl(pfad).data.publicUrl;
+  pfad.startsWith("/") ? pfad : supabase.storage.from("gallery").getPublicUrl(pfad).data.publicUrl;
