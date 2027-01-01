@@ -39,6 +39,10 @@ bediene("notify-digest", async (req) => {
     if (error) console.error(`${erinnerung}:`, error.message);
   }
 
+  // Hängt an diesem Lauf, weil er der einzige tägliche ist, den jede Installation hat.
+  const { error: loeschfehler } = await admin.rpc("delete_expired_contact_messages");
+  if (loeschfehler) console.error("delete_expired_contact_messages:", loeschfehler.message);
+
   const { data: digests, error } = await admin.rpc("pending_digests");
   if (error) throw error;
 
@@ -92,6 +96,10 @@ bediene("notify-digest", async (req) => {
       }
     }
   });
+
+  // Die Frist ist in der Datenschutzerklärung zugesagt: Bleibt das Löschen aus,
+  // soll der Lauf sichtbar scheitern – aber erst, wenn die Mails draußen sind.
+  if (loeschfehler) throw loeschfehler;
 
   return json({ empfaenger: rows.length, versendet: sent, fehler: failed });
 });

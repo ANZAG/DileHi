@@ -107,7 +107,8 @@ const ContactMessages = () => {
       <p className="text-sm text-muted-foreground max-w-prose">
         Was über das Kontaktformular der Website hereinkommt. Antworten kannst du
         direkt hier – die Mail geht dann im Namen {woerter.organisationGenitiv} raus, nicht von
-        deiner eigenen Adresse.
+        deiner eigenen Adresse. Zwölf Monate nach der letzten Antwort oder dem Abhaken
+        werden Anfragen von selbst gelöscht.
       </p>
 
       {contactMessages.map((msg) => {

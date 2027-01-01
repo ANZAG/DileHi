@@ -142,7 +142,12 @@ export default function ContactMessages() {
           <button type="button" aria-expanded={archiv} onClick={() => setArchiv(!archiv)}>
             <b>Erledigt</b>{!archiv && <small>{erledigt.length === 1 ? "1 Anfrage" : `${erledigt.length} Anfragen`}</small>}{archiv ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
           </button>
-          {archiv && <div className="anfragenliste">{erledigt.map(zeile)}</div>}
+          {archiv && (
+            <>
+              <p className="erklaert">Zwölf Monate nach der letzten Antwort oder dem Abhaken werden Anfragen von selbst gelöscht.</p>
+              <div className="anfragenliste">{erledigt.map(zeile)}</div>
+            </>
+          )}
         </section>
       )}
     </div>

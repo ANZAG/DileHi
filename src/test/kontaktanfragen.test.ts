@@ -47,3 +47,47 @@ describe("Eine Anfrage abhaken", () => {
     await abfragenAls(db, null, "insert into public.contact_messages (name, email, message) values ('A', 'a@example.org', 'x')");
   });
 });
+
+describe("Nach zwölf Monaten löschen", () => {
+  let db: PGlite;
+  const MITGLIED = "e6e6e6e6-0000-4000-8000-000000000003";
+
+  /** Legt eine alte Anfrage an; die Angaben sagen, vor wie vielen Monaten sie abgehakt und beantwortet wurde. */
+  async function anfrage(name: string, { abgehakt, beantwortet = [] }: { abgehakt?: number; beantwortet?: number[] }) {
+    const { rows } = await db.query<{ id: string }>(
+      `insert into public.contact_messages (name, email, message, created_at, done_at)
+       values ($1, 'otto@example.org', 'Guten Tag', now() - interval '5 years', now() - make_interval(months => $2::int)) returning id`, [name, abgehakt ?? null]);
+    for (const monate of beantwortet) {
+      await db.query("insert into public.contact_replies (contact_message_id, replied_by, message, created_at) values ($1, $2, 'Gern', now() - make_interval(months => $3::int))", [rows[0].id, MITGLIED, monate]);
+    }
+  }
+
+  beforeAll(async () => {
+    db = await installation();
+    await kontoAnlegen(db, MITGLIED, null);
+    await db.query("delete from public.contact_messages");
+  }, 60_000);
+
+  it("trifft nur, was seit einem Jahr erledigt ist", async () => {
+    await anfrage("lange abgehakt", { abgehakt: 13 });
+    await anfrage("lange beantwortet", { beantwortet: [20, 13] });
+    await anfrage("wartet seit Jahren", {});
+    await anfrage("vor elf Monaten abgehakt", { abgehakt: 11 });
+    await anfrage("neulich noch einmal beantwortet", { beantwortet: [20, 2] });
+    await anfrage("nach der Antwort abgehakt", { abgehakt: 3, beantwortet: [14] });
+
+    expect((await db.query("select public.delete_expired_contact_messages() as anzahl")).rows).toEqual([{ anzahl: 2 }]);
+    const { rows } = await db.query<{ name: string }>("select name from public.contact_messages order by name");
+    expect(rows.map((r) => r.name)).toEqual(["nach der Antwort abgehakt", "neulich noch einmal beantwortet", "vor elf Monaten abgehakt", "wartet seit Jahren"]);
+    expect((await db.query("select count(*)::int as anzahl from public.contact_replies")).rows).toEqual([{ anzahl: 3 }]);
+  });
+
+  it("lässt sich nicht von Mitgliedern auslösen", async () => {
+    await expect(abfragenAls(db, MITGLIED, "select public.delete_expired_contact_messages()")).rejects.toThrow(/permission denied/);
+  });
+
+  it("steht in der Datenschutzerklärung", async () => {
+    const { rows } = await db.query<{ content: string }>("select content::text from public.site_pages where slug = 'datenschutz'");
+    expect(rows[0].content.match(/zwölf Monate nach unserer letzten Antwort/g)).toHaveLength(1);
+  });
+});
