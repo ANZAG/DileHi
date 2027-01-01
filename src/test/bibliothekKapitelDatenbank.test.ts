@@ -27,6 +27,7 @@ const NEUE_ANGABEN = {
   linien: [{ bild: "AAA/karte.webp", ohne: "AAA/karte-ohne.webp", feld: [0, 0, 10, 10], wege: [{ d: "M0 0L9 9", breite: 1 }] }],
   handybilder: { "AAA/karte.webp": "AAA/karte-handy.webp" },
   blaetter: { gruppen: [{ id: "a", name: "A", blaetter: [{ nr: 1, titel: "Eins", schritte: [{ bild: "AAA/blatt.webp", text: "x" }] }] }] },
+  spiele: [{ id: "muehle", name: "Mühle", schritte: [{ titel: "Setzen", text: "Abwechselnd", zuege: ["a1"] }] }],
   modelle: { gruppen: [{ id: "g", name: "G", stuecke: [{ id: "s", name: "S", ansichten: [{ name: "a", modell: "BBB/T1_m1.glb" }, { name: "b", modell: "BBB/T2_m1.glb" }] }] }] },
 };
 

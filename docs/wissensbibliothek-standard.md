@@ -369,6 +369,7 @@ die Quelle) und diese Blöcke, je Zeile ein Eintrag, Felder durch `|` getrennt:
 | ```` ```spalten ```` | kurze Listen, jede mit `#### …` darüber | Listen nebeneinander |
 | ```` ```kette ```` | Name, Text, Teile durch ` / ` getrennt | vom Großen ins Kleine; je Glied ist genau ein Teil mit `**` hervorgehoben und öffnet sich zum nächsten. Eine Zahl hinter einem Teil ist seine Breite |
 | ```` ```figur ````, ```` ```auslage ````, ```` ```liste ````, ```` ```modelle ````, ```` ```blaetter ```` | leer | was in den Kopfdaten unter demselben Namen steht |
+| ```` ```spiel ```` | je Zeile die `id` eines Spiels aus den Kopfdaten (`spiele`) | Anleitung zum Zusehen, Rätsel, Partie am Gerät und Druckblätter; mehrere Zeilen stehen zur Auswahl in einem Kasten |
 
 Ein Bild ist die Kennung einer Bildtafel (`PI21-T27`) oder ein Pfad unter
 `bilder/` (`PI21/mantel.webp`).
@@ -403,6 +404,42 @@ anderer Bände.
 
 **Zeichenblätter** (`blaetter`): `titel`, `text` und `gruppen` mit `blaetter`
 (`nr`, `titel`, `text`, `tafel`, `angaben`, `schritte` aus `bild` und `text`).
+
+**Spiele** (`spiele`): Liste der Anleitungen, auf die der Block `spiel` verweist.
+Jede hat `id`, `name`, `text`, `schritte` und wahlweise
+
+- `regeln`: welches Spiel das Gerät kennt und mitspielt (Namen in
+  `src/lib/spiele/index.ts`). Ohne Angabe gibt es nur die Anleitung.
+- `brett`: nur ohne `regeln` nötig. `muehle-klein`, `muehle`, `alquerque`,
+  `zabel`, `schach`, dazu die freien Flächen `platz` (draußen) und `tisch`.
+  `boden` zeichnet darauf Linien, Ringe, Gruben, Beete und Wörter.
+- `bild`: eine Bildtafel statt eines gezeichneten Bretts, für das ganze Spiel
+  oder einen einzelnen Schritt.
+- `angaben` und `herkunft` (je `name`, `text`), `ziel`, `varianten`, `fragen`
+  (`frage`, `antwort`), `leitung` (Sätze für die Spielleitung), `figuren`
+  (Zugschule beim Schach) und `aufgaben` (Schachrätsel mit `stellung`, `zuege`,
+  `tipp`, `loesung`).
+
+Ein Schritt hat `titel`, `text`, wahlweise `stellung` und `ablauf`. Die
+Schreibweise, Orte heißen auf dem Brett `a1`, auf freien Flächen `20-60` (Abstand
+von links und oben, Fläche 200 breit und 130 hoch):
+
+```yaml
+schritte:
+  - titel: Setzen
+    text: "Setzt abwechselnd einen Stein. (SPIEL-0134)"
+    stellung: "hell: hand x3; dunkel: hand x3"
+    ablauf: ["hell setzt a1 | Hell beginnt.", "dunkel setzt b2"]
+  - titel: Werfen
+    text: "Wirf ihm den Ball zu."
+    stellung: "hell: Mensch=anna 20-60, Ball=ball 26-60; dunkel: Kind=ben 90-60"
+    ablauf: ["ball nach 86-60", "ben nach 100-40, ball nach 96-40"]
+```
+
+Im `ablauf` gelten: `a1 nach a4`, `hell setzt b2`, `c3 weg`, `c3 wartet`,
+`c3 hinaus`, `a8 wird Königin`, `wurf 3 5`, `zeige a1 b2`, `ziele d1`. Mehreres
+zugleich trennt ein Komma, hinter `|` steht ein kurzer Satz. Was sich nicht
+ausführen lässt, meldet das Einlesen mit Spiel und Schritt.
 
 **Figur zum Ankleiden** (`figur`): `modell` (GLB) und `standbild` (gleiche
 Haltung, durchsichtiger Grund; das Modell lädt erst, wenn man in seine Nähe kommt), `koerper`

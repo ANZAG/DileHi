@@ -1,4 +1,3 @@
-import type { Angabe } from "@/lib/bibliothekKapitel";
 import { brettVon, istFlaeche, type Brettart } from "./bretter";
 import { BRETTSPIELE, istBrettspiel, istWuerfelspiel } from "./index";
 import { schachziele } from "./schach";
@@ -57,7 +56,7 @@ export interface Spielanleitung {
   /** Ein Satz, worum es geht. */
   text: string;
   /** Was man braucht, wie viele spielen, wie lange es dauert. */
-  angaben?: Angabe[];
+  angaben?: { name: string; text: string }[];
   /** So gewinnt man. */
   ziel?: string;
   schritte: Spielschritt[];
@@ -67,7 +66,7 @@ export interface Spielanleitung {
   /** Andere Fassungen desselben Spiels; Regeln, die das Gerät kennt, lassen sich auch spielen. */
   varianten?: { name: string; text: string; regeln?: string }[];
   /** Woher die Regeln kommen: Buch, Herausgeber, Deutsche Texte, Wir. */
-  herkunft?: Angabe[];
+  herkunft?: { name: string; text: string }[];
   /** Was Gäste fragen und was man antwortet. */
   fragen?: { frage: string; antwort: string }[];
   /** Für die Spielleitung: womit man beginnt und worauf man achtet. */
@@ -100,17 +99,17 @@ function pruefeOrt(ort: string, brett: Brettart) {
 
 /** Liest eine Stellung wie `hell: a1, b2; dunkel: c3`. */
 export function stellungLesen(text: string, brett: Brettart): Stein[] {
+  const nummer = { hell: 0, dunkel: 0 };
   return teile(text, ";").flatMap((seite) => {
     const [, farbe, liste] = seite.match(/^(hell|dunkel)\s*:\s*(.*)$/s) ?? [];
     if (!farbe) throw new Spielfehler(`Eine Stellung beginnt mit „hell:“ oder „dunkel:“, nicht mit „${seite}“.`);
-    let nummer = 0;
     const arten: readonly string[] = brett === "schach" ? FIGUREN : istFlaeche(brett) ? SACHEN : [];
     return teile(liste, ",").flatMap((eintrag) => {
       const [, art, name, ort, anzahl] = eintrag.match(/^(?:(\p{Lu}\p{L}+)(?:=(\p{Ll}[\p{L}\d]*))?\s+)?(\S+)(?:\s+x(\d+))?$/u) ?? [];
       if (!ort || (arten.length ? !arten.includes(art) : !!art)) throw new Spielfehler(`„${eintrag}“ ist kein Stein mit Ort.`);
       pruefeOrt(ort, brett);
       const was = istFlaeche(brett) ? { sache: art as Sache } : art ? { art: art as Figurenart } : {};
-      return Array.from({ length: Number(anzahl ?? 1) }, (): Stein => ({ id: `${farbe}${++nummer}`, farbe: farbe as Farbe, ort, ...was, ...(name && { name }) }));
+      return Array.from({ length: Number(anzahl ?? 1) }, (): Stein => ({ id: `${farbe}${++nummer[farbe as Farbe]}`, farbe: farbe as Farbe, ort, ...was, ...(name && { name }) }));
     });
   });
 }

@@ -17,7 +17,7 @@ export function Aufgaben({ aufgaben, nummern }: { aufgaben: Spielaufgabe[]; numm
   const spiel = useMemo(() => schachaufgabe(stellungLesen(aufgabe.stellung, "schach"), beginnt), [aufgabe, beginnt]);
   const rest = (gemacht: number) => aufgabe.zuege - gemacht;
   return (
-    <div className="aufgaben">
+    <div className="raetsel">
       <Auswahl name="Aufgabe" className="pillen" eintraege={aufgaben.map((a) => ({ wert: a, text: a.name }))} gewaehlt={aufgabe} waehle={(a) => { setAufgabe(a); setHilfe(null); }} />
       <Text inhalt={aufgabe.text} lesetext nummern={nummern} className="aufgabentext" />
       {hilfe === "loesung" ? <Loesung aufgabe={aufgabe} /> : (

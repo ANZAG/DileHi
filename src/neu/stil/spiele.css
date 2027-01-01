@@ -111,10 +111,10 @@
 .figurenschule .legende{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:15px;color:var(--leise)}
 .figurenschule .legende i{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 1px #8a6100}
 .figurenschule .legende i.blass{margin-left:10px;background:#fff;box-shadow:inset 0 0 0 2px #8a6100}
-.aufgaben{margin-top:24px}
-.buch .aufgaben .aufgabentext{max-width:44em;margin-top:16px;font-size:19px}
-.aufgaben .hilfe{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;margin-top:16px}
-.aufgaben .hilfe p{margin:0;font-size:18px}
+.raetsel{margin-top:24px}
+.buch .raetsel .aufgabentext{max-width:44em;margin-top:16px;font-size:19px}
+.raetsel .hilfe{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;margin-top:16px}
+.raetsel .hilfe p{margin:0;font-size:18px}
 .spielziel{max-width:44em;margin:28px 0 0;font-size:19px;line-height:1.5}
 .spielmehr{margin-top:26px;border-top:1px solid var(--linie)}
 .spielmehr details{border-bottom:1px solid var(--linie)}

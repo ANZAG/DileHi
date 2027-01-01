@@ -2,6 +2,10 @@ import { describe, expect, it } from "vitest";
 import { belegeAlsFussnoten, fuerLesende, hintergrundOhneBeleg } from "@/lib/bibliothek";
 
 describe("belegeAlsFussnoten", () => {
+  it("lässt ein Ausrufezeichen vor dem Beleg kein Bild daraus machen", () => {
+    expect(belegeAlsFussnoten("„Wirf mir her!“ oder: Wirf her! (SPIEL-0250)")).not.toContain("![");
+  });
+
   it("macht aus einer Klammer mit Kartennummern Fußnoten am vorigen Wort", () => {
     expect(belegeAlsFussnoten("gedeckt war der Bedarf 1918 (PI21-0055).")).toBe(
       'gedeckt war der Bedarf 1918[PI21-0055](/intern/bibliothek/karte/PI21-0055 "fussnote").'

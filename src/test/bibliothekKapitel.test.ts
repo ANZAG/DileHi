@@ -59,6 +59,15 @@ describe("Blöcke", () => {
     expect(kapitelbloecke(null)).toEqual([]);
   });
 
+  it("verlangt zu jedem Spiel im Text eine Anleitung und umgekehrt", () => {
+    const spiel = (id: string, name: string) => ({ id, name, text: "", schritte: [{ titel: "", text: "" }] });
+    const bloecke = kapitelbloecke("```spiel\nmuehle\nschach\n```");
+    expect(bloecke).toEqual([{ art: "spiel", spiele: ["muehle", "schach"] }]);
+    expect(kapitelMaengel(bloecke, { spiele: [spiel("muehle", "Mühle"), spiel("schach", "Schach")] })).toEqual([]);
+    expect(kapitelMaengel(bloecke, { spiele: [spiel("muehle", "Mühle"), spiel("ball", "Ball")] }))
+      .toEqual([expect.stringContaining("schach"), expect.stringContaining("Ball steht in den Kopfdaten, aber nicht im Text")]);
+  });
+
   it("macht aus Überschriften lesbare Adressen", () => {
     expect(ankerVon("„Stramme Hunde“ – über Größe")).toBe("stramme-hunde-ueber-groesse");
   });

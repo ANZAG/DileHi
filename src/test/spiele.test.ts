@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BRETTSPIELE, type Brettspielart } from "@/lib/spiele";
+import { anleitungMaengel, bilderfolge, loesungsbilder, stellungLesen, type Spielanleitung } from "@/lib/spiele/anleitung";
 import { brettVon, punktname } from "@/lib/spiele/bretter";
 import { rechnerzug } from "@/lib/spiele/rechner";
 import { schachaufgabe, schachziele } from "@/lib/spiele/schach";
@@ -264,3 +265,42 @@ describe("Würfelspiele", () => {
 });
 
 it("punktname zählt Spalten als Buchstaben und Reihen ab eins", () => expect(punktname(6, 0)).toBe("g1"));
+
+describe("Anleitung", () => {
+  const anleitung = (mehr: Partial<Spielanleitung>): Spielanleitung => ({ id: "x", name: "Ball", text: "", schritte: [{ titel: "", text: "" }], ...mehr });
+
+  it("bewegt auf einer freien Fläche Leute und Dinge bei ihrem Namen", () => {
+    const [[anfang, wurf]] = bilderfolge([{ stellung: "hell: Mensch=anna 20-60, Ball=ball 25-60; dunkel: Kind=ben 80-60", ablauf: ["ball nach 76-60, ben wird Blinder | Ben fängt"] }], "platz");
+    expect(anfang.steine.map((s) => [s.name, s.sache, s.ort])).toEqual([["anna", "Mensch", "20-60"], ["ball", "Ball", "25-60"], ["ben", "Kind", "80-60"]]);
+    expect(wurf.text).toBe("Ben fängt");
+    expect(wurf.steine.find((s) => s.name === "ball")?.ort).toBe("76-60");
+    expect(wurf.steine.find((s) => s.name === "ben")?.sache).toBe("Blinder");
+  });
+
+  it("zählt weiter, wenn eine Farbe zweimal vorkommt, sonst lägen zwei Dinge aufeinander", () => {
+    const ids = stellungLesen("dunkel: Hirsch 10-10; hell: Kind 20-20; dunkel: Kind 30-30", "platz").map((s) => s.id);
+    expect(new Set(ids).size).toBe(3);
+  });
+
+  it("kommt ohne Brett aus, wenn nur gewürfelt wird", () => {
+    expect(bilderfolge([{ ablauf: ["wurf 3 5 6"] }], undefined)[0][1].wurf).toEqual([3, 5, 6]);
+  });
+
+  it("meldet, was nicht geht, mit Namen und Grund", () => {
+    const grund = (mehr: Partial<Spielanleitung>) => anleitungMaengel(anleitung(mehr)).join();
+    const schritt = (stellung: string, ablauf: string[] = []) => [{ titel: "", text: "", stellung, ablauf }];
+    expect(grund({ brett: "platz", schritte: schritt("hell: Drache 20-20") })).toContain("Ball, Schritte: „Drache 20-20“");
+    expect(grund({ brett: "platz", schritte: schritt("hell: Kind=a 20-20", ["b nach 30-30"]) })).toContain("Auf „b“ steht kein Stein");
+    expect(grund({ brett: "muehle", schritte: schritt("hell: z9") })).toContain("gibt es auf diesem Brett nicht");
+    expect(grund({ schritte: [{ titel: "", text: "", ablauf: ["a1 nach a2"] }] })).toContain("braucht ein Brett");
+    expect(grund({ regeln: "halma" })).toContain("kennt das Gerät nicht");
+    expect(grund({ schritte: [] })).toContain("mindestens einen Schritt");
+    expect(grund({ brett: "platz", schritte: schritt("hell: Kind=a 20-20", ["a nach 30-30"]) })).toBe("");
+  });
+
+  it("spielt die Lösung eines Rätsels Zug für Zug vor", () => {
+    const bilder = loesungsbilder({ id: "a", name: "A", text: "", zuege: 1, stellung: "hell: Roch a1; dunkel: König a8", loesung: ["a1 nach b1", "a8 nach a7"] });
+    expect(bilder).toHaveLength(3);
+    expect(bilder[2].steine.map((s) => s.ort).sort()).toEqual(["a7", "b1"]);
+  });
+});
