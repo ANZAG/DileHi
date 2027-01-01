@@ -356,8 +356,9 @@ die Quelle) und diese Blöcke, je Zeile ein Eintrag, Felder durch `|` getrennt:
 | ```` ```meldungen ```` | Wann, Text | kurze Meldungen |
 | ```` ```vergleich ```` | Name, Bild, Text | zwei Bilder mit Schieber, genau zwei Zeilen |
 | ```` ```stellen ```` | zuerst Bild, Unterschrift, Quelle, Vorlesetext; dann je Stelle `x y`, Name, Text | ein Bild mit Nummern zum Antippen; `x y` in Prozent von links und oben |
-| ```` ```stufen ```` | `Name: Text`, mehrere auf einer Stufe durch `\|` getrennt | wer über wem steht; `**Name**` hebt hervor |
+| ```` ```stufen ```` | `Name: Text`, mehrere auf einer Stufe durch `\|` getrennt | wer über wem steht; `**Name**` hebt hervor, `–` hält einen Platz frei, damit die nächste Stufe am Mittleren hängt |
 | ```` ```anzahl ```` | Name, ganze Zahl | so viele Zeichen nebeneinander |
+| ```` ```hinweis ```` | Text | ein kleiner grauer Satz unter einer Zeichnung oder Tabelle |
 | ```` ```spalten ```` | kurze Listen, jede mit `#### …` darüber | Listen nebeneinander |
 | ```` ```kette ```` | Name, Text, Teile durch ` / ` getrennt | vom Großen ins Kleine; je Glied ist genau ein Teil mit `**` hervorgehoben und öffnet sich zum nächsten. Eine Zahl hinter einem Teil ist seine Breite |
 | ```` ```figur ````, ```` ```auslage ````, ```` ```liste ````, ```` ```modelle ````, ```` ```blaetter ```` | leer | was in den Kopfdaten unter demselben Namen steht |
@@ -370,7 +371,8 @@ Ein Bild ist die Kennung einer Bildtafel (`PI21-T27`) oder ein Pfad unter
 | `rand` | am Rand des nächsten Absatzes |
 | `neben` | neben den Listen, die folgen |
 | `frei`, `karte`, `stueck`, `schnitt` | neben Überschrift und Text darüber: freigestelltes Bild, Landkarte, einzelnes Stück, Schnittzeichnung |
-| `schmal`, `klein`, `gross` | schmal, als kleine Zeichnungen, über die volle Breite |
+| `schmal`, `klein`, `gross` | schmal, als kleine Zeichnungen, über die volle Breite. Bei `klein` steht der Name als `**Name**` vor dem Text, das Eigene als `***Name***` farbig |
+| `figuren` | nebeneinander, darunter Name und Merkmale: `**Name** eins / zwei / drei` |
 | `erkennen` | nebeneinander, mit einem hohen Bild am Ende |
 | `wenden` | zum Umdrehen; die fünfte Angabe ist das Bild der Rückseite |
 | `zeilen` zusätzlich | auf dem Handy Bild und Text je Zeile nebeneinander |

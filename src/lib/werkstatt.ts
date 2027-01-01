@@ -1,5 +1,5 @@
 import type { Anmerkung, Antrag, Antragsdatei, Herkunft, Personen, Stand, Vorgang, Wahlquelle } from "@/daten/werkstatt";
-import type { Kapitelblock } from "@/lib/bibliothekKapitel";
+import { FREIER_PLATZ, type Kapitelblock } from "@/lib/bibliothekKapitel";
 
 /** Regeln der Bücherwerkstatt: wer an der Reihe ist, was ein Antrag braucht und welche Dateien gehen. */
 
@@ -140,6 +140,7 @@ export function wortlaut(block: Kapitelblock): string {
   const text = (() => {
     switch (block.art) {
       case "text":
+      case "hinweis":
       case "ueberschrift": return block.text;
       case "bilder": return `Bild: ${block.bilder.map((b) => b.text || b.bild).join(" | ")}`;
       case "zeitleiste":
@@ -151,7 +152,7 @@ export function wortlaut(block: Kapitelblock): string {
       case "modelle": return "3D-Modelle";
       case "blaetter": return "Zeichenblätter";
       case "stellen": return `Bild mit Stellen: ${block.stellen.map((s) => s.name).join(" | ")}`;
-      case "stufen": return `Stufen: ${block.stufen.flat().map((s) => s.name).join(" | ")}`;
+      case "stufen": return `Stufen: ${block.stufen.flat().map((s) => s.name).filter((name) => name !== FREIER_PLATZ).join(" | ")}`;
       case "anzahl": return `Anzahl: ${block.zeilen.map((z) => z.name).join(" | ")}`;
       case "kette": return `Kette: ${block.glieder.map((g) => g.name).join(" | ")}`;
       case "spalten": return `Spalten: ${block.spalten.join(" | ")}`;
