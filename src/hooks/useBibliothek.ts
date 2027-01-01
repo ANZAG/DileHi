@@ -1,13 +1,14 @@
 import { useCallback, useEffect } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import {
-  bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKarte, ladeKarten, ladeSeiten,
+  bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKapitel, ladeKarte, ladeKarten, ladeSeiten,
   ladeTafeln, ladeThemen, ladeVerweise, sucheInBibliothek,
 } from "@/daten/bibliothek";
 import { gastSchluessel } from "@/daten/bibliothekFreigabe";
 import { useAuth } from "@/hooks/useAuth";
 import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
 import { invokeFunction } from "@/lib/functionError";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import type { BildAdresse, Karte } from "@/lib/bibliothek";
 import { useMerker } from "@/hooks/useMerker";
 
@@ -53,6 +54,9 @@ export const useKarten = (darstellung?: string) =>
 
 /** Alle Themenseiten, mit Text: Die Seiten brauchen ihn für „gehört zu“, Offen und Prüfliste. */
 export const useThemen = () => useListe(bibliothekSchluessel.themen(), ladeThemen);
+
+/** Die ausgearbeiteten Kapitel aller Bände. */
+export const useKapitel = () => useListe(bibliothekSchluessel.kapitel(), ladeKapitel);
 
 export const useKarte = (id: string | undefined) =>
   useQuery({
@@ -189,11 +193,13 @@ function useMerkschalter(schluessel: string): [boolean, (an: boolean) => void] {
 export const useKartennummern = () => useMerkschalter("bibliothek-kartennummern");
 
 /**
- * Ob Pflegende Einleitungen von Kapiteln sehen, die noch nicht `bereit` sind.
- * Ausgeschaltet sehen sie das Kapitelbuch wie alle anderen.
+ * Ob Pflegende Kapitel sehen, die noch nicht `bereit` sind. Ausgeschaltet
+ * sehen sie das Kapitelbuch wie alle anderen. In der neuen Ansicht sind
+ * Entwürfe an, bis jemand sie ausschaltet.
  */
 export function useEntwuerfeZeigen(): [boolean, (an: boolean) => void] {
   const { pflegen } = useBibliotheksrechte();
-  const [an, setzen] = useMerkschalter("bibliothek-entwuerfe");
-  return [pflegen && an, setzen];
+  const [wert, setze] = useMerker("bibliothek-entwuerfe");
+  const an = NEUE_ANSICHT ? wert !== "nein" : wert === "ja";
+  return [pflegen && an, (neu) => setze(neu ? "ja" : "nein")];
 }

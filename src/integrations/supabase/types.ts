@@ -2467,6 +2467,53 @@ export type Database = {
           },
         ]
       }
+      library_chapters: {
+        Row: {
+          as_of: string
+          body: string | null
+          chapter: number
+          data: Json
+          id: string
+          presentation_id: string
+          rights: string | null
+          rights_status: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          as_of: string
+          body?: string | null
+          chapter: number
+          data?: Json
+          id: string
+          presentation_id: string
+          rights?: string | null
+          rights_status: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          as_of?: string
+          body?: string | null
+          chapter?: number
+          data?: Json
+          id?: string
+          presentation_id?: string
+          rights?: string | null
+          rights_status?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_chapters_presentation_id_fkey"
+            columns: ["presentation_id"]
+            isOneToOne: false
+            referencedRelation: "library_presentations"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       library_file_texts: {
         Row: {
           content: string
@@ -5094,6 +5141,10 @@ export type Database = {
       library_fold_lower: { Args: { _t: string }; Returns: string }
       library_import: {
         Args: { _art: string; _d: Json; _text?: string }
+        Returns: string
+      }
+      library_import_chapter: {
+        Args: { _d: Json; _text: string }
         Returns: string
       }
       library_import_batch: { Args: { _entries: Json }; Returns: Json }

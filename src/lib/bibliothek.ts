@@ -668,9 +668,12 @@ export function pfadZurEigenenEinheit(baum: BaumKnoten[] | null | undefined): st
   return [];
 }
 
-/** Jahr und Herkunft der Datierung einer Tafel, z. B. „1916 aus Rückseite“. */
+/**
+ * Das Jahr einer Tafel für Leser, z. B. „1916“ oder „wohl 1916“, wenn nichts es
+ * belegt. Woran die Datierung hängt, steht auf der Seite der Tafel.
+ */
 export const datierungText = (t: { year: number | null; dating_origin: string | null }) =>
-  [t.year, t.dating_origin ? `aus ${DATIERUNG[t.dating_origin] ?? t.dating_origin}` : null].filter(Boolean).join(" ");
+  t.year ? `${t.dating_origin === "keine" ? "wohl " : ""}${t.year}` : "";
 
 /** Nur diese Herkunft einer Datierung trägt eine Zählung. */
 const BELASTBAR = ["rueckseite", "aufschrift", "poststempel", "beschriftung"] as const;

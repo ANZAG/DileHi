@@ -109,6 +109,8 @@ Bibliothek/                         Name frei wählbar, eingetragen unter Pflege
   quellen/<quellen-id>.md           Quellenregister, gemeinsam für alle Darstellungen
   themen/<Kürzel>/<id>.md           Themenseiten
   karten/<Kürzel>/<Kürzel>-NNNN.md  Belegkarten
+  kapitel/<Kürzel>/<Kürzel>-kapitel-N.md
+                                    ausgearbeitete Kapitel; 0 ist der Einstieg in den Band
   bilder/<quellen-id>/sNNN.jpg      Seitenbild (ganze Seite oder Doppelseite)
   bilder/<quellen-id>/sNNN_aN.jpg   Zeigebild (Ausschnitt, Stelle rot markiert)
   bilder/<Kürzel>/<Kürzel>-Tnn.md   Bildtafel mit den fünf Angaben
@@ -324,6 +326,50 @@ Karten aus `karten`, dann weitere Karten, die über `thema` auf die Seite
 zeigen, dann die Tafeln aus `tafeln` und die, deren `zeigt` auf die Seite
 verweist.
 
+### Ausgearbeitetes Kapitel (`kapitel/PI21/PI21-kapitel-9.md`)
+
+Ein ausgearbeitetes Kapitel erzählt selbst, mit Bildern im Text. Es steht an der
+Stelle der kurzen Einleitung aus der Darstellung; Themenseiten und Karten folgen
+darunter. Gibt es keines, bleibt es bei Einleitung und Bild.
+
+```yaml
+---
+id: PI21-kapitel-9          # Kürzel, "kapitel", Nummer; 0 = Einstieg vor dem Verzeichnis
+darstellung: PI21
+kapitel: 9
+status: entwurf             # entwurf: nur für Pflegende zu sehen · bereit: für alle
+rechte: nicht für Gäste     # dann fehlt das Kapitel samt Bildern in jedem Freigabelink
+rechte_status: intern       # frei · intern · offen
+stand: 2027-01-01
+nur_intern: [PI21/foto.jpg] # einzelne Bilder, die Gäste nicht bekommen
+---
+```
+
+Im Text stehen Zwischenüberschriften (`### …`, zugleich Sprungziele im
+Verzeichnis), Absätze mit Belegen in Klammern (`(PI21-0042)`, am Rand erscheint
+die Quelle) und diese Blöcke, je Zeile ein Eintrag, Felder durch `|` getrennt:
+
+| Block | Zeile | Zeigt |
+|---|---|---|
+| ```` ```bilder ```` | Bild, Unterschrift, Quelle, Vorlesetext | Bilder nebeneinander; `rand`, `schmal`, `gross` oder `frei` hinter `bilder` stellt sie anders |
+| ```` ```zeitleiste ```` | Wann, Text | senkrechte Zeitleiste |
+| ```` ```meldungen ```` | Wann, Text | kurze Meldungen |
+| ```` ```vergleich ```` | Name, Bild, Text | zwei Bilder mit Schieber, genau zwei Zeilen |
+| ```` ```figur ````, ```` ```auslage ````, ```` ```liste ```` | leer | was in den Kopfdaten unter demselben Namen steht |
+
+Ein Bild ist die Kennung einer Bildtafel (`PI21-T27`) oder ein Pfad unter
+`bilder/` (`PI21/mantel.webp`).
+
+**Figur zum Ankleiden** (`figur`): `modell` (GLB) und `standbild` (gleiche
+Haltung, durchsichtiger Grund; das Modell lädt erst, wer es öffnet), `koerper`
+(Knoten, der immer zu sehen ist), `blicke` (`ganz`, `zerlegt`), `stuecke` in der
+Reihenfolge des Anziehens, `wahl` (andere Ausführungen mit Urteil je Anlass) und
+`regeln` (wann ein Stück eine andere Form annimmt). Im Modell heißen die Knoten
+`<stück>/<form>`, etwa `kopf/stahlhelm`. Maße in Zentimetern: rechts, hoch, vor.
+**Auslage** (`auslage`): Stücke auf einem Tisch, mit Lage für breite und schmale
+Bildschirme (Mitte x, Mitte y, Breite in Tausendsteln, Drehung). **Liste**
+(`liste`): Zeilen zum Abhaken; die Haken bleiben auf dem Gerät.
+
 ### Seite (`seiten/methode.md`)
 
 | Feld | Pflicht | Inhalt |
@@ -475,7 +521,9 @@ Darstellungen gleich. Nicht zu sehen sind die Quellensammlung, die Abschnitte
 
 **Einzelne Bilder zurückhalten:** Steht im Feld `rechte` einer Bildtafel oder
 Quelle „nicht für Gäste“, sehen Gäste ihre Bilder nicht, egal was beim Link
-gewählt ist. Beides gilt genauso für 3D-Modelle.
+gewählt ist. Beides gilt genauso für 3D-Modelle. Ausgearbeitete Kapitel sehen
+Gäste erst mit `status: bereit` und ohne „nicht für Gäste“; bis dahin lesen sie
+die kurze Einleitung.
 
 ### Verlauf
 
@@ -690,6 +738,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_settings` | Adresse der SharePoint-Website und Ordner; dazu das Laufwerk, das `library-files` sich merkt |
 | `library_shares` | Freigabelinks: Umfang, Ablauf, Auswahl der Bilder, zuletzt geöffnet; nur für die Pflege lesbar |
 | `library_file_texts` | Zwischenspeicher der Texte aus SharePoint, nur für den Server; darf geleert werden |
+| `library_chapters` | ausgearbeitete Kapitel (`status`: `draft`, `ready`; `data`: Figur, Auslage, Liste) |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
 | `library_search_docs` | Suchtext je Eintrag, aus den Einträgen berechnet |
 | `library_list_versions` | Stand jeder Liste, von Auslösern geschrieben; daran erkennt der Browser, ob seine gemerkten Listen noch gelten |
