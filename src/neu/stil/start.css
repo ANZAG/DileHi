@@ -1,9 +1,9 @@
-/* Startseite des Mitgliederbereichs: Glasflächen auf dem Zeltbild, das nach unten ins Weiß ausläuft. */
+/* Startseite des Mitgliederbereichs: weiße Flächen auf einem Hauch Vereinsgold, der nach unten ins Weiß ausläuft. */
 .start{--ink:#121212;--leise:#55534f;--gold:#ffc124;--hell:#fff3d1;--linie:rgba(18,18,18,.1);position:relative;isolation:isolate;margin-bottom:-40px;color:var(--ink);font:400 17px/1.45 "Instrument Sans",system-ui,sans-serif}
 :has(>#inhalt>.start){background:#fff!important}
+/* Die Farbe liegt auf der ganzen Seite, damit sie auch hinter dem Menü beginnt. */
+:has(>#inhalt>.startseite){--grund:#fff8e7;background:linear-gradient(var(--grund),var(--grund) 42%,#fff 66%)!important}
 #inhalt>.start:first-child{padding-top:0}
-.start>.grund{position:absolute;z-index:-2;inset:0 0 auto;width:100%;height:min(100%,980px);max-width:none;object-fit:cover;object-position:70% 30%}
-.start::before{content:"";position:absolute;z-index:-1;inset:0 0 auto;height:min(100%,980px);background:linear-gradient(rgba(255,255,255,.68),rgba(255,255,255,.62) 60%,#fff)}
 .start .rahmen{max-width:1152px;margin:0 auto;padding:64px 16px 72px}
 .start.mit-leiste .rahmen{display:grid;grid-template-columns:256px minmax(0,1fr);gap:40px;transition:grid-template-columns .28s cubic-bezier(.23,1,.32,1)}
 .start.mit-leiste .rahmen:has(>.schmal){grid-template-columns:72px minmax(0,1fr)}
@@ -25,8 +25,7 @@
 .start .leiste [aria-current]{background:var(--gold);font-weight:600}
 .start .leiste>.ab{position:relative;margin-top:17px}
 .start .leiste>.ab::before{content:"";position:absolute;left:16px;right:16px;top:-9px;height:1px;background:var(--linie)}
-/* Auf dem Bild deckt die Leiste stärker als das übrige Glas, damit jede Zeile gut lesbar bleibt. */
-.start .leiste{background:rgba(255,255,255,.88)}
+.start .leiste{background:#fff}
 .start .halter{position:sticky;top:96px;align-self:start;z-index:5}
 .start .halter .leiste>*>span:not(.sr-only){white-space:nowrap}
 .start .halter .leiste span:not(.sr-only){transition:opacity .2s .1s}
@@ -61,7 +60,7 @@
 .start .zeile:hover>svg:last-child{transform:translateX(3px)}
 .start .ruhig{margin:0;padding:18px 0;color:var(--leise)}
 /* Geburtstage stehen über den Terminen: goldenes Zeichen, Name in der Schrift der Überschriften. */
-.start .geburtstag{display:flex;align-items:center;gap:20px;margin:0 0 20px;padding:14px 14px 14px 18px;border-radius:32px;background:rgba(255,243,209,.94)}
+.start .geburtstag{display:flex;align-items:center;gap:20px;margin:0 0 20px;padding:14px 14px 14px 18px;border-radius:32px;background:#fff}
 .start .geburtstag i{flex:none;display:grid;place-items:center;width:56px;height:56px;border-radius:50%;background:var(--gold)}
 .start .geburtstag i svg{width:28px;height:28px}
 .start .geburtstag p{flex:1;min-width:0;margin:0}
@@ -72,7 +71,7 @@
 .start .geburtstag button svg{width:20px;height:20px}
 
 /* Drei Termine enden am Rechner auf einer Linie mit der Leiste. */
-.start .termine{display:grid;grid-auto-rows:minmax(84px,122px);padding:12px 28px;border-radius:32px;background:rgba(255,255,255,.88)}
+.start .termine{display:grid;grid-auto-rows:minmax(84px,122px);padding:12px 28px;border-radius:32px;background:#fff}
 .start .termin{display:flex;align-items:center;gap:24px}
 .start .termin+.termin{border-top:1px solid var(--linie)}
 .start .termin>span{flex:1;min-width:0}
@@ -87,7 +86,7 @@
 .start .termin:hover>svg{transform:translateX(3px)}
 
 .start .kacheln{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px}
-.start .kacheln>a{position:relative;display:flex;flex-direction:column;justify-content:space-between;height:146px;padding:14px 16px 13px;border-radius:26px;transition:transform .16s}
+.start .kacheln>a{background:#fff;position:relative;display:flex;flex-direction:column;justify-content:space-between;height:146px;padding:14px 16px 13px;border-radius:26px;transition:transform .16s}
 .start .kacheln>a:active{transform:scale(.98)}
 .start .kacheln i{display:grid;place-items:center;width:48px;height:48px;margin-left:-3px;border-radius:50%;background:var(--gold)}
 .start .kacheln i svg{width:25px;height:25px}

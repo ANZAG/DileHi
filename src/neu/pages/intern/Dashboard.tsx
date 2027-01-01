@@ -6,14 +6,10 @@ import { Check, ChevronRight, Settings } from "lucide-react";
 import { NeuHier, TourKnopf } from "@/components/onboarding/NeuHier";
 import { ladeProfil, mitgliedSchluessel } from "@/daten/mitglieder";
 import { useAuth } from "@/hooks/useAuth";
-import { useSiteImage } from "@/hooks/useSiteImage";
 import { nachMuster } from "@/lib/datumsmuster";
 import BirthdayBanner from "@/neu/components/birthday-banner/BirthdayBanner";
 import { AlleBereiche, Eintrag, Leiste } from "@/neu/components/Leiste";
 import { passenAlle, tourVon, useAlle, useAnstehendes, useBereiche, useBreit, vorn } from "@/neu/hooks/useBereiche";
-
-/** Bildplatz in `site_images` für das Foto hinter der Startseite. */
-const BILDPLATZ = "mitgliederbereich";
 
 /** Wochentag und Uhrzeit; bei mehreren Tagen der erste und der letzte, etwa „Fr. bis So.“. */
 function wann(t: { start_date: string; end_date: string | null; all_day: boolean | null }) {
@@ -34,7 +30,6 @@ export default function Dashboard() {
   const [alle, setAlle] = useAlle();
   const { demnaechst, wartet } = useAnstehendes();
   const bereiche = useBereiche();
-  const foto = useSiteImage(BILDPLATZ);
   const { data: profil } = useQuery({ queryKey: mitgliedSchluessel.profil(user?.id), queryFn: () => ladeProfil(user!.id), enabled: !!user });
 
   // Zeigt der Rundgang auf einen Bereich, der eingeklappt ist, klappen alle auf.
@@ -48,8 +43,7 @@ export default function Dashboard() {
   });
 
   return (
-    <section className={`start ${mitLeiste ? "mit-leiste" : ""}`}>
-      {foto.src && <img src={foto.src} alt="" className="grund" />}
+    <section className={`start startseite ${mitLeiste ? "mit-leiste" : ""}`}>
       <div className="rahmen">
         {mitLeiste && <Leiste alle={alle} setAlle={setAlle} />}
 
