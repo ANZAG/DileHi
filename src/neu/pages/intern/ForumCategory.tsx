@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { Plus, MessageSquare, Archive, ChevronDown } from "lucide-react";
+import { Plus, Archive, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -122,18 +122,15 @@ export default function ForumCategory() {
           <p className="py-16 text-center text-sm text-muted-foreground">Lade Themen …</p>
         ) : laufend.length === 0 ? (
           // Nicht `threads`: Auch wenn alles im Archiv liegt, gehört hier ein Satz dazu hin.
-          <div className="py-16 text-center border rounded-lg bg-card">
-            <MessageSquare className="mx-auto mb-3 text-muted-foreground" size={30} />
-            <p className="text-sm text-muted-foreground">
-              {archiviert.length > 0
-                ? archiviert.length === 1
-                  ? "Nichts Laufendes – das eine Thema dieser Rubrik liegt im Archiv darunter."
-                  : `Nichts Laufendes – alle ${archiviert.length} Themen dieser Rubrik liegen im Archiv darunter.`
-                : category.only_auto_threads
-                  ? "Hier erscheint zu jeder Veranstaltung eine Absprache, sobald ein Termin angelegt wird."
-                  : "Noch kein Thema. Fang gern an, so bleibt es nicht leer."}
-            </p>
-          </div>
+          <p className="leer">
+            {archiviert.length > 0
+              ? archiviert.length === 1
+                ? "Nichts Laufendes – das eine Thema dieser Rubrik liegt im Archiv darunter."
+                : `Nichts Laufendes – alle ${archiviert.length} Themen dieser Rubrik liegen im Archiv darunter.`
+              : category.only_auto_threads
+                ? "Hier erscheint zu jeder Veranstaltung eine Absprache, sobald ein Termin angelegt wird."
+                : "Noch kein Thema. Fang gern an, so bleibt es nicht leer."}
+          </p>
         ) : (
           <ul className="chat">{laufend.map((t) => <Themenzeile key={t.id} thema={t} name={names[t.created_by]} neu={istUngelesen(t, gelesen[t.id])} />)}</ul>
         )}

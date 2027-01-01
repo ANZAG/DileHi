@@ -72,7 +72,7 @@ export default function Dashboard() {
                     <b>{t.title}</b>
                     <small>{wann(t)}{t.location && <span>, {t.location}</span>}</small>
                   </span>
-                  {t.offen ? <em>Antwort fehlt</em> : t.antwort === "attending" ? <em className="da"><Check aria-hidden strokeWidth={2} />Dabei</em> : t.antwort === "declined" ? <em className="da">Abgesagt</em> : null}
+                  {t.offen ? <em className="marke">Antwort fehlt</em> : t.antwort === "attending" ? <em className="marke da"><Check aria-hidden strokeWidth={2} />Dabei</em> : t.antwort === "declined" ? <em className="marke da">Abgesagt</em> : null}
                   <ChevronRight aria-hidden strokeWidth={1.7} />
                 </Link>
               ))}

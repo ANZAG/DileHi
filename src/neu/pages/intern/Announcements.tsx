@@ -13,6 +13,7 @@ import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
 import { Ankuendigungstext } from "@/neu/components/versammlung/Ankuendigungstext";
 import { einladungZu, useNaechsteVersammlung } from "@/neu/components/versammlung/daten";
+import { KeineVersammlung } from "@/neu/components/versammlung/KeineVersammlung";
 import { NaechsteVersammlung } from "@/neu/components/versammlung/NaechsteVersammlung";
 import { NeueAnkuendigung } from "@/neu/components/versammlung/NeueAnkuendigung";
 import { Protokoll } from "@/neu/components/versammlung/Protokoll";
@@ -45,7 +46,7 @@ export default function Announcements() {
     meta: { fehler: "Nicht gelöscht" },
   });
 
-  const { termin, einladung, termine, versammlungen } = useNaechsteVersammlung(ankuendigungen);
+  const { termin, einladung, termine, termineDa, versammlungen } = useNaechsteVersammlung(ankuendigungen);
 
   const gesucht = params.get("protokoll");
   const protokollTermin = params.has("protokoll") ? termine.find((t) => t.id === gesucht) ?? (gesucht ? undefined : termin) : undefined;
@@ -65,11 +66,11 @@ export default function Announcements() {
 
         {schreibt && <NeueAnkuendigung termin={einladung ? undefined : termin} onFertig={() => setSchreibt(false)} />}
 
-        {termin && (
+        {termin ? (
           <NaechsteVersammlung termin={termin} einladung={einladung} antworten={einladung ? antwortenZu(einladung.id).length : 0}>
             {einladung && inhalt(einladung)}
           </NaechsteVersammlung>
-        )}
+        ) : termineDa && <KeineVersammlung darfAnlegen={moderiert || hasPermission("elections.manage")} />}
 
         {protokolle.length > 0 && (
           <section className="protokolle">
@@ -85,10 +86,10 @@ export default function Announcements() {
         )}
 
         {isLoading ? <p className="text-center text-muted-foreground py-12">Laden …</p>
-          : !uebrige.length ? !termin && <p className="text-center text-muted-foreground py-12">Noch keine Ankündigungen.</p>
+          : !uebrige.length ? null
             : (
               <div className="klappliste">
-                {(termin || protokolle.length > 0) && <h2 className="davor">Bisherige Ankündigungen</h2>}
+                <h2 className="davor">Bisherige Ankündigungen</h2>
                 {uebrige.map((a) => {
                   const auf = offen.includes(a.id), zahl = antwortenZu(a.id).length;
                   return (

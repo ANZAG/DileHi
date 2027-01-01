@@ -9,8 +9,18 @@ export const zeitpunktVon = (v: Pick<Versammlung, "closed_at"> | undefined): Zei
 /** Ob der Tag der Versammlung da ist. Auch später noch, falls niemand rechtzeitig eröffnet hat. */
 export const istTag = (beginn: string, jetzt = Date.now()) => jetzt >= new Date(beginn).setHours(0, 0, 0, 0);
 
-/** Ob ein Termin oder eine Ankündigung dem Titel nach eine Versammlung ist. */
-export const istVersammlung = (titel: string) => /versammlung/i.test(titel);
+/** Ob ein Termin oder eine Ankündigung dem Titel nach eine Versammlung ist, auch abgekürzt als JHV oder MV. */
+export const istVersammlung = (titel: string) => /versammlung|\b(JHV|MV)\b/i.test(titel);
+
+/** Ob in der Versammlung nach ihrem Titel die Entlastungen anstehen. */
+export const mitEntlastung = (titel: string) => /(mitglieder|haupt)versammlung|\b(JHV|MV)\b/i.test(titel);
+
+/** Titel für die nächste Jahreshauptversammlung: dieses Jahr, oder das folgende, wenn die diesjährige schon war. */
+export function naechsterTitel(termine: { title: string; start_date: string }[], jetzt = new Date()) {
+  const jahr = jetzt.getFullYear();
+  const schonGewesen = termine.some((t) => mitEntlastung(t.title) && new Date(t.start_date).getFullYear() === jahr && new Date(t.start_date) < jetzt);
+  return `Jahreshauptversammlung ${schonGewesen ? jahr + 1 : jahr}`;
+}
 
 /** Name des Abstimmungsthemas zu einem Termin; das Jahr unterscheidet die Versammlungen gleichen Namens. */
 export const themaTitel = (termin: { title: string; start_date: string }) =>

@@ -80,9 +80,9 @@
 .start .termin time b{font:400 54px/.95 Coelacanth,serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt";color:var(--ink)}
 .start .termin span b{display:block;font-size:20px;line-height:1.25}
 .start .termin small:not(.flaeche small){margin-top:2px;font-size:16px}
-.start .termin em{flex:none;padding:6px 14px;border-radius:99px;background:var(--gold);font-size:15px;font-style:normal;font-weight:600}
-.start .termin em.da{display:flex;align-items:center;gap:6px;padding:0;background:none;font-weight:500;color:var(--leise)}
-.start .termin em svg{width:18px;height:18px}
+.start .termin .marke{flex:none;padding:6px 14px;border-radius:99px;background:var(--gold);font-size:15px;font-style:normal;font-weight:600}
+.start .termin .marke.da{display:flex;align-items:center;gap:6px;padding:0;background:none;font-weight:500;color:var(--leise)}
+.start .termin .marke svg{width:18px;height:18px}
 .start .termin>svg{color:var(--leise);transition:transform .2s}
 .start .termin:hover>svg{transform:translateX(3px)}
 
@@ -119,7 +119,7 @@
   .start .termin small:not(.flaeche small){font-size:15px}
   /* Der Ort passt nicht daneben und steht im Termin selbst. */
   .start .termin small span{display:none}
-  .start .termin em{padding:4px 11px;font-size:14px}
+  .start .termin .marke{padding:4px 11px;font-size:14px}
   .start .termin>svg{display:none}
   .start .kacheln>a{height:124px}
 }

@@ -1,27 +1,11 @@
-import { useState } from "react";
 import { Link } from "react-router-dom";
-import { ChevronLeft, MoreHorizontal, type LucideIcon } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import { TourKnopf } from "@/components/onboarding/NeuHier";
 import { FehlendesRecht } from "@/components/intern/FehlendesRecht";
+import { MehrMenue, type Seitenaktion } from "@/neu/components/intern/MehrMenue";
 import { pfadZu, type Krume } from "@/lib/seitenpfad";
 
-export type { Krume };
-
-/** Eine Handlung im „Mehr“-Menü des Seitenkopfs. */
-export interface Seitenaktion {
-  label: string;
-  icon?: LucideIcon;
-  /** Entweder ein Ziel … */
-  to?: string;
-  /** … eine Datei zum Herunterladen … */
-  datei?: { href: string; name: string };
-  /** … oder etwas, das beim Antippen geschieht. */
-  onSelect?: () => void;
-  disabled?: boolean;
-  /** Ziel der Einführung. */
-  tour?: string;
-}
+export type { Krume, Seitenaktion };
 
 export interface SeitenkopfProps {
   /**
@@ -98,28 +82,4 @@ function Symbolknopf({ label, icon: Bild = MoreHorizontal, to, datei, onSelect, 
   if (datei) return <a href={datei.href} download={datei.name} {...teil}>{bild}</a>;
   if (to && !disabled) return <Link to={to} {...teil}>{bild}</Link>;
   return <button type="button" disabled={disabled} onClick={onSelect} {...teil}>{bild}</button>;
-}
-
-function MehrMenue({ aktionen }: { aktionen: Seitenaktion[] }) {
-  const [offen, setOffen] = useState(false);
-  return (
-    <Popover open={offen} onOpenChange={setOffen}>
-      <PopoverTrigger asChild>
-        <button type="button" className="rund" data-name="Mehr" aria-label="Mehr"><MoreHorizontal aria-hidden strokeWidth={1.7} /></button>
-      </PopoverTrigger>
-      <PopoverContent align="end" className="mehr-menue w-64 p-2">
-        <ul>
-          {aktionen.map((a) => (
-            <li key={a.label}>
-              {a.to && !a.disabled ? (
-                <Link to={a.to} onClick={() => setOffen(false)}>{a.icon && <a.icon aria-hidden strokeWidth={1.7} />} {a.label}</Link>
-              ) : (
-                <button type="button" disabled={a.disabled} onClick={() => { setOffen(false); a.onSelect?.(); }}>{a.icon && <a.icon aria-hidden strokeWidth={1.7} />} {a.label}</button>
-              )}
-            </li>
-          ))}
-        </ul>
-      </PopoverContent>
-    </Popover>
-  );
 }

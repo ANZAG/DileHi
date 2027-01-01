@@ -3,6 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
+import { ortZuerst } from "@/neu/components/ort/ortZuerst";
 import TerminFuss from "@/neu/components/ort/TerminFuss";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Plus, Download, Link as LinkIcon, Tent } from "lucide-react";
@@ -21,9 +22,6 @@ import { useEntlastungen } from "@/neu/components/abstimmung/useEntlastungen";
 import { nachMuster } from "@/lib/datumsmuster";
 import { useModule } from "@/hooks/useModule";
 import { moduleOn } from "@/lib/module";
-
-/** Sind Ortsvorschläge offen, schließt Escape nur sie und nicht das ganze Fenster. */
-const ortZuerst = (e: KeyboardEvent) => { if (document.querySelector(".ort-vorschlaege")) e.preventDefault(); };
 
 const EventsPage = () => {
   const { data: module } = useModule();

@@ -72,8 +72,7 @@ Sie sind nicht mehr der Einstieg, bleiben aber als Feld und Filter (Reiter
 
 **Gepflegt wird ein Ordner in SharePoint.** Er liegt auf einer
 SharePoint-Website des Vereins – auf einer eigenen oder auf der der
-Quellensammlung – und ist auf die Rechner der Pflegenden synchronisiert. Liegt
-er auf der Website der Quellensammlung, nimmt deren Eingangskorb ihn aus. Karten schreiben, Ausschnitte
+Quellensammlung – und ist auf die Rechner der Pflegenden synchronisiert. Karten schreiben, Ausschnitte
 ablegen, Quellen eintragen: alles im Explorer, wie bei jedem anderen Ordner.
 SharePoint führt dabei einen Versionsverlauf je Datei.
 

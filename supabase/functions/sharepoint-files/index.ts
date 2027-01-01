@@ -2,8 +2,8 @@ import { angemeldet, requireMember, requirePermission } from "../_shared/authz.t
 import type { SupabaseClient } from "../_shared/datenbank.ts";
 import {
   abholAdresse, dateiSpalten, deleteFile, ensureFolder, fileInFolder, FOLDER, graphReason, hochladeAdresse, hochladenAmStueck,
-  INBOX, lesefassungLoeschen, listUnsorted, missingSecrets, moveIntoCollection, previewUrl, quellenZiel, resolveTarget, sameSite,
-  SCANNER, scanDateien, scanOrdnerLoeschen, scanZiel, SICHERUNGEN, wirdDurchgereicht, type DriveItem,
+  INBOX, lesefassungLoeschen, listUnsorted, missingSecrets, moveIntoCollection, previewUrl, quellenZiel, resolveTarget,
+  SCANNER, scanDateien, scanOrdnerLoeschen, scanZiel, wirdDurchgereicht, type DriveItem,
 } from "../_shared/sharepoint.ts";
 import { Abweisung, bediene, fehlertext, json } from "../_shared/http.ts";
 import { lesefassungGilt } from "../_shared/lesefassung.ts";
@@ -69,15 +69,6 @@ bediene("sharepoint-files", async (req) => {
   const target = async () => {
     if (!siteUrl) throw new Abweisung("Es ist noch keine SharePoint-Website eingetragen (Verwaltung → Dateiablage).", 409);
     return await resolveTarget(siteUrl);
-  };
-
-  // Die Sicherungen und der Ordner der Wissensbibliothek, wenn er auf dieser
-  // Website liegt, gehören nicht in den Eingangskorb: Seine Dateien werden
-  // von der Bibliothek eingelesen, nicht einer Quelle zugeordnet.
-  const ausgenommen = async (): Promise<string[]> => {
-    const { data } = await admin.from("library_settings").select("site_url, folder").maybeSingle();
-    if (!data || !sameSite(data.site_url as string | null, siteUrl)) return [SICHERUNGEN, SCANNER];
-    return [SICHERUNGEN, SCANNER, String(data.folder ?? "Bibliothek")];
   };
 
   // Im Namen des Aufrufers gelesen: Die Policy lässt nur eigene Bücher durch.
@@ -230,12 +221,10 @@ bediene("sharepoint-files", async (req) => {
     }
 
     case "inbox": {
-      // Der Eingangskorb zeigt alles, was in der Bibliothek liegt und zu
-      // keiner Quelle gehört – deshalb nur für die Dateiablage-Verwaltung.
       await requirePermission(admin, user.id, "system.integrations", "Keine Berechtigung für die Dateiablage.");
       const t = await target();
       await ensureFolder(t, INBOX);
-      const dateien = await listUnsorted(t, 300, await ausgenommen());
+      const dateien = await listUnsorted(t);
       const { data: belegt } = await admin.from("sources")
         .select("drive_item_id").not("drive_item_id", "is", null);
       // Neue Fotos für Seiten einer Quelle warten hier nur auf den Server.
@@ -259,7 +248,7 @@ bediene("sharepoint-files", async (req) => {
           .select("id, epoch, drive_item_id").eq("id", sourceId).maybeSingle();
         if (!source) throw new Abweisung("Diese Quelle gibt es nicht.", 404);
         if (source.drive_item_id) throw new Abweisung("Diese Quelle hat schon eine Datei.", 409);
-        const item = await moveIntoCollection(t, driveItemId, source.epoch ?? "", await ausgenommen());
+        const item = await moveIntoCollection(t, driveItemId, source.epoch ?? "");
         const { error } = await admin.from("sources")
           .update({ ...dateiSpalten(item), file_path: null, file_missing: false }).eq("id", sourceId);
         if (error) throw error;
@@ -269,7 +258,7 @@ bediene("sharepoint-files", async (req) => {
 
       const epoch = String(body.epoch ?? "").trim();
       if (!epoch) throw new Abweisung("Für eine neue Quelle fehlt die Epoche.", 400);
-      const item = await moveIntoCollection(t, driveItemId, epoch, await ausgenommen());
+      const item = await moveIntoCollection(t, driveItemId, epoch);
       const { data, error } = await asUser.from("sources").insert({
         epoch,
         title: String(body.title ?? item.name).slice(0, 300),

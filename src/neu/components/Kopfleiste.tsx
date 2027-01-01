@@ -66,7 +66,7 @@ export default function Kopfleiste() {
           aria-current={ort.pathname.startsWith("/intern") ? "true" : undefined}
           onClick={() => setOffen(false)}
         >
-          {t.mitglieder}
+          {t.intern}
         </Link>
         {eintraege.filter(fuerGaeste).map((e) => verweis(e, gast ? undefined : "nur-klein"))}
       </nav>

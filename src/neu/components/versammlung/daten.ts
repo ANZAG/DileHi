@@ -34,14 +34,14 @@ const HOECHSTENS_TAGE = 90;
 
 /** Der nächste Termin, der eine Versammlung ist, und die Ankündigung, die dazu einlädt. */
 export function useNaechsteVersammlung(ankuendigungen: Ankuendigung[]) {
-  const { data: termine = [] } = useQuery({ queryKey: veranstaltungSchluessel.liste(), queryFn: ladeVeranstaltungen });
+  const { data: termine = [], isSuccess: termineDa } = useQuery({ queryKey: veranstaltungSchluessel.liste(), queryFn: ladeVeranstaltungen });
   const { data: versammlungen = [] } = useQuery({ queryKey: versammlungSchluessel.liste(), queryFn: ladeVersammlungen });
   const heute = new Date().setHours(0, 0, 0, 0);
   // Eine eröffnete Versammlung bleibt stehen, bis ihr Protokoll unterschrieben ist, auch wenn ihr Tag vorbei ist.
   const laufende = versammlungen.find((v) => !v.signed_at && -tageBis(v.opened_at) < HOECHSTENS_TAGE)?.event_id;
   const termin = termine.find((t) => t.id === laufende)
     ?? termine.filter((t) => istVersammlung(t.title) && +new Date(t.end_date ?? t.start_date) >= heute).sort((a, b) => a.start_date.localeCompare(b.start_date))[0];
-  return { termin, einladung: termin && einladungZu(termin, ankuendigungen), termine, versammlungen };
+  return { termin, einladung: termin && einladungZu(termin, ankuendigungen), termine, termineDa, versammlungen };
 }
 
 const TAKT = 5000;
