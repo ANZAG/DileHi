@@ -102,6 +102,7 @@ const HANDLUNGEN: Record<string, Handlung> = {
 
     await dateienLoeschen(admin, userId);
     await auslagenAnonymisieren(admin, userId);
+    await essensgeldBelegeLoeschen(admin, userId);
     await Promise.all(LOESCHEN.map(([tabelle, spalte]) => erledigt(admin.from(tabelle).delete().eq(spalte, userId))));
     // Auch Anträge, die nur über die E-Mail-Adresse zuzuordnen sind.
     if (email) await erledigt(admin.from("membership_applications").delete().ilike("email", woertlich(email)));
@@ -180,6 +181,20 @@ async function auslagenAnonymisieren(admin: SupabaseClient, userId: string): Pro
   await erledigt(admin.from("expense_claims").delete().in("id", geht.map((a) => a.id)));
   const pfade = geht.map((a) => a.receipt_path as string | null).filter((p): p is string => !!p);
   if (pfade.length > 0) await erledigt(belege.remove(pfade));
+}
+
+/**
+ * Löscht die Belege, die jemand zum gemeinsamen Essensgeld einer Veranstaltung
+ * abgelegt hat. Die Ausgabe selbst bleibt, sonst ginge die Abrechnung nicht mehr auf.
+ */
+async function essensgeldBelegeLoeschen(admin: SupabaseClient, userId: string): Promise<void> {
+  const { data, error } = await admin.from("event_plan_items").select("event_id, item_id, data")
+    .eq("kind", "expense").eq("created_by", userId).not("data->>beleg", "is", null);
+  if (error) throw error;
+  for (const { event_id, item_id, data: { beleg, ...rest } } of data) {
+    await erledigt(admin.storage.from("receipts").remove([beleg]));
+    await erledigt(admin.from("event_plan_items").update({ data: rest }).match({ event_id, kind: "expense", item_id }));
+  }
 }
 
 /** Nimmt `_` und `%` ihre Bedeutung als Platzhalter – in E-Mail-Adressen kommen sie vor. */

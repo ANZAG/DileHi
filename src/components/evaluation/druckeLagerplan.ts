@@ -9,7 +9,8 @@ export function druckeLagerplan(quelle: HTMLElement | null, umriss: Umriss, weg:
   const plan = quelle?.querySelector("[data-druckplan]");
   if (!plan) return;
   const name = `Lagerplan${titel ? `, ${maskiereHtml(titel)}` : ""}`;
-  const legende = zelte.some((z) => z.category !== "member") ? " Gelb: Zelte der Teilnehmer, weiß: Zelte des Vereins." : "";
+  const legende = zelte.some((z) => z.category === "club") ? " Gelb: Zelte der Teilnehmer, weiß: Zelte des Vereins." : "";
+  const freie = zelte.some((z) => z.category === "frei") ? " Gestrichelt: noch frei." : "";
   const html = `<!DOCTYPE html>
 <html lang="de">
 <head>
@@ -27,7 +28,7 @@ export function druckeLagerplan(quelle: HTMLElement | null, umriss: Umriss, weg:
 </head>
 <body>
   <h1>${name}</h1>
-  <p>${meter(umriss.breite)} × ${meter(umriss.tiefe)} m, ${umriss.flaeche.toFixed(0)} m² von Seil zu Seil. Weg zwischen den Zelten: ${meter(weg)} m.${legende}</p>
+  <p>${meter(umriss.breite)} × ${meter(umriss.tiefe)} m, ${umriss.flaeche.toFixed(0)} m² von Seil zu Seil. Weg zwischen den Zelten: ${meter(weg)} m.${legende}${freie}</p>
   ${plan.innerHTML}
 </body>
 </html>`;

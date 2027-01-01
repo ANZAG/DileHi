@@ -26,6 +26,10 @@ export const auslagenSchluessel = {
   meine: (userId: string | undefined) => ["auslagen", "meine", userId] as const,
   /** Alle Auslagen aller Mitglieder – für die Kasse. */
   liste: () => ["auslagen", "alle"] as const,
+  /** Veranstaltungen, deren Auslagen ein Mitglied verantwortet. */
+  verantwortlich: (userId: string | undefined) => ["auslagen", "verantwortlich", userId] as const,
+  sicht: (alles: boolean, veranstaltungen: string[]) => ["auslagen", "sicht", alles, veranstaltungen] as const,
+  alleTermine: () => ["auslagen", "alle-termine"] as const,
   freibetraege: () => ["auslagen", "freibetraege"] as const,
   pauschalen: () => ["auslagen", "pauschalen"] as const,
 };
@@ -51,6 +55,13 @@ export async function ladeAuslagenTermine(jetzt = Date.now()): Promise<AuslagenT
     .limit(60);
   if (error) throw error;
   return data ?? [];
+}
+
+/** Alle Termine, auch lange vergangene: Alte Auslagen sollen ihre Veranstaltung nennen. */
+export async function ladeAlleAuslagenTermine(): Promise<AuslagenTermin[]> {
+  const { data, error } = await supabase.from("events").select("id, title, start_date").order("start_date", { ascending: false });
+  if (error) throw error;
+  return data;
 }
 
 export async function ladeMeineAuslagen(userId: string): Promise<Auslage[]> {

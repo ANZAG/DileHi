@@ -20,7 +20,8 @@ export interface TentItem {
   innerH: number;
   guyRope: number;
   shape: string;
-  category: "member" | "club";
+  /** `frei`: Platz für ein Zelt, das noch nicht angemeldet ist. */
+  category: "member" | "club" | "frei";
 }
 
 const meter = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
