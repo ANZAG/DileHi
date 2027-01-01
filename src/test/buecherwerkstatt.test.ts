@@ -231,6 +231,13 @@ describe("3D-Objekt", () => {
     const tafeln = async (wer: string) => (await als<{ id: string }>(wer, "select id from public.library_plates where presentation_id = 'AAA' order by id")).map((t) => t.id);
     expect(await tafeln(FREMD)).toEqual(["AAA-T8"]);
     expect((await gast("plates")).map((t) => t.id)).not.toContain("AAA-T9");
+    await db.exec("insert into public.library_images (path, item_id) values ('AAA/T8.jpg', 'a'), ('AAA/T9.jpg', 'b'), ('AAA/T9_m1.glb', 'c'), ('AAA/T90.jpg', 'd')");
+    const dateien = async (wer: string) => (await als<{ path: string }>(wer, "select path from public.library_images where path like 'AAA/%' order by path")).map((b) => b.path);
+    expect(await dateien(FREMD)).toEqual(["AAA/T8.jpg", "AAA/T90.jpg"]);
+    expect(await dateien(WINKLER)).toHaveLength(4);
+    const fuerGaeste = async () => (await gast("images") as { path?: string }[]).map((b) => b.path);
+    expect(await fuerGaeste()).toContain("AAA/T8.jpg");
+    expect(await fuerGaeste()).not.toContain("AAA/T9.jpg");
     await claude("select public.library_request_move($1, 'review')", [id]);
     await geh(WINKLER, id, "revising", "Die Sohle ist zu dick.");
     const [{ id: notiz }] = await als<{ id: string }>(FREIGABE, "select id from public.library_request_notes where request_id = $1", [id]);
@@ -238,5 +245,7 @@ describe("3D-Objekt", () => {
     await claude("select public.library_request_move($1, 'review')", [id]);
     await geh(WINKLER, id, "published");
     expect(await tafeln(FREMD)).toEqual(["AAA-T8", "AAA-T9"]);
+    expect(await dateien(FREMD)).toHaveLength(4);
+    expect(await fuerGaeste()).toContain("AAA/T9.jpg");
   });
 });

@@ -5525,6 +5525,10 @@ export type Database = {
       }
       library_fold: { Args: { _t: string }; Returns: string }
       library_fold_lower: { Args: { _t: string }; Returns: string }
+      library_image_hidden: {
+        Args: { _hidden: string[]; _path: string }
+        Returns: boolean
+      }
       library_import: {
         Args: { _art: string; _d: Json; _text?: string }
         Returns: string
