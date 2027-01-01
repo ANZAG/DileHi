@@ -155,9 +155,11 @@ export async function ladeFruehereOrte(): Promise<string[]> {
   return [...new Set((data ?? []).map((e) => e.location?.trim()).filter((ort): ort is string => !!ort))];
 }
 
-export async function legeVeranstaltungAn(zeile: TablesInsert<"events">): Promise<void> {
-  const { error } = await supabase.from("events").insert(zeile);
+/** @returns Die Kennung der neuen Veranstaltung. */
+export async function legeVeranstaltungAn(zeile: TablesInsert<"events">): Promise<string> {
+  const { data, error } = await supabase.from("events").insert(zeile).select("id").single();
   if (error) throw error;
+  return data.id;
 }
 
 export async function aendereVeranstaltung(eventId: string, aenderung: TablesUpdate<"events">): Promise<void> {

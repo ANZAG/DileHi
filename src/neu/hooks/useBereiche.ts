@@ -30,7 +30,7 @@ export const BEREICHE: Bereich[] = [
   { titel: "Dokumente", icon: FileText, pfad: "/intern/dokumente", module: "documents" },
   { titel: "Inventar", icon: Package, pfad: "/intern/inventar", module: "inventory" },
   { titel: "Beschlüsse", icon: Gavel, pfad: "/intern/beschluesse", module: "resolutions" },
-  { titel: "Kasse", icon: Coins, pfad: "/intern/beitraege", module: "contributions" },
+  { titel: "Kasse", icon: Coins, pfad: "/intern/beitraege?kasse", module: "contributions" },
   { titel: "Auslagen", icon: Receipt, pfad: "/intern/auslagen", module: "expense_claims" },
   { titel: "Zuwendungen", icon: HandCoins, pfad: "/intern/zuwendungen", module: "donation_receipts" },
 ];

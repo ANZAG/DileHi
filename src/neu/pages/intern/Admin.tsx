@@ -7,7 +7,7 @@ import {
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
   Menu as MenuIcon, ScrollText, Code2, MessagesSquare, PackageOpen, Compass,
   UserCog2, Inbox, Coins, ShieldCheck, CalendarClock, ShieldQuestion, ClipboardCheck,
-  FolderOpen, Library, Settings } from "lucide-react";
+  FolderOpen, HandCoins, Library, Settings } from "lucide-react";
 import { NeuHier, TourKnopf } from "@/components/onboarding/NeuHier";
 import { aufnahmeSchluessel, ladeAntraege } from "@/daten/aufnahme";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
@@ -32,7 +32,8 @@ const MemberRegistry = lazyPage(() => import("@/neu/components/admin/MemberRegis
 const ContactMessages = lazyPage(() => import("@/neu/components/admin/ContactMessages"));
 const RolesPermissionsPanel = lazyPage(() => import("@/neu/components/admin/RolesPermissionsPanel"));
 const AuditLogPanel = lazyPage(() => import("@/components/admin/AuditLogPanel"));
-const MemberApplicationsAdmin = lazyPage(() => import("@/components/admin/MemberApplicationsAdmin"));
+const Kasse = lazyPage(() => import("@/neu/components/kasse/Kasse"));
+const MemberApplicationsAdmin = lazyPage(() => import("@/neu/components/admin/MemberApplicationsAdmin"));
 const FormTemplateAdmin = lazyPage(() => import("@/neu/components/admin/FormTemplateAdmin"));
 const PersonaPublishAdmin = lazyPage(() => import("@/neu/components/admin/PersonaPublishAdmin"));
 const EmbedAdmin = lazyPage(() => import("@/components/admin/EmbedAdmin"));
@@ -66,7 +67,7 @@ const ReiterLaedt = () => (
   </div>
 );
 
-type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
+type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "kasse" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
 
 type Gruppenschluessel = "personen" | "website" | "intern" | "verein" | "system" | "technik";
 type Gruppe = { schluessel: Gruppenschluessel; titel: string; icon: LucideIcon; tabs: { id: AdminTab; label: string; desc: string }[] };
@@ -82,7 +83,7 @@ const EIGENE_KARTEN = new Set<AdminTab>(["erscheinungsbild", "beitraege"]);
 const SUCHWORTE: Partial<Record<AdminTab, string>> = {
   members: "person einladung austritt eintritt liste adresse telefon passwort", applications: "aufnahme beitritt neu", messages: "nachricht post museum veranstalter",
   sitepages: "text startseite homepage inhalt", menue: "navigation", gallery: "foto bild", personas: "rolle darstellung", fristen: "termin steuer", einwilligungen: "foto datenschutz",
-  erscheinungsbild: "wappen schrift gold", vorlagen: "mail text brief", beitraege: "geld konto iban beiträge", permissions: "rechte darf zugriff", rollen: "amt officiatus", formtemplate: "anmeldung fragen",
+  erscheinungsbild: "wappen schrift gold", vorlagen: "mail text brief", beitraege: "geld konto iban beiträge", kasse: "geld zahlung überweisung beitrag offen", permissions: "rechte darf zugriff", rollen: "amt officiatus", formtemplate: "anmeldung fragen",
   module: "abschalten einschalten bereich", audit: "gelöscht", ablage: "dateien sharepoint", dokumentablagen: "ordner dateien", nachweise: "schein ausbildung", profilfelder: "felder angaben",
 };
 
@@ -161,6 +162,9 @@ export default function Admin() {
     ...(hasPermission("system.integrations") && dateiablage?.file_storage === "sharepoint" ? [
       { id: "ablage" as const, gruppe: "intern", label: "Eingangskorb", icon: Inbox, desc: "Dateien aus SharePoint zuordnen", module: "sources" },
     ] : []),
+    ...(hasPermission("contributions.manage") ? [
+      { id: "kasse" as const, gruppe: "verein", label: "Kasse", icon: HandCoins, desc: "Beiträge der Mitglieder: wer hat bezahlt", module: "contributions" },
+    ] : []),
     ...(hasPermission("consents.manage") ? [
       { id: "einwilligungen" as const, gruppe: "verein", label: "Einwilligungen", icon: ShieldQuestion, desc: "Fotofreigaben und Notfallkontakte", module: "consents" },
     ] : []),
@@ -186,7 +190,7 @@ export default function Admin() {
       { id: "vorlagen" as const, gruppe: "system", label: "E-Mail-Vorlagen", icon: MailPlus, desc: "Texte der versendeten Mails" },
       { id: "aufnahmeantrag" as const, gruppe: "system", label: "Aufnahmeantrag", icon: FileSignature, desc: `Felder, Texte und Verweis auf ${woerter.satzung}` , module: "applications"},
       { id: "profilfelder" as const, gruppe: "intern", label: "Mitgliederprofil", icon: UserCog, desc: "Welche Angaben Mitglieder pflegen" },
-      { id: "beitraege" as const, gruppe: "intern", label: "Beiträge", icon: Coins, desc: "Beitragsmodell, Bankverbindung, Stufen", module: "contributions" },
+      { id: "beitraege" as const, gruppe: "intern", label: "Beitragsstufen", icon: Coins, desc: "Beitragsmodell, Bankverbindung, Stufen", module: "contributions" },
       { id: "erstesschritte" as const, gruppe: "system", label: "Erste Schritte", icon: Compass, desc: "Die Einführung für neue Mitglieder" },
     ] : []),
     ...(hasPermission("forum.categories_manage") ? [
@@ -297,6 +301,7 @@ export default function Admin() {
                 {offen === "aufnahmeantrag" && canOrganisation && <AufnahmeantragAdmin />}
                 {offen === "profilfelder" && canOrganisation && <ProfilfelderAdmin />}
                 {offen === "beitraege" && canOrganisation && <ErscheinungsbildAdmin teil="beitraege" />}
+                {offen === "kasse" && hasPermission("contributions.manage") && <div className="seite"><Kasse /></div>}
                 {offen === "bibliothek" && hasPermission("library.manage") && <BibliothekPflege eingebettet />}
                 {offen === "nachweise" && (hasPermission("certificates.manage") || hasPermission("certificates.view")) && <NachweiseAdmin />}
                 {offen === "fristen" && hasPermission("deadlines.manage") && <FristenAdmin />}

@@ -101,6 +101,7 @@ export type Database = {
           content: string
           created_at: string
           created_by: string
+          event_id: string | null
           id: string
           title: string
           updated_at: string
@@ -109,6 +110,7 @@ export type Database = {
           content: string
           created_at?: string
           created_by: string
+          event_id?: string | null
           id?: string
           title: string
           updated_at?: string
@@ -117,11 +119,20 @@ export type Database = {
           content?: string
           created_at?: string
           created_by?: string
+          event_id?: string | null
           id?: string
           title?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "announcements_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       app_modules: {
         Row: {
@@ -429,6 +440,83 @@ export type Database = {
         }
         Relationships: []
       }
+      assemblies: {
+        Row: {
+          closed_at: string | null
+          created_at: string
+          event_id: string
+          minute_taker: string | null
+          opened_at: string
+          record: Json | null
+          signed_at: string | null
+          signed_name: string | null
+        }
+        Insert: {
+          closed_at?: string | null
+          created_at?: string
+          event_id: string
+          minute_taker?: string | null
+          opened_at?: string
+          record?: Json | null
+          signed_at?: string | null
+          signed_name?: string | null
+        }
+        Update: {
+          closed_at?: string | null
+          created_at?: string
+          event_id?: string
+          minute_taker?: string | null
+          opened_at?: string
+          record?: Json | null
+          signed_at?: string | null
+          signed_name?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assemblies_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: true
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "assemblies_minute_taker_fkey"
+            columns: ["minute_taker"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assembly_notes: {
+        Row: {
+          body: string
+          event_id: string
+          item: string
+          updated_at: string
+        }
+        Insert: {
+          body: string
+          event_id: string
+          item: string
+          updated_at?: string
+        }
+        Update: {
+          body?: string
+          event_id?: string
+          item?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assembly_notes_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "assemblies"
+            referencedColumns: ["event_id"]
+          },
+        ]
+      }
       candidates: {
         Row: {
           created_at: string
@@ -721,6 +809,67 @@ export type Database = {
           sort_order?: number
         }
         Relationships: []
+      }
+      contribution_payments: {
+        Row: {
+          amount: number
+          created_at: string
+          created_by: string | null
+          id: string
+          note: string | null
+          paid_at: string
+          user_id: string | null
+          voided_at: string | null
+          voided_by: string | null
+          year: number
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          paid_at: string
+          user_id?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          year: number
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          note?: string | null
+          paid_at?: string
+          user_id?: string | null
+          voided_at?: string | null
+          voided_by?: string | null
+          year?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "contribution_payments_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contribution_payments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contribution_payments_voided_by_fkey"
+            columns: ["voided_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contribution_rates: {
         Row: {
@@ -1038,6 +1187,7 @@ export type Database = {
           closed_at: string | null
           created_at: string
           created_by: string
+          event_id: string | null
           id: string
           status: string
           title: string
@@ -1047,6 +1197,7 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by: string
+          event_id?: string | null
           id?: string
           status?: string
           title: string
@@ -1056,12 +1207,21 @@ export type Database = {
           closed_at?: string | null
           created_at?: string
           created_by?: string
+          event_id?: string | null
           id?: string
           status?: string
           title?: string
           votes_per_member?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "election_groups_event_id_fkey"
+            columns: ["event_id"]
+            isOneToOne: false
+            referencedRelation: "events"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       elections: {
         Row: {
@@ -1069,8 +1229,10 @@ export type Database = {
           created_at: string
           created_by: string
           description: string | null
+          ends_at: string | null
           group_id: string | null
           id: string
+          is_person_vote: boolean
           status: string
           title: string
           type: string
@@ -1081,8 +1243,10 @@ export type Database = {
           created_at?: string
           created_by: string
           description?: string | null
+          ends_at?: string | null
           group_id?: string | null
           id?: string
+          is_person_vote?: boolean
           status?: string
           title: string
           type?: string
@@ -1093,8 +1257,10 @@ export type Database = {
           created_at?: string
           created_by?: string
           description?: string | null
+          ends_at?: string | null
           group_id?: string | null
           id?: string
+          is_person_vote?: boolean
           status?: string
           title?: string
           type?: string
@@ -3132,6 +3298,7 @@ export type Database = {
           created_at: string
           created_user_id: string | null
           data_processing_accepted: boolean
+          election_id: string | null
           email: string
           extra: Json
           first_name: string
@@ -3146,6 +3313,7 @@ export type Database = {
           status: string
           statutes_accepted: boolean
           street: string | null
+          thread_id: string | null
           zip: string | null
         }
         Insert: {
@@ -3155,6 +3323,7 @@ export type Database = {
           created_at?: string
           created_user_id?: string | null
           data_processing_accepted?: boolean
+          election_id?: string | null
           email: string
           extra?: Json
           first_name: string
@@ -3169,6 +3338,7 @@ export type Database = {
           status?: string
           statutes_accepted?: boolean
           street?: string | null
+          thread_id?: string | null
           zip?: string | null
         }
         Update: {
@@ -3178,6 +3348,7 @@ export type Database = {
           created_at?: string
           created_user_id?: string | null
           data_processing_accepted?: boolean
+          election_id?: string | null
           email?: string
           extra?: Json
           first_name?: string
@@ -3192,9 +3363,25 @@ export type Database = {
           status?: string
           statutes_accepted?: boolean
           street?: string | null
+          thread_id?: string | null
           zip?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "membership_applications_election_id_fkey"
+            columns: ["election_id"]
+            isOneToOne: false
+            referencedRelation: "elections"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "membership_applications_thread_id_fkey"
+            columns: ["thread_id"]
+            isOneToOne: false
+            referencedRelation: "forum_threads"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       membership_files: {
         Row: {
@@ -4535,6 +4722,26 @@ export type Database = {
         }
         Returns: boolean
       }
+      assembly_correct_times: {
+        Args: { _closed_at?: string; _event_id: string; _opened_at: string }
+        Returns: undefined
+      }
+      assembly_open: {
+        Args: { _event_id: string }
+        Returns: undefined
+      }
+      assembly_set_closed: {
+        Args: { _closed: boolean; _event_id: string }
+        Returns: undefined
+      }
+      assembly_set_minute_taker: {
+        Args: { _event_id: string; _user_id?: string }
+        Returns: undefined
+      }
+      assembly_sign: {
+        Args: { _event_id: string; _record?: Json }
+        Returns: undefined
+      }
       assign_response_to_member: {
         Args: { _response_id: string; _user_id: string }
         Returns: undefined
@@ -4562,6 +4769,10 @@ export type Database = {
         Returns: undefined
       }
       certificate_reminders: { Args: never; Returns: number }
+      close_application_debate: {
+        Args: { _application_id: string }
+        Returns: undefined
+      }
       club_deadline_reminders: { Args: never; Returns: number }
       contribution_category_offered: {
         Args: { _is_active: boolean; _removed_from: number; _year?: number }
@@ -4819,6 +5030,10 @@ export type Database = {
         }[]
       }
       onboarding_completed_tasks: { Args: never; Returns: string[] }
+      open_application_debate: {
+        Args: { _application_id: string; _introduction?: string }
+        Returns: undefined
+      }
       pending_digests: {
         Args: never
         Returns: {
@@ -4893,6 +5108,16 @@ export type Database = {
           p256dh: string
           user_id: string
         }[]
+      }
+      record_contribution_payment: {
+        Args: {
+          _amount: number
+          _note?: string
+          _paid_at: string
+          _user_id: string
+          _year: number
+        }
+        Returns: undefined
       }
       remove_contribution_category: { Args: { _key: string }; Returns: Json }
       restore_contribution_category: {
@@ -4978,6 +5203,10 @@ export type Database = {
         Args: { _answers: Json; _email: string; _name: string; _token: string }
         Returns: string
       }
+      transfer_own_vote: {
+        Args: { _group_id: string; _to?: string }
+        Returns: undefined
+      }
       update_form_settings: {
         Args: { _form_id: string; _patch: Json }
         Returns: Json
@@ -4989,6 +5218,10 @@ export type Database = {
           _email: string
           _name: string
         }
+        Returns: undefined
+      }
+      void_contribution_payment: {
+        Args: { _payment_id: string }
         Returns: undefined
       }
     }

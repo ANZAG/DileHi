@@ -26,7 +26,13 @@ import {
 import { zeitangabe } from "./zeitangabe";
 import { KEIN_AUFTRITT, auftrittSpalten, type AuftrittAngaben, type Event, zeitraumSpalten } from "@/lib/termine";
 
-export function useEvents() {
+/**
+ * Stand und Aktionen der Veranstaltungsseite.
+ *
+ * @param nachAnlegen Läuft nach dem Speichern einer neuen Veranstaltung. Ein
+ *   Fehler darin nimmt die Veranstaltung nicht zurück.
+ */
+export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, titel: string, beginn: string) => Promise<void> } = {}) {
   const { user, hasPermission } = useAuth();
   const canModerate = hasPermission("events.moderate");
   const canPublish = hasPermission("events.publish") || canModerate;
@@ -115,7 +121,7 @@ export function useEvents() {
 
   const createEvent = useMutation({
     mutationFn: async () => {
-      await legeVeranstaltungAn({
+      return legeVeranstaltungAn({
         ...terminSpalten(),
         created_by: user!.id,
         // Der Thread entsteht per Trigger; ob das Haekchen ueberhaupt gilt,
@@ -123,7 +129,8 @@ export function useEvents() {
         forum_thread_wanted: wantForumThread,
       });
     },
-    onSuccess: () => {
+    onSuccess: (eventId) => {
+      void nachAnlegen?.(eventId, title, startDate);
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.liste() });
       queryClient.invalidateQueries({ queryKey: veranstaltungSchluessel.fuerKarte() });
       setShowCreate(false);
