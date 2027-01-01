@@ -5256,6 +5256,7 @@ export type Database = {
         Returns: boolean
       }
       count_members: { Args: never; Returns: number }
+      delete_expired_contact_messages: { Args: never; Returns: number }
       edits_library_request: {
         Args: { _request_id: string; _user_id: string }
         Returns: boolean

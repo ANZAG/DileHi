@@ -245,7 +245,7 @@ describe("Schneller Start", () => {
   it("bildet Speicheradressen nur mit Pfad und Datenbank", () => {
     expect(speicherAdresse("branding/teilen.png", "https://abc.supabase.co/"))
       .toBe("https://abc.supabase.co/storage/v1/object/public/gallery/branding/teilen.png");
-    expect(speicherAdresse("/vereinszeichen/lager.webp", "https://abc.supabase.co")).toBe("/vereinszeichen/lager.webp");
+    expect(speicherAdresse("/vereinszeichen/wappen.svg", "https://abc.supabase.co")).toBe("/vereinszeichen/wappen.svg");
     expect(speicherAdresse(null, "https://abc.supabase.co")).toBe("");
     expect(speicherAdresse("a.png", "")).toBe("");
   });
