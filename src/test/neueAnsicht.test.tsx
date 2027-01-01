@@ -39,7 +39,7 @@ describe("Neue Ansicht", () => {
   it.each([
     ["ohne Wahl der bisherige Seitenkopf mit Pfad", null, false, true],
     ["eingeschaltet der neue ohne Pfad", "1", false, false],
-    ["für Gäste der Bibliothek immer der bisherige", "1", true, true],
+    ["eingeschaltet auch für Gäste der Bibliothek der neue", "1", true, false],
   ])("%s", async (_, gewaehlt, gast, mitPfad) => {
     merker.setze("neue-ansicht", gewaehlt);
     const { Seitenkopf } = await import("@/components/intern/Seitenkopf");

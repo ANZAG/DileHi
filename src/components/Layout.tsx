@@ -2,6 +2,7 @@ import { Link, useLocation } from "react-router-dom";
 import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
 import { useEscape } from "@/hooks/useEscape";
 import TourBeiBedarf from "@/components/onboarding/TourBeiBedarf";
 import NotificationBell from "@/components/NotificationBell";
@@ -20,12 +21,13 @@ const NeuerRahmen = lazyPage(() => import("@/neu/Rahmen"));
 
 /**
  * Kopf und Fuß um jede Seite. Der Mitgliederbereich bekommt in der neuen
- * Ansicht seinen eigenen Rahmen; für Gäste der Bibliothek bleibt der bisherige.
+ * Ansicht seinen eigenen Rahmen, auch für Gäste der Bibliothek.
  */
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const intern = /^\/intern(\/|$)/.test(useLocation().pathname);
   const { user, loading } = useAuth();
-  return NEUE_ANSICHT && intern && (user || loading)
+  const { freigabe } = useGastzugang();
+  return NEUE_ANSICHT && intern && (user || loading || freigabe)
     ? <Suspense fallback={<Ladekreis className="min-h-screen" />}><NeuerRahmen>{children}</NeuerRahmen></Suspense>
     : <BisherigerRahmen>{children}</BisherigerRahmen>;
 };
