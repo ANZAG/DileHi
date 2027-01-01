@@ -1,0 +1,83 @@
+/* Kopfleiste und Fußzeile: Milchglas über Seite und Foto. */
+@font-face{font-family:Coelacanth;src:url(../schriften/coelacanth-400.woff2) format("woff2");font-weight:400;font-display:swap;size-adjust:112%}
+@font-face{font-family:"Instrument Sans";src:url(../schriften/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
+
+.menue,.schluss{--ink:#121212;--leise:#62615e;--gold:#ffc124;color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;line-height:1.55}
+.glas{background:rgba(255,255,255,.72);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 12px 40px -12px rgba(20,16,8,.22),inset 0 0 0 1px rgba(255,255,255,.6)}
+@media (prefers-reduced-transparency:reduce){.glas{background:#fff}}
+
+.menue{position:fixed;z-index:50;top:calc(16px + var(--menue-ab,0px));left:50%;transform:translateX(-50%);display:flex;align-items:center;padding:6px 6px 6px 16px;border-radius:99px;font-size:15px;white-space:nowrap}
+.menue .heim{padding:0 8px 0 0}
+.menue .heim{font-weight:500}
+.menue .heim img{height:28px;width:auto;max-width:none}
+.menue .heim .name{height:27px;margin:0 6px 0 11px}
+.menue .heim span.name{font-size:17px;line-height:27px}
+/* Kurz oberhalb der ausgeklappten Zeile und auf sehr schmalen Handys fehlt der Platz für den Namen. */
+@media (min-width:1001px) and (max-width:1140px),(max-width:379px){.menue .heim .name{display:none}}
+@media (max-width:480px){.menue .heim .name{height:24px;margin:0 0 0 9px}}
+.menue .links{display:flex;align-items:center;margin-left:16px}
+.menue .konto{display:flex;align-items:center;white-space:normal}
+.menue .links>a,.menue .links>div>button,.menue .heim,.menue .an,.menue .auf{display:inline-flex;align-items:center;min-height:44px;border-radius:99px;transition:background .2s}
+.menue .links>a,.menue .links>div>button,.menue .auf{padding:0 13px}
+.menue .links>a:hover,.menue .links>div>button:hover,.menue .auf:hover,.menue .links>a[aria-current]{background:rgba(18,18,18,.07)}
+.menue .konto>button,.menue .konto>div>button{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;border-radius:99px;color:var(--ink)}
+.menue .konto>button:hover,.menue .konto>div>button:hover{background:rgba(18,18,18,.07)}
+.menue .konto>div>button>span{top:3px;right:2px;background:var(--gold);color:var(--ink)}
+.menue .an{background:var(--ink);color:#fff;padding:0 18px;margin-left:6px}
+.menue .an:hover{background:var(--gold);color:var(--ink)}
+.menue .auf,.menue .links>.an,.menue .links>.nur-klein{display:none}
+.menue :focus-visible,.schluss :focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+@media (max-width:1000px){
+  .menue{left:16px;right:16px;transform:none;flex-wrap:wrap;border-radius:28px}
+  .menue .konto{margin-left:auto}
+  /* Die Liste der Benachrichtigungen richtet sich hier an der ganzen Leiste aus, sonst ragt sie links aus dem Bild. */
+  .menue .konto>div{position:static}
+  .menue .auf{display:inline-flex}
+  .menue>.an{display:none}
+  .menue .links{display:none;order:9;flex:1 0 100%;flex-direction:column;align-items:stretch;margin:0;padding:4px 10px 10px 0;font-size:19px;max-height:calc(100svh - 110px);overflow-y:auto}
+  .menue.offen .links{display:flex}
+  .menue .links>.nur-klein{display:inline-flex}
+  .menue .links>.an{display:inline-flex;justify-content:center;margin:8px 0 0}
+}
+
+/* Die Leiste schwebt. Der Inhalt beginnt darunter; nur ein Kopfbild läuft bis an den oberen Rand. */
+#inhalt:where(.neu)>:first-child{border-top:64px solid transparent}
+#inhalt:where(.neu)>section:first-child:has(>img:first-child){border-top:0;padding-top:64px;box-sizing:content-box}
+#inhalt:where(.neu)>section.py-16:first-child:has(>img:first-child){padding-top:128px}
+@media (min-width:768px){#inhalt:where(.neu)>section.py-16:first-child:has(>img:first-child){padding-top:144px}}
+html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
+
+.schluss{position:relative;margin-top:clamp(64px,12vh,140px);height:max(84svh,680px);overflow:clip;clip-path:inset(0 round 44px 44px 0 0);font-size:17px}
+.schluss>img{position:absolute;inset:0;top:-6%;width:100%;max-width:none;height:112%;object-fit:cover;object-position:50% 40%}
+.schluss .glas{position:absolute;left:clamp(12px,2vw,28px);right:clamp(12px,2vw,28px);bottom:clamp(12px,2vw,28px);border-radius:36px;padding:clamp(24px,3vw,44px);display:grid;grid-template-columns:1.2fr 1fr;gap:26px 60px}
+/* Ohne hinterlegtes Foto ist die Fußzeile nur so hoch wie ihr Inhalt. */
+.schluss.schluss:not(:has(>img)){height:auto;clip-path:none;padding:clamp(12px,2vw,28px)}
+.schluss:not(:has(>img)) .glas{position:static}
+.schluss h2{margin:0;font:400 clamp(30px,3.4vw,52px)/1.13 Coelacanth,"Instrument Sans",serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt";text-wrap:balance}
+.schluss .knopf{display:inline-flex;align-items:center;min-height:52px;margin-top:22px;padding:0 26px;border-radius:99px;background:var(--ink);color:#fff;font-weight:500;transition:background .2s}
+.schluss .knopf:hover{background:var(--gold);color:var(--ink)}
+.schluss .zwei p{margin:0 0 6px;font-weight:500;font-size:20px;letter-spacing:-.02em}
+.schluss .zwei a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:6px}
+.schluss nav{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 24px;font-size:15px;color:#3a3936}
+.schluss nav a{display:inline-flex;align-items:center;min-height:44px;margin-left:22px}
+.schluss nav a:hover{text-decoration:underline}
+.schluss .claim{color:var(--leise);margin-left:12px;padding-left:14px;border-left:1px solid currentColor}
+.schluss.kurz{height:clamp(380px,48svh,480px)}
+.schluss.kurz nav{margin:-12px 0}
+@media (max-width:760px){
+  .schluss{height:max(100svh,860px);clip-path:none}
+  .schluss>img{top:0;height:76%;object-position:62% 100%}
+  .schluss .glas{grid-template-columns:minmax(0,1fr);border-radius:28px}
+  .schluss nav a{margin:0 18px 0 0}
+  .schluss .claim{display:block;margin:0;padding:0;border:0}
+  .schluss.kurz{height:clamp(340px,44svh,420px)}
+  .schluss.kurz>img{height:112%}
+}
+@media (prefers-reduced-motion:no-preference){
+  @supports (animation-timeline:view()){
+    .schluss>img{animation:schluss-bild linear both;animation-timeline:view()}
+    @keyframes schluss-bild{from{transform:translateY(5%)}to{transform:translateY(-5%)}}
+  }
+}
+@media (max-width:760px){.schluss>img{animation:none}}

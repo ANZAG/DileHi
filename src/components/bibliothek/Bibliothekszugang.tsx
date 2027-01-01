@@ -11,6 +11,7 @@ import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
 import { useModule } from "@/hooks/useModule";
 import { datumDe } from "@/lib/datum";
 import { moduleOn } from "@/lib/module";
+import { Huelle } from "@/neu/Huelle";
 
 /**
  * Lässt in die Wissensbibliothek, wer angemeldet ist oder einen gültigen
@@ -29,7 +30,7 @@ export default function Bibliothekszugang({ children }: { children: React.ReactN
   }, [ueberholt, merke, qc]);
 
   if (loading || laedt) return <Ladekreis />;
-  if (user) return <>{children}</>;
+  if (user) return <Huelle>{children}</Huelle>;
   if (freigabe) return <><GastLeiste freigabe={freigabe} />{children}</>;
   if (token) return fehler ? <LinkNichtGeprueft /> : <LinkBeendet />;
   return <Navigate to="/login" replace />;

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscape } from "@/hooks/useEscape";
@@ -11,12 +11,26 @@ import { aufgeklappt, type MenuEintrag } from "@/hooks/useSiteMenu";
 import { useSiteMenuInSprache } from "@/hooks/useSiteMenuInSprache";
 import { useAngeboteneSprachen, useRahmentexte, useSprache } from "@/hooks/useSprache";
 import Sprachwahl from "@/components/Sprachwahl";
+import { Ladekreis } from "@/components/ui/ladekreis";
+import { lazyPage } from "@/lib/nachladen";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
+import { zielFenster } from "@/lib/zielFenster";
 
-/** Ein Menüpunkt, der auf eine fremde Seite zeigt (etwa den Dachverband), öffnet sich auf Wunsch in einem neuen Fenster. */
-const zielFenster = (eintrag: MenuEintrag) =>
-  eintrag.opensNew ? { target: "_blank" as const, rel: "noreferrer" } : {};
+const NeuerRahmen = lazyPage(() => import("@/neu/Rahmen"));
 
+/**
+ * Kopf und Fuß um jede Seite. Der Mitgliederbereich bekommt in der neuen
+ * Ansicht seinen eigenen Rahmen; für Gäste der Bibliothek bleibt der bisherige.
+ */
 const Layout = ({ children }: { children: React.ReactNode }) => {
+  const intern = /^\/intern(\/|$)/.test(useLocation().pathname);
+  const { user, loading } = useAuth();
+  return NEUE_ANSICHT && intern && (user || loading)
+    ? <Suspense fallback={<Ladekreis className="min-h-screen" />}><NeuerRahmen>{children}</NeuerRahmen></Suspense>
+    : <BisherigerRahmen>{children}</BisherigerRahmen>;
+};
+
+const BisherigerRahmen = ({ children }: { children: React.ReactNode }) => {
   const location = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const { user, impersonatingRole, stopImpersonation, roleLabels } = useAuth();

@@ -5,7 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TourKnopf } from "@/components/onboarding/NeuHier";
 import { FehlendesRecht } from "./FehlendesRecht";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { pfadZu, type Krume } from "@/lib/seitenpfad";
+import { Seitenkopf as NeuerSeitenkopf } from "@/neu/components/intern/Seitenkopf";
 
 export type { Krume };
 
@@ -54,7 +56,13 @@ export interface SeitenkopfProps {
  * immer genau eine Stufe. Fehlt ein Recht, sagt der Kopf welches, statt die
  * Seite leer oder stumm umgeleitet zu lassen.
  */
-export function Seitenkopf({
+export function Seitenkopf(props: SeitenkopfProps) {
+  // Gäste der Bibliothek lesen im bisherigen Rahmen; dazu gehört der bisherige Kopf.
+  if (NEUE_ANSICHT && !props.gast) return <NeuerSeitenkopf {...props} />;
+  return <BisherigerSeitenkopf {...props} />;
+}
+
+function BisherigerSeitenkopf({
   krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, className = "",
 }: SeitenkopfProps) {
   const { pfad, eltern } = pfadZu(krumen, titel, gast);
