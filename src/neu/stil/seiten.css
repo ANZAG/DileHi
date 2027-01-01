@@ -321,16 +321,23 @@
 /* Mitgliederkarte: eigene ruhige Karte aus Umrissen, Mitglieder als goldene Zahl, Termine als Kalender. */
 .kartenhinweis{margin:0 0 16px;padding:12px 20px;border-radius:24px;background:#fff3d3;font-size:16px}
 .kartenhinweis a{font-weight:600;text-decoration:underline;text-underline-offset:4px;white-space:nowrap}
-.vereinskarte{--wasser:#f6f4ee;--land:#ebe7dc;--heimat:#ffefc4;--grenze:#fff;--fluss:#fff;--stadt:#6b665a;--tinte:#121212;--knopf:#fff;--termin:#121212;--auf-termin:#fff}
-.vereinskarte.dunkel{--wasser:#121212;--land:#1d1c1a;--heimat:#2f2b22;--grenze:#4a4537;--fluss:#4a4537;--stadt:#b4ad9c;--tinte:#fff;--knopf:#3a362d;--termin:#fff;--auf-termin:#121212}
+.vereinskarte{--wasser:#f6f4ee;--land:#ebe7dc;--heimat:#fff3d1;--hessen:#ffe7ae;--grenze:#fff;--land-grenze:#d9b963;--kreis-grenze:#ecd9a4;--fluss:#a9c9e2;--flussname:#4f7fa6;--stadt:#6b665a;--tinte:#121212;--knopf:#fff;--termin:#121212;--auf-termin:#fff}
+.vereinskarte.dunkel{--wasser:#121212;--land:#1d1c1a;--heimat:#2b2820;--hessen:#463c22;--grenze:#4a4537;--land-grenze:#6d6348;--kreis-grenze:#3f3a2d;--fluss:#3e5d77;--flussname:#86acca;--stadt:#b4ad9c;--tinte:#fff;--knopf:#3a362d;--termin:#fff;--auf-termin:#121212}
 .vereinskarte .kartenrahmen{position:relative;isolation:isolate;overflow:hidden;border-radius:28px;background:var(--wasser)}
 .vereinskarte .kartenfeld.kartenfeld{height:clamp(420px,62vh,620px);background:var(--wasser);font:500 13px/1.2 "Instrument Sans",sans-serif}
 .vereinskarte .land{fill:var(--land);fill-opacity:1;stroke:var(--wasser);stroke-width:1;stroke-opacity:1}
 .vereinskarte .heimat{fill:var(--heimat);stroke:var(--grenze);stroke-width:1.5}
-.vereinskarte .fluss{fill:none;stroke:var(--fluss);stroke-width:3;stroke-linecap:round;stroke-opacity:1}
-.vereinskarte .stadt span{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;color:var(--stadt);font:500 13px/1 "Instrument Sans",sans-serif}
+.vereinskarte .hessen{fill:var(--hessen);stroke:none}
+.vereinskarte .landesgrenze,.vereinskarte .kreisgrenze{fill:none;stroke:var(--land-grenze);stroke-width:1;stroke-linejoin:round;stroke-opacity:1}
+.vereinskarte .kreisgrenze{stroke:var(--kreis-grenze)}
+.vereinskarte .fluss{fill:none;stroke:var(--fluss);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;stroke-opacity:1}
+.vereinskarte .nah .fluss{stroke-width:3}
+.vereinskarte .see{fill:var(--fluss);fill-opacity:1;stroke:none}
+.vereinskarte .flussname span{position:absolute;transform:translate(-50%,-50%) rotate(var(--grad));white-space:nowrap;color:var(--flussname);font:italic 500 13px/1 "Instrument Sans",sans-serif;letter-spacing:.02em;paint-order:stroke;-webkit-text-stroke:4px var(--heimat)}
+.vereinskarte .stadt span{position:absolute;left:7px;transform:translateY(-50%);white-space:nowrap;color:var(--stadt);font:500 13px/1 "Instrument Sans",sans-serif}
+.vereinskarte .stadt::before{content:"";position:absolute;left:-2.5px;top:-2.5px;width:5px;height:5px;border-radius:50%;background:var(--stadt)}
 .vereinskarte .ortsmarke{display:grid;place-items:center;background:none;border:0}
-.vereinskarte .ortsmarke i{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffc124;color:#121212;font:600 15px/1 "Instrument Sans",sans-serif;font-style:normal;transition:transform .2s}
+.vereinskarte .ortsmarke i{position:relative;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#ffc124;color:#121212;font:600 15px/1 "Instrument Sans",sans-serif;font-style:normal;translate:var(--rueck,0);transition:transform .2s,translate .2s}
 .vereinskarte .ortsmarke.marke-termin i{background:var(--termin);color:var(--auf-termin)}
 .vereinskarte .ortsmarke b{position:absolute;top:-6px;right:-6px;display:grid;place-items:center;min-width:18px;height:18px;border-radius:99px;background:#ffc124;color:#121212;font-size:11px}
 .vereinskarte .ortsmarke:is(:hover,:focus-visible,.gewaehlt) i{transform:scale(1.18)}
@@ -338,10 +345,10 @@
 .vereinskarte .ortsname{visibility:hidden;padding:0;border:0;background:none;box-shadow:none;color:var(--tinte);font:600 13px/1 "Instrument Sans",sans-serif}
 .vereinskarte .ortsname::before{display:none}
 .vereinskarte .nah .ortsname{visibility:visible}
-.vereinskarte .legende{position:absolute;z-index:500;left:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;margin:0;color:var(--tinte);font-size:15px;font-weight:500;pointer-events:none}
+.vereinskarte .legende{display:flex;flex-wrap:wrap;gap:8px 24px;margin:14px 0 0;color:#121212;font-size:16px;font-weight:500}
 .vereinskarte .legende span{display:flex;align-items:center;gap:8px}
 .vereinskarte .legende i{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#ffc124}
-.vereinskarte .legende .punkt-t{background:var(--termin);color:var(--auf-termin)}
+.vereinskarte .legende .punkt-t{background:#121212;color:#fff}
 .vereinskarte .rund{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--knopf);color:var(--tinte);transition:background .2s,color .2s}
 .vereinskarte .rund:hover{background:#ffc124;color:#121212}
 .vereinskarte .zoom{position:absolute;z-index:500;right:16px;bottom:16px;display:grid;gap:8px}

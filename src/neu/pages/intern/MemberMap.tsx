@@ -26,26 +26,13 @@ import { datumDe, zeitpunktDe } from "@/lib/datum";
 import { SEITE } from "@/lib/layout";
 import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
 import { geocodeAdresse, geocodeOrt, type Koordinaten } from "@/lib/geocode";
-import umrisse from "@/neu/components/karte/umrisse.json";
+import { legeGrund, type Flaeche } from "@/neu/components/karte/grund";
 
 // Feste Leerwerte: Ein neues [] oder {} bei jedem Rendern liesse die Karte
 // jedes Mal neu aufbauen.
 const KEINE_MITGLIEDER: KartenMitglied[] = [];
 const KEINE_TERMINE: KartenTermin[] = [];
 const NICHTS_NACHGESCHLAGEN: Record<string, Koordinaten> = {};
-
-// Die Umrisse stammen aus Natural Earth (gemeinfrei) und liegen auf dem eigenen Server:
-// Ein fremder Kartendienst bekäme sonst bei jedem Aufruf die IP-Adresse des Mitglieds.
-
-/** Städte zur Orientierung: Name, Breite, Länge und ab welcher Vergrößerung sie erscheinen. */
-const STAEDTE: [string, number, number, number][] = [
-  ["Berlin", 52.52, 13.405, 5], ["Hamburg", 53.551, 9.994, 5], ["München", 48.137, 11.575, 5], ["Köln", 50.938, 6.96, 5],
-  ["Frankfurt", 50.111, 8.682, 7], ["Stuttgart", 48.776, 9.183, 6], ["Hannover", 52.374, 9.738, 6], ["Leipzig", 51.34, 12.375, 6],
-  ["Nürnberg", 49.454, 11.077, 7], ["Kassel", 51.313, 9.497, 7], ["Trier", 49.756, 6.641, 7], ["Mannheim", 49.489, 8.467, 8],
-  ["Mainz", 49.993, 8.247, 9], ["Wiesbaden", 50.083, 8.24, 8], ["Koblenz", 50.357, 7.589, 8], ["Limburg", 50.387, 8.067, 9],
-  ["Gießen", 50.584, 8.678, 8], ["Darmstadt", 49.872, 8.651, 9], ["Siegen", 50.875, 8.024, 9], ["Bingen", 49.967, 7.895, 10],
-  ["Idstein", 50.218, 8.267, 10], ["Rüsselsheim", 49.989, 8.422, 10], ["Hanau", 50.133, 8.917, 10], ["Weilburg", 50.485, 8.262, 10],
-];
 
 const KALENDER = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>';
 
@@ -66,13 +53,47 @@ function markierung(art: "mitglied" | "termin", zahl: number, gewaehlt = false):
     className: `ortsmarke marke-${art}${gewaehlt ? " gewaehlt" : ""}`,
     html: `<i>${art === "termin" ? KALENDER + (zahl > 1 ? `<b>${zahl}</b>` : "") : zahl}</i>`,
     iconSize: [44, 44],
-    // Termine sitzen über der Zahl, damit am selben Ort beides sichtbar bleibt.
-    iconAnchor: [22, art === "termin" ? 50 : 22],
+    iconAnchor: [22, 22],
   });
 }
 
 function terminZeit(t: { start_date: string; all_day: boolean | null }): string {
   return t.all_day ? datumDe(t.start_date) : zeitpunktDe(t.start_date);
+}
+
+/** Abstand, den zwei Markierungen brauchen, damit beide ganz zu sehen sind. */
+const ABSTAND = 36;
+
+/**
+ * Rückt Termine zur Seite, die auf einer Zahl von Mitgliedern lägen.
+ *
+ * Nur das Zeichen rückt, nicht die Markierung: Ihr Ort auf der Karte stimmt weiter.
+ *
+ * @returns Die Flächen, die Zeichen und Ortsnamen danach bedecken.
+ */
+function entzerre(karte: HTMLElement): Flaeche[] {
+  const mitte = (e: HTMLElement) => L.DomUtil.getPosition(e);
+  const fest = [...karte.querySelectorAll<HTMLElement>(".marke-mitglied")].map(mitte);
+  const termine = [...karte.querySelectorAll<HTMLElement>(".marke-termin")].map((e) => {
+    let p = mitte(e);
+    for (const m of fest) {
+      const weg = p.subtract(m);
+      const d = Math.hypot(weg.x, weg.y);
+      if (d >= ABSTAND) continue;
+      // Liegt beides genau aufeinander, geht der Termin nach rechts oben.
+      p = m.add(d < 1 ? L.point(ABSTAND * 0.7, -ABSTAND * 0.7) : weg.multiplyBy(ABSTAND / d));
+    }
+    const rueck = p.subtract(mitte(e));
+    e.style.setProperty("--rueck", `${Math.round(rueck.x)}px ${Math.round(rueck.y)}px`);
+    return p;
+  });
+  const namen = karte.classList.contains("nah")
+    ? [...karte.querySelectorAll<HTMLElement>(".ortsname")].map((e): Flaeche => {
+        const { x, y } = L.DomUtil.getPosition(e);
+        return [x, y, x + e.offsetWidth, y + e.offsetHeight];
+      })
+    : [];
+  return [...namen, ...[...fest, ...termine].map((p): Flaeche => [p.x - 24, p.y - 24, p.x + 24, p.y + 24])];
 }
 
 const MemberMap = () => {
@@ -215,39 +236,13 @@ const MemberMap = () => {
       zoomControl: false,
       attributionControl: false,
       minZoom: 5,
-      maxZoom: 10.5,
+      maxZoom: 11,
       zoomSnap: 0.5,
       // Sonst bliebe man beim Scrollen durch die Seite in der Karte hängen.
       scrollWheelZoom: false,
       maxBounds: [[44, -2], [57.5, 21]],
     });
     mapRef.current = map;
-
-    const flaeche = (koordinaten: number[][][][], className: string) =>
-      L.geoJSON({ type: "MultiPolygon", coordinates: koordinaten } as never, { interactive: false, style: { className } }).addTo(map);
-    flaeche(umrisse.nachbarn as number[][][][], "land");
-    flaeche(umrisse.deutschland as number[][][][], "land heimat");
-    L.geoJSON({ type: "MultiLineString", coordinates: umrisse.fluesse } as never, { interactive: false, style: { className: "fluss" } }).addTo(map);
-
-    const beschriftung = L.layerGroup().addTo(map);
-    const belegt = new Set(orteAufKarte.map((o) => o.name));
-    const beschrifte = () => {
-      beschriftung.clearLayers();
-      for (const [name, lat, lng, ab] of STAEDTE) {
-        if (map.getZoom() < ab || belegt.has(name)) continue;
-        // Unter einer Markierung wäre der Name nur halb zu lesen.
-        const punkt = map.latLngToLayerPoint([lat, lng]);
-        const verdeckt = orteAufKarte.some((o) => {
-          const p = map.latLngToLayerPoint([o.lat, o.lng]);
-          return Math.abs(p.x - punkt.x) < 64 && Math.abs(p.y - punkt.y) < 46;
-        });
-        if (verdeckt) continue;
-        L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "stadt", html: `<span>${name}</span>`, iconSize: [0, 0] }) }).addTo(beschriftung);
-      }
-      // Die eigenen Orte tragen ihren Namen erst, wenn genug Platz zwischen den Markierungen ist.
-      containerRef.current?.classList.toggle("nah", map.getZoom() >= 9);
-    };
-    map.on("zoomend", beschrifte);
 
     const summe = (cluster: L.MarkerCluster, feld: "mitglieder" | "termine") =>
       cluster.getAllChildMarkers().reduce((s, m) => s + ((m as OrtMarkierung).ort?.[feld].length ?? 0), 0);
@@ -281,7 +276,17 @@ const MemberMap = () => {
     const grenzen = L.latLngBounds([[47.3, 5.9], [54.9, 15]]);
     for (const o of orteAufKarte) grenzen.extend([o.lat, o.lng]);
     map.fitBounds(grenzen, { padding: [12, 12] });
-    beschrifte();
+
+    const feld = containerRef.current;
+    const zeichneGrund = legeGrund(map, new Set(orteAufKarte.map((o) => o.name)), () => {
+      // Die eigenen Orte tragen ihren Namen erst, wenn genug Platz zwischen den Markierungen ist.
+      feld.classList.toggle("nah", map.getZoom() >= 9);
+      return entzerre(feld);
+    });
+    zeichneGrund();
+    // Beim Zoomen fasst die Karte Markierungen neu zusammen und verschiebt sie erst danach.
+    mitgliederGruppe.on("animationend", zeichneGrund);
+    terminGruppe.on("animationend", zeichneGrund);
 
     return () => {
       map.remove();
@@ -342,10 +347,6 @@ const MemberMap = () => {
                   aria-label="Karte der Wohnorte und Veranstaltungen; dieselben Angaben stehen als Liste darunter"
                   className="kartenfeld"
                 />
-                <p className="legende">
-                  <span><i className="punkt-m" />{mitgliederZahl}</span>
-                  <span><i className="punkt-t"><CalendarDays size={12} aria-hidden /></i>{terminZahl}</span>
-                </p>
                 <button type="button" className="rund ton" onClick={() => setHell(dunkel ? "1" : null)} aria-label={dunkel ? "Helle Karte" : "Dunkle Karte"}>
                   {dunkel ? <Sun size={20} /> : <Moon size={20} />}
                 </button>
@@ -354,6 +355,11 @@ const MemberMap = () => {
                   <button type="button" className="rund" onClick={() => mapRef.current?.zoomOut()} aria-label="Verkleinern"><Minus size={20} /></button>
                 </div>
               </div>
+
+              <p className="legende">
+                <span><i className="punkt-m" />{mitgliederZahl}</span>
+                <span><i className="punkt-t"><CalendarDays size={12} aria-hidden /></i>{terminZahl}</span>
+              </p>
 
               <div aria-live="polite">
                 {gewaehlt && (
@@ -403,7 +409,11 @@ const MemberMap = () => {
                   </ul>
                 </details>
               )}
-              <p className="kartenquelle">Lage der Orte: © OpenStreetMap-Mitwirkende</p>
+              <p className="kartenquelle">
+                Lage der Orte und Gewässer: © OpenStreetMap-Mitwirkende. Grenzen: ©{" "}
+                <a href="https://www.bkg.bund.de" target="_blank" rel="noreferrer">GeoBasis-DE / BKG</a> 2021,{" "}
+                <a href="https://www.govdata.de/dl-de/by-2-0" target="_blank" rel="noreferrer">dl-de/by-2-0</a>, vereinfacht. Städte: GeoNames, CC BY 4.0.
+              </p>
             </div>
           </>
         )}
