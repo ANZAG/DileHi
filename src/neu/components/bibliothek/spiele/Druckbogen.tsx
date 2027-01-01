@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { useBildAdresse } from "@/hooks/useBibliothek";
+import { useBranding } from "@/hooks/useBranding";
 import { ohneBelege } from "@/lib/bibliothek";
 import { BRETTSPIELE, istBrettspiel } from "@/lib/spiele";
 import { bilderfolge, brettZu, loesungsbilder, stellungLesen, type Spielanleitung, type Spielbild } from "@/lib/spiele/anleitung";
@@ -60,7 +61,9 @@ export function Druckbogen({ spiel, blaetter, entwurf, className = "" }: Bogenpr
 const Druck = ({ text }: { text: string }) => <Text inhalt={ohneBelege(text)} lesetext />;
 
 function Fusszeile({ entwurf }: { entwurf: boolean }) {
-  return <footer><span>Diu lebendec Histôrje e. V. · Gelebte Geschichte aus Nassau · dilehi.de</span>{entwurf && <span>Entwurf, noch nicht freigegeben</span>}</footer>;
+  const { org_name, org_claim, org_tagline, website_url } = useBranding();
+  const absender = [org_name, org_claim || org_tagline, website_url?.replace(/^https?:\/\/(www\.)?|\/+$/g, "")];
+  return <footer><span>{absender.filter(Boolean).join(" · ")}</span>{entwurf && <span>Entwurf, noch nicht freigegeben</span>}</footer>;
 }
 
 /** Mehr Bilder auf einem Blatt wären am Spieltisch nicht mehr zu lesen. */
