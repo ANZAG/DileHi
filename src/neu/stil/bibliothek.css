@@ -263,3 +263,4 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
   .verw .flaeche .themenseite .kurzantwort{font-size:19px}
 }
 @media (prefers-reduced-motion:reduce){.band,.band *{transition:none!important}}
+@media(max-width:640px){.band .deckel span:not(:only-child){padding:13px 12px 15px 18px;font-size:19px}}

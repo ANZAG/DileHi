@@ -7,7 +7,7 @@ import {
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
   Menu as MenuIcon, ScrollText, Code2, MessagesSquare, PackageOpen, Compass,
   UserCog2, Inbox, Coins, ShieldCheck, CalendarClock, ShieldQuestion, ClipboardCheck,
-  FolderOpen, HandCoins, Library, Settings } from "lucide-react";
+  FolderOpen, HandCoins, Library, Settings, Languages } from "lucide-react";
 import { NeuHier, TourKnopf } from "@/components/onboarding/NeuHier";
 import { aufnahmeSchluessel, ladeAntraege } from "@/daten/aufnahme";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
@@ -27,7 +27,7 @@ import { useAlle, useBreit, useSchmal } from "@/neu/hooks/useBereiche";
 // über ein Megabyte.
 const GalleryAdmin = lazyPage(() => import("@/neu/components/admin/GalleryAdmin"));
 const EpochenListeAdmin = lazyPage(() => import("@/components/admin/EpochenListeAdmin"));
-const RahmentexteAdmin = lazyPage(() => import("@/components/admin/RahmentexteAdmin"));
+const Uebersetzungen = lazyPage(() => import("@/neu/components/admin/Uebersetzungen"));
 const MemberRegistry = lazyPage(() => import("@/neu/components/admin/MemberRegistry"));
 const ContactMessages = lazyPage(() => import("@/neu/components/admin/ContactMessages"));
 const RolesPermissionsPanel = lazyPage(() => import("@/neu/components/admin/RolesPermissionsPanel"));
@@ -39,7 +39,7 @@ const PersonaPublishAdmin = lazyPage(() => import("@/neu/components/admin/Person
 const EmbedAdmin = lazyPage(() => import("@/components/admin/EmbedAdmin"));
 const FileStorageAdmin = lazyPage(() => import("@/neu/components/admin/FileStorageAdmin"));
 const NachweiseAdmin = lazyPage(() => import("@/components/admin/NachweiseAdmin"));
-const BibliothekPflege = lazyPage(() => import("@/pages/intern/bibliothek/Pflege"));
+const BibliothekPflege = lazyPage(() => import("@/neu/pages/intern/bibliothek/Pflege"));
 const FristenAdmin = lazyPage(() => import("@/components/admin/FristenAdmin"));
 const EinwilligungenAdmin = lazyPage(() => import("@/components/admin/EinwilligungenAdmin"));
 const ForumCategoriesAdmin = lazyPage(() => import("@/components/admin/ForumCategoriesAdmin"));
@@ -67,7 +67,7 @@ const ReiterLaedt = () => (
   </div>
 );
 
-type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "kasse" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
+type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "uebersetzungen" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "kasse" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
 
 type Gruppenschluessel = "personen" | "website" | "intern" | "verein" | "system" | "technik";
 type Gruppe = { schluessel: Gruppenschluessel; titel: string; icon: LucideIcon; tabs: { id: AdminTab; label: string; desc: string }[] };
@@ -82,7 +82,7 @@ const EIGENE_KARTEN = new Set<AdminTab>(["erscheinungsbild", "beitraege"]);
 /** Wörter, nach denen jemand sucht, die aber weder im Namen noch in der Beschreibung stehen. */
 const SUCHWORTE: Partial<Record<AdminTab, string>> = {
   members: "person einladung austritt eintritt liste adresse telefon passwort", applications: "aufnahme beitritt neu", messages: "nachricht post museum veranstalter",
-  sitepages: "text startseite homepage inhalt", menue: "navigation", gallery: "foto bild", personas: "rolle darstellung", fristen: "termin steuer", einwilligungen: "foto datenschutz",
+  sitepages: "text startseite homepage inhalt", uebersetzungen: "sprache englisch französisch translation", menue: "navigation", gallery: "foto bild", personas: "rolle darstellung", fristen: "termin steuer", einwilligungen: "foto datenschutz",
   erscheinungsbild: "wappen schrift gold", vorlagen: "mail text brief", beitraege: "geld konto iban beiträge", kasse: "geld zahlung überweisung beitrag offen", permissions: "rechte darf zugriff", rollen: "amt officiatus", formtemplate: "anmeldung fragen",
   module: "abschalten einschalten bereich", audit: "gelöscht", ablage: "dateien sharepoint", dokumentablagen: "ordner dateien", nachweise: "schein ausbildung", profilfelder: "felder angaben",
 };
@@ -101,6 +101,9 @@ function useWartendes(sichtbar: (id: AdminTab) => boolean): Partial<Record<Admin
     fristen: fristen?.filter((f) => !f.done_at && tageBis(f.due_date) <= f.remind_days).length,
   };
 }
+
+/** Wer einen der deutschen Texte pflegt, darf ihn auch übersetzen. */
+const RAHMENRECHTE = ["site.layout_edit", "site.content_edit", "site_images.manage", "gallery.manage", "visitor_highlights.manage", "epoch_sources.manage"] as const;
 
 const zuReiter = (id: AdminTab) => `/intern/verwaltung?reiter=${id}`;
 
@@ -143,6 +146,9 @@ export default function Admin() {
     ] : []),
     ...(hasPermission("site.layout_edit") ? [
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
+    ] : []),
+    ...(RAHMENRECHTE.some(hasPermission) ? [
+      { id: "uebersetzungen" as const, gruppe: "website", label: "Übersetzungen", icon: Languages, desc: "Andere Sprachen: Seiten, Menü, Bilder, Quellen" },
     ] : []),
     ...(hasPermission("gallery.manage") ? [
       { id: "gallery" as const, gruppe: "website", label: "Galerie", icon: Image, desc: "Bilder für die Galerie auf der Website" , module: "gallery"},
@@ -291,6 +297,7 @@ export default function Admin() {
                 {offen === "applications" && canMembers && <MemberApplicationsAdmin />}
                 {offen === "messages" && <ContactMessages />}
                 {offen === "sitepages" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <SitePagesAdmin />}
+                {offen === "uebersetzungen" && RAHMENRECHTE.some(hasPermission) && <Uebersetzungen />}
                 {offen === "menue" && hasPermission("site.layout_edit") && <MenueAdmin />}
                 {offen === "kategorien" && (hasPermission("site.content_edit") || hasPermission("gallery.manage")) && <KategorienAdmin />}
                 {offen === "einrichtung" && hasPermission("system.settings") && (
@@ -308,15 +315,9 @@ export default function Admin() {
                 {offen === "einwilligungen" && hasPermission("consents.manage") && <EinwilligungenAdmin />}
                 {offen === "module" && hasPermission("system.modules") && <ModuleAdmin />}
                 {offen === "erstesschritte" && canOrganisation && <OnboardingAdmin />}
-                {offen === "gallery" && hasPermission("gallery.manage") && (
-                  <><GalleryAdmin /><RahmentexteAdmin arten={["gallery"]} titel="Bildbeschreibungen in anderen Sprachen" /></>
-                )}
-                {offen === "sources" && hasPermission("epoch_sources.manage") && (
-                  <><EpochenListeAdmin art="quellen" /><RahmentexteAdmin arten={["source"]} titel="Quellen in anderen Sprachen" /></>
-                )}
-                {offen === "visitor" && hasPermission("visitor_highlights.manage") && (
-                  <><EpochenListeAdmin art="besucherpunkte" /><RahmentexteAdmin arten={["visitor"]} titel="Diese Aufzählung in anderen Sprachen" /></>
-                )}
+                {offen === "gallery" && hasPermission("gallery.manage") && <GalleryAdmin />}
+                {offen === "sources" && hasPermission("epoch_sources.manage") && <EpochenListeAdmin art="quellen" />}
+                {offen === "visitor" && hasPermission("visitor_highlights.manage") && <EpochenListeAdmin art="besucherpunkte" />}
                 {offen === "personas" && hasPermission("personas.publish") && <PersonaPublishAdmin />}
                 {offen === "embed" && hasPermission("system.integrations") && <EmbedAdmin />}
                 {offen === "ablage" && hasPermission("system.integrations") && <FileStorageAdmin />}

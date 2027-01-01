@@ -34,8 +34,8 @@ const MembershipApplication = lazyPage(() => import("./pages/MembershipApplicati
 const SeiteAnzeigen        = lazyPage(() => import("./pages/SeiteAnzeigen"));
 
 const Dashboard            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Dashboard") : import("./pages/intern/Dashboard")));
-const SeitenEditor         = lazyPage(() => import("./pages/intern/SeitenEditor"));
-const UebersetzungsEditor  = lazyPage(() => import("./pages/intern/UebersetzungsEditor"));
+const SeitenEditor         = lazyPage(() => NEUE_ANSICHT ? import("./neu/pages/intern/SeitenEditor") : import("./pages/intern/SeitenEditor"));
+const UebersetzungsEditor  = lazyPage(() => NEUE_ANSICHT ? import("./neu/pages/intern/UebersetzungsEditor") : import("./pages/intern/UebersetzungsEditor"));
 const Forum                = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Forum") : import("./pages/intern/Forum")));
 const ForumCategory        = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/ForumCategory") : import("./pages/intern/ForumCategory")));
 const ForumThread          = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/ForumThread") : import("./pages/intern/ForumThread")));

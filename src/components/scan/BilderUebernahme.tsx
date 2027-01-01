@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { BookOpen, FileText, Loader2, X } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 import { restzeit, type Uebernahme } from "@/lib/scan/uebernahme";
+import { kleid } from "@/lib/neueAnsicht";
 
 interface Props {
   /** Ausgewählt, aber noch nicht begonnen: Erst muss klar sein, was auf den Bildern ist. */
@@ -24,7 +25,7 @@ interface Props {
 }
 
 const bilderText = (n: number) => `${n} ${n === 1 ? "Bild" : "Bilder"}`;
-const KARTE = "rounded-lg border bg-card p-4 space-y-3 text-sm";
+const KARTE = kleid("rounded-lg border bg-card p-4 space-y-3 text-sm", "scankarte space-y-3");
 
 /**
  * Ein ganzes Buch aus Bildern übernehmen: eine Frage vorweg, der Stand
@@ -42,7 +43,7 @@ export function BilderUebernahme({ auswahl, onStarten, onAbbrechen, uebernahme: 
     return (
       <div className={`${KARTE} flex items-center justify-between gap-3 space-y-0`}>
         <span>Diese Bilder sind alle schon im Buch.</span>
-        <button type="button" onClick={onAbbrechen} className="px-3 py-2 rounded-md border hover:bg-muted">Gut</button>
+        <button type="button" onClick={onAbbrechen} className={kleid("px-3 py-2 rounded-md border hover:bg-muted", "knopf hell")}>Gut</button>
       </div>
     );
   }
@@ -63,10 +64,10 @@ export function BilderUebernahme({ auswahl, onStarten, onAbbrechen, uebernahme: 
           <button type="button" onClick={onAbbrechen} aria-label="Abbrechen" className="p-1 text-muted-foreground hover:text-foreground"><X size={18} /></button>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <button type="button" onClick={() => onStarten(false)} className="flex flex-col items-center gap-2 rounded-md border p-4 hover:bg-muted">
+          <button type="button" onClick={() => onStarten(false)} className={kleid("flex flex-col items-center gap-2 rounded-md border p-4 hover:bg-muted", "jebild")}>
             <FileText size={28} /> Eine Seite
           </button>
-          <button type="button" onClick={() => onStarten(true)} className="flex flex-col items-center gap-2 rounded-md border p-4 hover:bg-muted">
+          <button type="button" onClick={() => onStarten(true)} className={kleid("flex flex-col items-center gap-2 rounded-md border p-4 hover:bg-muted", "jebild")}>
             <BookOpen size={28} /> Aufgeschlagenes Buch
           </button>
         </div>
@@ -86,7 +87,7 @@ export function BilderUebernahme({ auswahl, onStarten, onAbbrechen, uebernahme: 
             {u.zustand === "prueft" ? "Die letzten Seiten werden auf Schärfe geprüft …" : `Bild ${Math.min(u.erledigt + 1, u.gesamt)} von ${u.gesamt}${rest ? `, ${rest}` : ""}`}
           </p>
           {u.zustand === "laeuft" && (
-            <button type="button" onClick={onAnhalten} className="px-3 py-2 rounded-md border hover:bg-muted">Anhalten</button>
+            <button type="button" onClick={onAnhalten} className={kleid("px-3 py-2 rounded-md border hover:bg-muted", "knopf hell")}>Anhalten</button>
           )}
         </div>
         <Progress value={(u.erledigt / Math.max(1, u.gesamt)) * 100} className="h-1.5" />

@@ -276,6 +276,10 @@
 
 /* Zusagen ist die eine wichtigste Handlung und sieht vom ersten Moment an so aus. */
 
+.ankuendigung-neu{padding:22px;border-radius:24px;background:#f5f4f1}
+.verw .ankuendigung-neu input:not([type=checkbox]){background:#fff}
+.ankuendigung-neu .schreibfeld{padding:10px 14px;border-radius:20px;background:#fff}
+.verw .flaeche .ankuendigung-neu>button{min-height:44px;padding:0 20px;border-radius:99px;font-size:16px;font-weight:600}
 .seite [id^=ankuendigung-]{font-size:16px}
 .seite [id^=ankuendigung-] :is(p,li){font-size:16px;line-height:1.5}
 .seite [id^=ankuendigung-] ol:not(.ablauf){list-style:decimal;padding-left:24px}
@@ -404,7 +408,7 @@ html:has(.bib-platz.im-band){scroll-padding-top:0}
 .vertretung li small{display:block;font-size:15px;line-height:1.4;color:#5a584f}
 .vertretung li>span:last-child{text-align:right}
 .vertretung li.fehlt b{font-weight:500;color:#5a584f}
-.vertretung select{appearance:none;width:100%;padding:0 40px 0 18px;border:1px solid #cfccc3;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23121212' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat;font-size:16px;text-overflow:ellipsis}
+.vertretung select{appearance:none;width:100%;padding:0 40px 0 18px;border:0;background:#f5f4f1 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' fill='none' stroke='%23121212' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E") right 14px center no-repeat;font-size:16px;text-overflow:ellipsis}
 .vertretung li.fehlt select{border-color:transparent;background-color:#fff2cf;font-weight:600}
 .vertretung .mehr{display:flex;align-items:center;justify-content:space-between;min-height:64px;font-size:17px;font-weight:600;text-align:left}
 .vertretung .mehr::after{content:"+";font-size:26px;font-weight:400;line-height:1}
@@ -509,7 +513,7 @@ body:has(.verw) [role=alertdialog]{width:calc(100% - 2rem)}
 .verw .knopf:disabled,.vollmacht .knopf:disabled{opacity:.4}
 .seite .schritt.still{color:var(--leise)}
 .seite .schritt.still b{font-weight:500}
-.seite .schritt select{flex:none;width:230px;min-height:48px;padding:0 40px 0 18px;border:1px solid #cfccc3;border-radius:99px;font-size:17px}
+.seite .schritt select{flex:none;width:230px;min-height:48px;padding:0 40px 0 18px;border:0;border-radius:99px;background-color:#f5f4f1;font-size:17px}
 .seite .schritt.stimmpunkt:has(+.stimmzettel){border-bottom:0}
 .seite .stimmzettel{display:grid;gap:12px;padding:0 0 24px 38px;border-bottom:1px solid var(--linie)}
 .seite .stimmzettel p{margin:0;font-size:17px}
@@ -1219,7 +1223,7 @@ button.angabe>svg{overflow:visible}
 /* Mailvorlagen */
 .verw .vorlagen .aufklapper>button{grid-template-columns:minmax(220px,.6fr) minmax(0,1fr) auto}
 .vorlagen .aufklapper>div{max-width:760px}
-.vorlagen :is(input,textarea):not(.ProseMirror *){width:100%;min-height:48px;padding:0 20px;border:1px solid #cfc9ba;border-radius:99px;background:#fff;font-size:17px}
+.vorlagen :is(input,textarea):not(.ProseMirror *){width:100%;min-height:48px;padding:0 20px;border:0;border-radius:99px;background:#f5f4f1;font-size:17px}
 .vorlagen textarea{padding:14px 20px!important;border-radius:24px!important}
 .vorlagen label small{display:block;margin:6px 0 0 20px;font-size:15px;color:var(--leise)}
 .mailtext .ProseMirror{min-height:180px;font-size:17px}.mailtext .ProseMirror p{font-size:17px}
@@ -1314,7 +1318,7 @@ ul.einfuehrung-schritte .angabe-felder{padding-left:0}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]{border-radius:99px!important;border:0;background:#f4f2ee;padding:0 18px}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]:hover{background:var(--gold)}
 .b-sitepages div.flex:has(>[data-tour="knopf-seite-anlegen"]){align-items:center}
-.b-sitepages .bg-card.space-y-3{border:0!important;background:none!important;padding:0 0 20px!important}
+.b-sitepages .bg-card.space-y-3{margin-bottom:20px}
 .b-sitepages .bg-card.space-y-3 label{display:block;margin-bottom:7px;font-size:16px;font-weight:500}
 @media(min-width:900px){.b-sitepages div.flex:has(>[data-tour="knopf-seite-anlegen"]){flex-wrap:nowrap}}
 @media(max-width:640px){.b-sitepages ul.divide-y>li .p-3>:nth-child(2){margin-left:-12px}}
@@ -1345,7 +1349,7 @@ body:has(.verw) .terminfenster .knopf:disabled{opacity:.4;pointer-events:none}
 
 /* Termin anlegen und bearbeiten */
 .termin-felder{display:grid;gap:20px}
-.termin-felder label{display:block;margin:0 0 7px;font-size:16px;font-weight:500;line-height:1.3}
+.termin-felder label,.termin-felder .feldname{display:block;margin:0 0 7px;font-size:16px;font-weight:500;line-height:1.3}
 body:has(.verw) .terminfenster .termin-felder :is(input,textarea,select){display:block;width:100%;height:auto;min-height:50px;padding:12px 18px;border:0;border-radius:18px;background-color:#f5f4f1;font:inherit;font-size:17px;line-height:1.5;box-shadow:none}
 body:has(.verw) .terminfenster .termin-felder :is(input,textarea,select):focus-visible{outline:2px solid #121212;outline-offset:0}
 .termin-felder .wann{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,.7fr);gap:10px;align-items:center}
@@ -1670,6 +1674,11 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 .scannen .termin-felder input,.scannen .scanangaben :is(input,select),.scannen .kameraeinstellungen select{display:block;width:100%;height:50px;min-height:50px;padding:0 18px;border:0;border-radius:18px;background-color:#f5f4f1;font:inherit;font-size:17px;box-shadow:none}
 .scannen :is(.termin-felder,.scanangaben,.kameraeinstellungen) :is(input,select):focus-visible{outline:2px solid #121212;outline-offset:0}
 .scanziel>.knopf{margin-top:28px}
+.scankarte{margin-bottom:22px;padding:22px;border-radius:24px;background:#f5f4f1;font-size:17px;line-height:1.45}.scankarte.jetzt{background:#fff3d1}
+.scankarte .jebild{display:grid;justify-items:center;gap:10px;padding:20px 12px;border-radius:20px;background:#fff;font-weight:600}.scankarte .jebild:hover{background:#ffc124}
+.scanhinweis{margin-top:8px!important;font-size:15px;line-height:1.45;color:var(--leise)}
+.scanseite{min-height:44px;padding:0 16px;border-radius:99px;background:#fff3d1;font-size:16px;font-weight:600}.scanseite:hover{background:#ffc124}
+.scanangaben .schriftwahl>span{display:block;margin-bottom:6px;font-size:16px}.scanwege .schriftwahl{display:flex;align-items:center;gap:12px;margin-left:auto}
 .scannen .knopf{gap:10px;cursor:pointer}.scannen .knopf:focus-within{outline:2px solid #121212;outline-offset:2px}.scannen .knopf.breit{width:100%;min-height:58px}
 .scanmeldung{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:10px 22px;margin-bottom:22px;padding:18px 22px;border-radius:24px;background:#fff3d1;font-size:17px;line-height:1.45}
 .scanmeldung.gut{flex-wrap:nowrap;justify-content:flex-start}.scanmeldung.gut :is(.text-sm,p){font-size:17px!important}.scanmeldung.gut>svg{color:#121212!important}.scanmeldung.schlecht{background:#fbe9e7;color:#8c1d16}
@@ -1688,7 +1697,7 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 .scannen .leise{margin:0;font-size:15px;color:var(--leise)}
 .kameraeinstellungen{border-top:1px solid var(--linie)}.kameraeinstellungen .schalterzeile,.scanwege .schalterzeile{border-bottom:1px solid var(--linie);padding:6px 0}.kameraeinstellungen .schalterzeile small{display:block;font-size:15px;color:var(--leise)}.kameraeinstellungen select{width:auto!important}.kameraeinstellungen .leise{padding-top:12px}
 .scanwege{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:22px;border-top:1px solid var(--linie)}
-.scanwege p{flex:1 1 300px;margin:0;font-size:15px;line-height:1.45;color:var(--leise)}.scanwege p button{margin-left:8px;text-decoration:underline;color:var(--ink)}
+.scanwege p:not(.scanmeldung){flex:1 1 100%;margin:0;font-size:15px;line-height:1.45;color:var(--leise)}.scanwege p button{margin-left:8px;text-decoration:underline;color:var(--ink)}
 .scanwege .schalterzeile{flex-basis:100%;min-height:48px;border:0;padding:0;font-size:16px;justify-content:flex-start;gap:14px}.scanwege .schalterzeile [role=switch]{order:-1}
 .scanseiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px 18px}.scanseiten .paar{grid-column:span 2}
 .scanseiten .bg-muted{border-radius:16px;box-shadow:0 0 0 1px #e2e0da}.scanseiten .neu .bg-muted{box-shadow:0 0 0 3px #ffc124}
@@ -1705,7 +1714,7 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 .angefangen{margin-bottom:36px;font-size:17px}.angefangen .text-sm{font-size:17px}.angefangen li{padding:12px 0;border-top:1px solid var(--linie)}
 @media (min-width:640px){.scanwege .nurhandy{display:none}}
 @media (max-width:639px){
-  .scanziel .wege{grid-template-columns:1fr;gap:8px}.scanziel .wege button{grid-template-columns:auto 1fr;column-gap:16px;padding:16px 20px;border-radius:24px}.scanziel .wege svg{grid-row:1/3;align-self:center;margin:0}
+  .scanziel .wege{grid-template-columns:1fr;gap:8px}.verw .flaeche .scanziel .wege button{grid-template-columns:auto 1fr;width:100%;min-height:78px;column-gap:16px;padding:16px 20px;border-radius:24px}.scanziel .wege svg{grid-row:1/3;align-self:center;margin:0}
   .scanziel>.knopf,.scanschluss>.knopf,.scanwege .knopf,.kameraleiste>.knopf{width:100%}
   .korbzeile{gap:13px}.korbzeile>small{align-self:flex-start;padding-top:3px}.eingangskorb .taten{width:100%}.eingangskorb .taten .knopf{flex:1;padding:0 12px;white-space:nowrap}
   .scanseiten{grid-template-columns:1fr 1fr;gap:18px 12px}
@@ -1797,8 +1806,8 @@ html:where(:has(#inhalt.neu)) :is(h1,h2,h3,h4,h5,h6){font-family:Coelacanth,"Ins
 .kartenbild img{display:block;max-width:100%;max-height:60vh}
 .kartenbild i{position:absolute;border-radius:8px;box-shadow:0 0 0 2px #121212,0 0 0 4px #ffc124}
 .platzgroesse{font-size:18px}
-.wege{width:fit-content;max-width:100%}
-@media (max-width:619px){.verw .wege button{padding:0 14px;font-size:15px}}
+.wege:not(.scanziel *){width:fit-content;max-width:100%}
+@media (max-width:619px){.verw .wege:not(.scanziel *) button{padding:0 14px;font-size:15px}}
 
 /* Auslagen: Suche und Filter, Gruppen mit Summe, darunter die Zeilen. */
 .auslagen-ansicht{margin-bottom:28px;max-width:100%}

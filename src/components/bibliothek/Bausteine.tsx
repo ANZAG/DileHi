@@ -1,3 +1,4 @@
+import { kleid } from "@/lib/neueAnsicht";
 import { Suspense, lazy, useState } from "react";
 import { Link } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
@@ -269,7 +270,7 @@ export function RechteAbzeichen({ rechte }: { rechte: Rechte }) {
   const { gast } = useBibliotheksrechte();
   if (gast) return null;
   return (
-    <span title={RECHTE[rechte].erklaerung} className={`rounded px-1.5 py-0.5 text-xs font-medium ${RECHTE[rechte].farbe}`}>
+    <span title={RECHTE[rechte].erklaerung} className={`${kleid("rounded px-1.5", "rounded-full px-2.5")} py-0.5 text-xs font-medium ${RECHTE[rechte].farbe}`}>
       Rechte: {RECHTE[rechte].label}
     </span>
   );

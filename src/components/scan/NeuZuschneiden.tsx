@@ -86,11 +86,12 @@ export function NeuZuschneiden({ roh, zuschnitt, onSchliessen, onUebernehmen }: 
                 <input type="checkbox" checked={z.glaetten === true} onChange={(e) => setZ({ ...z, glaetten: e.target.checked })} />
                 Glätten
               </label>
-              <div className="flex-1" />
-              <button type="button" onClick={onSchliessen} className="px-3 py-2 rounded-md border hover:bg-muted">Abbrechen</button>
-              <button type="button" onClick={() => onUebernehmen(z)} className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90">
-                Übernehmen
-              </button>
+              <span className="ml-auto flex gap-3">
+                <button type="button" onClick={onSchliessen} className="px-3 py-2 rounded-md border hover:bg-muted">Abbrechen</button>
+                <button type="button" onClick={() => onUebernehmen(z)} className="px-4 py-2 rounded-md bg-primary text-primary-foreground hover:bg-primary/90">
+                  Übernehmen
+                </button>
+              </span>
             </div>
           </div>
         )}

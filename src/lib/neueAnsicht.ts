@@ -16,3 +16,11 @@ export function wechsleAnsicht() {
   merker.setze(SCHLUESSEL, NEUE_ANSICHT ? null : "1");
   window.location.reload();
 }
+
+/**
+ * Wählt die Klassen einer Stelle, die in beiden Ansichten denselben Code hat.
+ *
+ * @param alt Klassen der bisherigen Ansicht.
+ * @param neu Klassen der neuen Ansicht.
+ */
+export const kleid = (alt: string, neu: string): string => (NEUE_ANSICHT ? neu : alt);

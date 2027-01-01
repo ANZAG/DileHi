@@ -31,7 +31,7 @@ export function NeueAnkuendigung({ termin, onFertig }: { termin?: Veranstaltung;
   });
 
   return (
-    <form className="p-4 rounded-lg border bg-card mb-6 space-y-3" onSubmit={(e) => { e.preventDefault(); veroeffentliche.mutate(); }}>
+    <form className="ankuendigung-neu mb-6 space-y-3" onSubmit={(e) => { e.preventDefault(); veroeffentliche.mutate(); }}>
       <input placeholder="Titel *" aria-label="Titel" value={titel} onChange={(e) => setTitel(e.target.value)} className="w-full h-10 rounded-md border border-input bg-background px-3 text-sm" />
       {termin && (
         <label className="flex items-center gap-2 text-sm">
@@ -39,7 +39,7 @@ export function NeueAnkuendigung({ termin, onFertig }: { termin?: Veranstaltung;
           Lädt zur Versammlung am {nachMuster(termin.start_date, "d. MMMM")} ein. Nummerierte Zeilen werden zur Tagesordnung.
         </label>
       )}
-      <div className="border rounded-md p-2 bg-background">
+      <div className="schreibfeld">
         <MarkdownToolbar textareaRef={feld} value={inhalt} onChange={setInhalt} />
         <textarea ref={feld} placeholder="Inhalt *" aria-label="Inhalt" value={inhalt} onChange={(e) => setInhalt(e.target.value)} className="w-full rounded-md border-0 bg-background px-1 py-1 text-sm min-h-[120px] focus:outline-none resize-none" />
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ImagePlus } from "lucide-react";
 import { amIphone } from "@/lib/handy";
+import { kleid } from "@/lib/neueAnsicht";
 
 interface Props {
   onBilder: (dateien: FileList | null) => void;
@@ -35,7 +36,7 @@ export function BilderWaehlen({ onBilder, disabled }: Props) {
 
   return (
     <>
-      <label className={`inline-flex items-center gap-2 px-3 py-2 rounded-md border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2 ${disabled ? "opacity-50" : "hover:bg-muted cursor-pointer"}`}>
+      <label className={`${kleid("inline-flex items-center gap-2 px-3 py-2 rounded-md border focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2", "knopf hell")} ${disabled ? "opacity-50" : "hover:bg-muted cursor-pointer"}`}>
         <ImagePlus size={16} /> Bilder übernehmen
         <input
           ref={feld}
@@ -54,7 +55,7 @@ export function BilderWaehlen({ onBilder, disabled }: Props) {
         </p>
       )}
       {nichtsDa && (
-        <p role="alert" className="basis-full order-last rounded-md border border-primary/40 bg-primary/5 p-3">
+        <p role="alert" className={kleid("basis-full order-last rounded-md border border-primary/40 bg-primary/5 p-3", "basis-full order-last scanmeldung")}>
           Vom iPhone sind keine Bilder angekommen. Nimm weniger auf einmal. Bilder, die nur in iCloud liegen, öffne vorher einmal in der Fotos-App.
         </p>
       )}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FolderSearch, FolderSync, Square } from "lucide-react";
 import { istTiff, Ordnerwache, type DateiStand } from "@/lib/scan/ordner";
+import { Switch } from "@/components/ui/switch";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { merkerLaden, merkerSpeichern } from "@/lib/scan/speicher";
 
 /**
@@ -113,6 +115,24 @@ export function OrdnerBeobachten({ onBild }: Props) {
       setHinweis(`Ordner nicht geöffnet: ${err instanceof Error ? err.message : String(err)}`);
     }
   };
+
+  if (NEUE_ANSICHT) {
+    return (
+      <>
+        {aktiv
+          ? <button type="button" className="knopf hell" onClick={() => setAktiv(null)}><Square size={15} aria-hidden /> „{aktiv.name}“ nicht mehr beobachten</button>
+          : <button type="button" className="knopf hell" onClick={() => void (gemerkt ? starten(gemerkt) : waehlen())}><FolderSearch size={18} aria-hidden /> {gemerkt ? `„${gemerkt.name}“ beobachten` : "Ordner beobachten"}</button>}
+        {gemerkt && !aktiv && <button type="button" className="textknopf" onClick={() => void waehlen()}>Anderen Ordner wählen</button>}
+        <p>
+          {aktiv
+            ? `${zahl} ${zahl === 1 ? "Bild" : "Bilder"} übernommen. Jede neue Datei im Ordner kommt von selbst dazu.`
+            : "„Ordner beobachten“ ist für Buchscanner: Jede neue Datei im Ordner kommt von selbst dazu. Liefert die Software schon einzelne Seiten, oben „Einzelseite“ wählen."}
+        </p>
+        {aktiv && <label className="schalterzeile">Auch Bilder, die schon im Ordner liegen<Switch checked={alteMit} onCheckedChange={setAlteMit} /></label>}
+        {hinweis && <p className="korbfehler" role="alert">{hinweis}</p>}
+      </>
+    );
+  }
 
   return (
     <div className="rounded-lg border p-3 space-y-2 text-sm">
