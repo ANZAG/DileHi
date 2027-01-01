@@ -1317,6 +1317,15 @@ ul.einfuehrung-schritte .angabe-felder{padding-left:0}
 .b-sitepages ul.divide-y .text-xs{font-size:14px}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]{border-radius:99px!important;border:0;background:#f4f2ee;padding:0 18px}
 .b-sitepages ul.divide-y a[href*="/intern/seiten/"]:hover{background:var(--gold)}
+.b-sitepages ul.divide-y span.font-medium+*{margin-left:7px}
+/* Am Handy stehen die Symbole neben dem Titel, und zum Bearbeiten genügt der Stift. */
+@media (max-width:639px){
+  .b-sitepages ul.divide-y>li .p-3.flex-wrap{flex-wrap:nowrap;gap:0;margin-right:-12px;padding:10px 0}
+  .b-sitepages ul.divide-y>li .p-3.flex-wrap :is(a,button){width:44px;height:44px;padding:0;background:none}
+  .b-sitepages ul.divide-y a[href*="/intern/seiten/"] svg{margin:0}
+  .b-sitepages ul.divide-y a[href*="/intern/seiten/"] span,
+  .b-sitepages ul.divide-y:not(:has(.text-destructive)) span.w-10{display:none}
+}
 .b-sitepages div.flex:has(>[data-tour="knopf-seite-anlegen"]){align-items:center}
 .b-sitepages .bg-card.space-y-3{margin-bottom:20px}
 .b-sitepages .bg-card.space-y-3 label{display:block;margin-bottom:7px;font-size:16px;font-weight:500}

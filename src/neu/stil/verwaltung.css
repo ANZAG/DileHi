@@ -179,6 +179,7 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) :is(ul,ol).divide-y>li>.p-3,.verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) :is(ul,ol).divide-y>li.p-3{padding:14px 0}
 .verw .flaeche:is(.b-sources,.b-visitor) ul.space-y-2{border-top:1px solid var(--linie)}
 .verw .flaeche:is(.b-sources,.b-visitor) ul.space-y-2>li{margin:0;padding:13px 0;border-width:0 0 1px;border-radius:0;align-items:center;background:#fff}
+.verw .flaeche:is(.b-sources,.b-visitor) ul.space-y-2>li>button{display:grid;place-items:center;width:40px;height:44px;margin:-8px -8px -8px 0}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) .overflow-x-auto.rounded-lg.border{border-width:1px 0;border-radius:0}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) .overflow-x-auto.rounded-lg.border :is(thead,thead tr){background:none}
 .verw .flaeche:is([class*=" b-"],.s-inventar,.s-beschluesse,.s-zuwendungen) .overflow-x-auto.rounded-lg.border :is(th,td):first-child{padding-left:0}

@@ -20,7 +20,7 @@ import {
 import { ladeSprachstaende, sprachSchluessel } from "@/daten/sprachen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
 import RahmentexteAdmin from "./RahmentexteAdmin";
-import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
+import { kleid, NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
@@ -157,12 +157,12 @@ export default function SitePagesAdmin() {
             <Wegklappen key={s.id} als="li" weg={istWeg(s.id)}>
               <div>
                 <div className="flex flex-wrap items-center gap-2 p-3">
-                <span className="min-w-0 flex-1 basis-full sm:basis-auto">
-                  <span className="flex items-center gap-1.5 flex-wrap">
+                <span className={kleid("min-w-0 flex-1 basis-full sm:basis-auto", "min-w-0 flex-1")}>
+                  <span className={kleid("flex items-center gap-1.5 flex-wrap", "block")}>
                     <span className="font-medium text-sm break-words">{s.title}</span>
                     {s.is_published ? (
                       // Ohne `role` liest die Vorlesesoftware das Schild nicht vor.
-                      <Globe size={13} role="img" className="text-primary shrink-0" aria-label="Veröffentlicht" />
+                      <Globe size={13} role="img" className={kleid("text-primary shrink-0", "inline text-primary")} aria-label="Veröffentlicht" />
                     ) : (
                       <span className="text-xs px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground">
                         Entwurf
@@ -199,8 +199,8 @@ export default function SitePagesAdmin() {
                 )}
 
                 <Button variant="outline" size="sm" asChild data-tour={i === 0 ? "seite-bearbeiten" : undefined}>
-                  <Link to={`/intern/seiten/${s.id}`}>
-                    <Pencil size={14} className="mr-1" /> Bearbeiten
+                  <Link to={`/intern/seiten/${s.id}`} aria-label={`„${s.title}“ bearbeiten`}>
+                    <Pencil size={14} className="mr-1" /> <span>Bearbeiten</span>
                   </Link>
                 </Button>
 
