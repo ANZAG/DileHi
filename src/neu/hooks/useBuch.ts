@@ -31,6 +31,31 @@ export function tafelnVon(thema: Thema, tafeln: Tafel[]): Tafel[] {
   return [...new Set([...genannt, ...tafeln.filter((t) => t.shows.some((z) => z.thema === thema.id))])];
 }
 
+const OHNE_KLAMMERN = / ?\([^)]*\)/g;
+/** Länger soll ein Kurztitel nicht sein, wenn sich der Titel an einem Komma kürzen lässt. */
+const KURZTITEL = 30;
+
+/** „Schachbrett: Felder, Farben, Größe“ wird zu „Schachbrett“. */
+function kurztitel(titel: string): string {
+  const name = titel.split(": ")[0];
+  const teile = (name.length > KURZTITEL ? name.replace(OHNE_KLAMMERN, "") : name).split(", ");
+  while (teile.length > 1 && teile.join(", ").length > KURZTITEL) teile.pop();
+  return teile.join(", ");
+}
+
+/**
+ * Kurze Titel für Seiten, die nebeneinander zur Wahl stehen. Beginnen zwei
+ * gleich, kommt das erste Wort nach dem Doppelpunkt dazu.
+ */
+export function kurztitelAller(titel: string[]): string[] {
+  const kurz = titel.map(kurztitel);
+  return kurz.map((k, i) => {
+    if (kurz.indexOf(k) === kurz.lastIndexOf(k)) return k;
+    const zusatz = titel[i].split(": ")[1]?.split(", ")[0];
+    return zusatz ? `${k.replace(OHNE_KLAMMERN, "")}: ${zusatz}` : titel[i];
+  });
+}
+
 /** Das oberste Bild jeder dieser Themenseiten, soweit sie eines haben. */
 export const aufmacher = (themen: Thema[], tafeln: Tafel[], bilder: ReadonlyMap<string, Bild>): string[] =>
   themen.flatMap((t) => bildstellen(tafelnVon(t, tafeln), bilder).slice(0, 1).map((b) => b.pfad));

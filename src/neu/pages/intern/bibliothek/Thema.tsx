@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
-import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/components/bibliothek/Themen";
+import { Gliederungsbaum, RahmenTabelle, Zaehltabelle } from "@/components/bibliothek/Themen";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { useAdressenVoraus, useBibliotheksrechte, useBilder, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen } from "@/hooks/useBibliothek";
@@ -12,6 +12,7 @@ import {
 } from "@/lib/bibliothek";
 import { datumDe } from "@/lib/datum";
 import { Abbildung } from "@/neu/components/bibliothek/Abbildung";
+import { Seitengruppe, Unterseiten } from "@/neu/components/bibliothek/Seitengruppe";
 import { bildstellen, tafelnVon, useBuch, useLesezeichen, useSprungziel } from "@/neu/hooks/useBuch";
 
 const REGAL = { label: "Wissensbibliothek", to: "/intern/bibliothek" };
@@ -64,7 +65,9 @@ export default function BibliothekThema() {
   const kapitel = alleKapitel.find((k) => k.nr === thema.chapter);
   const mitRolle = thema.chapter === KAPITEL_AUSRUESTUNG;
   const rollenName = (r: string) => band?.roles.find((x) => x.id === r)?.titel ?? r;
-  const eltern = themen.find((t) => t.id === thema.parent_id);
+  const ueberblick = themen.find((t) => t.id === thema.parent_id) ?? thema;
+  const unterseiten = (kapitel?.themen ?? []).filter((t) =>
+    t.parent_id === ueberblick.id && (t.id === thema.id || !mitRolle || fuerRolle(t.roles, rolle)));
 
   const teile = abschnitte(thema.body);
   const teil = (name: Abschnitt["name"]) => teile.find((a) => a.name === name)?.text || null;
@@ -88,12 +91,12 @@ export default function BibliothekThema() {
 
   return (
     <article className="themenseite">
+      <p className="herkunft">
+        <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`}><ChevronLeft aria-hidden strokeWidth={1.7} /> {thema.chapter}. {kapitel?.titel}</Link>
+      </p>
+      <Seitengruppe ueberblick={ueberblick} unterseiten={unterseiten} offen={thema.id} />
       <header className={aufmacher ? "mit-bild" : ""}>
         <div>
-          <p className="herkunft">
-            <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`}><ChevronLeft aria-hidden strokeWidth={1.7} /> {thema.chapter}. {kapitel?.titel}</Link>
-            {eltern && <Link to={`/intern/bibliothek/thema/${eltern.id}`}>{eltern.title}</Link>}
-          </p>
           <h1>{thema.title}</h1>
           <Text inhalt={kurz} lesetext className="kurzantwort" />
           {mitRolle && thema.roles.length > 0 && (
@@ -130,7 +133,7 @@ export default function BibliothekThema() {
               <ul className="offen">{offeneFragen(fuerLesende(offen)).map((f, i) => <li key={i}><Text inhalt={f} lesetext /></li>)}</ul>
             </Abschnittsteil>
           )}
-          <Unterseiten themen={themen} id={thema.id} rolle={rolle} mitRolle={mitRolle} />
+          {ueberblick === thema && <Unterseiten themen={unterseiten} />}
         </div>
         {weitere.length > 0 && <aside aria-label="Bilder zum Text">{weitere.slice(0, BILDER_AM_RAND).map((b) => <Abbildung key={b.tafel.id} stelle={b} />)}</aside>}
       </div>

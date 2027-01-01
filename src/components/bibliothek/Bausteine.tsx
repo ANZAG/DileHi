@@ -13,6 +13,7 @@ import {
   type KartenStatus, type Rechte, type Stufe,
 } from "@/lib/bibliothek";
 import { rechnerAbtrennen } from "@/lib/laengenmasse";
+import { spaltenBenennen } from "@/lib/tabellenspalten";
 import {
   useBibliotheksrechte, useBildAdresse, useBilder, useKarten, useKartennummern, useTafeln, useThemen, useVerweise,
 } from "@/hooks/useBibliothek";
@@ -93,6 +94,7 @@ function Fliesstext({ inhalt, className = "", lesetext = false, nummern }: TextP
       prose-table:my-3 prose-th:px-2 prose-td:px-2 prose-th:py-1 prose-td:py-1 prose-table:text-[0.8125rem] ${className}`}>
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
+        rehypePlugins={[spaltenBenennen]}
         components={{
           a: ({ href, title, children }) =>
             href === EINORDNUNG_LINK ? (
@@ -111,9 +113,9 @@ function Fliesstext({ inhalt, className = "", lesetext = false, nummern }: TextP
               <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
             ),
           // Breite Tabellen scrollen auf dem Handy für sich, statt die Seite zu verbreitern.
-          table: ({ children }) => (
+          table: ({ children, className }) => (
             <div className="-mx-1 overflow-x-auto px-1">
-              <table>{children}</table>
+              <table className={className}>{children}</table>
             </div>
           ),
         }}

@@ -5,14 +5,21 @@ import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useBibliotheksrechte, useThemen } from "@/hooks/useBibliothek";
 import { useBuch, type Buchkapitel } from "@/neu/hooks/useBuch";
+import { Inhaltsverzeichnis } from "./Inhaltsverzeichnis";
 import { Nachschlagefenster } from "./Nachschlagen";
 
-/** Die festen Kapitel in einem Wort, damit alle zehn nebeneinander in die Leiste passen. */
+/** Lange Kapitelnamen in einem Wort, damit alle zehn nebeneinander in die Leiste passen. */
 const KURZ: Record<string, string> = {
   "Weg in die Rolle": "Weg",
   "Rollen und Ränge": "Rollen",
   "Kleidung und Ausrüstung": "Ausrüstung",
   "Dienst und Alltag": "Dienst",
+  "Weg ins Spiel": "Weg",
+  "Wer spielte was": "Spieler",
+  "Spiele und Regeln": "Spiele",
+  "Freizeit ohne Brett": "Freizeit",
+  "Bretter, Figuren und Würfel": "Bretter",
+  "Spiel im Alltag": "Alltag",
 };
 /** Länger darf ein Kapitelname in der Leiste nicht sein. */
 const LEISTENBREITE = 92;
@@ -102,20 +109,7 @@ export function Buchleiste({ id }: { id: string }) {
         </DialogTrigger>
         <DialogContent className="inhaltsblatt" aria-describedby={undefined}>
           <DialogTitle>{band.title}</DialogTitle>
-          <ol>
-            {kapitel.map((k) => (
-              <li key={k.nr}>
-                <Link to={ziel(k.nr)} onClick={() => setInhalt(false)} aria-current={k.nr === aktiv ? "true" : undefined}><i>{k.nr}</i><b>{k.titel}</b></Link>
-                <ul>
-                  {k.themen.map((t) => (
-                    <li key={t.id} className={t.parent_id && k.themen.some((e) => e.id === t.parent_id) ? "tiefer" : ""}>
-                      <Link to={`/intern/bibliothek/thema/${t.id}`} onClick={() => setInhalt(false)} aria-current={t.id === thema?.id ? "page" : undefined}>{t.title}</Link>
-                    </li>
-                  ))}
-                </ul>
-              </li>
-            ))}
-          </ol>
+          <Inhaltsverzeichnis id={id} kapitel={kapitel} aktiv={aktiv} seite={thema?.id} onGewaehlt={() => setInhalt(false)} />
         </DialogContent>
       </Dialog>
       <nav aria-label="Kapitel" className={mitNamen ? "namen" : ""}>
