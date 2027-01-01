@@ -105,6 +105,17 @@ describe("Darstellung, Karte und Tafel", () => {
     });
   });
 
+  it("nimmt eine Datierung aus der Literatur an", async () => {
+    await einspielen("bild", {
+      id: "TST-T3", darstellung: "TST", titel: "Wurfzabelspieler", rechte_status: "intern",
+      datierung: "um 1230", datierung_herkunft: "literatur",
+    });
+    const [t] = await zeilen<{ dating_origin: string }>(
+      "select dating_origin from public.library_plates where id = 'TST-T3'"
+    );
+    expect(t.dating_origin).toBe("literatur");
+  });
+
   it("weist unbekannte Werte für Datierung und Lage ab", async () => {
     const tafel = { id: "TST-T2", darstellung: "TST", titel: "X", rechte_status: "frei" };
     await expect(einspielen("bild", { ...tafel, datierung_herkunft: "gefuehl" })).rejects.toThrow(/datierung_herkunft/);

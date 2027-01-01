@@ -218,7 +218,7 @@ lässt beide stehen.
 | `objekt`, `datierung`, `reproduktion`, `ablesbar`, `nicht_ablesbar` | | die fünf Angaben |
 | `einheit`, `rechte`, `stand` | | |
 | `jahr` | | Aufnahmejahr als Zahl, nur wenn belastbar |
-| `datierung_herkunft` | | `rueckseite`, `aufschrift`, `poststempel`, `beschriftung`, `dateiname`, `objekt` oder `keine`. `objekt` heisst: datiert nur durch ein abgebildetes Stück (Stahlhelm → frühestens 1916) |
+| `datierung_herkunft` | | `rueckseite`, `aufschrift`, `poststempel`, `beschriftung`, `dateiname`, `objekt`, `literatur` oder `keine`. `objekt` heisst: datiert nur durch ein abgebildetes Stück (Stahlhelm → frühestens 1916). `literatur` heisst: die Datierung steht in Katalog oder Fachbuch (Buchmalerei „um 1230“). In der Zähltabelle zählen beide nicht |
 | `lage` | | `front`, `ruhe`, `heimat`, `uebungsplatz`, `atelier` oder `unbekannt` |
 | `zeigt` | | was die Tafel für welche Themenseite zeigt: `- {thema: PI21-ausruestung-kopfbedeckung, merkmal: "Stahlhelm ohne Überzug", anzahl: 3}`; `anzahl` freiwillig |
 | `modelle` | | 3D-Modelle zur Tafel, in der Reihenfolge der Auswahl: `- {datei: T54_m1.glb, titel: "Bleigriffel"}` (Abschnitt 5) |
