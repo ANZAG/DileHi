@@ -20,6 +20,7 @@ import {
 import { ladeSprachstaende, sprachSchluessel } from "@/daten/sprachen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
 import RahmentexteAdmin from "./RahmentexteAdmin";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { Feld } from "@/components/ui/feld";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
@@ -51,6 +52,8 @@ export default function SitePagesAdmin() {
   const { data: sprachstaende = [] } = useQuery({
     queryKey: sprachSchluessel.staende(),
     queryFn: ladeSprachstaende,
+    // In der neuen Ansicht steht der Stand unter „Übersetzungen“.
+    enabled: !NEUE_ANSICHT,
     // Fehlt die Tabelle noch (Migration nicht eingespielt), bleibt die Liste
     // ohne Stände – nach einem Versuch, nicht nach vieren.
     retry: false,
@@ -167,7 +170,7 @@ export default function SitePagesAdmin() {
                     )}
                   </span>
                   <span className="block text-xs text-muted-foreground break-all">/{s.slug}</span>
-                  <SprachfassungenZeile seitenId={s.id} staende={sprachstaende} />
+                  {!NEUE_ANSICHT && <SprachfassungenZeile seitenId={s.id} staende={sprachstaende} />}
                 </span>
 
                 {s.is_published && (
@@ -244,7 +247,7 @@ export default function SitePagesAdmin() {
 
       {darfLayout && <GeloeschteSeiten />}
 
-      {darfLayout && <RahmentexteAdmin />}
+      {darfLayout && !NEUE_ANSICHT && <RahmentexteAdmin />}
     </div>
   );
 }

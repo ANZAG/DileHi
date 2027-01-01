@@ -44,6 +44,8 @@ import { stehtAufDemKopf } from "@/lib/scan/aufbereitung";
 import { doppelseitenFuer, seitenLesen, seitenText } from "@/lib/scan/seitentausch";
 import { useToast } from "@/hooks/use-toast";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { NEUE_ANSICHT, kleid } from "@/lib/neueAnsicht";
+import { WeicheWahl as NeueWeicheWahl } from "@/neu/components/scan/WeicheWahl";
 
 /**
  * Quellensammlung → Scannen: ein Buch mit Webcam oder Handy aufnehmen,
@@ -1206,12 +1208,29 @@ const Scannen = () => {
   const seitenZahl = alleSeiten.length;
   const letzteSeite = alleSeiten.length ? bilder.get(alleSeiten[alleSeiten.length - 1].bildId) : undefined;
 
+  const Zielwahl = NEUE_ANSICHT ? NeueWeicheWahl : WeicheWahl;
+  const schriftwahl = sitzung && (
+    <label className={kleid("inline-flex items-center gap-2 ml-auto", "schriftwahl")}>
+      <span>Schrift und Sprache</span>
+      <select
+        value={sitzung.schriftWahl}
+        onChange={(e) => schriftWaehlen(e.target.value as SchriftWahl)}
+        className="h-9 rounded-md border border-input bg-background px-2 text-sm"
+      >
+        <option value="auto">
+          Automatisch{sitzung.schriftWahl === "auto" && sitzung.schrift ? ` (${SCHRIFT_NAME[sitzung.schrift]})` : ""}
+        </option>
+        {(Object.keys(SCHRIFT_NAME) as Schrift[]).map((s) => <option key={s} value={s}>{SCHRIFT_NAME[s]}</option>)}
+      </select>
+    </label>
+  );
+
   return (
-    <div className={SEITE}>
+    <div className={`${SEITE} ${kleid("", "scannen")}`}>
       <Seitenkopf krumen={[{ label: "Quellensammlung", to: "/intern/quellen" }]} titel="Buch scannen" />
 
       {fertig && (
-        <div className="mb-6 p-4 rounded-lg border border-green-600/40 bg-green-600/5 flex items-start gap-3">
+        <div className={kleid("mb-6 p-4 rounded-lg border border-green-600/40 bg-green-600/5 flex items-start gap-3", "scanmeldung gut")}>
           <CheckCircle2 className="text-green-600 shrink-0 mt-0.5" size={20} />
           <div className="text-sm space-y-1 flex-1">
             <p className="font-medium">
@@ -1237,7 +1256,7 @@ const Scannen = () => {
       )}
 
       {fehler && (
-        <div className="mb-6 p-3 rounded-lg border border-destructive/40 bg-destructive/5 text-sm text-destructive flex justify-between gap-3">
+        <div role="alert" className={kleid("mb-6 p-3 rounded-lg border border-destructive/40 bg-destructive/5 text-sm text-destructive flex justify-between gap-3", "scanmeldung schlecht")}>
           <span>{fehler}</span>
           <button type="button" onClick={() => setFehler(null)} className="shrink-0 underline">Ausblenden</button>
         </div>
@@ -1248,12 +1267,12 @@ const Scannen = () => {
       )}
 
       {sicherungsStand?.weg && (
-        <div className="mb-6 p-3 rounded-lg border border-primary/40 bg-primary/5 text-sm flex flex-wrap items-center gap-3">
+        <div className={kleid("mb-6 p-3 rounded-lg border border-primary/40 bg-primary/5 text-sm flex flex-wrap items-center gap-3", "scanmeldung")}>
           <span className="flex-1">Dieses Buch ist schon fertig, oder du hast es auf einem anderen Gerät verworfen. Hier liegen seine Seiten noch.</span>
-          <button type="button" onClick={() => void neuAnfangen()} className="px-3 py-1.5 rounded-md bg-primary text-primary-foreground">
+          <button type="button" onClick={() => void neuAnfangen()} className={kleid("px-3 py-1.5 rounded-md bg-primary text-primary-foreground", "")}>
             Hier entfernen
           </button>
-          <button type="button" onClick={neuSichern} className="underline text-muted-foreground">Behalten und weitermachen</button>
+          <button type="button" onClick={neuSichern} className={kleid("underline text-muted-foreground", "")}>Behalten und weitermachen</button>
         </div>
       )}
 
@@ -1265,26 +1284,26 @@ const Scannen = () => {
           Einrichten unter Verwaltung → Allgemeine Einstellungen → Erscheinungsbild → Dateiablage.
         </p>
       ) : tauschWartet ? (
-        <div className="p-4 rounded-lg border bg-card space-y-3 text-sm">
+        <div className={kleid("p-4 rounded-lg border bg-card space-y-3 text-sm", "scankarte space-y-3")}>
           <p>
             Hier liegen noch {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {sitzung.weiche ? zielText(sitzung.weiche) : ""}, die nicht hochgeladen {seitenZahl === 1 ? "ist" : "sind"}.
             Was soll zuerst?
           </p>
           <div className="flex flex-wrap gap-2">
-            <button type="button" onClick={() => setTauschWartet(null)} className="px-3 py-2 rounded-md bg-primary text-primary-foreground">
+            <button type="button" onClick={() => setTauschWartet(null)} className={kleid("px-3 py-2 rounded-md bg-primary text-primary-foreground", "knopf")}>
               Erst diese Seiten fertig machen
             </button>
             <button
               type="button"
               onClick={() => { const w = tauschWartet; void neuAnfangen().then(() => tauschBeginnen(w)); }}
-              className="px-3 py-2 rounded-md border hover:bg-muted"
+              className={kleid("px-3 py-2 rounded-md border hover:bg-muted", "knopf hell")}
             >
               Verwerfen und {seitenText(tauschWartet.seiten)} neu fotografieren
             </button>
           </div>
         </div>
       ) : !sitzung.weiche || weicheZeigen ? (
-        <WeicheWahl
+        <Zielwahl
           vorgabe={sitzung.weiche}
           epochVorgabe={params.get("epoche") ?? ""}
           ordnerVorgabe={params.get("ordner")}
@@ -1298,7 +1317,7 @@ const Scannen = () => {
       ) : (
         <div className="space-y-6">
           {tausch && (
-            <div className="p-4 rounded-lg border border-primary bg-primary/10 space-y-1">
+            <div className={kleid("p-4 rounded-lg border border-primary bg-primary/10 space-y-1", "scankarte jetzt")}>
               <p className="text-base font-medium">
                 {seitenZahl < tausch.seiten.length
                   ? `Fotografiere jetzt ${seitenText([tausch.seiten[seitenZahl]])} aus „${tausch.titel}“.`
@@ -1311,9 +1330,9 @@ const Scannen = () => {
               </p>
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border bg-card text-sm">
+          <div className={kleid("flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border bg-card text-sm", "scanstand")}>
             <span>
-              {seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {zielText(sitzung.weiche)}
+              {NEUE_ANSICHT && seitenZahl === 0 ? "Noch keine Seiten" : <>{seitenZahl} {seitenZahl === 1 ? "Seite" : "Seiten"} {zielText(sitzung.weiche)}</>}
               {veraltet > 0 && (
                 <span className="block text-xs text-muted-foreground">
                   Vorschauen werden verbessert … ({veraltet} {veraltet === 1 ? "Aufnahme" : "Aufnahmen"} offen)
@@ -1361,8 +1380,8 @@ const Scannen = () => {
           </div>
 
           {istHandy && !vollbild && ersetzen && (
-            <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm">
-              <Camera size={16} className="text-primary" /> <span className="font-medium">Nächste Aufnahme ersetzt {ersetzen.text}</span>
+            <div className={kleid("flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm", "scanmeldung")}>
+              {!NEUE_ANSICHT && <Camera size={16} className="text-primary" />} <span className="font-medium">Nächste Aufnahme ersetzt {ersetzen.text}</span>
               <button type="button" onClick={ersetzenBeenden} className="ml-auto text-muted-foreground hover:text-foreground underline">Abbrechen</button>
             </div>
           )}
@@ -1370,7 +1389,7 @@ const Scannen = () => {
             <button
               type="button"
               onClick={() => setVollbild(true)}
-              className="w-full inline-flex items-center justify-center gap-2 px-4 py-4 rounded-lg bg-primary text-primary-foreground text-base font-medium"
+              className={kleid("w-full inline-flex items-center justify-center gap-2 px-4 py-4 rounded-lg bg-primary text-primary-foreground text-base font-medium", "knopf breit")}
             >
               <Camera size={20} /> Kamera öffnen
             </button>
@@ -1402,27 +1421,16 @@ const Scannen = () => {
           />
           )}
 
-          <div className="flex flex-wrap items-center gap-2 text-sm">
+          <div className={kleid("flex flex-wrap items-center gap-2 text-sm", "scanwege")}>
             <BilderWaehlen onBilder={bilderUebernehmen} disabled={uebernimmt} />
-            <label className="inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+            <label className={kleid("inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2", "knopf hell nurhandy")}>
               <Smartphone size={16} /> Foto mit der Kamera-App
               <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(e) => { bilderUebernehmen(e.target.files); e.target.value = ""; }} />
             </label>
-            <label className="inline-flex items-center gap-2 ml-auto">
-              Schrift und Sprache
-              <select
-                value={sitzung.schriftWahl}
-                onChange={(e) => schriftWaehlen(e.target.value as SchriftWahl)}
-                className="h-9 rounded-md border border-input bg-background px-2 text-sm"
-              >
-                <option value="auto">
-                  Automatisch{sitzung.schriftWahl === "auto" && sitzung.schrift ? ` (${SCHRIFT_NAME[sitzung.schrift]})` : ""}
-                </option>
-                {(Object.keys(SCHRIFT_NAME) as Schrift[]).map((s) => <option key={s} value={s}>{SCHRIFT_NAME[s]}</option>)}
-              </select>
-            </label>
+            {(!NEUE_ANSICHT || tausch) && schriftwahl}
+            {NEUE_ANSICHT && <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />}
           </div>
-          <p className="text-xs text-muted-foreground -mt-4">
+          <p className={kleid("text-xs text-muted-foreground -mt-4", "scanhinweis")}>
             „Bilder übernehmen“ nimmt ein ganzes Buch auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
           </p>
 
@@ -1439,7 +1447,7 @@ const Scannen = () => {
             onZeigen={setMarkiert}
           />
 
-          <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />
+          {!NEUE_ANSICHT && <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />}
 
           {inArbeit > 0 && !uebernimmt && (
             <p className="text-sm text-muted-foreground"><Loader2 className="inline animate-spin mr-2" size={14} />{inArbeit} {inArbeit === 1 ? "Aufnahme wird" : "Aufnahmen werden"} verarbeitet …</p>
@@ -1451,7 +1459,7 @@ const Scannen = () => {
                 type="button"
                 onClick={alleDrehen}
                 disabled={inArbeit > 0}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border hover:bg-muted disabled:opacity-50"
+                className={kleid("inline-flex items-center gap-1.5 px-3 py-1.5 text-sm rounded-md border hover:bg-muted disabled:opacity-50", "textknopf")}
               >
                 <RotateCw size={14} /> Alle Seiten um 180° drehen
               </button>
@@ -1480,7 +1488,7 @@ const Scannen = () => {
           )}
 
           {seitenZahl > 0 && (
-            <div className="p-4 rounded-lg border bg-card space-y-3">
+            <div className={kleid("p-4 rounded-lg border bg-card space-y-3", "scanschluss")}>
               {lauf ? (
                 <div className="space-y-2">
                   <p className="text-sm">
@@ -1507,7 +1515,7 @@ const Scannen = () => {
                             key={x.nummer}
                             type="button"
                             onClick={() => setMarkiert(x.aufnahmeId)}
-                            className="px-2 py-1 rounded border border-amber-500/60 bg-amber-500/10 text-xs hover:bg-amber-500/20"
+                            className={kleid("px-2 py-1 rounded border border-amber-500/60 bg-amber-500/10 text-xs hover:bg-amber-500/20", "scanseite")}
                           >
                             S. {x.nummer}
                           </button>
@@ -1527,9 +1535,11 @@ const Scannen = () => {
                     />
                   )}
                   {!tausch && (
-                  <details open={angabenOffen} onToggle={(e) => setAngabenOffen(e.currentTarget.open)} className="text-sm rounded-md border px-3 py-2">
-                    <summary className="cursor-pointer select-none">
-                      Angaben fürs PDF <span className="text-muted-foreground">(freiwillig: Titel, Autor, Jahr, Seitenzählung wie im Buch)</span>
+                  <details open={angabenOffen} onToggle={(e) => setAngabenOffen(e.currentTarget.open)} className={kleid("text-sm rounded-md border px-3 py-2", "scanangaben")}>
+                    <summary className={kleid("cursor-pointer select-none", "")}>
+                      Angaben fürs PDF {NEUE_ANSICHT
+                        ? <small>Freiwillig: Titel, Autor, Jahr, Seitenzahlen, Schrift</small>
+                        : <span className="text-muted-foreground">(freiwillig: Titel, Autor, Jahr, Seitenzählung wie im Buch)</span>}
                     </summary>
                     <div className="grid gap-3 sm:grid-cols-2 pt-3">
                       <label className="space-y-1 sm:col-span-2">
@@ -1559,7 +1569,8 @@ const Scannen = () => {
                           className="w-full h-9 rounded-md border border-input bg-background px-2"
                         />
                       </label>
-                      <div className="sm:col-span-2 flex flex-wrap items-center gap-2">
+                      {NEUE_ANSICHT && <div className="sm:col-span-2">{schriftwahl}</div>}
+                      <div className={`sm:col-span-2 flex flex-wrap items-center gap-2 ${kleid("", "zaehlung")}`}>
                         <span>PDF-Seite</span>
                         <input
                           type="number" min={1} max={seitenZahl} inputMode="numeric"
@@ -1606,7 +1617,7 @@ const Scannen = () => {
                     type="button"
                     onClick={() => void hochladen()}
                     disabled={inArbeit > 0 || (tausch ? seitenZahl !== tausch.seiten.length : veraltet > 0)}
-                    className="inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90"
+                    className={kleid("inline-flex items-center gap-2 px-4 py-2 text-sm rounded-md disabled:opacity-50 bg-primary text-primary-foreground hover:bg-primary/90", "knopf")}
                   >
                     <FileUp size={16} /> {tausch ? "Seiten ersetzen" : veraltet > 0 ? `Noch ${veraltet} ${veraltet === 1 ? "Aufnahme wird" : "Aufnahmen werden"} verbessert …` : "Fertig – an den Server geben"}
                   </button>

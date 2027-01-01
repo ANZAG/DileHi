@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import SEO from "@/components/SEO";
 import { useSprache } from "@/hooks/useSprache";
 import { useBranding } from "@/hooks/useBranding";
+import { kleid } from "@/lib/neueAnsicht";
 
 const NotFound = () => {
   const location = useLocation();
@@ -14,7 +15,7 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-[60vh] items-center justify-center bg-muted">
+    <div className={`flex min-h-[60vh] items-center justify-center ${kleid("bg-muted", "")}`}>
       {/* Der Server antwortet auf unbekannte Adressen mit 404 (public/.htaccess,
           vom Bau ergänzt). Für eine Seite, die erst nach dem Bauen gelöscht
           wurde, weiss er das nicht – dann sagt es diese Zeile. */}

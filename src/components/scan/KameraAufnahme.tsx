@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { Camera, Check, Crop, Focus, Maximize2, MoreHorizontal, RotateCw, ScanLine, Smartphone, X, Zap, ZapOff } from "lucide-react";
 import { Ausrichtung } from "./Ausrichtung";
 import { Ausloeser, unterschied } from "@/lib/scan/ausloeser";
@@ -11,6 +12,8 @@ import { graubild, leinwandFreigeben } from "@/lib/scan/leinwand";
 import { zuschnittDrehen, type Zuschnitt } from "@/lib/scan/verarbeitungKern";
 import { ViereckEditor } from "./ViereckEditor";
 import { useWachBleiben } from "./useWachBleiben";
+import { NEUE_ANSICHT, kleid } from "@/lib/neueAnsicht";
+import Kameraansicht from "@/neu/components/scan/Kameraansicht";
 
 /**
  * Kamera, Vorschau und Auslöser.
@@ -316,6 +319,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
 
   useWachBleiben(vollbild && strom !== null);
 
+  // Das Vollbild hat ein eigenes Videobild: Beim Wechsel muss der Strom auch dort hinein.
   useEffect(() => {
     const v = video.current;
     if (!v || !strom) return;
@@ -328,7 +332,7 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
       v.removeEventListener("loadedmetadata", groesse);
       v.removeEventListener("resize", groesse);
     };
-  }, [strom]);
+  }, [strom, vollbild]);
 
   // Vorschau zeichnen – am Rechner gedreht wie das Foto, am Handy ungedreht.
   useEffect(() => {
@@ -674,9 +678,9 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
         <span style={gedreht} className="inline-flex">{inhalt}</span>
       </button>
     );
-    return (
+    const bildschirm = (
       <div
-        className="fixed z-[100] bg-black text-white touch-none overflow-hidden"
+        className={`${kleid("", "verw")} fixed z-[100] bg-black text-white touch-none overflow-hidden`}
         style={sicht
           ? { left: sicht.links, top: sicht.oben, width: sicht.breite * sicht.zoom, height: sicht.hoehe * sicht.zoom, transform: `scale(${1 / sicht.zoom})`, transformOrigin: "0 0", margin: 0 }
           : { inset: 0, height: "100dvh", margin: 0 }}
@@ -828,6 +832,40 @@ export function KameraAufnahme({ zuschnitt, onZuschnitt, onAufnahme, seitenZahl,
           })()}
         </div>
       </div>
+    );
+    // Im Inhalt der neuen Ansicht läge die Kopfleiste über der Kamera.
+    return NEUE_ANSICHT ? createPortal(bildschirm, document.body) : bildschirm;
+  }
+
+  if (NEUE_ANSICHT) {
+    return (
+      <Kameraansicht
+        video={video}
+        vorschau={vorschau}
+        buehne={buehne}
+        editor={editor}
+        laeuft={strom !== null}
+        fehler={fehler}
+        blitz={blitz}
+        aufgenommen={haken > 0}
+        randText={randText}
+        zuschnitt={zuschnitt}
+        onZuschnitt={onZuschnitt}
+        automatisch={automatisch}
+        onAutomatisch={setAutomatisch}
+        ausrichtung={ausrichtung}
+        onAusrichtung={(an) => { setAusrichtung(an); merken(AUSRICHTUNG_MERKER, an ? "an" : "aus"); }}
+        schaerfe={festhalten === "geht_nicht" ? undefined : { an: festhalten === "an", onWechsel: () => void schaerfeFesthalten() }}
+        geraete={geraete}
+        geraet={geraet}
+        onGeraet={(id) => { setGeraet(id); merken(KAMERA_MERKER, id); }}
+        aufloesung={aufloesung}
+        onAusloesen={() => void ausloesen()}
+        onDrehen={drehen}
+        onVollbild={() => onVollbild(true)}
+        auftrag={auftrag}
+        warnung={warnung}
+      />
     );
   }
 
