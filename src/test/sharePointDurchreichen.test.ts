@@ -32,6 +32,8 @@ vi.mock("../../supabase/functions/_shared/datenbank.ts", () => ({
  * dem Server.
  */
 
+// Als Variable: Die Funktion lädt ihre Pakete über Adressen, die nur Deno kennt; tsc soll ihr nicht folgen.
+const DATEI = "../../supabase/functions/datei/index.ts";
 const ZIEL = { siteId: "s", siteName: "Ablage", driveId: "b!abc", driveName: "Dokumente" };
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const ZERTIFIKAT = `abdruck.${privateKey.export({ type: "pkcs8", format: "der" }).toString("base64")}`;
@@ -48,7 +50,7 @@ beforeAll(async () => {
     env: { get: (name: string) => umgebung[name] },
     serve: (f: typeof bearbeite) => { bearbeite = f; },
   });
-  await import("../../supabase/functions/datei/index");
+  await import(/* @vite-ignore */ DATEI);
 });
 afterAll(() => vi.unstubAllGlobals());
 

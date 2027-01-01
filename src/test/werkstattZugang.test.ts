@@ -30,6 +30,9 @@ vi.mock("../../supabase/functions/library-files/ordner.ts", () => ({
 }));
 vi.mock("../../supabase/functions/mcp/bibliothek.ts", () => ({ bibliotheksordner: async () => ({ ziel: { driveId: "b!abc" }, ordner: "Bibliothek" }) }));
 
+// Als Variable: Diese Dateien laden ihre Pakete über Adressen, die nur Deno kennt; tsc soll ihnen nicht folgen.
+const FUNKTIONEN = "../../supabase/functions";
+
 const ANTRAG = "b0c4e000-0000-4000-8000-000000000001";
 let antrag: Record<string, unknown> | null;
 let gerufen: { name: string; angaben: Record<string, unknown> }[];
@@ -64,8 +67,8 @@ const nutze = (name: string, angaben: Record<string, unknown> = {}) =>
 
 beforeAll(async () => {
   vi.stubGlobal("Deno", { env: { get: (n: string) => umgebung[n] }, serve: (f: typeof wecken) => { wecken = f; } });
-  werkzeuge = (await import("../../supabase/functions/mcp/werkstatt")).WERKSTATT as unknown as Werkzeugkasten;
-  await import("../../supabase/functions/werkstatt-wecken/index");
+  werkzeuge = (await import(/* @vite-ignore */ `${FUNKTIONEN}/mcp/werkstatt.ts`)).WERKSTATT;
+  await import(/* @vite-ignore */ `${FUNKTIONEN}/werkstatt-wecken/index.ts`);
 });
 
 beforeEach(() => {
