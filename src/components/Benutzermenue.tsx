@@ -4,6 +4,7 @@ import { LogOut, UserRound } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useAuth } from "@/hooks/useAuth";
 import { useSprache } from "@/hooks/useSprache";
+import { wechsleAnsicht } from "@/lib/neueAnsicht";
 import Sprachwahl from "@/components/Sprachwahl";
 
 const EINTRAG = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm text-left hover:bg-muted focus-visible:bg-muted outline-none";
@@ -17,7 +18,7 @@ const EINTRAG = "flex w-full items-center gap-2 rounded-md px-3 py-2 text-sm tex
  * Rechner geht sonst jemand aus dem Forum weg und bleibt angemeldet.
  */
 export default function Benutzermenue() {
-  const { user, signOut } = useAuth();
+  const { user, signOut, hasPermission } = useAuth();
   const { t } = useSprache();
   const [offen, setOffen] = useState(false);
   if (!user) return null;
@@ -38,6 +39,9 @@ export default function Benutzermenue() {
         <nav aria-label={t.benutzermenue} className="flex flex-col">
           <Link to="/intern/profil" className={EINTRAG} onClick={() => setOffen(false)}>{t.meinProfil}</Link>
           <Link to="/intern/konto" className={EINTRAG} onClick={() => setOffen(false)}>{t.zugangsdaten}</Link>
+          {hasPermission("admin.access") && (
+            <button type="button" className={EINTRAG} onClick={wechsleAnsicht}>Neue Ansicht ausprobieren</button>
+          )}
           <div className="my-1 border-t" />
           <button type="button" className={EINTRAG} onClick={() => { setOffen(false); void signOut(); }}>
             <LogOut size={16} aria-hidden="true" /> {t.abmelden}

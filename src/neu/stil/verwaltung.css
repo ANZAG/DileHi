@@ -1,0 +1,173 @@
+/*
+ * Verwaltung: Übersicht in Spalten, danach Bereich mit Leiste. Baut auf start.css auf.
+ * Hier wird gelesen und gearbeitet, deshalb reines Weiß ohne Bild und Inhalt ohne Karte.
+ */
+.start.verw::before{content:none}
+.verw .halter:not(.schmal) .leiste{max-height:calc(100vh - 112px);overflow-y:auto}
+.verw .inhalt{min-width:0}
+
+.verw .inhalt>header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 32px;margin-bottom:32px}
+.verw .inhalt>header>div{display:flex;flex-wrap:wrap;align-items:center;gap:0 12px}
+.verw .inhalt>header>div button{min-height:44px;font-size:15px;color:var(--ink);border-radius:99px;transform:translateY(5px)}
+.verw:where(:not(.baukasten)) form:where([role=search]){display:flex;align-items:center;gap:12px;flex:0 1 340px;height:52px;padding:0 20px;border-radius:99px;background:#fff;box-shadow:inset 0 0 0 1px rgba(18,18,18,.16);transition:box-shadow .2s}
+.verw:where(:not(.baukasten)) form:where([role=search]):focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
+.verw:where(:not(.baukasten)) form:where([role=search]) input{flex:1;min-width:0;height:100%;background:none;font-size:17px;outline:none}
+.verw:where(:not(.baukasten)) form:where([role=search]) input::placeholder{color:var(--leise)}
+
+.verw .gruppen{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:40px 36px}
+.verw .gruppen h2:not(.flaeche h2){display:flex;align-items:center;gap:10px;height:44px;margin:0;border-bottom:2px solid var(--gold);font-size:17px;letter-spacing:-.025em;white-space:nowrap}
+.verw .gruppen ul{margin:0;padding:0;list-style:none}
+.verw .gruppen li a{display:flex;align-items:center;gap:10px;min-height:50px;border-bottom:1px solid var(--linie);font-weight:500}
+.verw .gruppen li a>span:first-child{flex:1;min-width:0}
+.verw .gruppen li svg,.verw .treffer svg{width:19px;height:19px;color:var(--leise);transition:transform .2s}
+.verw .gruppen li a:hover svg{transform:translateX(3px)}
+.verw .gruppen li a:hover{border-color:var(--ink)}
+.verw .punkt{flex:none;width:9px;height:9px;margin-left:auto;border-radius:50%;background:var(--gold)}
+
+/* Leiste, solange ein Bereich offen ist. */
+.verw .leiste .hoch{position:relative;margin-bottom:17px;font-weight:600}
+.verw .leiste .hoch::before{content:"";position:absolute;left:16px;right:16px;bottom:-9px;height:1px;background:var(--linie)}
+.verw .leiste .gruppe{display:grid;gap:2px;padding:0;min-height:0;border-radius:0}
+.verw .gruppe>*{display:flex;align-items:center;gap:13px;min-height:46px;padding:0 14px 0 16px;border-radius:99px;font-size:16px;font-weight:500;line-height:1.2;text-align:left;transition:background .2s}
+.verw .gruppe>a{min-height:42px;padding-left:51px;font-size:15.5px}
+.verw .gruppe>*:hover{background:rgba(18,18,18,.07)}
+.verw .gruppe>a[aria-current]{background:var(--gold)}
+.verw .gruppe>button[aria-expanded=true]{font-weight:600}
+.verw .gruppe>a u:not(.flaeche u){min-width:24px;height:24px;line-height:24px}
+.verw .gruppe>a[aria-current] u:not(.flaeche u){background:var(--ink);color:#fff}
+
+/* Die Bausteine der Verwaltung im Stil des Mitgliederbereichs, auch in ihren Fenstern. */
+.verw .flaeche,body:has(.verw) :is([role=dialog],[role=alertdialog]){--schrift-ueberschrift:"Instrument Sans";--schrift-text:"Instrument Sans";--background:0 0% 100%;--foreground:0 0% 7%;--card:0 0% 100%;--card-foreground:0 0% 7%;--popover:0 0% 100%;--muted:43 24% 95%;--muted-foreground:40 4% 33%;--secondary:43 60% 93%;--secondary-foreground:0 0% 7%;--border:40 8% 87%;--input:40 6% 78%;--primary:43 100% 57%;--primary-foreground:0 0% 7%;--primary-text:0 0% 7%;--accent:43 100% 91%;--accent-foreground:0 0% 7%;--ring:0 0% 7%;--radius:20px;font-family:"Instrument Sans",system-ui,sans-serif;color:#121212}
+.verw .flaeche{font-size:16px}
+.verw .flaeche.frei .rounded-lg.border:not(.rounded-lg.border *){padding:28px 0;border:0;border-top:1px solid var(--linie);border-radius:0;background:none;box-shadow:none}
+/* Die Linie des ersten Abschnitts liefe sonst durch die Überschrift. */
+.verw .flaeche.frei{margin-top:-28px;clip-path:inset(2px -40px -40px)}
+.verw .flaeche :is(h1,h2,h3,h4,.font-serif),body:has(.verw) :is([role=dialog],[role=alertdialog]) :is(h2,h3,h4,.font-serif){font-family:inherit!important;letter-spacing:-.015em}
+.verw .flaeche :is(.text-sm,.text-base),body:has(.verw) :is([role=dialog],[role=alertdialog]) .text-sm{font-size:16px;line-height:1.45}
+.verw .flaeche .text-xs,body:has(.verw) :is([role=dialog],[role=alertdialog]) .text-xs{font-size:14px;line-height:1.4}
+.verw .flaeche :is(h2,h3,h4).text-sm{font-size:18px}
+/* Schwarz ist die eine wichtigste Handlung und wird beim Zeigen gold. */
+.verw .flaeche button.bg-primary:not([role=switch],[role=checkbox]),.verw .flaeche a.bg-primary,body:has(.verw) :is([role=dialog],[role=alertdialog]) button.bg-primary:not([role=switch],[role=checkbox]){background:#121212;color:#fff}
+.verw .flaeche :is(button,a).bg-primary:not([role=switch],[role=checkbox]):hover,body:has(.verw) :is([role=dialog],[role=alertdialog]) button.bg-primary:not([role=switch],[role=checkbox]):hover{background:#ffc124;color:#121212}
+.verw .flaeche :is(input:not([type=checkbox],[type=radio],[type=color],[type=file],[type=range]),select,button.h-10,button.h-9,a.h-10,a.h-9),body:has(.verw) :is([role=dialog],[role=alertdialog]) :is(input:not([type=checkbox],[type=radio],[type=color],[type=file],[type=range]),select,button.h-10,button.h-9){min-height:44px;border-radius:99px}
+.verw .flaeche textarea{border-radius:20px;padding:14px 18px}
+.verw .flaeche :is(input,select).px-3{padding-left:18px;padding-right:18px}
+.verw .flaeche .relative>svg+input{padding-left:42px}
+.verw .flaeche .rounded-lg.border{border-radius:22px}
+.verw .flaeche :is(th,td){padding-left:8px;padding-right:8px}
+.verw .flaeche :is(th,td):first-child{padding-left:14px}
+.verw .flaeche.b-members :is(th,td):first-child{padding-left:0}
+.verw .flaeche td:first-child{white-space:nowrap}
+body:has(.verw) :is([role=dialog],[role=alertdialog]){border-radius:28px}
+
+.verw .zurueck{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-left:-6px;font-weight:500}
+
+@media (max-width:1000px){
+  .verw .inhalt>header{margin-bottom:24px}
+  .verw .inhalt>header:has(.zurueck){display:block}
+}
+@media (max-width:699px){
+  .verw .inhalt>header{gap:10px;margin-bottom:16px}
+  .verw .inhalt>header h1{font-size:clamp(36px,11vw,46px);overflow-wrap:anywhere}
+  .verw form:where([role=search]){flex:1 0 100%;padding:0 18px}
+  .verw .gruppen{display:block}
+  .verw .gruppen section+section{border-top:1px solid var(--linie)}
+  .verw .gruppen h2:not(.flaeche h2){display:block;height:auto;border:0;white-space:normal}
+  .verw .gruppen h2 button{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;text-align:left}
+  .verw .gruppen h2 button>svg:last-child{margin-left:auto;color:var(--leise)}
+  .verw .gruppen h2 .punkt+svg{margin-left:0!important}
+  .verw .gruppen ul{padding:0 0 10px 36px}
+  .verw .gruppen li:last-child a{border-bottom:0}
+}
+
+.verw .flaeche .doppelt{display:none}
+.verw:where(:not(.baukasten)) form:where([role=search]) input:focus-visible{outline:none}
+.verw:where(:not(.baukasten)) form:where([role=search]) input::-webkit-search-cancel-button{filter:grayscale(1) brightness(0)}
+.verw .flaeche [role=checkbox]{border-radius:6px}
+.verw .flaeche :is(.rounded-md.border,.rounded):not(button,input,select,textarea){border-radius:14px}
+.verw .flaeche :is(.rounded-md,.rounded).border>button{border-radius:11px}
+.verw .flaeche label.bg-primary{min-height:44px;border-radius:99px;background:#121212;color:#fff}
+.verw .flaeche label.bg-primary:hover{background:#ffc124;color:#121212}
+.verw .flaeche button[role=combobox]{padding:0 14px;text-align:left}
+.verw .flaeche.b-erscheinungsbild .lg\:grid-cols-2,.verw .flaeche.b-erscheinungsbild .lg\:columns-2{display:grid;columns:auto;grid-template-columns:minmax(0,1fr);gap:16px}
+.verw .flaeche.b-permissions :is(th,td){padding-left:5px;padding-right:5px;font-size:14px}
+.verw .gruppe>button{padding-right:4px;font-size:15px;letter-spacing:-.025em;position:relative}
+/* Der Punkt sitzt am Symbol, damit der Name der Gruppe in eine Zeile passt. */
+.verw .gruppe .punkt{position:absolute;left:33px;top:9px}
+@media (max-width:699px){.verw .flaeche.b-formtemplate .flex.gap-2{flex-wrap:wrap}}
+.verw .flaeche.b-permissions :is(th,td){min-width:0;padding-left:3px;padding-right:3px}
+.verw .flaeche.b-permissions th{font-size:13px;letter-spacing:-.03em}
+.verw .flaeche.b-permissions td:first-child{white-space:normal}
+.verw .flaeche.b-permissions :is(th,td):first-child{padding-left:14px}
+/* Fenster liegen auf hellem Schleier, der Mitgliederbereich bleibt weiß. */
+body:has(.verw) .fixed.inset-0[class*="bg-black"]{background:rgba(255,255,255,.62);backdrop-filter:blur(8px)}
+body:has(.verw) :is([role=dialog],[role=alertdialog]){box-shadow:0 24px 70px -16px rgba(20,16,8,.35)}
+@media (min-width:1001px) and (max-width:1200px){.verw.mit-leiste .rahmen{gap:36px}.verw .gruppen{column-gap:22px}.verw .gruppen h2:not(.flaeche h2){gap:7px;font-size:15.5px;letter-spacing:-.035em}}
+@media (min-width:700px) and (max-width:800px){.verw .gruppen{column-gap:22px}.verw .gruppen h2:not(.flaeche h2){gap:7px;font-size:15.5px;letter-spacing:-.035em}}
+.verw .schmal .gruppe>.hier{background:var(--gold)}
+.verw .schmal .gruppe .punkt{left:32px;top:7px}
+.verw .schmal .hier .punkt{background:var(--ink)}
+
+/* Mitglieder: ein Umschalter, die Suche und zwei Symbole in einer Zeile, darunter die Tabelle. */
+.verw .rund{position:relative;flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(18,18,18,.2);transition:background .2s,color .2s}
+.verw .rund svg{width:22px;height:22px}
+.verw .rund:hover{background:rgba(18,18,18,.07)}
+.verw .rund.schwarz{background:var(--ink);color:#fff;box-shadow:none}
+.verw .rund.schwarz:hover{background:var(--gold);color:var(--ink)}
+.verw .rund::after{content:attr(data-name);position:absolute;z-index:5;right:0;top:calc(100% + 8px);padding:8px 14px;border-radius:99px;background:var(--ink);color:#fff;font-size:15px;font-weight:500;white-space:nowrap;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .15s}
+@media (hover:hover){.verw .rund:not([aria-expanded=true]):is(:hover,:focus-visible)::after{opacity:1;visibility:visible}}
+.mitglieder .werkzeug{display:flex;align-items:center;gap:12px}
+.mitglieder .umschalter{flex:none;display:grid;grid-auto-flow:column;grid-auto-columns:1fr;height:48px;padding:4px;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.mitglieder .umschalter button{padding:0 20px;border-radius:99px;font-weight:500;white-space:nowrap;transition:background .2s,color .2s}
+.mitglieder .umschalter span{margin-left:3px;font-variant-numeric:tabular-nums}
+.mitglieder .umschalter [aria-pressed=true]{background:var(--ink);color:#fff;font-weight:600}
+.mitglieder .suche{display:flex;align-items:center;gap:10px;flex:1;min-width:0;height:48px;padding:0 18px;border-radius:99px;box-shadow:inset 0 0 0 1px rgba(18,18,18,.2)}
+.mitglieder .suche:focus-within{box-shadow:inset 0 0 0 2px var(--ink)}
+.mitglieder .suche svg{flex:none;width:20px;height:20px}
+.verw .mitglieder .suche input{flex:1;min-width:0;min-height:0;height:100%;border-radius:0;background:none;outline:none}
+.verw .mitglieder .einladung{display:flex;align-items:center;gap:12px;height:auto;margin-top:12px;padding:12px;border-radius:32px;background:#fff3d1;box-shadow:none}
+.verw .mitglieder .einladung input{flex:1;height:48px;padding:0 18px;background:#fff;font-size:16px}
+.verw .mitglieder .einladung :is(select,button[type=submit]){height:48px;background-color:#fff}
+.verw .mitglieder .einladung button[type=submit]{padding:0 22px;background:#121212}
+.mitglieder .leer{padding:40px 0;color:var(--leise)}
+.mitglieder table{width:100%;margin-top:20px;border-collapse:collapse;text-align:left}
+.mitglieder thead button{display:inline-flex;align-items:center;gap:4px;min-height:44px;font-size:15px;font-weight:500;color:var(--leise)}
+.mitglieder thead button:hover{color:var(--ink)}
+.mitglieder thead [aria-sort$=ending] button{font-weight:600;color:var(--ink);box-shadow:inset 0 -3px var(--gold)}
+.mitglieder tbody tr{border-top:1px solid var(--linie);cursor:pointer;transition:background .15s}
+.mitglieder tbody tr:hover{background:#fff8e6}
+.mitglieder tbody :is(th,td){height:60px;color:var(--leise)}
+.verw .mitglieder :is(th,td){padding:0 16px 0 0;font-weight:400}
+.mitglieder tbody th button{min-height:44px;white-space:nowrap;font-size:17px;font-weight:600;letter-spacing:-.015em;color:var(--ink);text-align:left}
+.mitglieder tbody .amt{color:var(--ink);font-weight:500}
+.mitglieder td:nth-child(5){white-space:nowrap;font-variant-numeric:tabular-nums}
+.verw .mitglieder :is(th,td):last-child{width:22px;padding:0}
+.mitglieder tbody svg{width:20px;height:20px;transition:transform .2s}
+.mitglieder tr:hover svg{transform:translateX(2px)}
+@media (max-width:1200px){.mitglieder :is(th,td):nth-child(4){display:none}}
+@media (max-width:699px){
+  .mitglieder .werkzeug{flex-wrap:wrap;gap:10px}
+  .mitglieder .umschalter{flex:1;order:-3}
+  .mitglieder .umschalter button{padding:0 8px;font-size:15px;letter-spacing:-.02em}
+  .mitglieder .rund{order:-1}
+  .mitglieder .suche{flex:1 0 100%}
+  .verw .mitglieder .einladung{flex-wrap:wrap;border-radius:26px}
+  .verw .mitglieder .einladung input{flex:1 0 100%}
+  .verw .mitglieder .einladung select{flex:1}
+  .verw .mitglieder .einladung button[type=submit]{flex:1 0 100%}
+  /* Untereinander statt Spalten: Name, darunter Amt und Adresse. */
+  .mitglieder thead{display:none}
+  .mitglieder table,.mitglieder tbody{display:block}
+  .mitglieder table{margin-top:12px}
+  .mitglieder tbody tr{position:relative;display:block;padding:13px 32px 13px 0}
+  .mitglieder tbody tr:first-child{border-top:0}
+  .mitglieder tbody :is(th,td){display:block;height:auto}
+  .mitglieder tbody th button{min-height:0}
+  .mitglieder tbody td{overflow:hidden;font-size:15px;text-overflow:ellipsis}
+  .mitglieder tbody td:is(:nth-child(4),:nth-child(5)){display:none}
+  .mitglieder tbody td:last-child{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+}
+/* Menü: Der Griff ist jetzt der einzige Weg zu sortieren und deshalb gut zu treffen. */
+.verw .griffel{display:grid;place-items:center;width:44px;height:44px;border-radius:50%}
+.verw .griffel svg{width:20px;height:20px}
+.verw .griffel:hover{background:rgba(18,18,18,.07)}

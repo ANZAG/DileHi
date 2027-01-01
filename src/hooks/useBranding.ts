@@ -17,6 +17,8 @@ export interface Branding {
   org_short_name: string;
   org_tagline: string | null;
   logo_path: string | null;
+  /** Der Vereinsname als gezeichneter Schriftzug; ohne ihn steht in der Kopfleiste nur das Logo. */
+  wordmark_path?: string | null;
   favicon_path: string | null;
   /** Steht das Logo neben dem Vereinsnamen in der Kopfzeile? */
   logo_in_header: boolean;
@@ -133,6 +135,7 @@ export function useBranding() {
   return {
     ...branding,
     logoUrl: oeffentlicheAdresse(branding.logo_path),
+    schriftzugUrl: oeffentlicheAdresse(branding.wordmark_path ?? null),
     faviconUrl: oeffentlicheAdresse(branding.favicon_path),
     // Das Bild, das bei einem geteilten Link erscheint. Ohne Eintrag keines –
     // besser gar keins als das eines fremden Vereins.

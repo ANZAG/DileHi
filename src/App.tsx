@@ -13,6 +13,7 @@ import ModuleRoute from "./components/ModuleRoute";
 import { zwischenspeicherLeeren } from "./lib/recovery";
 import { neuerAbfrageClient } from "./lib/abfragen";
 import { lazyPage } from "./lib/nachladen";
+import { NEUE_ANSICHT } from "./lib/neueAnsicht";
 import AppUpdatePrompt from "./components/AppUpdatePrompt";
 import InstallHint from "./components/InstallHint";
 import SprachWeiche from "./components/SprachWeiche";
@@ -32,7 +33,7 @@ const EventRegistration    = lazyPage(() => import("./pages/EventRegistration"))
 const MembershipApplication = lazyPage(() => import("./pages/MembershipApplication"));
 const SeiteAnzeigen        = lazyPage(() => import("./pages/SeiteAnzeigen"));
 
-const Dashboard            = lazyPage(() => import("./pages/intern/Dashboard"));
+const Dashboard            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Dashboard") : import("./pages/intern/Dashboard")));
 const SeitenEditor         = lazyPage(() => import("./pages/intern/SeitenEditor"));
 const UebersetzungsEditor  = lazyPage(() => import("./pages/intern/UebersetzungsEditor"));
 const Forum                = lazyPage(() => import("./pages/intern/Forum"));
@@ -45,7 +46,7 @@ const Scannen              = lazyPage(() => import("./pages/intern/Scannen"));
 const Announcements        = lazyPage(() => import("./pages/intern/Announcements"));
 const Elections            = lazyPage(() => import("./pages/intern/Elections"));
 const EventsPage           = lazyPage(() => import("./pages/intern/Events"));
-const Admin                = lazyPage(() => import("./pages/intern/Admin"));
+const Admin                = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Admin") : import("./pages/intern/Admin")));
 const AuditLog             = lazyPage(() => import("./pages/intern/AuditLog"));
 const RolesPermissions     = lazyPage(() => import("./pages/intern/RolesPermissions"));
 const Documents            = lazyPage(() => import("./pages/intern/Documents"));

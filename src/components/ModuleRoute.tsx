@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { PackageOpen } from "lucide-react";
 import { useModule } from "@/hooks/useModule";
 import { moduleOn } from "@/lib/module";
+import { Huelle } from "@/neu/Huelle";
 
 /**
  * Ein Bereich, den es nur gibt, wenn sein Modul eingeschaltet ist.
@@ -16,6 +17,7 @@ import { moduleOn } from "@/lib/module";
  */
 export default function ModuleRoute({ k, children }: { k: string; children: React.ReactNode }) {
   const { data: module, isLoading } = useModule();
+  const { pathname } = useLocation();
 
   // Solange geladen wird, nichts behaupten. Die Abfrage ist eine Stunde lang
   // gemerkt, das trifft praktisch nur den ersten Aufruf.
@@ -27,7 +29,7 @@ export default function ModuleRoute({ k, children }: { k: string; children: Reac
     ? module?.find((m) => m.key === modul.requires)
     : null;
 
-  return (
+  const hinweis = (
     <div className="container py-16 max-w-lg px-4 text-center">
       <PackageOpen size={32} className="mx-auto mb-4 text-muted-foreground" />
       <h1 className="font-serif text-2xl font-bold mb-3">
@@ -48,4 +50,5 @@ export default function ModuleRoute({ k, children }: { k: string; children: Reac
       </Link>
     </div>
   );
+  return pathname.startsWith("/intern/") ? <Huelle>{hinweis}</Huelle> : hinweis;
 }
