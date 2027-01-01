@@ -3,6 +3,21 @@
 /* Derselbe Hauch auf jeder Seite; die Bände der Bibliothek bringen ihren eigenen Grund mit. */
 :has(>#inhalt>.start){--grund:#fff8e7;background:#fff!important}
 :has(>#inhalt>.start):not(:has(>#inhalt .planvoll,>#inhalt>.buch)){background:linear-gradient(var(--grund),var(--grund) 380px,#fff 1000px)!important}
+/* Auf Wunsch des Mitglieds trägt jeder Bereich seine eigene Farbe; was hier fehlt, bleibt im Goldton. Flächen darauf werden neutral, weil Sand auf Blau oder Grün schmutzig wirkt. */
+:is([data-bereich=versammlungen],[data-bereich=forum],[data-bereich=abstimmungen],[data-bereich=bibliothek],[data-bereich=quellen],[data-bereich=karte],[data-bereich=dokumente],[data-bereich=inventar],[data-bereich=beschluesse],[data-bereich=beitraege],[data-bereich=auslagen],[data-bereich=zuwendungen],[data-bereich=verwaltung]){--sand:rgba(18,18,18,.05)}
+[data-bereich=versammlungen]:has(>#inhalt>.start){--grund:#fdf1e7}
+[data-bereich=forum]:has(>#inhalt>.start){--grund:#eef5fb}
+[data-bereich=abstimmungen]:has(>#inhalt>.start){--grund:#fbf0ee}
+[data-bereich=bibliothek]:has(>#inhalt>.start){--grund:#f4f1fa}
+[data-bereich=quellen]:has(>#inhalt>.start){--grund:#eff6ee}
+[data-bereich=karte]:has(>#inhalt>.start){--grund:#e9f5f6}
+[data-bereich=dokumente]:has(>#inhalt>.start){--grund:#f5f2ea}
+[data-bereich=inventar]:has(>#inhalt>.start){--grund:#f3f5e6}
+[data-bereich=beschluesse]:has(>#inhalt>.start){--grund:#eef0fa}
+[data-bereich=beitraege]:has(>#inhalt>.start){--grund:#ebf6f1}
+[data-bereich=auslagen]:has(>#inhalt>.start){--grund:#fbf1f5}
+[data-bereich=zuwendungen]:has(>#inhalt>.start){--grund:#f9eef7}
+[data-bereich=verwaltung]:has(>#inhalt>.start){--grund:#eff2f6}
 /* Die Farbe liegt auf der ganzen Seite, damit sie auch hinter dem Menü beginnt. */
 :has(>#inhalt>.startseite){background:linear-gradient(var(--grund),var(--grund) 42%,#fff 66%)!important}
 #inhalt>.start:first-child{padding-top:0}

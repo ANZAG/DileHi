@@ -4069,6 +4069,7 @@ export type Database = {
       profiles: {
         Row: {
           allergies: string | null
+          area_colors: boolean
           birthdate: string | null
           calendar_token: string | null
           city: string | null
@@ -4100,6 +4101,7 @@ export type Database = {
         }
         Insert: {
           allergies?: string | null
+          area_colors?: boolean
           birthdate?: string | null
           calendar_token?: string | null
           city?: string | null
@@ -4131,6 +4133,7 @@ export type Database = {
         }
         Update: {
           allergies?: string | null
+          area_colors?: boolean
           birthdate?: string | null
           calendar_token?: string | null
           city?: string | null

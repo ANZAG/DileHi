@@ -3,6 +3,7 @@ import TourBeiBedarf from "@/components/onboarding/TourBeiBedarf";
 import { useAuth } from "@/hooks/useAuth";
 import { useBrandingAnwenden } from "@/hooks/useBranding";
 import { useSprache } from "@/hooks/useSprache";
+import { useBereichsfarbe } from "@/neu/hooks/useBereichsfarbe";
 import Fusszeile from "./components/Fusszeile";
 import Kopfleiste from "./components/Kopfleiste";
 import band from "./stil/band.css?inline";
@@ -23,6 +24,7 @@ const STIL = [rahmen, start, verwaltung, seiten, bibliothek, band, werkstatt, br
 export default function Rahmen({ children }: { children: ReactNode }) {
   const { impersonatingRole, stopImpersonation, roleLabels } = useAuth();
   const { sprache, t } = useSprache();
+  const bereich = useBereichsfarbe();
   useBrandingAnwenden();
 
   // Die Regeln gelten auch für Fenster und Hinweise außerhalb dieses Rahmens.
@@ -38,6 +40,7 @@ export default function Rahmen({ children }: { children: ReactNode }) {
   return (
     <div
       className="min-h-screen flex flex-col bg-background"
+      data-bereich={bereich}
       // Der Hinweis auf die Testansicht steht über der schwebenden Leiste.
       style={impersonatingRole ? ({ "--menue-ab": "44px" } as CSSProperties) : undefined}
     >
