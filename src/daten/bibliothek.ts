@@ -39,7 +39,7 @@ export const bibliothekSchluessel = {
   bilder: () => ["bibliothek", "bilder"] as const,
   suche: (begriff: string) => ["bibliothek", "suche", begriff] as const,
   /** Die kurz gültige Adresse eines Bildes in SharePoint. */
-  adresse: (pfad: string | null) => ["bibliothek", "adresse", pfad] as const,
+  adresse: (pfad: string | null, groesse: string) => ["bibliothek", "adresse", pfad, groesse] as const,
   /** Die Datei eines 3D-Modells. */
   modell: (pfad: string) => ["bibliothek", "modell", pfad] as const,
   verlauf: () => ["bibliothek", "verlauf"] as const,

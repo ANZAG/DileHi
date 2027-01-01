@@ -71,7 +71,7 @@ function Ruecken({ band, farben, dicke, gewaehlt, onWahl }: {
   gewaehlt: boolean;
   onWahl: () => void;
 }) {
-  const adresse = useBildAdresse(band.image || null);
+  const adresse = useBildAdresse(band.image || null, "vorschau");
   const bild = adresse?.preview ?? adresse?.full;
   return (
     <button

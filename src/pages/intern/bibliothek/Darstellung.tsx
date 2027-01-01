@@ -118,7 +118,7 @@ export default function BibliothekDarstellung() {
 function Buchkopf({ d, beschreibung, themen }: { d: Darstellung; beschreibung: string | null; themen: number }) {
   const [ganz, setGanz] = useState(false);
   const { data: karten = [] } = useKarten(d.id);
-  const adresse = useBildAdresse(d.image || null);
+  const adresse = useBildAdresse(d.image || null, "vorschau");
   const src = adresse?.preview ?? adresse?.full;
   return (
     <div className={`mb-6 grid gap-5 ${d.image ? "sm:grid-cols-[minmax(0,1fr)_14rem]" : ""}`}>

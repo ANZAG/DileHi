@@ -4,6 +4,7 @@ import {
   graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget,
 } from "../_shared/sharepoint.ts";
 import { textAbrufen } from "../_shared/abruf.ts";
+import { vorschauAdressen } from "../_shared/vorschaubilder.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
 import { adressenHolen, type Item, mitLaufwerk, modellHolen } from "./adressen.ts";
 import { auflisten, MARKDOWN, MODELL, ordnerweg, textspeicher } from "./ordner.ts";
@@ -31,9 +32,12 @@ import { texteEinsetzen, texteNachladen } from "./texte.ts";
  *           Mit `teilweise: true` antwortet sie nach kurzer Zeit: fehlen noch
  *           Texte, nur mit `offen` und `gesamt`; dann ruft man sie wieder auf.
  *           Braucht library.manage.
- *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), kurz
- *           gültig – bei Microsoft oder bei der Funktion `datei`
- *           (`wirdDurchgereicht`). Wer die Bibliothek nicht lesen darf, bekommt keine –
+ *   urls    Adressen für Bildpfade: ganze Datei und Vorschau (800 px), befristet.
+ *           Die ganze Datei kommt von Microsoft oder der Funktion `datei`
+ *           (`wirdDurchgereicht`), die Vorschau aus der eigenen Ablage; fehlt
+ *           sie dort, erzeugt sie SharePoint. Mit `nur: "vorschau"` nur, was
+ *           in der eigenen Ablage liegt: Das geht ohne Anfrage bei Microsoft.
+ *           Wer die Bibliothek nicht lesen darf, bekommt keine –
  *           die Pfade werden mit dem Schlüssel des Aufrufers nachgeschlagen.
  *           Gäste ohne Konto schicken in `share` den Schlüssel ihres
  *           Freigabelinks mit; die Datenbank gibt nur Bilder heraus, für die
@@ -62,6 +66,13 @@ function nachschlagen(req: Request, admin: SupabaseClient, pfade: string[], shar
   return zugangMitKopf({ Authorization: ausweis }).from("library_images").select("path, item_id").in("path", pfade);
 }
 
+/** Die Vorschaubilder aus der eigenen Ablage. Ohne sie geht es auch, nur langsamer. */
+const eigeneVorschau = (admin: SupabaseClient, pfade: string[]) =>
+  vorschauAdressen(admin, pfade).catch((e) => {
+    console.error(`Vorschaubilder: ${fehlertext(e)}`);
+    return new Map<string, string>();
+  });
+
 /** Die Bild- oder Modellpfade, um die es in der Anfrage geht. */
 function gefragtePfade(body: Record<string, unknown>): string[] {
   if (body.action === "modell") return [String(body.path ?? "")];
@@ -74,11 +85,13 @@ bediene("library-files", async (req) => {
   const share = typeof body.share === "string" && body.share ? body.share : null;
   const pfade = gefragtePfade(body);
   const nachschlag = pfade.length ? nachschlagen(req, admin, pfade, share) : null;
-  if (nachschlag) graphVorbereiten();
-  const [wer, { data: einstellung, error: ohneEinstellung }, fund] = await Promise.all([
+  const nurVorschau = body.nur === "vorschau";
+  if (nachschlag && !nurVorschau) graphVorbereiten();
+  const [wer, { data: einstellung, error: ohneEinstellung }, fund, vorschau] = await Promise.all([
     anmeldung(req),
     admin.from("library_settings").select("site_url, folder, drive_id, drive_site_url").maybeSingle(),
     nachschlag,
+    body.action === "urls" && pfade.length ? eigeneVorschau(admin, pfade) : new Map<string, string>(),
   ]);
   if (nachschlag && !wer && !share) throw new Abweisung("Nicht angemeldet.", 401);
   if (fund?.error) throw fund.error;
@@ -152,8 +165,13 @@ bediene("library-files", async (req) => {
 
     case "urls": {
       if (!gefunden.length) return json({ urls: {} });
-      const urls = await imLaufwerk((driveId) => adressenHolen(driveId, folder, gefunden));
-      return json({ urls: urls ?? {} });
+      if (nurVorschau) {
+        return json({ urls: Object.fromEntries(
+          gefunden.filter((b) => vorschau.has(b.path)).map((b) => [b.path, { full: null, preview: vorschau.get(b.path) }])) });
+      }
+      const urls = (await imLaufwerk((driveId) => adressenHolen(driveId, folder, gefunden))) ?? {};
+      for (const [pfad, adresse] of Object.entries(urls)) adresse.preview = vorschau.get(pfad) ?? adresse.preview;
+      return json({ urls });
     }
 
     case "modell": {

@@ -4,6 +4,7 @@ import {
   ensureFolder, graph, graphJson, graphReason, hochladeAuftrag, missingSecrets, ordnerZiel, resolveTarget, safeFileName, SICHERUNGEN,
   type DriveItem,
 } from "../_shared/sharepoint.ts";
+import { VORSCHAU_ABLAGE } from "../_shared/vorschaubilder.ts";
 import { geheimnisStimmt } from "../_shared/zugang.ts";
 
 /**
@@ -98,6 +99,8 @@ bediene("backup-export", async (req) => {
       warnungen.push(`Speicher: ${bucketError.message}`);
     } else {
       for (const bucket of buckets ?? []) {
+        // Entsteht aus SharePoint neu; jede Sicherung kostete Datenvolumen.
+        if (bucket.id === VORSCHAU_ABLAGE) continue;
         try {
           const found = await walkBucket(admin, bucket.id, "", 0);
           const paths = found.map((f) => f.name);

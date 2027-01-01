@@ -2643,6 +2643,50 @@ export type Database = {
         }
         Relationships: []
       }
+      library_image_previews: {
+        Row: {
+          address: string | null
+          address_until: string | null
+          error: string | null
+          etag: string | null
+          file: string | null
+          item_id: string
+          made_at: string
+          path: string
+          size: number | null
+        }
+        Insert: {
+          address?: string | null
+          address_until?: string | null
+          error?: string | null
+          etag?: string | null
+          file?: string | null
+          item_id: string
+          made_at?: string
+          path: string
+          size?: number | null
+        }
+        Update: {
+          address?: string | null
+          address_until?: string | null
+          error?: string | null
+          etag?: string | null
+          file?: string | null
+          item_id?: string
+          made_at?: string
+          path?: string
+          size?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "library_image_previews_path_fkey"
+            columns: ["path"]
+            isOneToOne: true
+            referencedRelation: "library_images"
+            referencedColumns: ["path"]
+          },
+        ]
+      }
       library_images: {
         Row: {
           etag: string | null

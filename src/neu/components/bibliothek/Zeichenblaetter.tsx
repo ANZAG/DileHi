@@ -6,7 +6,7 @@ import type { Zeichenbuch } from "@/lib/bibliothekKapitel";
 import { Angaben, Auswahl } from "./Modellschau";
 
 function Schrittbild({ pfad }: { pfad: string }) {
-  const adresse = useBildAdresse(pfad);
+  const adresse = useBildAdresse(pfad, "vorschau");
   const src = adresse?.preview ?? adresse?.full;
   // Was zu sehen ist, steht als Satz darunter.
   return src ? <img src={src} alt="" loading="lazy" decoding="async" /> : null;

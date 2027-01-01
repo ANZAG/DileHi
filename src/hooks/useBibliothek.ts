@@ -1,4 +1,4 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useMemo } from "react";
 import { queryOptions, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import {
   bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKapitel, ladeKarte, ladeKarten, ladeSeiten,
@@ -84,25 +84,34 @@ export const useSuche = (begriff: string) =>
   });
 
 /**
- * Adressen für Bilder aus SharePoint. Die Edge Function stellt sie aus; sie
- * gelten ohne Anmeldung, aber nur kurz. Nach acht Minuten holt die Seite
- * neue, falls sie offen bleibt; oft sind es dieselben, dann lädt nichts neu.
+ * `vorschau` liegt in der eigenen Ablage und ist schnell da. Die Adresse der
+ * ganzen Datei stellt SharePoint aus, das dauert länger.
+ */
+type Bildgroesse = "vorschau" | "ganz";
+
+/**
+ * Adressen für Bilder. Die Edge Function stellt sie aus; sie gelten ohne
+ * Anmeldung, aber nur befristet.
  *
  * Gebündelt: Was die Bilder einer Seite im selben Augenblick anfragen, geht
  * als ein Aufruf der Funktion hinaus statt als Dutzend.
  */
 interface Wartend {
   pfad: string;
+  groesse: Bildgroesse;
   fertig: (a: BildAdresse | null) => void;
   fehler: (e: unknown) => void;
 }
 let wartend: Wartend[] = [];
 let geplant: ReturnType<typeof setTimeout> | null = null;
 
-async function stueckHolen(teil: Wartend[], share: string | null): Promise<void> {
+async function stueckHolen(teil: Wartend[], groesse: Bildgroesse, share: string | null): Promise<void> {
   try {
     const { urls } = await invokeFunction<{ urls: Record<string, BildAdresse> }>("library-files", {
-      body: { action: "urls", paths: [...new Set(teil.map((t) => t.pfad))], ...(share && { share }) },
+      body: {
+        action: "urls", paths: [...new Set(teil.map((t) => t.pfad))],
+        ...(groesse === "vorschau" && { nur: groesse }), ...(share && { share }),
+      },
     });
     teil.forEach((t) => t.fertig(urls[t.pfad] ?? null));
   } catch (e) {
@@ -110,34 +119,51 @@ async function stueckHolen(teil: Wartend[], share: string | null): Promise<void>
   }
 }
 
-function adresseHolen(pfad: string): Promise<BildAdresse | null> {
+function adresseHolen(pfad: string, groesse: Bildgroesse): Promise<BildAdresse | null> {
   return new Promise((fertig, fehler) => {
-    wartend.push({ pfad, fertig, fehler });
+    wartend.push({ pfad, groesse, fertig, fehler });
     geplant ??= setTimeout(async () => {
       const runde = wartend;
       wartend = [];
       geplant = null;
       const share = await gastSchluessel();
-      // Mehr als 100 Pfade nimmt die Funktion je Aufruf nicht an.
-      for (let i = 0; i < runde.length; i += 100) void stueckHolen(runde.slice(i, i + 100), share);
+      for (const g of ["vorschau", "ganz"] as const) {
+        const teil = runde.filter((w) => w.groesse === g);
+        // Mehr als 100 Pfade nimmt die Funktion je Aufruf nicht an.
+        for (let i = 0; i < teil.length; i += 100) void stueckHolen(teil.slice(i, i + 100), g, share);
+      }
     }, 15);
   });
 }
 
-const ADRESSE_FRISCH_MS = 8 * 60 * 1000;
+/** Wie lange eine Adresse als frisch gilt; gültig ist sie länger. */
+const FRISCH_MS: Record<Bildgroesse, number> = { vorschau: 60 * 60 * 1000, ganz: 8 * 60 * 1000 };
 
-const adressabfrage = (pfad: string | null) =>
+const adressabfrage = (pfad: string | null, groesse: Bildgroesse) =>
   queryOptions({
-    queryKey: bibliothekSchluessel.adresse(pfad),
-    staleTime: ADRESSE_FRISCH_MS,
-    gcTime: ADRESSE_FRISCH_MS,
+    queryKey: bibliothekSchluessel.adresse(pfad, groesse),
+    staleTime: FRISCH_MS[groesse],
+    gcTime: FRISCH_MS[groesse],
+    refetchInterval: FRISCH_MS[groesse],
     retry: 1,
     // Läuft nur mit Pfad (enabled); der Typ weiß das nicht.
-    queryFn: () => (pfad ? adresseHolen(pfad) : null),
+    queryFn: () => (pfad ? adresseHolen(pfad, groesse) : null),
   });
 
-export const useBildAdresse = (pfad: string | null) =>
-  useQuery({ ...adressabfrage(pfad), enabled: !!pfad, refetchInterval: ADRESSE_FRISCH_MS }).data ?? null;
+/**
+ * Die Adressen eines Bildes.
+ *
+ * @param groesse Mit `vorschau` kommt `full` nur, wenn es keine Vorschau in der
+ *   eigenen Ablage gibt. Mit `ganz` kommen beide, die Vorschau meist zuerst.
+ */
+export function useBildAdresse(pfad: string | null, groesse: Bildgroesse = "ganz"): BildAdresse | null {
+  const klein = useQuery({ ...adressabfrage(pfad, "vorschau"), enabled: !!pfad });
+  const ohneVorschau = klein.isFetched && !klein.data;
+  const ganz = useQuery({ ...adressabfrage(pfad, "ganz"), enabled: !!pfad && (groesse === "ganz" || ohneVorschau) });
+  const preview = klein.data?.preview ?? ganz.data?.preview ?? null;
+  const full = ganz.data?.full ?? klein.data?.full ?? null;
+  return useMemo(() => (preview || full ? { preview, full } : null), [preview, full]);
+}
 
 /** So lange haben die Bilder der Seite selbst Vorrang. */
 const VORSPRUNG_MS = 600;
@@ -152,7 +178,7 @@ export function useAdressenVoraus(pfade: string[]): void {
   const liste = pfade.join("\n");
   useEffect(() => {
     if (!liste) return;
-    const t = setTimeout(() => liste.split("\n").forEach((p) => void client.prefetchQuery(adressabfrage(p))), VORSPRUNG_MS);
+    const t = setTimeout(() => liste.split("\n").forEach((p) => void client.prefetchQuery(adressabfrage(p, "vorschau"))), VORSPRUNG_MS);
     return () => clearTimeout(t);
   }, [client, liste]);
 }
