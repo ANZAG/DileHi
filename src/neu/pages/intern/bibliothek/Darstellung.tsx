@@ -224,7 +224,7 @@ function Kapitelseite({ band, kapitel: k, text, bild, einleitung, rolle, waehlen
   return (
     <section id={`kapitel-${k.nr}`} className="kapitel">
       <header className="anfang">
-        <b aria-hidden>{k.nr}</b>
+        <b aria-hidden className={k.nr > 9 ? "zweistellig" : undefined}>{k.nr}</b>
         <div>
           <h2><span className="sr-only">Kapitel {k.nr}: </span>{k.titel}</h2>
           {k.text && <p>{k.text}</p>}

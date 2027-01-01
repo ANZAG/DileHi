@@ -33,6 +33,8 @@ function blocktext(block: Kapitelblock, data: Kapiteltext["data"]): string {
       return block.spalten.join("\n");
     case "kette":
       return block.glieder.map((g) => g.text).join("\n");
+    case "spiel":
+      return JSON.stringify((data.spiele ?? []).filter((s) => block.spiele.includes(s.id)));
     default:
       return JSON.stringify(data[block.art] ?? "");
   }

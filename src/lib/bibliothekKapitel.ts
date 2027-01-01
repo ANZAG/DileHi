@@ -1,12 +1,13 @@
 import { kennungenImText } from "@/lib/bibliothek";
 import { kurzname } from "@/lib/kurzname";
+import { anleitungMaengel, type Spielanleitung } from "@/lib/spiele/anleitung";
 
 /**
  * Ausgearbeitete Kapitel: der Aufbau ihrer Dateien und was die Seite daraus liest.
  *
  * Der Text ist Markdown mit eingestreuten Blöcken (```` ```bilder ````,
- * ```` ```zeitleiste ```` …); Figur, Auslage, Liste, Modelle und Blätter stehen als
- * Daten im Kopf der Datei. Standard: docs/wissensbibliothek-standard.md, „Ausgearbeitete Kapitel“.
+ * ```` ```zeitleiste ```` …); Figur, Auslage, Liste, Modelle, Blätter und Spiele stehen
+ * als Daten im Kopf der Datei. Standard: docs/wissensbibliothek-standard.md, „Ausgearbeitete Kapitel“.
  */
 
 export type Urteil = "passt" | "möglich" | "begründete Abweichung" | "passt nicht" | "noch offen";
@@ -263,7 +264,7 @@ export interface Kapiteltext {
   status: "draft" | "ready";
   body: string | null;
   data: {
-    figur?: Figurdaten; auslage?: Auslagedaten; liste?: Listenzeile[]; modelle?: Modellschau; blaetter?: Zeichenbuch;
+    figur?: Figurdaten; auslage?: Auslagedaten; liste?: Listenzeile[]; modelle?: Modellschau; blaetter?: Zeichenbuch; spiele?: Spielanleitung[];
     titelbild?: Titelbild; linien?: Linienbild[];
     /** Zu Bildern mit kleiner Schrift, etwa Karten, die Fassung fürs Handy: Pfad zu Pfad. */
     handybilder?: Record<string, string>;
@@ -314,6 +315,8 @@ export type Kapitelblock =
   | { art: "spalten"; spalten: string[] }
   /** Vom Großen ins Kleine: je Glied ein Band aus Teilen, das hervorgehobene öffnet sich zum nächsten Glied. */
   | { art: "kette"; glieder: { name: string; text: string; teile: { name: string; breite: number; hervor: boolean }[] }[] }
+  /** Spiele aus den Kopfdaten, nach ihren Kennungen; stehen mehrere da, wählt man eins aus. */
+  | { art: "spiel"; spiele: string[] }
   | { art: Datenblock };
 
 const WEISEN: readonly string[] = ["reihe", "rand", "schmal", "klein", "figuren", "gross", "frei", "wenden", "erkennen", "karte", "stueck", "schnitt", "neben"] satisfies Bildweise[];
@@ -413,6 +416,8 @@ function blockLesen(name: string, zusatz: string, inhalt: string): Kapitelblock 
           };
         }),
       };
+    case "spiel":
+      return { art: name, spiele: zeilenVon(inhalt) };
     default:
       return istDatenblock(name) ? { art: name } : null;
   }
@@ -518,6 +523,10 @@ export function kapitelMaengel(bloecke: Kapitelblock[], data: Kapiteltext["data"
     if (b.art === "anzahl" && b.zeilen.some((z) => !Number.isInteger(z.zahl) || z.zahl < 0)) maengel.push("anzahl: Hinter dem Strich steht je Zeile eine ganze Zahl.");
     if (istDatenblock(b.art) && !data[b.art]) maengel.push(`${b.art}: Der Block steht im Text, aber „${b.art}“ fehlt in den Kopfdaten.`);
   }
+  const imKopf = new Set((data.spiele ?? []).map((s) => s.id));
+  const gespielt = new Set(bloecke.flatMap((b) => (b.art === "spiel" ? b.spiele : [])));
+  for (const id of gespielt) if (!imKopf.has(id)) maengel.push(`spiel: „${id}“ fehlt unter „spiele“ in den Kopfdaten.`);
+  for (const s of data.spiele ?? []) maengel.push(...anleitungMaengel(s), ...(gespielt.has(s.id) ? [] : [`spiele: ${s.name} steht in den Kopfdaten, aber nicht im Text.`]));
   const imText = new Set(bloecke.flatMap((b) => (b.art === "bilder" ? b.bilder.map((x) => x.bild) : [])));
   for (const l of data.linien ?? []) {
     if (!imText.has(l.bild)) maengel.push(`linien: Das Bild „${l.bild}“ steht nicht im Text.`);

@@ -76,6 +76,7 @@
 .aufgeschlagen .kapitel{scroll-margin-top:0}
 .anfang{display:grid;grid-template-columns:minmax(0,340px) minmax(0,1fr);align-items:end;gap:30px;min-height:min(62vh,600px);margin-inline:calc(-1*var(--rand));padding:70px var(--luft) 50px;border-top:1px solid var(--linie);overflow:clip}
 .anfang>b{font:400 clamp(200px,30vw,430px)/.72 Coelacanth,serif;font-feature-settings:"lnum","salt";letter-spacing:-.04em;color:var(--gold);user-select:none}
+.anfang>b.zweistellig{font-size:clamp(200px,24vw,350px)}
 .verw.seite .flaeche .anfang h2{font-size:clamp(46px,7vw,96px)!important;line-height:1.16!important;hyphens:manual}
 .verw .flaeche .aufgeschlagen .anfang p:not(.entwurfsmarke){margin:14px 0 0;font-size:clamp(20px,2vw,26px);line-height:1.4}
 .anfang .stellen{display:grid;grid-template-columns:repeat(2,minmax(0,max-content));margin-top:20px}

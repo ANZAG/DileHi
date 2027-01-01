@@ -64,6 +64,7 @@ const BibliothekQuelle     = lazyPage(() => import("./pages/intern/bibliothek/Re
 const BibliothekTafel      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekTafel })));
 const BibliothekFreigabe   = lazyPage(() => import("./pages/BibliothekFreigabe"));
 const BibliothekSeite      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekSeite })));
+const BibliothekSpieldruck = lazyPage(() => import("./neu/pages/intern/bibliothek/Spieldruck"));
 const WerkstattUebersicht = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Uebersicht"));
 const WerkstattVorgang    = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Vorgang"));
 const WerkstattAntrag     = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Antrag"));
@@ -195,6 +196,7 @@ const App = () => (
                 <Route path="/intern/bibliothek/karte/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekKarte /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/seite/:slug" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekSeite /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/thema/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekThema /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/spiel/:kapitel/:spiel" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekSpieldruck /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/werkstatt" element={<Werkstattseite><WerkstattUebersicht /></Werkstattseite>} />
                 <Route path="/intern/bibliothek/werkstatt/:id" element={<Werkstattseite><WerkstattVorgang /></Werkstattseite>} />
                 <Route path="/intern/bibliothek/werkstatt/:id/antrag" element={<Werkstattseite><WerkstattAntrag /></Werkstattseite>} />
