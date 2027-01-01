@@ -2612,6 +2612,24 @@ export type Database = {
         }
         Relationships: []
       }
+      library_list_versions: {
+        Row: {
+          list: string
+          source_table: string
+          version: string
+        }
+        Insert: {
+          list: string
+          source_table: string
+          version: string
+        }
+        Update: {
+          list?: string
+          source_table?: string
+          version?: string
+        }
+        Relationships: []
+      }
       library_pages: {
         Row: {
           body: string | null

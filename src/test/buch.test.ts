@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Bild, Darstellung, Tafel, Thema } from "@/lib/bibliothek";
 import { einbaende, nachEpochen } from "@/neu/components/bibliothek/Regal";
-import { bandAusPfad, buchkapitel, erstesJahr, kapitelbilder } from "@/neu/hooks/useBuch";
+import { aufmacher, bandAusPfad, buchkapitel, erstesJahr, kapitelbilder } from "@/neu/hooks/useBuch";
 
 const band = (id: string, epoch: string | null, period: string | null) =>
   ({ id, title: id, epoch, period, chapters: [{ nr: 1, titel: "Region" }, { nr: 2, titel: "Zeitgeist" }] }) as Darstellung;
@@ -26,6 +26,9 @@ describe("Der Band zu einer Adresse", () => {
 describe("Bilder der Kapitel", () => {
   const bilder = new Map<string, Bild>(["ZEB/T1.jpg", "ZEB/T2.jpg"].map((path) => [path, { path, width: 1, height: 1 }]));
   const tafeln = [tafel("ZEB-T1", "T1.jpg"), tafel("ZEB-T2", "T2.jpg"), tafel("ZEB-T3", "T3.jpg")];
+  it("stellt jeder Themenseite ihr erstes vorhandenes Bild voran", () =>
+    expect(aufmacher([thema("a", 1, ["ZEB-T1"]), thema("b", 2, ["ZEB-T3", "ZEB-T2"]), thema("c", 2)], tafeln, bilder)).toEqual(["ZEB/T1.jpg", "ZEB/T2.jpg"]));
+
   const kapitel = buchkapitel(band("ZEB", null, null), [thema("a", 1, ["ZEB-T1"]), thema("b", 2, ["ZEB-T3", "ZEB-T1", "ZEB-T2"])]);
 
   it("zeigen kein Bild doppelt und keines, das die Person nicht sehen darf", () => {

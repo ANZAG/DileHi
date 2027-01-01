@@ -1,5 +1,5 @@
-import { type Anmeldung, anmeldung, requirePermission } from "../_shared/authz.ts";
-import { dienstzugang, type SupabaseClient } from "../_shared/datenbank.ts";
+import { anmeldung, requirePermission } from "../_shared/authz.ts";
+import { dienstzugang, type SupabaseClient, zugangMitKopf } from "../_shared/datenbank.ts";
 import {
   graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget, type SharePointTarget,
 } from "../_shared/sharepoint.ts";
@@ -127,13 +127,23 @@ async function auflisten(
 }
 
 /**
- * Die Dateien zu den Bild- und Modellpfaden, soweit der Aufrufer sie sehen darf: Mitglieder
- * mit ihrem eigenen Schlüssel, Gäste über ihren Freigabelink.
+ * Die Dateien zu den Bild- und Modellpfaden, soweit der Aufrufer sie sehen darf: Gäste
+ * über ihren Freigabelink, Mitglieder mit ihrem eigenen Schlüssel.
+ *
+ * Läuft neben der Anmeldung her, um auf sie nicht zu warten. Das Ergebnis darf
+ * erst hinaus, wenn die Anmeldung gilt oder ein Freigabelink vorliegt.
  */
-function nachschlagen(wer: Anmeldung | null, admin: SupabaseClient, pfade: string[], share: unknown) {
-  if (wer) return wer.alsNutzer.from("library_images").select("path, item_id").in("path", pfade);
-  if (typeof share !== "string" || !share) throw new Abweisung("Nicht angemeldet.", 401);
-  return admin.rpc("library_share_files", { _token: share, _paths: pfade });
+function nachschlagen(req: Request, admin: SupabaseClient, pfade: string[], share: string | null) {
+  if (share) return admin.rpc("library_share_files", { _token: share, _paths: pfade });
+  const ausweis = req.headers.get("Authorization");
+  if (!ausweis) throw new Abweisung("Nicht angemeldet.", 401);
+  return zugangMitKopf({ Authorization: ausweis }).from("library_images").select("path, item_id").in("path", pfade);
+}
+
+/** Die Bild- oder Modellpfade, um die es in der Anfrage geht. */
+function gefragtePfade(body: Record<string, unknown>): string[] {
+  if (body.action === "modell") return [String(body.path ?? "")];
+  return body.action === "urls" && Array.isArray(body.paths) ? body.paths.map(String).slice(0, 100) : [];
 }
 
 /** Alle Zeilen einer Abfrage; Supabase gibt je Anfrage höchstens 1000 heraus. */
@@ -175,11 +185,19 @@ function textspeicher(admin: SupabaseClient): Textspeicher {
 
 bediene("library-files", async (req) => {
   const admin = dienstzugang();
-  const [wer, body, { data: einstellung, error: ohneEinstellung }] = await Promise.all([
+  const body = await req.json().catch(() => ({}));
+  const share = typeof body.share === "string" && body.share ? body.share : null;
+  const pfade = gefragtePfade(body);
+  const nachschlag = pfade.length ? nachschlagen(req, admin, pfade, share) : null;
+  if (nachschlag) graphVorbereiten();
+  const [wer, { data: einstellung, error: ohneEinstellung }, fund] = await Promise.all([
     anmeldung(req),
-    req.json().catch(() => ({})),
     admin.from("library_settings").select("site_url, folder, drive_id, drive_site_url").maybeSingle(),
+    nachschlag,
   ]);
+  if (nachschlag && !wer && !share) throw new Abweisung("Nicht angemeldet.", 401);
+  if (fund?.error) throw fund.error;
+  const gefunden = (fund?.data ?? []) as { path: string; item_id: string }[];
   if (ohneEinstellung) throw new Error(ohneEinstellung.message);
   const action = String(body.action ?? "");
   const siteUrl = (einstellung?.site_url as string | null) ?? "";
@@ -248,25 +266,14 @@ bediene("library-files", async (req) => {
     }
 
     case "urls": {
-      const pfade = (Array.isArray(body.paths) ? body.paths : []).map(String).slice(0, 100);
-      if (!pfade.length) return json({ urls: {} });
-      const nachschlag = nachschlagen(wer, admin, pfade, body.share);
-      graphVorbereiten();
-      const { data: bilder, error } = await nachschlag;
-      if (error) throw error;
-      if (!bilder?.length) return json({ urls: {} });
-      const urls = await imLaufwerk((driveId) => adressenHolen(driveId, folder, bilder as { path: string; item_id: string }[]));
+      if (!gefunden.length) return json({ urls: {} });
+      const urls = await imLaufwerk((driveId) => adressenHolen(driveId, folder, gefunden));
       return json({ urls: urls ?? {} });
     }
 
     case "modell": {
-      const pfad = String(body.path ?? "");
-      const nachschlag = nachschlagen(wer, admin, [pfad], body.share);
-      graphVorbereiten();
-      const { data: treffer, error } = await nachschlag;
-      if (error) throw error;
-      const [modell] = (treffer ?? []) as { item_id: string }[];
-      const datei = modell && MODELL.test(pfad)
+      const [modell] = gefunden;
+      const datei = modell && MODELL.test(pfade[0])
         ? await imLaufwerk((driveId) => modellHolen(driveId, folder, modell.item_id))
         : null;
       if (!datei) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);

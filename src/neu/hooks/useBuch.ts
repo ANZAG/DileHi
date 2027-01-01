@@ -30,6 +30,10 @@ export function tafelnVon(thema: Thema, tafeln: Tafel[]): Tafel[] {
   return [...new Set([...genannt, ...tafeln.filter((t) => t.shows.some((z) => z.thema === thema.id))])];
 }
 
+/** Das oberste Bild jeder dieser Themenseiten, soweit sie eines haben. */
+export const aufmacher = (themen: Thema[], tafeln: Tafel[], bilder: ReadonlyMap<string, Bild>): string[] =>
+  themen.flatMap((t) => bildstellen(tafelnVon(t, tafeln), bilder).slice(0, 1).map((b) => b.pfad));
+
 /** Ein Kapitel, wie es im Buch steht. */
 export interface Buchkapitel {
   nr: number;

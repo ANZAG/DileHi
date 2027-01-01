@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
+import { useCallback, useEffect } from "react";
+import { queryOptions, useQuery, useQueryClient, type QueryKey } from "@tanstack/react-query";
 import {
   bibliothekSchluessel, ladeBibliotheksquellen, ladeBilder, ladeDarstellungen, ladeKarte, ladeKarten, ladeSeiten,
   ladeTafeln, ladeThemen, ladeVerweise, sucheInBibliothek,
@@ -87,8 +87,24 @@ export const useSuche = (begriff: string) =>
  * Gebündelt: Was die Bilder einer Seite im selben Augenblick anfragen, geht
  * als ein Aufruf der Funktion hinaus statt als Dutzend.
  */
-let wartend: { pfad: string; fertig: (a: BildAdresse | null) => void; fehler: (e: unknown) => void }[] = [];
+interface Wartend {
+  pfad: string;
+  fertig: (a: BildAdresse | null) => void;
+  fehler: (e: unknown) => void;
+}
+let wartend: Wartend[] = [];
 let geplant: ReturnType<typeof setTimeout> | null = null;
+
+async function stueckHolen(teil: Wartend[], share: string | null): Promise<void> {
+  try {
+    const { urls } = await invokeFunction<{ urls: Record<string, BildAdresse> }>("library-files", {
+      body: { action: "urls", paths: [...new Set(teil.map((t) => t.pfad))], ...(share && { share }) },
+    });
+    teil.forEach((t) => t.fertig(urls[t.pfad] ?? null));
+  } catch (e) {
+    teil.forEach((t) => t.fehler(e));
+  }
+}
 
 function adresseHolen(pfad: string): Promise<BildAdresse | null> {
   return new Promise((fertig, fehler) => {
@@ -98,30 +114,44 @@ function adresseHolen(pfad: string): Promise<BildAdresse | null> {
       wartend = [];
       geplant = null;
       const share = await gastSchluessel();
-      for (let i = 0; i < runde.length; i += 100) {
-        const teil = runde.slice(i, i + 100);
-        try {
-          const { urls } = await invokeFunction<{ urls: Record<string, BildAdresse> }>("library-files", {
-            body: { action: "urls", paths: [...new Set(teil.map((t) => t.pfad))], ...(share && { share }) },
-          });
-          teil.forEach((t) => t.fertig(urls[t.pfad] ?? null));
-        } catch (e) {
-          teil.forEach((t) => t.fehler(e));
-        }
-      }
+      // Mehr als 100 Pfade nimmt die Funktion je Aufruf nicht an.
+      for (let i = 0; i < runde.length; i += 100) void stueckHolen(runde.slice(i, i + 100), share);
     }, 15);
   });
 }
 
-export const useBildAdresse = (pfad: string | null) =>
-  useQuery({
+const ADRESSE_FRISCH_MS = 8 * 60 * 1000;
+
+const adressabfrage = (pfad: string | null) =>
+  queryOptions({
     queryKey: bibliothekSchluessel.adresse(pfad),
-    enabled: !!pfad,
-    staleTime: 8 * 60 * 1000,
-    refetchInterval: 8 * 60 * 1000,
+    staleTime: ADRESSE_FRISCH_MS,
+    gcTime: ADRESSE_FRISCH_MS,
     retry: 1,
-    queryFn: () => adresseHolen(pfad!),
-  }).data ?? null;
+    // Läuft nur mit Pfad (enabled); der Typ weiß das nicht.
+    queryFn: () => (pfad ? adresseHolen(pfad) : null),
+  });
+
+export const useBildAdresse = (pfad: string | null) =>
+  useQuery({ ...adressabfrage(pfad), enabled: !!pfad, refetchInterval: ADRESSE_FRISCH_MS }).data ?? null;
+
+/** So lange haben die Bilder der Seite selbst Vorrang. */
+const VORSPRUNG_MS = 600;
+
+/**
+ * Holt die Adressen von Bildern, die vermutlich als Nächstes gebraucht werden,
+ * etwa die der nächsten Seite: Auf die Adresse wartet man länger als auf das
+ * Bild. Die Bilder selbst lädt erst, wer weiterblättert.
+ */
+export function useAdressenVoraus(pfade: string[]): void {
+  const client = useQueryClient();
+  const liste = pfade.join("\n");
+  useEffect(() => {
+    if (!liste) return;
+    const t = setTimeout(() => liste.split("\n").forEach((p) => void client.prefetchQuery(adressabfrage(p))), VORSPRUNG_MS);
+    return () => clearTimeout(t);
+  }, [client, liste]);
+}
 
 /**
  * Die Datei eines 3D-Modells. Anders als ein Bild kommt sie durch die Edge

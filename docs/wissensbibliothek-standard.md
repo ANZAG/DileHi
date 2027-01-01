@@ -692,6 +692,7 @@ Rolle; nichts geht in die Datenbank. Druckbar auf A4.
 | `library_file_texts` | Zwischenspeicher der Texte aus SharePoint, nur für den Server; darf geleert werden |
 | `library_topics` | Themenseiten; `summary` ist die herausgezogene Kurzantwort |
 | `library_search_docs` | Suchtext je Eintrag, aus den Einträgen berechnet |
+| `library_list_versions` | Stand jeder Liste, von Auslösern geschrieben; daran erkennt der Browser, ob seine gemerkten Listen noch gelten |
 
 Darstellungen tragen `chapters` (mit `status`, `text`), `roles` und
 `image`, Themenseiten `grp` und `frame`, Seiten `frequent`, Karten `topics` und `roles`,
