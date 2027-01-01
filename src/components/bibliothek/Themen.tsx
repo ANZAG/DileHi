@@ -270,7 +270,7 @@ export function Kapiteluebersicht({ kapitel, themen, rolle, mitStand = false, ei
  * Die Einleitung eines Kapitels: Lesetext mit Belegen als Fußnoten, offene
  * Fragen wie „Was wir noch nicht wissen“, die Arbeitsliste eingeklappt.
  */
-function KapitelEinleitung({ absaetze }: { absaetze: EinleitungsAbsatz[] }) {
+export function KapitelEinleitung({ absaetze }: { absaetze: EinleitungsAbsatz[] }) {
   return (
     <div className="mt-2 space-y-3">
       {absaetze.map((a, i) =>
@@ -305,7 +305,7 @@ export function RollenWahl({ darstellung, rolle, waehlen, mitPruefliste = true, 
   const KEINE = "__alle__";
   const gewaehlt = darstellung.roles.find((r) => r.id === rolle);
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
+    <div className="rollenwahl flex flex-wrap items-center gap-2 rounded-lg border bg-card p-3">
       <UserRound size={16} className="text-muted-foreground" aria-hidden />
       <span className="text-sm">Ich stelle dar:</span>
       <Auswahl

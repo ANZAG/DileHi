@@ -57,8 +57,7 @@ export interface SeitenkopfProps {
  * Seite leer oder stumm umgeleitet zu lassen.
  */
 export function Seitenkopf(props: SeitenkopfProps) {
-  // Gäste der Bibliothek lesen im bisherigen Rahmen; dazu gehört der bisherige Kopf.
-  if (NEUE_ANSICHT && !props.gast) return <NeuerSeitenkopf {...props} />;
+  if (NEUE_ANSICHT) return <NeuerSeitenkopf {...props} />;
   return <BisherigerSeitenkopf {...props} />;
 }
 

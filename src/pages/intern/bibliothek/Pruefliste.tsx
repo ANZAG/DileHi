@@ -79,7 +79,7 @@ export default function BibliothekPruefliste() {
 
   return (
     <Rahmen
-      krumen={[...krumen, { label: d.id, to: `/intern/bibliothek/${d.id}` }, { label: "Prüfliste" }]}
+      krumen={[...krumen, { label: d.title, to: `/intern/bibliothek/${d.id}` }, { label: "Prüfliste" }]}
       titel={`Prüfliste: ${rollenName}`}
       untertitel={`${d.title} · Kapitel ${KAPITEL_AUSRUESTUNG} ${kapitel?.titel ?? ""}`}
       aktion={<Button size="sm" variant="outline" onClick={() => window.print()} className="print:hidden"><Printer size={15} className="mr-1" /> Drucken</Button>}

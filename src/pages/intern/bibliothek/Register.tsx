@@ -273,19 +273,21 @@ export function BibliothekTafel() {
   const { data: verweise = [] } = useVerweise();
   const { data: bilder = new Map<string, Bild>() } = useBilder();
   const { data: themen = [] } = useThemen();
+  const { data: darstellungen = [] } = useDarstellungen();
   const { gast } = useBibliotheksrechte();
   const t = tafeln.find((x) => x.id === id);
 
   if (isLoading) return <Rahmen krumen={KRUMEN} titel="Bildtafel"><Loader2 className="animate-spin" /></Rahmen>;
   if (!t) return <Rahmen krumen={KRUMEN} titel="Bildtafel nicht gefunden"><p className="text-muted-foreground">Eine Bildtafel „{id}“ gibt es nicht.</p></Rahmen>;
 
+  const band = darstellungen.find((d) => d.id === t.presentation_id);
   const zitierend = karten.filter((k) => verweise.some((v) => v.plate_id === t.id && v.card_id === k.id));
   const datei = t.file ? (t.file.includes("/") ? t.file : `${t.presentation_id}/${t.file}`) : null;
   const modelle = modelleVon(t, bilder);
 
   return (
     <Rahmen
-      krumen={[...KRUMEN, { label: t.presentation_id, to: `/intern/bibliothek/${t.presentation_id}` }, { label: t.id }]}
+      krumen={[...KRUMEN, { label: band?.title ?? t.presentation_id, to: `/intern/bibliothek/${t.presentation_id}` }, { label: t.id }]}
       titel={t.title}
       untertitel={<span className="font-mono">Bildtafel {t.id}</span>}
     >

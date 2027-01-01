@@ -31,7 +31,7 @@ export default function Bibliothekszugang({ children }: { children: React.ReactN
 
   if (loading || laedt) return <Ladekreis />;
   if (user) return <Huelle>{children}</Huelle>;
-  if (freigabe) return <><GastLeiste freigabe={freigabe} />{children}</>;
+  if (freigabe) return <><GastLeiste freigabe={freigabe} /><Huelle>{children}</Huelle></>;
   if (token) return fehler ? <LinkNichtGeprueft /> : <LinkBeendet />;
   return <Navigate to="/login" replace />;
 }
@@ -40,7 +40,7 @@ export default function Bibliothekszugang({ children }: { children: React.ReactN
 function GastLeiste({ freigabe }: { freigabe: Freigabe }) {
   const { data: module } = useModule();
   return (
-    <div className="border-b bg-muted/50">
+    <div className="gastleiste border-b bg-muted/50">
       <SEO title="Wissensbibliothek" noindex />
       <p className="container flex flex-wrap items-center justify-center gap-x-4 gap-y-1 px-4 py-2 text-center text-sm">
         <span>

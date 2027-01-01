@@ -45,8 +45,8 @@ export default function BibliothekKarte() {
     <Rahmen
       krumen={[
         ...krumen,
-        { label: karte.presentation_id, to: `/intern/bibliothek/${karte.presentation_id}` },
-        { label: `${karte.area} ${bereich}`, to: `/intern/bibliothek/${karte.presentation_id}#bereich-${karte.area}` },
+        { label: d?.title ?? karte.presentation_id, to: `/intern/bibliothek/${karte.presentation_id}` },
+        { label: `${karte.area} ${bereich}`, to: `/intern/bibliothek/${karte.presentation_id}?reiter=belege#bereich-${karte.area}` },
         { label: karte.id },
       ]}
       titel={<span className="block text-xl sm:text-2xl">{karte.statement}</span>}

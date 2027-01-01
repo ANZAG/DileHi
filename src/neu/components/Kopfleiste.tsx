@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import Benutzermenue from "./Benutzermenue";
 import NotificationBell from "@/components/NotificationBell";
+import { useAuth } from "@/hooks/useAuth";
 import { useEscape } from "@/hooks/useEscape";
 import { useBranding } from "@/hooks/useBranding";
 import { aufgeklappt, type MenuEintrag } from "@/hooks/useSiteMenu";
@@ -19,6 +20,8 @@ import { zielFenster } from "@/lib/zielFenster";
  */
 export default function Kopfleiste() {
   const ort = useLocation();
+  const { user, loading } = useAuth();
+  const gast = !user && !loading;
   const { org_name, org_short_name, logoUrl, schriftzugUrl } = useBranding();
   const { sprache, t, pfad } = useSprache();
   const eintraege = useSiteMenuInSprache("header").filter((e) => e.path !== pfad("/"));
@@ -48,7 +51,7 @@ export default function Kopfleiste() {
       <nav id="hauptmenue" className="links" aria-label={t.hauptmenue}>
         {eintraege.map((e) => (e.children ? <NavGruppe key={e.path} eintrag={e} /> : verweis(e)))}
         <Link
-          to="/intern"
+          to={gast ? "/login" : "/intern"}
           aria-current={ort.pathname.startsWith("/intern") ? "true" : undefined}
           onClick={() => setOffen(false)}
         >
@@ -56,7 +59,7 @@ export default function Kopfleiste() {
         </Link>
       </nav>
       <div className="konto">
-        <NotificationBell />
+        {!gast && <NotificationBell />}
         <Benutzermenue />
       </div>
       <button type="button" className="auf" aria-expanded={offen} aria-controls="hauptmenue" onClick={() => setOffen(!offen)}>

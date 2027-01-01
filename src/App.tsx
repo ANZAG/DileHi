@@ -53,10 +53,10 @@ const Documents            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/
 const Contributions        = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Contributions") : import("./pages/intern/Contributions")));
 const MemberMap            = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/MemberMap") : import("./pages/intern/MemberMap")));
 const Inventar             = lazyPage(() => import("./pages/intern/Inventar"));
-const BibliothekStart      = lazyPage(() => import("./pages/intern/bibliothek/Start"));
-const BibliothekDarstellung = lazyPage(() => import("./pages/intern/bibliothek/Darstellung"));
+const BibliothekStart      = lazyPage(() => NEUE_ANSICHT ? import("./neu/pages/intern/bibliothek/Start") : import("./pages/intern/bibliothek/Start"));
+const BibliothekDarstellung = lazyPage(() => NEUE_ANSICHT ? import("./neu/pages/intern/bibliothek/Darstellung") : import("./pages/intern/bibliothek/Darstellung"));
 const BibliothekKarte      = lazyPage(() => import("./pages/intern/bibliothek/Karte"));
-const BibliothekThema      = lazyPage(() => import("./pages/intern/bibliothek/Thema"));
+const BibliothekThema      = lazyPage(() => NEUE_ANSICHT ? import("./neu/pages/intern/bibliothek/Thema") : import("./pages/intern/bibliothek/Thema"));
 const BibliothekPruefliste = lazyPage(() => import("./pages/intern/bibliothek/Pruefliste"));
 const BibliothekQuellen    = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekQuellen })));
 const BibliothekQuelle     = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekQuelle })));

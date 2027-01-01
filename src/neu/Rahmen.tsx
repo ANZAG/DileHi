@@ -5,12 +5,13 @@ import { useBrandingAnwenden } from "@/hooks/useBranding";
 import { useSprache } from "@/hooks/useSprache";
 import Fusszeile from "./components/Fusszeile";
 import Kopfleiste from "./components/Kopfleiste";
+import bibliothek from "./stil/bibliothek.css?inline";
 import rahmen from "./stil/rahmen.css?inline";
 import seiten from "./stil/seiten.css?inline";
 import start from "./stil/start.css?inline";
 import verwaltung from "./stil/verwaltung.css?inline";
 
-const STIL = [rahmen, start, verwaltung, seiten].join("\n");
+const STIL = [rahmen, start, verwaltung, seiten, bibliothek].join("\n");
 
 /**
  * Der Rahmen jeder Seite im neuen Mitgliederbereich: schwebende Menüleiste,

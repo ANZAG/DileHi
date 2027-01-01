@@ -43,6 +43,8 @@ export interface SeitenkopfProps {
    * lässt die Seite dann weg.
    */
   fehlendesRecht?: string | string[];
+  /** Die Seite liest ein Gast ohne Konto: Zum Mitgliederbereich führt dann kein Weg zurück. */
+  gast?: boolean;
   className?: string;
 }
 
@@ -59,16 +61,16 @@ const SYMBOLE = 3;
  * oder stumm umgeleitet zu lassen.
  */
 export function Seitenkopf({
-  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, className = "",
+  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, className = "",
 }: SeitenkopfProps) {
-  const { eltern } = pfadZu(krumen, titel);
-  const oben = eltern!.to === "/intern";
+  const { eltern } = pfadZu(krumen, titel, gast);
+  const oben = eltern?.to === "/intern";
   const offen = weitere.length > SYMBOLE ? weitere.slice(0, SYMBOLE - 1) : weitere;
   const rest = weitere.slice(offen.length);
 
   return (
     <header className={`kopf ${className}`}>
-      <Link to={eltern!.to!} className={`zurueck ${oben ? "nur-handy" : ""}`}><ChevronLeft aria-hidden strokeWidth={1.7} />{oben ? "Übersicht" : eltern!.label}</Link>
+      {eltern && <Link to={eltern.to!} className={`zurueck ${oben ? "nur-handy" : ""}`}><ChevronLeft aria-hidden strokeWidth={1.7} />{oben ? "Übersicht" : eltern.label}</Link>}
       {fehlendesRecht ? (
         <FehlendesRecht recht={fehlendesRecht} titel={titel} />
       ) : (
