@@ -87,3 +87,12 @@ html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
   }
 }
 @media (max-width:760px){.schluss>img{animation:none}}
+
+/* Ab hier wächst die Seite mit dem Fenster. Die Kopfleiste nimmt dieselbe Breite, damit ihre Ränder über Leiste und Inhalt liegen. */
+@media (min-width:1400px){
+  :root{--seitenbreite:min(100vw - 128px,1560px)}
+  .menue{width:var(--seitenbreite);display:grid;grid-template-columns:1fr auto 1fr}
+  .menue .links{margin-left:0}
+  .menue .heim{justify-self:start}
+  .menue .konto{justify-self:end}
+}

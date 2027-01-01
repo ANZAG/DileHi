@@ -123,34 +123,37 @@ const EventsPage = () => {
         {/* Die Liste zuerst: Sie beantwortet die häufigste Frage – was steht
             als Nächstes an –, der Kalender füllt sonst den ganzen ersten
             Bildschirm. */}
-        <div className="mb-4">
-          <Sichtbarkeitsfilter wert={ev.visibilityFilter} setWert={ev.setVisibilityFilter} />
+        <div className="nebeneinander">
+          <div>
+            <div className="mb-4">
+              <Sichtbarkeitsfilter wert={ev.visibilityFilter} setWert={ev.setVisibilityFilter} />
+            </div>
+            <UpcomingEvents
+              filteredEvents={ev.filteredEvents}
+              {...terminAktionen}
+              showAllUpcoming={ev.showAllUpcoming}
+              setShowAllUpcoming={ev.setShowAllUpcoming}
+              expandedId={expandedId}
+              setExpandedId={setExpandedId}
+            />
+          </div>
+          <section aria-label="Kalender">
+            <EventCalendar
+              currentMonth={ev.currentMonth}
+              setCurrentMonth={ev.setCurrentMonth}
+              calendarDays={ev.calendarDays}
+              selectedDate={ev.selectedDate}
+              setSelectedDate={waehleTag}
+              holidays={ev.holidays}
+              rowSpanSegments={ev.rowSpanSegments}
+              filteredEvents={ev.filteredEvents}
+              eventsForDay={ev.eventsForDay}
+              isMultiDay={ev.isMultiDay}
+              toDateOnly={ev.toDateOnly}
+              setSelectedEvent={ev.setSelectedEvent}
+            />
+          </section>
         </div>
-        <UpcomingEvents
-          filteredEvents={ev.filteredEvents}
-          {...terminAktionen}
-          showAllUpcoming={ev.showAllUpcoming}
-          setShowAllUpcoming={ev.setShowAllUpcoming}
-          expandedId={expandedId}
-          setExpandedId={setExpandedId}
-        />
-
-        <section className="mt-8" aria-label="Kalender">
-          <EventCalendar
-            currentMonth={ev.currentMonth}
-            setCurrentMonth={ev.setCurrentMonth}
-            calendarDays={ev.calendarDays}
-            selectedDate={ev.selectedDate}
-            setSelectedDate={waehleTag}
-            holidays={ev.holidays}
-            rowSpanSegments={ev.rowSpanSegments}
-            filteredEvents={ev.filteredEvents}
-            eventsForDay={ev.eventsForDay}
-            isMultiDay={ev.isMultiDay}
-            toDateOnly={ev.toDateOnly}
-            setSelectedEvent={ev.setSelectedEvent}
-          />
-        </section>
       </div>
 
       <Dialog open={ev.showCreate} onOpenChange={ev.setShowCreate}>
