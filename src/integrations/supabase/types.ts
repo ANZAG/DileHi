@@ -736,6 +736,8 @@ export type Database = {
       contact_messages: {
         Row: {
           created_at: string
+          done_at: string | null
+          done_by: string | null
           email: string
           id: string
           message: string
@@ -743,6 +745,8 @@ export type Database = {
         }
         Insert: {
           created_at?: string
+          done_at?: string | null
+          done_by?: string | null
           email: string
           id?: string
           message: string
@@ -750,12 +754,22 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          done_at?: string | null
+          done_by?: string | null
           email?: string
           id?: string
           message?: string
           name?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contact_messages_done_by_fkey"
+            columns: ["done_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       contact_replies: {
         Row: {

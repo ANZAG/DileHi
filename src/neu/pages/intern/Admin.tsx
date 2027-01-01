@@ -12,7 +12,7 @@ import { NeuHier, TourKnopf } from "@/components/onboarding/NeuHier";
 import { aufnahmeSchluessel, ladeAntraege } from "@/daten/aufnahme";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
 import { fristSchluessel, ladeFristen } from "@/daten/fristen";
-import { ladeKontaktantworten, ladeKontaktnachrichten, websiteSchluessel } from "@/daten/website";
+import { ladeKontaktantworten, ladeKontaktnachrichten, wartendeAnfragen, websiteSchluessel } from "@/daten/website";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { useModule } from "@/hooks/useModule";
@@ -87,17 +87,16 @@ const SUCHWORTE: Partial<Record<AdminTab, string>> = {
   module: "abschalten einschalten bereich", audit: "gelöscht", ablage: "dateien sharepoint", dokumentablagen: "ordner dateien", nachweise: "schein ausbildung", profilfelder: "felder angaben",
 };
 
-/** Wie viel in den Bereichen wartet: offene Anträge, unbeantwortete Anfragen, Fristen in der Erinnerungszeit. */
+/** Wie viel in den Bereichen wartet: offene Anträge, wartende Anfragen, Fristen in der Erinnerungszeit. */
 function useWartendes(sichtbar: (id: AdminTab) => boolean): Partial<Record<AdminTab, number>> {
   const leise = { retry: false, staleTime: 60_000 } as const;
   const { data: antraege } = useQuery({ queryKey: aufnahmeSchluessel.antraege(), queryFn: ladeAntraege, enabled: sichtbar("applications"), ...leise });
   const { data: nachrichten } = useQuery({ queryKey: websiteSchluessel.nachrichten(), queryFn: ladeKontaktnachrichten, enabled: sichtbar("messages"), ...leise });
   const { data: antworten } = useQuery({ queryKey: websiteSchluessel.antworten(), queryFn: ladeKontaktantworten, enabled: sichtbar("messages"), ...leise });
   const { data: fristen } = useQuery({ queryKey: fristSchluessel.liste(), queryFn: ladeFristen, enabled: sichtbar("fristen"), ...leise });
-  const beantwortet = new Set(antworten?.map((a) => a.contact_message_id));
   return {
     applications: antraege?.filter((a) => a.status === "pending").length,
-    messages: antworten && nachrichten?.filter((n) => !beantwortet.has(n.id)).length,
+    messages: antworten && nachrichten && wartendeAnfragen(nachrichten, antworten).length,
     fristen: fristen?.filter((f) => !f.done_at && tageBis(f.due_date) <= f.remind_days).length,
   };
 }

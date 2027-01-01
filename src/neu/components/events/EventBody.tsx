@@ -76,7 +76,7 @@ export default function EventBody({
         <Zeile zeichen={Users}>
           {attendees.length === 0
             ? vorbei ? "Niemand eingetragen" : "Noch keine Zusagen"
-            : <span className="namen">{attendees.map((a) => a.profiles?.display_name || "Mitglied").join(", ")}</span>}
+            : <span>{attendees.map((a) => a.profiles?.display_name || "Mitglied").join(", ")}</span>}
           {attendees.length > 0 && (
             <>
               <TeilnehmerNachweise eventId={ev.id} namen={Object.fromEntries(attendees.map((a) => [a.user_id, a.profiles?.display_name || "Mitglied"]))} />
