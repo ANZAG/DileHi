@@ -26,6 +26,7 @@ export const forumSchluessel = {
   /** Präfix: was welches Mitglied zuletzt gelesen hat. */
   lesestaende: () => ["forum", "gelesen"] as const,
   lesestand: (userId: string | undefined) => ["forum", "gelesen", userId] as const,
+  laufend: () => ["forum", "laufend"] as const,
   /** Präfix: die ungelesenen Themen über alle Rubriken. */
   ungelesene: () => ["forum", "ungelesen"] as const,
   ungelesen: (userId: string | undefined) => ["forum", "ungelesen", userId] as const,
@@ -200,6 +201,19 @@ export async function ladeUngeleseneThemen(userId: string): Promise<ForumThread[
   if (error) throw error;
   const zeilen: ForumThread[] = data ?? [];
   return zeilen.filter((t) => istUngelesen(t, gelesen[t.id]));
+}
+
+/** Alle laufenden Themen, angeheftete zuerst, dann das mit dem neuesten Beitrag. */
+export async function ladeLaufendeThemen(): Promise<ForumThread[]> {
+  const { data, error } = await supabase
+    .from("forum_threads")
+    .select("*")
+    .eq("is_archived", false)
+    .order("is_pinned", { ascending: false })
+    .order("last_post_at", { ascending: false });
+  if (error) throw error;
+  const zeilen: ForumThread[] = data ?? [];
+  return zeilen;
 }
 
 export async function ladeThemen(categoryId: string): Promise<ForumThread[]> {

@@ -25,18 +25,18 @@ import { useAlle, useBreit, useSchmal } from "@/neu/hooks/useBereiche";
 
 // Jeder Baustein wird erst beim ersten Öffnen geladen; zusammen wären sie weit
 // über ein Megabyte.
-const GalleryAdmin = lazyPage(() => import("@/components/admin/GalleryAdmin"));
+const GalleryAdmin = lazyPage(() => import("@/neu/components/admin/GalleryAdmin"));
 const EpochenListeAdmin = lazyPage(() => import("@/components/admin/EpochenListeAdmin"));
 const RahmentexteAdmin = lazyPage(() => import("@/components/admin/RahmentexteAdmin"));
-const MemberRegistry = lazyPage(() => import("@/components/admin/MemberRegistry"));
-const ContactMessages = lazyPage(() => import("@/components/admin/ContactMessages"));
-const RolesPermissionsPanel = lazyPage(() => import("@/components/admin/RolesPermissionsPanel"));
+const MemberRegistry = lazyPage(() => import("@/neu/components/admin/MemberRegistry"));
+const ContactMessages = lazyPage(() => import("@/neu/components/admin/ContactMessages"));
+const RolesPermissionsPanel = lazyPage(() => import("@/neu/components/admin/RolesPermissionsPanel"));
 const AuditLogPanel = lazyPage(() => import("@/components/admin/AuditLogPanel"));
 const MemberApplicationsAdmin = lazyPage(() => import("@/components/admin/MemberApplicationsAdmin"));
-const FormTemplateAdmin = lazyPage(() => import("@/components/admin/FormTemplateAdmin"));
-const PersonaPublishAdmin = lazyPage(() => import("@/components/admin/PersonaPublishAdmin"));
+const FormTemplateAdmin = lazyPage(() => import("@/neu/components/admin/FormTemplateAdmin"));
+const PersonaPublishAdmin = lazyPage(() => import("@/neu/components/admin/PersonaPublishAdmin"));
 const EmbedAdmin = lazyPage(() => import("@/components/admin/EmbedAdmin"));
-const FileStorageAdmin = lazyPage(() => import("@/components/admin/FileStorageAdmin"));
+const FileStorageAdmin = lazyPage(() => import("@/neu/components/admin/FileStorageAdmin"));
 const NachweiseAdmin = lazyPage(() => import("@/components/admin/NachweiseAdmin"));
 const BibliothekPflege = lazyPage(() => import("@/pages/intern/bibliothek/Pflege"));
 const FristenAdmin = lazyPage(() => import("@/components/admin/FristenAdmin"));
@@ -44,16 +44,16 @@ const EinwilligungenAdmin = lazyPage(() => import("@/components/admin/Einwilligu
 const ForumCategoriesAdmin = lazyPage(() => import("@/components/admin/ForumCategoriesAdmin"));
 const DokumentkategorienAdmin = lazyPage(() => import("@/components/admin/DokumentkategorienAdmin"));
 const SitePagesAdmin = lazyPage(() => import("@/components/admin/SitePagesAdmin"));
-const ErscheinungsbildAdmin = lazyPage(() => import("@/components/admin/ErscheinungsbildAdmin"));
-const VorlagenAdmin = lazyPage(() => import("@/components/admin/VorlagenAdmin"));
-const AufnahmeantragAdmin = lazyPage(() => import("@/components/admin/AufnahmeantragAdmin"));
-const ProfilfelderAdmin = lazyPage(() => import("@/components/admin/ProfilfelderAdmin"));
+const ErscheinungsbildAdmin = lazyPage(() => import("@/neu/components/admin/ErscheinungsbildAdmin"));
+const VorlagenAdmin = lazyPage(() => import("@/neu/components/admin/VorlagenAdmin"));
+const AufnahmeantragAdmin = lazyPage(() => import("@/neu/components/admin/AufnahmeantragAdmin"));
+const ProfilfelderAdmin = lazyPage(() => import("@/neu/components/admin/ProfilfelderAdmin"));
 const ModuleAdmin = lazyPage(() => import("@/components/admin/ModuleAdmin"));
 const Einrichtungsassistent = lazyPage(() => import("@/components/admin/Einrichtungsassistent"));
-const MenueAdmin = lazyPage(() => import("@/components/admin/MenueAdmin"));
+const MenueAdmin = lazyPage(() => import("@/neu/components/admin/MenueAdmin"));
 const KategorienAdmin = lazyPage(() => import("@/components/admin/KategorienAdmin"));
-const OnboardingAdmin = lazyPage(() => import("@/components/admin/OnboardingAdmin"));
-const RollenAdmin = lazyPage(() => import("@/components/admin/RollenAdmin"));
+const OnboardingAdmin = lazyPage(() => import("@/neu/components/admin/OnboardingAdmin"));
+const RollenAdmin = lazyPage(() => import("@/neu/components/admin/RollenAdmin"));
 
 /** Platzhalter, bis der Baustein eines Reiters geladen ist, damit der Rahmen nicht leer zuckt. */
 const ReiterLaedt = () => (

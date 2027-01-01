@@ -1,0 +1,338 @@
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
+import { useEffect, useRef, useState } from "react";
+import { Link, useParams } from "react-router-dom";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { EINBLENDEN_SEITE } from "@/lib/einblenden";
+import { Lock, Pin, Archive, Pencil, CalendarDays, BarChart3, Quote, Trash2, RotateCcw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Rueckfrage } from "@/components/ui/rueckfrage";
+import { useAuth } from "@/hooks/useAuth";
+import { useMitgliederverzeichnis } from "@/daten/mitglieder";
+import PostBody from "@/components/forum/PostBody";
+import {
+  legeBeitragAn, legeUmfrageAn, ladeRubriken, ladeBeitraege, ladeThema, merkeGelesen,
+  entferneBeitrag, stelleBeitragWiederHer, aendereBeitrag,
+  forumSchluessel,
+} from "@/daten/forum";
+import ForumPoll, { type PollPayload } from "@/components/forum/ForumPoll";
+import PollComposer, { type PollDraft } from "@/components/forum/PollComposer";
+import { buildQuote } from "@/components/forum/quote";
+import ThreadModeration from "@/neu/components/forum/ThreadModeration";
+import { SEITE } from "@/lib/layout";
+import { Seitenkopf } from "@/neu/components/intern/Seitenkopf";
+import { nachMuster } from "@/lib/datumsmuster";
+import { NichtDa } from "@/components/NichtDa";
+
+interface Member { id: string; display_name: string }
+const KEINE_MITGLIEDER: Member[] = [];
+
+export default function ForumThread() {
+  const { threadId } = useParams<{ threadId: string }>();
+  const { user, hasPermission } = useAuth();
+  const queryClient = useQueryClient();
+  const [reply, setReply] = useState("");
+  const [composingPoll, setComposingPoll] = useState(false);
+  // Der Zähler sorgt dafür, dass zweimal „Zitieren“ auch zweimal einfügt.
+  const [quote, setQuote] = useState<{ html: string; nonce: number }>();
+  const [editing, setEditing] = useState<{ id: string; original: string } | null>(null);
+  const [editBody, setEditBody] = useState("");
+  const [entfernenFragen, setEntfernenFragen] = useState<string | null>(null);
+  const editorAnchor = useRef<HTMLDivElement>(null);
+
+  const canModerate = hasPermission("forum.moderate");
+
+  const { data: thread } = useQuery({
+    queryKey: forumSchluessel.thema(threadId),
+    queryFn: () => ladeThema(threadId!),
+    enabled: !!threadId,
+  });
+
+  // Zurück führt in die Rubrik des Themas, nicht an den Anfang des Forums.
+  const { data: rubriken = [] } = useQuery({ queryKey: forumSchluessel.rubriken(), queryFn: ladeRubriken });
+  const rubrik = rubriken.find((c) => c.id === thread?.category_id);
+  const zurueck = rubrik ? `/intern/forum/${rubrik.slug}` : "/intern/forum";
+
+  const { data: posts = [], isLoading } = useQuery({
+    queryKey: forumSchluessel.beitraege(threadId),
+    queryFn: () => ladeBeitraege(threadId!),
+    enabled: !!threadId,
+  });
+
+  const { data: members = KEINE_MITGLIEDER } = useMitgliederverzeichnis();
+  const nameOf = (id: string) => members.find((m) => m.id === id)?.display_name ?? "Mitglied";
+
+  // Lesestand setzen, sobald der Thread offen ist – sonst bleibt die Zählung
+  // ungelesener Themen auf der Übersicht stehen.
+  useEffect(() => {
+    if (threadId && user) {
+      // Auch wenn der Lesestand nicht gemerkt wird, die Zählungen neu lesen.
+      merkeGelesen(threadId, user.id)
+        .catch((err) => console.warn("Lesestand nicht gemerkt:", err))
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: forumSchluessel.rubrikStaende() });
+          queryClient.invalidateQueries({ queryKey: forumSchluessel.lesestaende() });
+          queryClient.invalidateQueries({ queryKey: forumSchluessel.ungelesene() });
+        });
+    }
+  }, [threadId, user, queryClient, posts.length]);
+
+  const post = useMutation({
+    mutationFn: () => legeBeitragAn({ threadId: threadId!, body: reply, userId: user!.id }),
+    onSuccess: () => {
+      setReply("");
+      queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
+      queryClient.invalidateQueries({ queryKey: forumSchluessel.thema(threadId) });
+    },
+    meta: { fehler: "Beitrag konnte nicht gespeichert werden" },
+  });
+
+  const poll = useMutation({
+    mutationFn: (draft: PollDraft) =>
+      legeUmfrageAn({
+        threadId: threadId!,
+        userId: user!.id,
+        kind: draft.kind,
+        payload: {
+          frage: draft.frage,
+          optionen: draft.optionen,
+          mehrfach: draft.mehrfach,
+          frist: draft.frist,
+          anonym: draft.anonym,
+        },
+      }),
+    onSuccess: () => {
+      setComposingPoll(false);
+      queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
+    },
+    meta: { fehler: "Konnte nicht angelegt werden" },
+  });
+
+  const bearbeiten = useMutation({
+    mutationFn: () =>
+      aendereBeitrag({
+        postId: editing!.id,
+        body: editBody,
+        userId: user!.id,
+        originalBody: editing!.original,
+      }),
+    onSuccess: () => {
+      setEditing(null);
+      setEditBody("");
+      queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) });
+    },
+    meta: { fehler: "Änderung nicht gespeichert" },
+  });
+
+  const entfernen = useMutation({
+    mutationFn: ({ id, zurueck }: { id: string; zurueck: boolean }) =>
+      zurueck ? stelleBeitragWiederHer(id) : entferneBeitrag(id, user!.id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: forumSchluessel.beitraege(threadId) }),
+    meta: { fehler: "Ging nicht" },
+  });
+
+  const replyIsEmpty = reply.replace(/<[^>]*>/g, "").trim() === "";
+  const closed = !!thread?.is_locked || !!thread?.is_archived;
+
+  const quotePost = (author: string, body: string) => {
+    setQuote({ html: buildQuote(author, body), nonce: Date.now() });
+    editorAnchor.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  if (!thread && !isLoading) {
+    return <NichtDa text="Dieses Thema gibt es nicht, oder es ist für dich nicht sichtbar." zurueck="/intern/forum" ziel="Zum Forum" />;
+  }
+
+  return (
+    <div className={SEITE}>
+      <div className={EINBLENDEN_SEITE}>
+        <Seitenkopf
+          krumen={[
+            { label: "Forum", to: "/intern/forum" },
+            ...(rubrik ? [{ label: rubrik.name, to: zurueck }] : []),
+            { label: thread?.title ?? "Thema" },
+          ]}
+          titel={thread?.title}
+          aktion={canModerate && thread ? <ThreadModeration thread={thread} /> : undefined}
+          untertitel={
+            <p className="flex items-center gap-2 flex-wrap text-xs">
+              {thread?.is_pinned && <span className="inline-flex items-center gap-1"><Pin size={12} /> angeheftet</span>}
+              {thread?.is_locked && <span className="inline-flex items-center gap-1"><Lock size={12} /> geschlossen</span>}
+              {thread?.is_archived && <span className="inline-flex items-center gap-1"><Archive size={12} /> archiviert</span>}
+              {/* Ist der Termin gelöscht, bleibt nur der Hinweis ohne Link. */}
+              {thread?.event_id ? (
+                <Link
+                  to={`/intern/veranstaltungen?termin=${thread.event_id}`}
+                  className="zumtermin"
+                >
+                  <CalendarDays aria-hidden strokeWidth={1.7} /> Zur Veranstaltung
+                </Link>
+              ) : thread?.event_ends_on ? (
+                <span className="inline-flex items-center gap-1">
+                  <CalendarDays size={12} /> Der zugehörige Termin wurde gelöscht.
+                </span>
+              ) : null}
+            </p>
+          }
+        />
+
+        <div className="gespraech">
+          {posts.map((p, i) => (
+            <article
+              key={p.id}
+              className={`${p.created_by === user?.id ? "eigen" : ""} ${i > 0 && posts[i - 1].created_by === p.created_by ? "folgt" : ""}`}
+            >
+              <header className="flex items-baseline justify-between gap-2 mb-2">
+                <span className="font-medium text-sm">{nameOf(p.created_by)}</span>
+                <span className="text-xs text-muted-foreground shrink-0">
+                  {nachMuster(p.created_at, "d. MMM yyyy, HH:mm")}
+                  {p.edited_at && (
+                    <span className="inline-flex items-center gap-0.5 ml-1.5" title="Nachträglich bearbeitet">
+                      <Pencil size={10} /> bearbeitet
+                    </span>
+                  )}
+                </span>
+              </header>
+
+              {p.deleted_at ? (
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-sm text-muted-foreground italic">
+                    Dieser Beitrag wurde entfernt.
+                  </p>
+                  {canModerate && (
+                    <Button
+                      variant="ghost" size="sm"
+                      className="h-7 px-2 text-xs text-muted-foreground"
+                      onClick={() => entfernen.mutate({ id: p.id, zurueck: true })}
+                    >
+                      <RotateCcw size={13} className="mr-1" /> Zurückholen
+                    </Button>
+                  )}
+                </div>
+              ) : p.kind === "umfrage" || p.kind === "mitbringliste" ? (
+                <ForumPoll
+                  postId={p.id}
+                  kind={p.kind}
+                  payload={(p.payload ?? {}) as PollPayload}
+                />
+              ) : editing?.id === p.id ? (
+                <div className="space-y-2">
+                  <ForumEditor
+                    value={editBody}
+                    onChange={setEditBody}
+                    members={members}
+                    placeholder="Beitrag bearbeiten …"
+                    compact
+                  />
+                  <div className="flex justify-end gap-2">
+                    <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>Abbrechen</Button>
+                    <Button
+                      size="sm"
+                      disabled={bearbeiten.isPending || editBody.replace(/<[^>]*>/g, "").trim() === ""}
+                      onClick={() => bearbeiten.mutate()}
+                    >
+                      Speichern
+                    </Button>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <PostBody html={p.body} />
+                  <div className="mt-2 -mb-1 flex justify-end gap-1">
+                    {((p.created_by === user?.id && !closed) || canModerate) && (
+                      <Button
+                        variant="ghost" size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground"
+                        onClick={() => {
+                          setEditing({ id: p.id, original: p.body });
+                          setEditBody(p.body);
+                        }}
+                      >
+                        <Pencil size={13} className="mr-1" /> Bearbeiten
+                      </Button>
+                    )}
+                    {canModerate && (
+                      <Button
+                        variant="ghost" size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground"
+                        aria-label={`Beitrag von ${nameOf(p.created_by)} entfernen`}
+                        aria-expanded={entfernenFragen === p.id}
+                        onClick={() => setEntfernenFragen(entfernenFragen === p.id ? null : p.id)}
+                      >
+                        <Trash2 size={13} className="mr-1" /> Entfernen
+                      </Button>
+                    )}
+                    {!closed && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="h-7 px-2 text-xs text-muted-foreground"
+                        onClick={() => quotePost(nameOf(p.created_by), p.body)}
+                      >
+                        <Quote size={13} className="mr-1" /> Zitieren
+                      </Button>
+                    )}
+                  </div>
+                  {entfernenFragen === p.id && (
+                    <Rueckfrage
+                      className="mt-2 border-t pt-3"
+                      frage={`Beitrag von ${nameOf(p.created_by)} entfernen?`}
+                      hinweis="Er bleibt als „entfernt“ sichtbar und lässt sich zurückholen."
+                      bestaetigen="Ja, entfernen"
+                      onBestaetigen={() => {
+                        setEntfernenFragen(null);
+                        entfernen.mutate({ id: p.id, zurueck: false });
+                      }}
+                      onAbbrechen={() => setEntfernenFragen(null)}
+                    />
+                  )}
+                </>
+              )}
+            </article>
+          ))}
+
+          {isLoading && <p className="py-8 text-center text-sm text-muted-foreground">Lade Beiträge …</p>}
+        </div>
+
+        <div className="mt-6" ref={editorAnchor}>
+          {closed ? (
+            <p className="text-sm text-muted-foreground text-center py-6 border rounded-lg border-dashed">
+              {thread?.is_archived
+                ? "Dieses Thema ist archiviert und wird nicht mehr fortgeführt."
+                : "Dieses Thema ist geschlossen."}
+              {canModerate && " Als Moderation kannst du es oben wieder öffnen."}
+            </p>
+          ) : (
+            <>
+              {composingPoll ? (
+                <PollComposer
+                  pending={poll.isPending}
+                  onCancel={() => setComposingPoll(false)}
+                  onSubmit={(draft) => poll.mutate(draft)}
+                />
+              ) : (
+                <>
+                  <ForumEditor
+                    value={reply}
+                    onChange={setReply}
+                    placeholder="Antworten … (@ erwähnt jemanden)"
+                    compact
+                    members={members}
+                    insert={quote}
+                  />
+                  <div className="flex flex-wrap justify-between gap-2 mt-2">
+                    <Button variant="outline" onClick={() => setComposingPoll(true)}>
+                      <BarChart3 size={15} className="mr-1" /> Umfrage oder Liste
+                    </Button>
+                    <Button onClick={() => post.mutate()} disabled={replyIsEmpty || post.isPending}>
+                      {post.isPending ? "Wird gesendet …" : "Antworten"}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

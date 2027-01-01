@@ -1,13 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe, Loader2, Lock } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
 import { darstellungSchluessel, ladeSteckbriefeZurFreigabe, setzeSteckbriefOeffentlich } from "@/daten/darstellungen";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { entferneDateien } from "@/daten/ablage";
+import { entferneDateien, kopiereInGalerie } from "@/daten/ablage";
 
 interface PersonaRow {
   id: string;
@@ -53,11 +52,7 @@ export default function PersonaPublishAdmin() {
       if (next) {
         for (const path of persona.images ?? []) {
           const target = `personas/${persona.id}/${path.split("/").pop()}`;
-          const { error: dl } = await supabase.storage
-            .from("internal-files")
-            .copy(path, target, { destinationBucket: "gallery" });
-          // Existiert die Kopie schon, ist das kein Fehler.
-          if (dl && !/exists/i.test(dl.message)) throw dl;
+          await kopiereInGalerie(path, target);
           publicPaths.push(target);
         }
       } else {

@@ -38,6 +38,15 @@ export async function legeDateiMitEintragAb<T>(
   }
 }
 
+/**
+ * Kopiert ein internes Bild in die öffentliche Galerie. Liegt die Kopie dort
+ * schon, ist das kein Fehler.
+ */
+export async function kopiereInGalerie(pfad: string, ziel: string): Promise<void> {
+  const { error } = await supabase.storage.from("internal-files").copy(pfad, ziel, { destinationBucket: "gallery" });
+  if (error && !/exists/i.test(error.message)) throw error;
+}
+
 /** Eine Adresse, unter der eine nicht öffentliche Datei kurz erreichbar ist. */
 export async function ladeKurzadresse(ablage: Ablage, pfad: string, sekunden = 600): Promise<string> {
   const { data, error } = await supabase.storage.from(ablage).createSignedUrl(pfad, sekunden);

@@ -29,7 +29,7 @@ export default function SprachfassungenZeile({ seitenId, staende }: { seitenId: 
             key={s}
             to={`/intern/seiten/${seitenId}/${s}`}
             title={`${SPRACHNAMEN[s]}: ${SPRACHSTAND_WORTE[stand]} – bearbeiten`}
-            className={`text-[11px] leading-none px-1.5 py-1 rounded border hover:bg-muted transition-colors ${FARBE[stand]}`}
+            className={`sprachstand text-[11px] leading-none px-1.5 py-1 rounded border hover:bg-muted transition-colors ${FARBE[stand]}`}
           >
             <span className="uppercase font-semibold">{s}</span> {SPRACHSTAND_WORTE[stand]}
           </Link>

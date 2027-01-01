@@ -1,7 +1,9 @@
 import * as React from "react";
 import { Button } from "@/components/ui/button";
+import HalteKnopf from "@/components/ui/HalteKnopf";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { cn } from "@/lib/utils";
 
 /**
@@ -82,15 +84,19 @@ export function Rueckfrage({
       <p id={frageId} className={cn("text-sm font-medium", gefaehrlich && "text-destructive")}>{frage}</p>
       {hinweis && <p id={hinweisId} className="text-xs text-muted-foreground">{hinweis}</p>}
       <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant={gefaehrlich ? "destructive" : "default"}
-          disabled={beschaeftigt}
-          onClick={onBestaetigen}
-        >
-          {bestaetigen}
-        </Button>
+        {gefaehrlich && NEUE_ANSICHT ? (
+          <HalteKnopf was={bestaetigen} disabled={beschaeftigt} onGehalten={onBestaetigen} />
+        ) : (
+          <Button
+            type="button"
+            size="sm"
+            variant={gefaehrlich ? "destructive" : "default"}
+            disabled={beschaeftigt}
+            onClick={onBestaetigen}
+          >
+            {bestaetigen}
+          </Button>
+        )}
         <Button ref={abbrechenRef} type="button" size="sm" variant="outline" disabled={beschaeftigt} onClick={onAbbrechen}>
           {abbrechen}
         </Button>

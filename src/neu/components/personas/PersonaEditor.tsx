@@ -1,0 +1,331 @@
+import { useState, useRef } from "react";
+import {
+  aendereSteckbrief, darstellungSchluessel, ladeMeineSteckbriefe, legeSteckbriefAn, loescheSteckbrief,
+} from "@/daten/darstellungen";
+import { useAuth } from "@/hooks/useAuth";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useToast } from "@/hooks/use-toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Plus, Trash2, ImagePlus, Loader2, Pencil, X } from "lucide-react";
+import { MAX_PERSONA_IMAGES, type MemberPersona } from "@/components/personas/constants";
+import { useKategorien } from "@/hooks/useKategorien";
+import { Hilfe } from "@/components/Hilfe";
+import { useSignedImages } from "@/components/personas/useSignedImages";
+import { Feld } from "@/components/ui/feld";
+import { endungVon } from "@/lib/dateiname";
+import { legeDateiAb, entferneDateien } from "@/daten/ablage";
+import { fehlermeldung } from "@/lib/fehlermeldung";
+import { Auswahl } from "@/components/ui/auswahl";
+
+interface DraftState {
+  id: string | null;
+  period: string;
+  portrayal: string;
+  expertise: string;
+  /** Darf mein Name öffentlich neben dieser Darstellung stehen? */
+  showName: boolean;
+  images: string[];
+}
+
+const emptyDraft: DraftState = {
+  id: null, period: "", portrayal: "", expertise: "", images: [], showName: false,
+};
+
+/** Editor für die eigenen Darstellungssteckbriefe (im Profil). */
+const PersonaEditor = () => {
+  // Zeitstellungen sind die Kategorien aus der Verwaltung. Eine gespeicherte
+  // Angabe bleibt auswählbar, auch wenn es die Kategorie nicht mehr gibt –
+  // sonst verschwände sie beim nächsten Speichern.
+  const kategorien = useKategorien();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<DraftState | null>(null);
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  const { data: personas = [] } = useQuery({
+    queryKey: darstellungSchluessel.meine(user?.id),
+    enabled: !!user,
+    queryFn: (): Promise<MemberPersona[]> => ladeMeineSteckbriefe(user!.id),
+  });
+
+  const allPaths = [...personas.flatMap((p) => p.images), ...(draft?.images ?? [])];
+  const signed = useSignedImages(allPaths);
+
+  const refresh = () => {
+    // Die eigenen, die Liste zur Freigabe und was öffentlich steht.
+    queryClient.invalidateQueries({ queryKey: darstellungSchluessel.alle });
+  };
+
+  const handleUpload = async (file: File) => {
+    if (!user || !draft) return;
+    if (file.size > 4 * 1024 * 1024) {
+      toast({ title: "Bild zu groß", description: "Bitte maximal 4 MB.", variant: "destructive" });
+      return;
+    }
+    setUploading(true);
+    const path = `personas/${user.id}/${crypto.randomUUID()}.${endungVon(file.name) || "jpg"}`;
+    try {
+      await legeDateiAb("internal-files", path, file);
+    } catch (err) {
+      toast({ title: "Nicht hochgeladen", description: fehlermeldung(err), variant: "destructive" });
+      return;
+    } finally {
+      setUploading(false);
+    }
+    setDraft({ ...draft, images: [...draft.images, path] });
+  };
+
+  const removeImage = async (path: string) => {
+    if (!draft) return;
+    setDraft({ ...draft, images: draft.images.filter((p) => p !== path) });
+    await entferneDateien("internal-files", [path]);
+  };
+
+  const saveDraft = async () => {
+    if (!user || !draft) return;
+    if (!draft.period || !draft.portrayal.trim()) {
+      toast({ title: "Bitte Zeitstellung und Darstellung angeben", variant: "destructive" });
+      return;
+    }
+    setSaving(true);
+    const payload = {
+      user_id: user.id,
+      period: draft.period,
+      portrayal: draft.portrayal.trim().slice(0, 500),
+      expertise: draft.expertise.trim().slice(0, 2000),
+      show_name: draft.showName,
+      images: draft.images,
+    };
+    try {
+      if (draft.id) await aendereSteckbrief(draft.id, payload);
+      else await legeSteckbriefAn({ ...payload, sort_order: personas.length });
+    } catch (err) {
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
+      return;
+    } finally {
+      setSaving(false);
+    }
+    setDraft(null);
+    refresh();
+    toast({ variant: "erfolg", title: "Steckbrief gespeichert" });
+  };
+
+  const deletePersona = async (persona: MemberPersona) => {
+    try {
+      await loescheSteckbrief(persona.id);
+    } catch (err) {
+      toast({ title: "Fehler", description: fehlermeldung(err), variant: "destructive" });
+      return;
+    }
+    await entferneDateien("internal-files", persona.images);
+    refresh();
+    toast({ variant: "erfolg", title: "Steckbrief gelöscht" });
+  };
+
+  const zeitstellungen = [
+    ...new Set([
+      ...kategorien.map((k) => k.label),
+      ...(draft?.period ? [draft.period] : []),
+    ]),
+  ];
+
+  return (
+    <div data-tour="profil-darstellung" className="p-6 rounded-lg border bg-card space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h3 className="font-serif text-lg font-semibold flex items-center gap-2">
+            Meine Darstellung
+            <Hilfe k="darstellung" />
+          </h3>
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Nur für angemeldete Mitglieder sichtbar. Du kannst mehrere
+            Darstellungen anlegen.
+          </p>
+        </div>
+        {!draft && (
+          <Button variant="outline" size="sm" onClick={() => setDraft({ ...emptyDraft })}>
+            <Plus size={14} className="mr-1" /> Darstellung eintragen
+          </Button>
+        )}
+      </div>
+
+      {personas.length === 0 && !draft && (
+        <p className="text-sm text-muted-foreground">
+          Noch keine Darstellung hinterlegt. Erzähle den anderen Mitgliedern, wen oder was du darstellst.
+        </p>
+      )}
+
+      {personas.map((persona) => (
+        <div key={persona.id} className="p-3 rounded border bg-background space-y-2">
+          <div className="flex items-start justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-sm font-medium break-words">{persona.portrayal}</p>
+              <p className="text-xs text-primary">{persona.period}</p>
+            </div>
+            <div className="flex gap-1 shrink-0">
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Bearbeiten"
+                onClick={() =>
+                  setDraft({
+                    id: persona.id,
+                    period: persona.period,
+                    portrayal: persona.portrayal,
+                    expertise: persona.expertise,
+                    showName: (persona as { show_name?: boolean }).show_name ?? false,
+                    images: persona.images,
+                  })
+                }
+              >
+                <Pencil size={14} />
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Löschen"
+                onClick={() => deletePersona(persona)}
+              >
+                <Trash2 size={14} className="text-destructive" />
+              </Button>
+            </div>
+          </div>
+          {persona.expertise && (
+            <p className="text-xs text-muted-foreground whitespace-pre-line break-words">{persona.expertise}</p>
+          )}
+          {persona.images.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {persona.images.map((path) => (
+                <img
+                  key={path}
+                  src={signed[path]}
+                  alt={`Darstellung ${persona.portrayal}`}
+                  loading="lazy"
+                  className="h-16 w-16 rounded object-cover border"
+                />
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+
+      {draft && (
+        <div className="space-y-3 p-3 border rounded-lg bg-muted/30">
+          <div>
+            <Feld label="Zeitstellung" labelClassName="text-sm">
+              <Auswahl
+                wert={draft.period}
+                onWechsel={(v) => setDraft({ ...draft, period: v })}
+                optionen={zeitstellungen.map((p) => ({ wert: p, label: p }))}
+                platzhalter="Epoche wählen"
+                className="h-10"
+              />
+            </Feld>
+          </div>
+          <div>
+            <Label className="text-sm" htmlFor="persona-portrayal">Darstellung</Label>
+            <Input
+              id="persona-portrayal"
+              value={draft.portrayal}
+              maxLength={500}
+              onChange={(e) => setDraft({ ...draft, portrayal: e.target.value })}
+              placeholder="z.B. Nassauischer Landsknecht um 1480"
+            />
+          </div>
+          <div>
+            <Label className="text-sm" htmlFor="persona-expertise">Themenschwerpunkt / Kenntnisse</Label>
+            <Textarea
+              id="persona-expertise"
+              value={draft.expertise}
+              maxLength={2000}
+              rows={4}
+              onChange={(e) => setDraft({ ...draft, expertise: e.target.value })}
+              placeholder="z.B. Schmiedehandwerk, Lagerküche, Bogenbau, Quellenarbeit …"
+            />
+          </div>
+          {/*
+            Der Name im Netz ist die Entscheidung der Person: Deshalb steht der
+            Schalter hier, mit der Vorgabe „nein“. Ob Namen auf der Website
+            erscheinen, entscheidet zusaetzlich der Baustein.
+          */}
+          <label className="flex items-start gap-2.5 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={draft.showName}
+              onChange={(e) => setDraft({ ...draft, showName: e.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-input shrink-0 accent-primary"
+            />
+            <span className="text-sm">
+              Meinen Namen dazu zeigen
+              <span className="block text-xs text-muted-foreground">
+                Ohne Haken erscheint die Darstellung ohne Namen. Angezeigt wird
+                dein Anzeigename, nie deine Anschrift oder Mailadresse.
+              </span>
+            </span>
+          </label>
+
+          <div>
+            <Label className="text-sm">Bilder (max. {MAX_PERSONA_IMAGES})</Label>
+            <div className="flex flex-wrap gap-2 mt-1.5">
+              {draft.images.map((path) => (
+                <div key={path} className="relative">
+                  <img
+                    src={signed[path]}
+                    alt="Vorschau der Darstellung"
+                    className="h-20 w-20 rounded object-cover border"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Bild entfernen"
+                    onClick={() => removeImage(path)}
+                    className="absolute -top-1.5 -right-1.5 h-5 w-5 rounded-full bg-destructive text-destructive-foreground flex items-center justify-center"
+                  >
+                    <X size={12} />
+                  </button>
+                </div>
+              ))}
+              {draft.images.length < MAX_PERSONA_IMAGES && (
+                <button
+                  type="button"
+                  onClick={() => fileRef.current?.click()}
+                  disabled={uploading}
+                  aria-label="Bild hinzufügen"
+                  className="h-20 w-20 rounded border border-dashed flex items-center justify-center text-muted-foreground hover:bg-muted transition-colors"
+                >
+                  {uploading ? <Loader2 size={18} className="animate-spin" /> : <ImagePlus size={18} />}
+                </button>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleUpload(file);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          <div className="flex gap-2">
+            <Button size="sm" onClick={saveDraft} disabled={saving}>
+              {saving && <Loader2 size={14} className="mr-1 animate-spin" />} Speichern
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setDraft(null)}>Abbrechen</Button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default PersonaEditor;
