@@ -125,11 +125,11 @@
 .lagen>div{grid-area:1/1;opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
 .lagen>.jetzt{opacity:1;visibility:visible}
 .wechsel{display:flex;flex-direction:column;align-items:center;gap:8px;height:100%;min-height:0}
-.zwei{position:relative;flex:1;min-height:0;aspect-ratio:880/1310;max-width:100%}
-.zwei.sanft{transition:--p .9s cubic-bezier(.6,0,.2,1)}
-.zwei img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.27));clip-path:inset(0 0 0 calc(var(--p)*100%))}
-.zwei .oben{clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
-.zwei i{position:absolute;top:0;bottom:0;left:calc(var(--p)*100%);width:2px;background:var(--gold);opacity:calc(min(var(--p),1 - var(--p))*40)}
+.buch .zwei{position:relative;flex:1;min-height:0;aspect-ratio:880/1310;max-width:100%}
+.buch .zwei.sanft{transition:--p .9s cubic-bezier(.6,0,.2,1)}
+.buch .zwei img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px rgba(0,0,0,.27));clip-path:inset(0 0 0 calc(var(--p)*100%))}
+.buch .zwei .oben{clip-path:inset(0 calc(100% - var(--p)*100%) 0 0)}
+.buch .zwei i{position:absolute;top:0;bottom:0;left:calc(var(--p)*100%);width:2px;background:var(--gold);opacity:calc(min(var(--p),1 - var(--p))*40)}
 .regler{flex:none;display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;width:min(420px,100%);font-size:15px}
 .aufgeschlagen input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--ink)}
 .regler button{min-height:44px;padding:0 6px;font-weight:500;color:var(--leise);text-decoration:underline;text-decoration-color:transparent;text-decoration-thickness:3px;text-underline-offset:8px}
@@ -188,7 +188,7 @@
 .ausfuehrungen{display:flex;flex-wrap:wrap;gap:6px}
 .ausfuehrungen button{display:flex;align-items:center;gap:9px;min-height:44px;padding:8px 16px;border-radius:22px;box-shadow:inset 0 0 0 1px var(--linie);font-size:15px;line-height:1.25;text-align:left}
 .ausfuehrungen button[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--ink)}
-.zeichen{flex:none;display:inline-block;width:12px;height:12px;border:2px solid var(--u);border-radius:50%}
+.buch .zeichen{flex:none;display:inline-block;width:12px;height:12px;border:2px solid var(--u);border-radius:50%}
 [data-urteil=passt],[data-urteil=möglich]{--u:#2f6b45}
 [data-urteil=passt] .zeichen{background:var(--u)}
 [data-urteil="begründete Abweichung"]{--u:#9a6414}
@@ -222,7 +222,7 @@ div.urteil .prose strong{color:var(--u)}
 @supports ((animation-timeline:view()) and (animation-range:0% 100%)){@media (prefers-reduced-motion:no-preference){
   .flaeche-tisch button:not([aria-pressed=true]) img{animation:hinlegen linear both;animation-timeline:view();animation-range:entry 10% cover 34%}
 }}
-.halter{position:sticky;bottom:0;z-index:6;height:0}
+.buch .halter{position:sticky;bottom:0;z-index:6;height:0}
 .schild{position:absolute;right:16px;bottom:16px;width:min(430px,calc(100% - 32px));padding:20px 22px 18px;border-radius:28px;background:#fff;box-shadow:0 18px 50px -14px rgba(20,16,8,.35);font-size:18px;line-height:1.5}
 .schild.links{right:auto;left:16px}
 .verw.seite .flaeche .schild h4{margin:0 50px 6px 0;font-size:27px!important}
@@ -268,7 +268,7 @@ div.urteil .prose strong{color:var(--u)}
 .buchleiste .nachschlagen:hover{background:#ffc124;color:#121212}
 
 @media (max-width:1265px){.buchleiste nav.namen{display:none}.buchleiste .inhaltsknopf:has(.hier) .wort{display:none}.buchleiste .hier{display:inline}}
-.hier i{font:400 21px/1 Coelacanth,serif;font-feature-settings:"lnum","salt"}
+.buch .hier i{font:400 21px/1 Coelacanth,serif;font-feature-settings:"lnum","salt"}
 @media (max-width:1000px){
   .absatz{grid-template-columns:minmax(0,680px)}
   .absatz aside>ul{display:none}
@@ -285,7 +285,7 @@ div.urteil .prose strong{color:var(--u)}
   .verzeichnis>ol>li{grid-template-columns:minmax(0,1fr)}
   .verw .flaeche .aufgeschlagen .verzeichnis .stellen{padding:0 0 8px 62px}
   .vergleich{grid-template-columns:minmax(0,1fr);height:auto;min-height:0;gap:18px;padding:40px 20px 12px}
-  .zwei{flex:none;width:min(100%,46svh)}
+  .buch .zwei{flex:none;width:min(100%,46svh)}
 }
 @media (max-width:760px){
   .titelseite{min-height:0}
@@ -327,7 +327,7 @@ div.urteil .prose strong{color:var(--u)}
   .flaeche-tisch button{left:var(--sx);top:var(--sy);width:var(--sb);rotate:var(--sw)}
   .flaeche-tisch button[aria-pressed=true]{scale:1.14}
   .habe{rotate:calc(-1*var(--sw))}
-  .halter{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .buch .halter{bottom:calc(84px + env(safe-area-inset-bottom))}
   .schild,.schild.links{right:8px;bottom:0;left:8px;width:auto}
   .kurzfassung.mit-bild{grid-template-columns:minmax(0,1fr)}
   .themen>div>ul{columns:1}
