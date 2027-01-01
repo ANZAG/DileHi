@@ -1,6 +1,17 @@
 /* Spiele der Bibliothek: Brett, Steine und Würfel, die Anleitung, das Mitspielen und die Blätter zum Drucken. */
 :is(.spielbuch,.druckbogen) .brett{display:block;width:100%;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
 :is(.spielbuch,.druckbogen) .holz{fill:#f1e4c9;stroke:#8d6b45;stroke-width:.8}
+:is(.spielbuch,.druckbogen) .wiese{fill:#e9eedb;stroke:#a9b48c;stroke-width:.8}
+:is(.spielbuch,.druckbogen) .grund .kreide{fill:none;stroke:#8d9a6c;stroke-width:1.2;stroke-dasharray:3 2}
+:is(.spielbuch,.druckbogen) .auf-tisch .grund .kreide{stroke:#a3845b}
+:is(.spielbuch,.druckbogen) .grund .grube{fill:#8a6a45;stroke:#5a3f25;stroke-width:.8}
+:is(.spielbuch,.druckbogen) .grund .beet{fill:#e6cf84;stroke:#b79a45;stroke-width:.8}
+:is(.spielbuch,.druckbogen) .grund text.wort{font-size:5.4px}
+:is(.spielbuch,.druckbogen) .reif{fill:none;stroke:#7d6245;stroke-width:2.6}
+:is(.spielbuch,.druckbogen) .reif.innen{stroke:#d7c19a;stroke-width:1.5}
+:is(.spielbuch,.druckbogen) .stein.dunkel .reif.innen{stroke:#5c7f86}
+:is(.spielbuch,.druckbogen) .hell .sache .scheibe{fill:#ffd873;stroke:#8a6100}
+:is(.spielbuch,.druckbogen) .dunkel .sache .scheibe{fill:#7c4a33;stroke:#3b2012}
 :is(.spielbuch,.druckbogen) .grund line{stroke:#6a4a2d;stroke-width:1.1;stroke-linecap:round}
 :is(.spielbuch,.druckbogen) .punkt{fill:#6a4a2d}
 :is(.spielbuch,.druckbogen) .hellfeld{fill:#faf2df}

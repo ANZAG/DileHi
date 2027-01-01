@@ -13,6 +13,16 @@ const REGAL = { label: "Wissensbibliothek", to: "/intern/bibliothek" };
 /** Diese Blätter braucht man nur, wenn das kleine Brett nicht reicht; sie sind nicht vorausgewählt. */
 const AUF_WUNSCH: readonly Blattart[] = ["gross"];
 
+const HOECHSTENS_WARTEN_MS = 8000;
+
+/** Druckt erst, wenn die Bilder der Druckfassung da sind; sonst bliebe ihr Platz auf dem Papier leer. */
+async function drucken() {
+  const ende = Date.now() + HOECHSTENS_WARTEN_MS;
+  const fehlt = () => !!document.querySelector(".druckbogen.nur-druck [data-laedt]") || [...document.querySelectorAll<HTMLImageElement>(".druckbogen.nur-druck img")].some((b) => !b.complete);
+  while (fehlt() && Date.now() < ende) await new Promise((weiter) => setTimeout(weiter, 100));
+  window.print();
+}
+
 /** Ein Spiel zum Ausdrucken: Blätter auswählen, ansehen, drucken. */
 export default function Spieldruck() {
   const { kapitel: kapitelId, spiel: id } = useParams();
@@ -32,7 +42,7 @@ export default function Spieldruck() {
     <Rahmen krumen={krumen} titel={`${spiel.name} zum Ausdrucken`}>
       <div className="druckseite">
         <div className="druckzeile">
-          <button type="button" className="knopf gold" disabled={!blaetter.length} onClick={() => window.print()}><Printer aria-hidden className="mr-2 h-5 w-5" /> Drucken</button>
+          <button type="button" className="knopf gold" disabled={!blaetter.length} onClick={() => void drucken()}><Printer aria-hidden className="mr-2 h-5 w-5" /> Drucken</button>
           <p>A4, in Originalgröße: Im Druckfenster bei „Skalierung“ 100 % wählen. Anleitungen mit Rückseite beidseitig drucken.</p>
         </div>
         <fieldset className="blattwahl">

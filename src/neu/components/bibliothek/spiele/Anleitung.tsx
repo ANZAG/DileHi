@@ -23,7 +23,7 @@ export function Anleitung({ spiel, nummern }: { spiel: Spielanleitung; nummern: 
   return (
     <div className={`spielfeld ${buehneNoetig ? "" : "ohne-tisch"}`}>
       {buehneNoetig && <div className="tischplatte" ref={buehne}>
-        {bild ? <Textbild key={bild} bild={{ bild, text: "", quelle: "", alt: `${spiel.name}: ${schritt.titel}` }} nummern={nummern} /> : brett ? <Brett art={brett} regeln={spiel.regeln} steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage={ablage} beschreibung={`${spiel.name}, Schritt ${nr + 1}: ${schritt.titel}`} /> : <Wurfplatz bild={ablauf.bild} nummer={ablauf.nummer} />}
+        {bild ? <Textbild key={bild} bild={{ bild, text: "", quelle: "", alt: `${spiel.name}: ${schritt.titel}` }} nummern={nummern} /> : brett ? <Brett art={brett} regeln={spiel.regeln} boden={spiel.boden} steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage={ablage} beschreibung={`${spiel.name}, Schritt ${nr + 1}: ${schritt.titel}`} /> : <Wurfplatz bild={ablauf.bild} nummer={ablauf.nummer} />}
         {brett && ablauf.bild.wurf && <Wuerfel augen={ablauf.bild.wurf} wurf={ablauf.nummer} />}
         {!bild && <p className="dazu" aria-live="polite">{ablauf.bild.text}</p>}
       </div>}

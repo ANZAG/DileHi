@@ -1,8 +1,8 @@
 import type { Angabe } from "@/lib/bibliothekKapitel";
-import { brettVon, type Brettart } from "./bretter";
+import { brettVon, istFlaeche, type Brettart } from "./bretter";
 import { BRETTSPIELE, istBrettspiel, istWuerfelspiel } from "./index";
 import { schachziele } from "./schach";
-import { HAND, WARTET, WEG, ZIEL, aufBrett, mit, type Farbe, type Figurenart, type Stein } from "./typen";
+import { HAND, SACHEN, WARTET, WEG, ZIEL, aufBrett, mit, type Farbe, type Figurenart, type Sache, type Stein } from "./typen";
 
 /**
  * Ein Schritt der Anleitung: ein Satz und, was sich dazu auf dem Brett bewegt.
@@ -11,11 +11,14 @@ import { HAND, WARTET, WEG, ZIEL, aufBrett, mit, type Farbe, type Figurenart, ty
 export interface Spielschritt {
   titel: string;
   text: string;
-  /** Wer wo steht, z. B. `hell: a1, b2; dunkel: c3, hand x3`, beim Schach `hell: König e1, Vende e2`. */
+  /**
+   * Wer wo steht, z. B. `hell: a1, b2; dunkel: c3, hand x3`, beim Schach `hell: König e1, Vende e2`.
+   * Auf einer freien Fläche steht davor, was es ist, und wahlweise ein Name: `hell: Mensch=anna 20-60, Kugel 30-60`.
+   */
   stellung?: string;
   /**
    * Was nacheinander geschieht, je Zeile ein Bild: `a1 nach a4`, `hell setzt b2`, `c3 weg`,
-   * `c3 wartet`, `c3 hinaus`, `a8 wird Königin`, `wurf 3 5`, `zeige a1 b2`, `ziele d1`; mehreres zugleich mit
+   * `c3 wartet`, `c3 hinaus`, `a8 wird Königin`, `anna nach 20-60`, `wurf 3 5`, `zeige a1 b2`, `ziele d1`; mehreres zugleich mit
    * Komma, hinter `|` ein kurzer Satz dazu.
    */
   ablauf?: string[];
@@ -36,6 +39,9 @@ export interface Spielaufgabe {
   loesung: string[];
 }
 
+/** Eine Linie, ein Ring, eine Grube, ein Beet oder ein Wort auf einer freien Fläche, gemessen von links oben. */
+export type Bodenzeichen = { art: "linie"; von: [number, number]; bis: [number, number] } | { art: "ring" | "grube" | "beet"; mitte: [number, number]; radius: number } | { art: "wort"; mitte: [number, number]; text: string };
+
 /** Ein Spiel mit Anleitung, zum Spielen am Gerät und zum Drucken. */
 export interface Spielanleitung {
   id: string;
@@ -44,6 +50,8 @@ export interface Spielanleitung {
   regeln?: string;
   /** Nur nötig, wenn `regeln` fehlt und trotzdem ein Brett zu sehen sein soll. */
   brett?: Brettart;
+  /** Was auf einer freien Fläche fest eingezeichnet ist. */
+  boden?: Bodenzeichen[];
   /** Für Spiele auf einem Brett, das das Gerät nicht zeichnet: eine Bildtafel oder ein Bild unter `bilder/`. */
   bild?: string;
   /** Ein Satz, worum es geht. */
@@ -96,17 +104,19 @@ export function stellungLesen(text: string, brett: Brettart): Stein[] {
     const [, farbe, liste] = seite.match(/^(hell|dunkel)\s*:\s*(.*)$/s) ?? [];
     if (!farbe) throw new Spielfehler(`Eine Stellung beginnt mit „hell:“ oder „dunkel:“, nicht mit „${seite}“.`);
     let nummer = 0;
+    const arten: readonly string[] = brett === "schach" ? FIGUREN : istFlaeche(brett) ? SACHEN : [];
     return teile(liste, ",").flatMap((eintrag) => {
-      const [, art, ort, anzahl] = eintrag.match(/^(?:(\p{Lu}\p{L}+)\s+)?(\S+)(?:\s+x(\d+))?$/u) ?? [];
-      if (!ort || (art && !FIGUREN.includes(art)) || (brett === "schach") !== !!art) throw new Spielfehler(`„${eintrag}“ ist kein Stein mit Ort.`);
+      const [, art, name, ort, anzahl] = eintrag.match(/^(?:(\p{Lu}\p{L}+)(?:=(\p{Ll}[\p{L}\d]*))?\s+)?(\S+)(?:\s+x(\d+))?$/u) ?? [];
+      if (!ort || (arten.length ? !arten.includes(art) : !!art)) throw new Spielfehler(`„${eintrag}“ ist kein Stein mit Ort.`);
       pruefeOrt(ort, brett);
-      return Array.from({ length: Number(anzahl ?? 1) }, (): Stein => ({ id: `${farbe}${++nummer}`, farbe: farbe as Farbe, ort, ...(art && { art: art as Figurenart }) }));
+      const was = istFlaeche(brett) ? { sache: art as Sache } : art ? { art: art as Figurenart } : {};
+      return Array.from({ length: Number(anzahl ?? 1) }, (): Stein => ({ id: `${farbe}${++nummer}`, farbe: farbe as Farbe, ort, ...was, ...(name && { name }) }));
     });
   });
 }
 
 const aufPunkt = (steine: readonly Stein[], ort: string) => {
-  const stein = aufBrett(steine).get(ort);
+  const stein = steine.find((s) => s.name === ort) ?? aufBrett(steine).get(ort);
   if (!stein) throw new Spielfehler(`Auf „${ort}“ steht kein Stein.`);
   return stein;
 };
@@ -143,6 +153,7 @@ function bildNach(vorher: Spielbild, zeile: string, brett: Brettart | undefined)
     } else if (zweites === "weg") bild = { ...bild, steine: verschiebe(bild.steine, erstes, WEG) };
     else if (zweites === "wartet") bild = { ...bild, steine: verschiebe(bild.steine, erstes, WARTET) };
     else if (zweites === "hinaus") bild = { ...bild, steine: verschiebe(bild.steine, erstes, ZIEL) };
+    else if (zweites === "wird" && istFlaeche(brett) && (SACHEN as readonly string[]).includes(drittes)) bild = { ...bild, steine: mit(bild.steine, { [aufPunkt(bild.steine, erstes).id]: { sache: drittes as Sache } }) };
     else if (zweites === "wird" && FIGUREN.includes(drittes)) bild = { ...bild, steine: mit(bild.steine, { [aufPunkt(bild.steine, erstes).id]: { art: drittes as Figurenart, gezogen: false } }) };
     else throw new Spielfehler(`„${h}“ ist unbekannt.`);
   }

@@ -1,15 +1,19 @@
 import { useMemo } from "react";
 import { BRETTSPIELE, istBrettspiel } from "@/lib/spiele";
-import { ZABEL, brettVon, spalteReihe, type Brettart } from "@/lib/spiele/bretter";
+import type { Bodenzeichen } from "@/lib/spiele/anleitung";
+import { ZABEL, brettVon, istFlaeche, spalteReihe, type Brettart } from "@/lib/spiele/bretter";
 import { ablagehoehe, dreieck, liegtDaneben, steinlagen } from "@/lib/spiele/lage";
 import { schachziele } from "@/lib/spiele/schach";
 import { ZIEL, aufBrett, type Farbe, type Figurenart, type Stein } from "@/lib/spiele/typen";
+import { Boden, Sachbild } from "./Platz";
 
 interface Brettprops {
   art: Brettart;
   steine: readonly Stein[];
   /** Das Spiel, dessen Eigenheiten zu sehen sind: der Hase, die aufeinanderliegenden Paare. */
   regeln?: string;
+  /** Was auf einer freien Fläche fest eingezeichnet ist. */
+  boden?: readonly Bodenzeichen[];
   /** Platz neben dem Brett für Steine in der Hand und geschlagene. */
   ablage?: boolean;
   /** Hervorgehobene Punkte. */
@@ -31,24 +35,25 @@ interface Brettprops {
 const istHasenjagd = (regeln?: string) => !!regeln?.startsWith("hasenjagd");
 
 /** Ein Spielbrett mit seinen Steinen, in Millimetern gezeichnet; Steine gleiten an ihren neuen Ort. */
-export function Brett({ art, steine, regeln, ablage = false, zeige = [], blass = [], gang, pfeile = [], gewaehlt, tippbar, tippe, beschreibung }: Brettprops) {
+export function Brett({ art, steine, regeln, boden, ablage = false, zeige = [], blass = [], gang, pfeile = [], gewaehlt, tippbar, tippe, beschreibung }: Brettprops) {
   const brett = brettVon(art);
-  const rand = ablage ? ablagehoehe(art) : 0;
+  const frei = istFlaeche(art);
+  const rand = ablage && !frei ? ablagehoehe(art) : 0;
   const lagen = useMemo(() => steinlagen(art, steine, regeln === "doblet"), [art, steine, regeln]);
   // Jeder Stein behält seinen Platz in der Zeichnung, sonst gleitet er nicht, sondern springt.
-  const geordnet = useMemo(() => [...steine].sort((a, b) => a.id.localeCompare(b.id, "de", { numeric: true })), [steine]);
+  const geordnet = useMemo(() => steine.filter((s) => !istFlaeche(art) || !liegtDaneben(s)).sort((a, b) => a.id.localeCompare(b.id, "de", { numeric: true })), [art, steine]);
   const gangfelder = gang ? schachziele(gang, new Map(), "1300") : [];
   const goldene = [...zeige, ...gangfelder.filter((z) => !z.erster).map((z) => z.feld)];
   const helle = [...blass, ...gangfelder.filter((z) => z.erster && !goldene.includes(z.feld)).map((z) => z.feld)];
   const belegt = useMemo(() => aufBrett(steine), [steine]);
   const seitenfarbe: Farbe | null = istBrettspiel(regeln) && BRETTSPIELE[regeln].brett === art && tippbar?.has(ZIEL) ? (steine.find((s) => s.id === gewaehlt)?.farbe ?? null) : null;
   return (
-    <svg className={`brett ${art}`} viewBox={`0 ${-rand} ${brett.breite} ${brett.hoehe + 2 * rand}`} role={tippe ? "group" : "img"} aria-label={beschreibung}>
-      <Brettgrund art={art} />
+    <svg className={`brett ${frei ? `auf-${art}` : art}`} viewBox={`0 ${-rand} ${brett.breite} ${brett.hoehe + 2 * rand}`} role={tippe ? "group" : "img"} aria-label={beschreibung}>
+      <Brettgrund art={art} boden={boden} />
       {geordnet.map((s) => {
-        const { x, y } = lagen.get(s.id)!;
+        const { x, y, dreh = 0 } = lagen.get(s.id)!;
         return (
-          <g key={s.id} className={`stein ${s.farbe} ${s.id === gewaehlt ? "gewaehlt" : ""} ${liegtDaneben(s) ? "daneben" : ""}`} style={{ transform: `translate(${x}px,${y}px)` }}>
+          <g key={s.id} className={`stein ${s.farbe} ${s.id === gewaehlt ? "gewaehlt" : ""} ${liegtDaneben(s) ? "daneben" : ""}`} style={{ transform: `translate(${x}px,${y}px)${dreh ? ` rotate(${dreh}deg)` : ""}` }}>
             <Steinbild stein={s} radius={brett.stein} hase={istHasenjagd(regeln) && s.farbe === "hell"} />
           </g>
         );
@@ -103,8 +108,9 @@ function Marke({ art, ort, belegt }: { art: Brettart; ort: string; belegt: boole
 }
 
 /** Das leere Brett mit Linien, Häusern oder Feldern. */
-export function Brettgrund({ art }: { art: Brettart }) {
+export function Brettgrund({ art, boden }: { art: Brettart; boden?: readonly Bodenzeichen[] }) {
   const brett = brettVon(art);
+  if (istFlaeche(art)) return <Boden art={art} {...brett} zeichen={boden ?? []} />;
   return (
     <g className="grund">
       <rect className="holz" width={brett.breite} height={brett.hoehe} rx={5} />
@@ -148,8 +154,9 @@ function Haeuser() {
 }
 
 /** Ein runder Stein oder eine Schachfigur, um den Nullpunkt gezeichnet. */
-export function Steinbild({ stein, radius, hase = false }: { stein: Pick<Stein, "farbe" | "art">; radius: number; hase?: boolean }) {
+export function Steinbild({ stein, radius, hase = false }: { stein: Pick<Stein, "farbe" | "art" | "sache">; radius: number; hase?: boolean }) {
   if (stein.art) return <Figurbild art={stein.art} />;
+  if (stein.sache) return <Sachbild sache={stein.sache} />;
   return (
     <>
       <circle className="schatten" r={radius} cy={0.9} />

@@ -19,7 +19,7 @@ export const liegtDaneben = (s: Stein): boolean => s.ort === HAND || s.ort === W
  *
  * @param paarweise Die zwei Steine eines Hauses liegen aufeinander statt nebeneinander.
  */
-export function steinlagen(art: Brettart, steine: readonly Stein[], paarweise = false): Map<string, { x: number; y: number }> {
+export function steinlagen(art: Brettart, steine: readonly Stein[], paarweise = false): Map<string, { x: number; y: number; dreh?: number }> {
   const brett = brettVon(art);
   const r = brett.stein;
   const jeOrt = new Map<string, Stein[]>();
@@ -27,7 +27,7 @@ export function steinlagen(art: Brettart, steine: readonly Stein[], paarweise = 
     const ort = s.ort === HAND || s.ort === WARTET || s.ort === WEG || s.ort === ZIEL ? `${s.ort} ${s.farbe}` : s.ort;
     jeOrt.set(ort, [...(jeOrt.get(ort) ?? []), s]);
   }
-  const lagen = new Map<string, { x: number; y: number }>();
+  const lagen = new Map<string, { x: number; y: number; dreh?: number }>();
   const ablage = (farbe: Farbe) => (farbe === "hell" ? brett.hoehe + ablagehoehe(art) / 2 : -ablagehoehe(art) / 2);
   for (const gruppe of jeOrt.values()) {
     const [{ ort, farbe }] = gruppe;

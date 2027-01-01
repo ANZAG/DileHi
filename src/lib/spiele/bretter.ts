@@ -1,9 +1,16 @@
 /** Die fünf Bretter des Bandes, gezeichnet in Millimetern, damit sie sich in wahrer Größe drucken lassen. */
-export type Brettart = "muehle-klein" | "muehle" | "alquerque" | "zabel" | "schach";
+export type Spielbrett = "muehle-klein" | "muehle" | "alquerque" | "zabel" | "schach";
+
+/** Dazu zwei freie Flächen für alles ohne Brett: draußen auf der Wiese und auf dem Tisch. */
+export type Brettart = Spielbrett | "platz" | "tisch";
+
+export const istFlaeche = (art: Brettart): art is "platz" | "tisch" => art === "platz" || art === "tisch";
 
 interface Punktlage {
   x: number;
   y: number;
+  /** Drehung im Uhrzeigersinn, in Grad; nur auf freien Flächen. */
+  dreh?: number;
 }
 
 export interface Brett {
@@ -104,8 +111,24 @@ function zabel(): Brett {
   return { breite, hoehe, stein: 8, punkte, linien: [], nachbarn: new Map(), reihen: [] };
 }
 
+const FLAECHE = { breite: 200, hoehe: 130 };
+
+/** Auf einer freien Fläche ist jede Stelle ein Punkt: `x-y`, wahlweise mit Drehung `x-y-90`, gemessen von links oben. */
+class FreiePunkte extends Map<string, Punktlage> {
+  get(ort: string): Punktlage | undefined {
+    const [, x, y, dreh] = ort.match(/^(\d+)-(\d+)(?:-(\d+))?$/) ?? [];
+    if (!x || Number(x) > FLAECHE.breite || Number(y) > FLAECHE.hoehe) return undefined;
+    return { x: Number(x), y: Number(y), ...(dreh && { dreh: Number(dreh) }) };
+  }
+  has(ort: string): boolean {
+    return !!this.get(ort);
+  }
+}
+
+const flaeche = (): Brett => ({ ...FLAECHE, stein: 6, punkte: new FreiePunkte(), linien: [], nachbarn: new Map(), reihen: [] });
+
 const gebaut = new Map<Brettart, Brett>();
-const BAU: Record<Brettart, () => Brett> = { "muehle-klein": kleineMuehle, muehle: grosseMuehle, alquerque, zabel, schach };
+const BAU: Record<Brettart, () => Brett> = { "muehle-klein": kleineMuehle, muehle: grosseMuehle, alquerque, zabel, schach, platz: flaeche, tisch: flaeche };
 
 /** Das Brett einer Art; jedes wird nur einmal berechnet. */
 export function brettVon(art: Brettart): Brett {

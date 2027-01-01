@@ -4,7 +4,7 @@ import { useBildAdresse } from "@/hooks/useBibliothek";
 import { ohneBelege } from "@/lib/bibliothek";
 import { BRETTSPIELE, istBrettspiel } from "@/lib/spiele";
 import { bilderfolge, brettZu, loesungsbilder, stellungLesen, type Spielanleitung, type Spielbild } from "@/lib/spiele/anleitung";
-import { brettVon, type Brettart } from "@/lib/spiele/bretter";
+import { brettVon, istFlaeche, type Brettart } from "@/lib/spiele/bretter";
 import { liegtDaneben, steinlagen } from "@/lib/spiele/lage";
 import { NAME, type Stein } from "@/lib/spiele/typen";
 import { useBildpfad } from "../Textbild";
@@ -19,10 +19,16 @@ export const BLATTNAME: Record<Blattart, string> = {
   brett: "Brett auf einem Blatt", gross: "Großes Brett auf vier Blättern", steine: "Steine zum Ausschneiden",
 };
 
+/** Das Brett, das man zum Spielen braucht; eine freie Fläche druckt niemand aus. */
+function spielbrettZu(spiel: Spielanleitung) {
+  const brett = brettZu(spiel);
+  return brett && !istFlaeche(brett) ? brett : undefined;
+}
+
 /** Welche Blätter es zu einem Spiel gibt. */
 export const blaetterZu = (spiel: Spielanleitung): Blattart[] => [
   "anleitung", ...(spiel.figuren?.length ? ["figuren" as const] : []), ...(spiel.aufgaben?.length ? ["raetsel" as const] : []), "leitung",
-  ...(brettZu(spiel) ? ["brett" as const, "gross" as const, "steine" as const] : []),
+  ...(spielbrettZu(spiel) ? ["brett" as const, "gross" as const, "steine" as const] : []),
 ];
 
 interface Bogenprops {
@@ -35,7 +41,7 @@ interface Bogenprops {
 
 /** Die gewählten Blätter eines Spiels hintereinander, jedes Blatt genau eine Seite A4. */
 export function Druckbogen({ spiel, blaetter, entwurf, className = "" }: Bogenprops) {
-  const brett = brettZu(spiel);
+  const brett = spielbrettZu(spiel);
   const fuss = <Fusszeile entwurf={entwurf} />;
   const hat = (art: Blattart) => blaetter.includes(art);
   return (
@@ -80,7 +86,7 @@ function Anleitungsblatt({ spiel, fuss }: { spiel: Spielanleitung; fuss: React.R
       <ol className={`schrittbilder ${bis - von <= 4 || !brett ? "zwei" : ""} ${nurText ? "nur-text" : ""} ${!brett && !bilder.length ? "grosse-schrift" : ""}`}>
         {spiel.schritte.slice(von, bis).map((s, i) => (
           <li key={s.titel}>
-            {!nurText && <Schrittbild folge={folgen[von + i]} brett={brett} regeln={spiel.regeln} name={s.titel} />}
+            {!nurText && <Schrittbild folge={folgen[von + i]} brett={brett} regeln={spiel.regeln} boden={spiel.boden} name={s.titel} />}
             <h3><b>{von + i + 1}</b> {s.titel}</h3>
             <Druck text={s.text} />
           </li>
@@ -94,16 +100,16 @@ function Anleitungsblatt({ spiel, fuss }: { spiel: Spielanleitung; fuss: React.R
 }
 
 function Druckbild({ bild }: { bild: string }) {
-  const adresse = useBildAdresse(useBildpfad(bild));
-  const src = adresse?.full ?? adresse?.preview;
-  return src ? <img src={src} alt="" /> : null;
+  // Nie die Vorschau: Sie ist für Papier zu klein.
+  const src = useBildAdresse(useBildpfad(bild))?.full;
+  return src ? <img src={src} alt="" /> : <span data-laedt />;
 }
 
 /** Mehr Pfeile verwirren auf einem kleinen Bild nur. */
 const HOECHSTENS_PFEILE = 3;
 
 /** Ein Schritt auf einen Blick: wie es danach steht, mit Pfeilen von dort, wo die Steine herkamen. */
-function Schrittbild({ folge, brett, regeln, name }: { folge: Spielbild[]; brett: Brettart | undefined; regeln?: string; name: string }) {
+function Schrittbild({ folge, brett, regeln, boden, name }: { folge: Spielbild[]; brett: Brettart | undefined; name: string } & Pick<Spielanleitung, "regeln" | "boden">) {
   const ende = folge[folge.length - 1];
   const wurf = [...folge].reverse().find((b) => b.wurf)?.wurf;
   if (!brett) return <div className="schrittwurf">{wurf ? <Wuerfel augen={wurf} /> : null}</div>;
@@ -114,7 +120,7 @@ function Schrittbild({ folge, brett, regeln, name }: { folge: Spielbild[]; brett
     const nachher = steinlagen(brett, b.steine, regeln === "doblet");
     return b.steine.filter((s) => { const a = folge[i].steine.find((x) => x.id === s.id); return a && a.ort !== s.ort && !liegtDaneben(s) && !liegtDaneben(a); }).map((s) => [vorher.get(s.id)!, nachher.get(s.id)!]);
   });
-  return <Brett art={brett} regeln={regeln} steine={ende.steine} zeige={zeige} ablage={ablage} pfeile={wege.length <= HOECHSTENS_PFEILE ? wege : []} beschreibung={name} />;
+  return <Brett art={brett} regeln={regeln} boden={boden} steine={ende.steine} zeige={zeige} ablage={ablage} pfeile={wege.length <= HOECHSTENS_PFEILE ? wege : []} beschreibung={name} />;
 }
 
 function Figurenblatt({ spiel, fuss }: { spiel: Spielanleitung; fuss: React.ReactNode }) {

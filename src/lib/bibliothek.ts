@@ -266,6 +266,8 @@ const BELEGE_IN_KLAMMERN = new RegExp(
   "g"
 );
 
+const KEIN_UMBRUCH = "\u2060";
+
 /**
  * Macht aus Kartennummern und Tafeln im Lesetext Fußnoten: Eine Klammer, in
  * der nur Kennungen von Karten und Tafeln stehen, fällt weg, die Kennungen
@@ -275,11 +277,13 @@ const BELEGE_IN_KLAMMERN = new RegExp(
  * Klammern bleiben Links.
  */
 export function belegeAlsFussnoten(text: string): string {
-  return text.replace(BELEGE_IN_KLAMMERN, (_ganz, liste: string) =>
-    (liste.match(new RegExp(BELEG, "g")) ?? [])
+  return text.replace(BELEGE_IN_KLAMMERN, (_ganz, liste: string, stelle: number) => {
+    const fussnoten = (liste.match(new RegExp(BELEG, "g")) ?? [])
       .map((id) => `[${id}](/intern/bibliothek/${/-T\d+$/.test(id) ? "tafel" : "karte"}/${id} "fussnote")`)
-      .join("")
-  );
+      .join("");
+    // Ein Ausrufezeichen direkt vor der eckigen Klammer wäre in Markdown ein Bild.
+    return (text[stelle - 1] === "!" ? KEIN_UMBRUCH : "") + fussnoten;
+  });
 }
 
 /** Derselbe Text ohne Kartennummern und Tafeln in Klammern, etwa für den Druck. */

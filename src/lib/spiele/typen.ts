@@ -5,6 +5,10 @@ export type Farbe = "hell" | "dunkel";
 /** Die Schachfiguren mit ihren Namen in den deutschen Texten um 1300. */
 export type Figurenart = "König" | "Königin" | "Alter" | "Ritter" | "Roch" | "Vende";
 
+/** Was auf einer freien Fläche stehen, liegen oder laufen kann. */
+export const SACHEN = ["Mensch", "Kind", "Reiter", "Blinder", "Kugel", "Ziel", "Kegel", "Ball", "Feldstein", "Münze", "Ei", "Hahn", "Huhn", "Hirsch", "Hase", "Fisch", "Halm", "Langhalm", "Ringlein", "Knöchel", "Kreisel", "Bohne", "Schnurritter", "Faust", "Korb", "Kranz", "Horn", "Fiedel"] as const;
+export type Sache = (typeof SACHEN)[number];
+
 /** Neben den Punkten des Bretts: noch in der Hand, wartet auf den Wiedereinstieg, vom Brett genommen, ins Ziel gebracht. */
 export const HAND = "hand";
 export const WARTET = "wartet";
@@ -17,6 +21,10 @@ export interface Stein {
   farbe: Farbe;
   ort: string;
   art?: Figurenart;
+  /** Nur auf freien Flächen. */
+  sache?: Sache;
+  /** Der Name, unter dem eine Anleitung diesen Stein bewegt, wenn der Ort dafür zu umständlich ist. */
+  name?: string;
   /** Hat die Figur schon gezogen? Davon hängen die Sprünge beim ersten Zug ab. */
   gezogen?: boolean;
 }
