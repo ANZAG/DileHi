@@ -8,12 +8,32 @@ import {
 import { freigabeLesen } from "../../supabase/functions/_shared/sharepointProbe";
 import { ladeInStuecken } from "@/lib/sharePointFiles";
 
+const ablage = vi.hoisted(() => ({ antrag: null as Record<string, unknown> | null, register: [] as string[] }));
+vi.mock("../../supabase/functions/_shared/datenbank.ts", () => ({
+  dienstzugang: () => ({
+    from: (tabelle: string) => {
+      let gesucht = "";
+      const frage = {
+        select: () => frage,
+        eq: (_: string, wert: string) => { gesucht = wert; return frage; },
+        in: () => frage,
+        maybeSingle: async () => ({
+          data: tabelle === "library_requests" ? ablage.antrag : ablage.register.includes(gesucht) ? { id: gesucht } : null, error: null,
+        }),
+      };
+      return frage;
+    },
+  }),
+}));
+
 /**
  * Dateien aus SharePoint ohne Microsofts offene Adressen: Der Browser bekommt
  * eine unterschriebene Adresse der Funktion `datei`, die Schlüssel bleiben auf
  * dem Server.
  */
 
+// Als Variable: Die Funktion lädt ihre Pakete über Adressen, die nur Deno kennt; tsc soll ihr nicht folgen.
+const DATEI = "../../supabase/functions/datei/index.ts";
 const ZIEL = { siteId: "s", siteName: "Ablage", driveId: "b!abc", driveName: "Dokumente" };
 const { privateKey, publicKey } = generateKeyPairSync("rsa", { modulusLength: 2048 });
 const ZERTIFIKAT = `abdruck.${privateKey.export({ type: "pkcs8", format: "der" }).toString("base64")}`;
@@ -30,7 +50,7 @@ beforeAll(async () => {
     env: { get: (name: string) => umgebung[name] },
     serve: (f: typeof bearbeite) => { bearbeite = f; },
   });
-  await import("../../supabase/functions/datei/index");
+  await import(/* @vite-ignore */ DATEI);
 });
 afterAll(() => vi.unstubAllGlobals());
 
@@ -237,5 +257,42 @@ describe("Freigabe der Website", () => {
     expect(await freigabeLesen(ZIEL)).toEqual({ website: "Ablage", rollen: [] });
     antworten = () => Response.json({ error: { message: "Access denied" } }, { status: 403 });
     expect((await freigabeLesen(ZIEL)).fehler).toContain("Access denied");
+  });
+});
+
+describe("Ablegen für die Bücherwerkstatt", () => {
+  const adresse = () => fahrscheinAdresse({ art: "band", drive: "b!abc", ordner: "Bibliothek", antrag: "a1" });
+  const lege = async (pfad: string, inhalt: BodyInit = "x") => aufruf(`${await adresse()}&pfad=${encodeURIComponent(pfad)}`, { method: "PUT", body: inhalt });
+
+  beforeEach(() => {
+    ablage.antrag = { presentation_id: "TISCH", plate_id: null };
+    ablage.register = ["alt"];
+    antworten = () => Response.json({ id: "neu" });
+  });
+
+  it("legt die Datei an ihren Platz und ersetzt eine vorhandene", async () => {
+    expect((await lege("karten/TISCH/TISCH-0001.md")).status).toBe(200);
+    expect(beiMicrosoft()).toHaveLength(1);
+    expect(beiMicrosoft()[0].url).toContain("/drives/b!abc/root:/Bibliothek/karten/TISCH/TISCH-0001.md:/content");
+    expect(beiMicrosoft()[0].url).toContain("replace");
+  });
+
+  it("rührt fremde Bände und bekannte Quellen nicht an", async () => {
+    expect((await lege("karten/ZEB/ZEB-0001.md")).status).toBe(400);
+    expect((await lege("quellen/alt.md")).status).toBe(409);
+    expect((await lege("quellen/neu.md")).status).toBe(200);
+    expect(beiMicrosoft()).toHaveLength(1);
+  });
+
+  it("endet, sobald der Antrag nicht mehr in Arbeit ist", async () => {
+    ablage.antrag = null;
+    expect((await lege("darstellungen/TISCH.md")).status).toBe(409);
+    expect(beiMicrosoft()).toEqual([]);
+  });
+
+  it("nimmt nichts Leeres und gibt nichts heraus", async () => {
+    expect((await lege("darstellungen/TISCH.md", "")).status).toBe(413);
+    expect((await aufruf(await adresse())).status).toBe(405);
+    expect(beiMicrosoft()).toEqual([]);
   });
 });

@@ -1,9 +1,9 @@
-import { useMemo, useRef, useState } from "react";
+import { Fragment, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { useBilder } from "@/hooks/useBibliothek";
 import { useMerker } from "@/hooks/useMerker";
-import { FIGUR_ANKER, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel } from "@/lib/bibliothekKapitel";
+import { FIGUR_ANKER, absatzweise, kapitelbloecke, type Kapitelblock, type Kapiteltext as Kapitel } from "@/lib/bibliothekKapitel";
 import { belegeIn, belegnummern, useKurzbeleg } from "@/neu/hooks/useKapiteltext";
 import { Ankleiden, type Figurziel } from "./Ankleiden";
 import { Auslage, Packliste, type Haken } from "./Auslage";
@@ -33,9 +33,15 @@ function useHaken(band: string): Haken {
  * Ein ausgearbeitetes Kapitel: Lesetext mit seinen Quellen am Rand, dazwischen
  * Bilder, Zeitleisten und, wo es sie gibt, die Figur zum Ankleiden und die
  * Auslage.
+ *
+ * @param umBlock Legt etwas um jeden Absatz und jeden Block außer den Überschriften, etwa die Anmerkungen beim Prüfen.
  */
-export function Kapiteltext({ kapitel }: { kapitel: Kapitel }) {
-  const bloecke = useMemo(() => kapitelbloecke(kapitel.body), [kapitel.body]);
+export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: (block: Kapitelblock, inhalt: React.ReactElement) => React.ReactNode }) {
+  const einzeln = !!umBlock;
+  const bloecke = useMemo(() => {
+    const alle = kapitelbloecke(kapitel.body);
+    return einzeln ? absatzweise(alle) : alle;
+  }, [kapitel.body, einzeln]);
   const nummern = useMemo(() => belegnummern(bloecke, kapitel.data), [bloecke, kapitel.data]);
   const haken = useHaken(kapitel.presentation_id);
   const [ziel, setZiel] = useState<Figurziel | null>(null);
@@ -49,39 +55,41 @@ export function Kapiteltext({ kapitel }: { kapitel: Kapitel }) {
 
   const ausgabe: React.ReactNode[] = [];
   let amRand: Randbilder = [];
+  const setze = (i: number, element: React.ReactElement) =>
+    ausgabe.push(umBlock ? <Fragment key={i}>{umBlock(bloecke[i], element)}</Fragment> : element);
   bloecke.forEach((b, i) => {
     switch (b.art) {
       case "ueberschrift":
         ausgabe.push(<h3 key={i} id={ankerId(b.anker)}>{b.text}</h3>);
         break;
       case "text":
-        ausgabe.push(<Absatz key={i} text={b.text} nummern={nummern} bilder={amRand} />);
+        setze(i, <Absatz key={i} text={b.text} nummern={nummern} bilder={amRand} />);
         amRand = [];
         break;
       case "bilder":
         if (b.weise === "rand") amRand = [...amRand, ...b.bilder];
-        else if (b.weise === "frei") ausgabe.push(<Freigestellt key={i} bilder={b.bilder} />);
-        else ausgabe.push(<Bilderreihe key={i} weise={b.weise} bilder={b.bilder} nummern={nummern} />);
+        else if (b.weise === "frei") setze(i, <Freigestellt key={i} bilder={b.bilder} />);
+        else setze(i, <Bilderreihe key={i} weise={b.weise} bilder={b.bilder} nummern={nummern} />);
         break;
       case "zeitleiste":
       case "meldungen":
-        ausgabe.push(
+        setze(i,
           <ol key={i} className={b.art}>
             {b.zeilen.map((z, n) => <li key={n}><b>{z.wann}</b><Text inhalt={z.text} lesetext nummern={nummern} /></li>)}
           </ol>,
         );
         break;
       case "vergleich":
-        ausgabe.push(<Vergleich key={i} titel={bloecke[i - 1]?.art === "ueberschrift" ? ausgabe.pop() : undefined} seiten={b.seiten} nummern={nummern} />);
+        setze(i, <Vergleich key={i} titel={bloecke[i - 1]?.art === "ueberschrift" ? ausgabe.pop() : undefined} seiten={b.seiten} nummern={nummern} />);
         break;
       case "figur":
-        if (figurdaten) ausgabe.push(<div key={i} id={ankerId(FIGUR_ANKER)} ref={figur}><Ankleiden figur={figurdaten} ziel={ziel} nummern={nummern} /></div>);
+        if (figurdaten) setze(i, <div key={i} id={ankerId(FIGUR_ANKER)} ref={figur}><Ankleiden figur={figurdaten} ziel={ziel} nummern={nummern} /></div>);
         break;
       case "auslage":
-        if (auslage) ausgabe.push(<Auslage key={i} auslage={auslage} liste={liste ?? []} haken={haken} nummern={nummern} zeigeAmModell={zeigeAmModell} />);
+        if (auslage) setze(i, <Auslage key={i} auslage={auslage} liste={liste ?? []} haken={haken} nummern={nummern} zeigeAmModell={zeigeAmModell} />);
         break;
       case "liste":
-        if (liste) ausgabe.push(<Packliste key={i} liste={liste} haken={haken} zeigeAmModell={zeigeAmModell} />);
+        if (liste) setze(i, <Packliste key={i} liste={liste} haken={haken} zeigeAmModell={zeigeAmModell} />);
         break;
     }
   });

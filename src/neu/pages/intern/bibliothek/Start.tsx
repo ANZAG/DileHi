@@ -1,10 +1,11 @@
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Settings2 } from "lucide-react";
+import { Plus, Settings2 } from "lucide-react";
 import { Rahmen, StufeAbzeichen } from "@/components/bibliothek/Bausteine";
 import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 import { useBibliotheksrechte, useSeiten, useSuche } from "@/hooks/useBibliothek";
 import { STUFE, type Stufe } from "@/lib/bibliothek";
+import { WERKSTATT } from "@/lib/werkstatt";
 import { SUCHT_AB, Suchfeld, Trefferliste } from "@/neu/components/bibliothek/Nachschlagen";
 import { Quellenregal, Regal } from "@/neu/components/bibliothek/Regal";
 
@@ -22,7 +23,7 @@ const ERKLAERUNG: Record<Stufe, string> = {
  * die Tastatur das Regal verdecken.
  */
 export default function BibliothekStart() {
-  const { pflegen } = useBibliotheksrechte();
+  const { pflegen, gast } = useBibliotheksrechte();
   const [params, setParams] = useSearchParams();
   const begriff = params.get("q") ?? "";
   const suche = useCallback((q: string) => setParams(q.trim() ? { q } : {}, { replace: true }), [setParams]);
@@ -33,7 +34,12 @@ export default function BibliothekStart() {
     <Rahmen
       krumen={[{ label: "Wissensbibliothek" }]}
       titel="Wissensbibliothek"
-      aktion={pflegen && <TeilenKnopf />}
+      aktion={!gast && (
+        <>
+          {pflegen && <TeilenKnopf />}
+          <Link to={WERKSTATT} className="neuesbuch" aria-label="Neues Buch"><Plus aria-hidden strokeWidth={2} /><span>Neues Buch</span></Link>
+        </>
+      )}
       weitere={pflegen ? [{ label: "Pflege", icon: Settings2, to: "/intern/verwaltung?reiter=bibliothek" }] : undefined}
     >
       <div className="bibliothek">

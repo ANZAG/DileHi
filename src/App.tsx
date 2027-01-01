@@ -10,6 +10,7 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import Bibliothekszugang from "./components/bibliothek/Bibliothekszugang";
 import ErrorBoundary from "./components/ErrorBoundary";
 import ModuleRoute from "./components/ModuleRoute";
+import { Werkstattseite } from "./neu/components/werkstatt/Werkstattseite";
 import { zwischenspeicherLeeren } from "./lib/recovery";
 import { neuerAbfrageClient } from "./lib/abfragen";
 import { lazyPage } from "./lib/nachladen";
@@ -63,6 +64,10 @@ const BibliothekQuelle     = lazyPage(() => import("./pages/intern/bibliothek/Re
 const BibliothekTafel      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekTafel })));
 const BibliothekFreigabe   = lazyPage(() => import("./pages/BibliothekFreigabe"));
 const BibliothekSeite      = lazyPage(() => import("./pages/intern/bibliothek/Register").then((m) => ({ default: m.BibliothekSeite })));
+const WerkstattUebersicht = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Uebersicht"));
+const WerkstattVorgang    = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Vorgang"));
+const WerkstattAntrag     = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Antrag"));
+const WerkstattLesen      = lazyPage(() => import("./neu/pages/intern/bibliothek/werkstatt/Lesen"));
 const Beschluesse          = lazyPage(() => import("./pages/intern/Beschluesse"));
 const Zeltplaner           = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Zeltplaner") : import("./pages/intern/Zeltplaner")));
 const Vereinszelte         = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/intern/Vereinszelte") : import("./pages/intern/Vereinszelte")));
@@ -190,6 +195,10 @@ const App = () => (
                 <Route path="/intern/bibliothek/karte/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekKarte /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/seite/:slug" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekSeite /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/thema/:id" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekThema /></Bibliothekszugang></ModuleRoute>} />
+                <Route path="/intern/bibliothek/werkstatt" element={<Werkstattseite><WerkstattUebersicht /></Werkstattseite>} />
+                <Route path="/intern/bibliothek/werkstatt/:id" element={<Werkstattseite><WerkstattVorgang /></Werkstattseite>} />
+                <Route path="/intern/bibliothek/werkstatt/:id/antrag" element={<Werkstattseite><WerkstattAntrag /></Werkstattseite>} />
+                <Route path="/intern/bibliothek/werkstatt/:id/lesen" element={<Werkstattseite><WerkstattLesen /></Werkstattseite>} />
                 <Route path="/intern/bibliothek/:darstellung/pruefliste" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekPruefliste /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/bibliothek/:darstellung" element={<ModuleRoute k="library"><Bibliothekszugang><BibliothekDarstellung /></Bibliothekszugang></ModuleRoute>} />
                 <Route path="/intern/beschluesse" element={<ModuleRoute k="resolutions"><ProtectedRoute><Beschluesse /></ProtectedRoute></ModuleRoute>} />

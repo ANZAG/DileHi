@@ -1,12 +1,13 @@
 import { anmeldung, requirePermission } from "../_shared/authz.ts";
 import { dienstzugang, type SupabaseClient, zugangMitKopf } from "../_shared/datenbank.ts";
 import {
-  graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget, type SharePointTarget,
+  graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget,
 } from "../_shared/sharepoint.ts";
-import { beharrlich, nebenlaeufig, textAbrufen } from "../_shared/abruf.ts";
+import { textAbrufen } from "../_shared/abruf.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
 import { adressenHolen, type Item, mitLaufwerk, modellHolen } from "./adressen.ts";
-import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher } from "./texte.ts";
+import { auflisten, MARKDOWN, MODELL, ordnerweg, textspeicher } from "./ordner.ts";
+import { texteEinsetzen, texteNachladen } from "./texte.ts";
 
 /**
  * Der Ordner der Wissensbibliothek in SharePoint.
@@ -42,89 +43,10 @@ import { type GemerkterText, texteEinsetzen, texteNachladen, type Textspeicher }
  *           Bild einbinden, sondern nur per fetch lesen kann.
  */
 
-/** Eine Datei im Ordner, mit dem Weg ab dem Ordner der Bibliothek. */
-interface Datei {
-  id: string;
-  path: string;
-  size: number;
-  etag: string | null;
-  modified: string | null;
-  width: number | null;
-  height: number | null;
-  text?: string;
-  /** Warum der Inhalt einer Markdown-Datei fehlt. */
-  fehler?: string;
-}
-
-const MARKDOWN = /\.md$/i;
-const BILD = /\.(jpe?g|png|webp|gif)$/i;
-const MODELL = /\.glb$/i;
-/** Obergrenze, damit ein versehentlich falsch gesetzter Ordner die Funktion nicht sprengt. */
-const MAX_DATEIEN = 20_000;
 /** So lange lädt `scan` Texte. Nach 150 Sekunden ohne Antwort bricht Supabase die Anfrage ab. */
 const LADEZEIT_MS = 110_000;
 /** Mit `teilweise`: kurz genug, dass jemand am Handy den Fortschritt sieht. */
 const LADEZEIT_TEILWEISE_MS = 20_000;
-
-const ordnerweg = (folder: string) =>
-  folder.split("/").filter(Boolean).map(encodeURIComponent).join("/");
-
-/** Entwürfe von Themenseiten; nur auf Wunsch gelesen. */
-const ENTWURFSORDNER = "_themen_entwurf";
-
-/** Alle Dateien unter dem Ordner. Unterordner, die mit _ beginnen, bleiben aussen vor. */
-async function auflisten(
-  target: SharePointTarget,
-  folder: string,
-  entwuerfe: boolean,
-  bis: number,
-): Promise<Datei[]> {
-  const dateien: Datei[] = [];
-
-  const besuche = async (relativ: string): Promise<string[]> => {
-    const weg = [ordnerweg(folder), ...relativ.split("/").filter(Boolean).map(encodeURIComponent)].join("/");
-    let adresse: string | undefined = `/drives/${target.driveId}/root:/${weg}:/children?$top=200`;
-    const unterordner: string[] = [];
-    while (adresse) {
-      const naechste: string = adresse;
-      const antwort = await beharrlich(() => graph(naechste), { bis });
-      if (!antwort.ok) throw new Error(`SharePoint: ${await graphReason(antwort)}`);
-      const seite = await antwort.json() as { value: Item[]; "@odata.nextLink"?: string };
-      for (const e of seite.value) {
-        const pfad = relativ ? `${relativ}/${e.name}` : e.name;
-        if (e.folder) {
-          if (!e.name.startsWith("_") || (entwuerfe && relativ === "" && e.name === ENTWURFSORDNER)) unterordner.push(pfad);
-        } else if (e.file && (MARKDOWN.test(e.name) || BILD.test(e.name) || MODELL.test(e.name))) {
-          dateien.push({
-            id: e.id,
-            path: pfad,
-            size: e.size ?? 0,
-            etag: e.eTag ?? null,
-            modified: e.lastModifiedDateTime ?? null,
-            width: e.image?.width ?? null,
-            height: e.image?.height ?? null,
-          });
-        }
-      }
-      if (dateien.length > MAX_DATEIEN) {
-        throw new Abweisung(`Im Ordner „${folder}“ liegen mehr als ${MAX_DATEIEN} Dateien. Ist unter Ablage der richtige Ordner eingetragen?`, 409);
-      }
-      adresse = seite["@odata.nextLink"];
-    }
-    return unterordner;
-  };
-
-  // Ebene für Ebene, mehrere Ordner zugleich: Jede Quelle hat ihren eigenen
-  // Bildordner, nacheinander dauerte allein das Auflisten zu lange.
-  let ebene = [""];
-  for (let tiefe = 0; tiefe <= 6 && ebene.length; tiefe++) {
-    const darunter: string[] = [];
-    await nebenlaeufig(ebene, 6, async (ordner) => void darunter.push(...await besuche(ordner)));
-    ebene = darunter;
-  }
-  dateien.sort((a, b) => (a.path < b.path ? -1 : 1));
-  return dateien;
-}
 
 /**
  * Die Dateien zu den Bild- und Modellpfaden, soweit der Aufrufer sie sehen darf: Gäste
@@ -144,43 +66,6 @@ function nachschlagen(req: Request, admin: SupabaseClient, pfade: string[], shar
 function gefragtePfade(body: Record<string, unknown>): string[] {
   if (body.action === "modell") return [String(body.path ?? "")];
   return body.action === "urls" && Array.isArray(body.paths) ? body.paths.map(String).slice(0, 100) : [];
-}
-
-/** Alle Zeilen einer Abfrage; Supabase gibt je Anfrage höchstens 1000 heraus. */
-async function alle<T>(
-  abfrage: (von: number, bis: number) => PromiseLike<{ data: unknown; error: { message: string } | null }>,
-): Promise<T[]> {
-  const zeilen: T[] = [];
-  for (;;) {
-    const { data, error } = await abfrage(zeilen.length, zeilen.length + 499);
-    if (error) throw new Error(error.message);
-    const teil = (data ?? []) as T[];
-    if (!teil.length) return zeilen;
-    zeilen.push(...teil);
-  }
-}
-
-/** Der Zwischenspeicher der Texte in library_file_texts. */
-function textspeicher(admin: SupabaseClient): Textspeicher {
-  const tabelle = () => admin.from("library_file_texts");
-  return {
-    async fassungen() {
-      const zeilen = await alle<GemerkterText>((von, bis) => tabelle().select("path, etag").order("path").range(von, bis));
-      return new Map(zeilen.map((z) => [z.path, z.etag]));
-    },
-    texte: () => alle<GemerkterText>((von, bis) => tabelle().select("path, etag, content").order("path").range(von, bis)),
-    async merken(zeilen) {
-      const { error } = await tabelle().upsert(zeilen);
-      if (error) throw new Error(error.message);
-    },
-    async vergessen(pfade) {
-      // In Stücken: Die Pfade stehen in der Adresse der Anfrage.
-      for (let i = 0; i < pfade.length; i += 100) {
-        const { error } = await tabelle().delete().in("path", pfade.slice(i, i + 100));
-        if (error) throw new Error(error.message);
-      }
-    },
-  };
 }
 
 bediene("library-files", async (req) => {
@@ -250,7 +135,7 @@ bediene("library-files", async (req) => {
       const teilweise = body.teilweise === true;
       const beginn = Date.now();
       const t = await target();
-      const dateien = await auflisten(t, folder, body.entwuerfe === true, beginn + LADEZEIT_MS);
+      const dateien = await auflisten(t, folder, { entwuerfe: body.entwuerfe === true, bis: beginn + LADEZEIT_MS });
       // Markdown gleich mitliefern: Das sind ein paar Kilobyte je Datei, und
       // der Browser braucht sie alle, um zu wissen, was es gibt.
       const texte = dateien.filter((d) => MARKDOWN.test(d.path));

@@ -15,11 +15,15 @@ async function nurLeser(k: Anmeldung): Promise<void> {
   }
 }
 
-async function ablage(k: Anmeldung): Promise<Ablage> {
+/** Wo der Ordner der Wissensbibliothek in SharePoint liegt. */
+export async function bibliotheksordner(k: Anmeldung) {
   const { data } = await k.admin.from("library_settings").select("site_url, folder").maybeSingle();
   if (!data?.site_url) throw new Error("Für die Wissensbibliothek ist noch keine SharePoint-Website eingetragen.");
-  const ziel = await resolveTarget(data.site_url);
-  const ordner = String(data.folder ?? "Bibliothek").replace(/^\/+|\/+$/g, "");
+  return { ziel: await resolveTarget(data.site_url), ordner: String(data.folder ?? "Bibliothek").replace(/^\/+|\/+$/g, "") };
+}
+
+async function ablage(k: Anmeldung): Promise<Ablage> {
+  const { ziel, ordner } = await bibliotheksordner(k);
   const drive = `/drives/${ziel.driveId}`;
   const amWeg = (weg: string) => `${drive}/root:/${`${ordner}/${weg}`.split("/").map(encodeURIComponent).join("/")}`;
   const amEintrag = (id: string) => `${drive}/items/${encodeURIComponent(id)}`;

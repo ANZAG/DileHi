@@ -1,7 +1,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /** Die Ablagen des Speichers. Nur „gallery“ ist ohne Anmeldung lesbar. */
-export type Ablage = "documents" | "forum-images" | "gallery" | "internal-files" | "receipts";
+export type Ablage = "documents" | "forum-images" | "gallery" | "internal-files" | "library-requests" | "receipts";
 
 const EINE_STUNDE = 3600;
 

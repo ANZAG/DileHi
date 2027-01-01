@@ -12,8 +12,9 @@ import seiten from "./stil/seiten.css?inline";
 import breite from "./stil/breite.css?inline";
 import start from "./stil/start.css?inline";
 import verwaltung from "./stil/verwaltung.css?inline";
+import werkstatt from "./stil/werkstatt.css?inline";
 
-const STIL = [rahmen, start, verwaltung, seiten, bibliothek, band, breite].join("\n");
+const STIL = [rahmen, start, verwaltung, seiten, bibliothek, band, werkstatt, breite].join("\n");
 
 /**
  * Der Rahmen jeder Seite im neuen Mitgliederbereich: schwebende Menüleiste,

@@ -1,5 +1,6 @@
 import { beharrlich } from "../_shared/abruf.ts";
-import { fahrscheinPruefen, type Lesefahrschein, type Schreibfahrschein } from "../_shared/fahrschein.ts";
+import { gehoertDazu, zielVon } from "../_shared/bandablage.ts";
+import { type Bandfahrschein, fahrscheinPruefen, type Lesefahrschein, type Schreibfahrschein } from "../_shared/fahrschein.ts";
 import { Abweisung, bediene, corsHeadersMit, json } from "../_shared/http.ts";
 import { graph, graphReason, hochladenAmStueck, inhaltsweg, stueckHochladen, type DriveItem } from "../_shared/sharepoint.ts";
 
@@ -8,13 +9,15 @@ import { graph, graphReason, hochladenAmStueck, inhaltsweg, stueckHochladen, typ
  *
  * Zugelassen ist nur, wer einen gültigen Fahrschein mitbringt
  * (`_shared/fahrschein.ts`); ausgestellt wird er nach der Prüfung der Rechte in
- * `library-files` und `sharepoint-files`. Ohne Anmeldung erreichbar, weil ein
+ * `library-files`, `sharepoint-files` und `mcp`. Ohne Anmeldung erreichbar, weil ein
  * `<img>` und ein Download keinen Schlüssel mitschicken können.
  *
  * GET, HEAD  Die Datei oder ihr Vorschaubild, mit `Range` auch ein Ausschnitt.
  *            Supabase beendet eine Antwort nach 150 Sekunden: Grosse Dateien
  *            holt der Browser deshalb in Stücken.
- * PUT        Ein Stück einer Datei, mit `Content-Range` wie bei Microsoft.
+ * PUT        Ein Stück einer Datei, mit `Content-Range` wie bei Microsoft. Für
+ *            einen Band der Bücherwerkstatt die ganze Datei, ihr Weg im Ordner
+ *            der Bibliothek steht in `pfad`.
  */
 
 /** Grenze je Stück, wie bei Microsoft; die Funktion hält es im Arbeitsspeicher. */
@@ -91,10 +94,41 @@ async function annehmen(schein: Schreibfahrschein, req: Request): Promise<Respon
   return json({ id, name, size, file }, antwort.status, KOPF);
 }
 
+/** Mehr nimmt SharePoint in einem Stück ohne Umwege nicht an, und am Lagerplatz lüde es niemand. */
+const MAX_BANDDATEI = 10 * 1024 * 1024;
+
+async function inDenBand(schein: Bandfahrschein, req: Request): Promise<Response> {
+  const pfad = new URL(req.url).searchParams.get("pfad") ?? "";
+  // Erst hier geladen: Bilder zu zeigen braucht keine Datenbank und soll darauf nicht warten.
+  const { dienstzugang } = await import("../_shared/datenbank.ts");
+  const db = dienstzugang();
+  const { data: antrag, error } = await db.from("library_requests")
+    .select("presentation_id, plate_id").eq("id", schein.antrag).in("status", ["building", "revising"]).maybeSingle();
+  if (error) throw new Error(error.message);
+  const kennung = antrag?.presentation_id ?? antrag?.plate_id;
+  if (!kennung) throw new Abweisung("Dieser Antrag ist gerade nicht in Arbeit.", 409);
+  const fund = gehoertDazu(pfad, zielVon(kennung));
+  if (!fund) throw new Abweisung(`„${pfad}“ gehört nicht zu ${kennung}.`, 400);
+  if (fund.quelle) {
+    const { data: vorhanden, error: unklar } = await db.from("library_sources").select("id").eq("id", fund.quelle).maybeSingle();
+    if (unklar) throw new Error(unklar.message);
+    if (vorhanden) throw new Abweisung(`Die Quelle „${fund.quelle}“ steht schon im Register und gehört allen Bänden. Nimm sie, wie sie ist.`, 409);
+  }
+  if (Number(req.headers.get("Content-Length") ?? 0) > MAX_BANDDATEI) throw new Abweisung("Die Datei ist grösser als 10 MB.", 413);
+  const bytes = new Uint8Array(await req.arrayBuffer());
+  if (!bytes.byteLength || bytes.byteLength > MAX_BANDDATEI) throw new Abweisung("Die Datei ist leer oder grösser als 10 MB.", 413);
+  const weg = [...schein.ordner.split("/"), ...pfad.split("/")].map(encodeURIComponent).join("/");
+  const antwort = await beharrlich(() => hochladenAmStueck({ ort: `/drives/${schein.drive}/root:/${weg}:`, konflikt: "replace" }, bytes), { versuche: 4 });
+  if (!antwort.ok) throw new Error(`SharePoint: ${await graphReason(antwort)}`);
+  await antwort.body?.cancel();
+  return json({ abgelegt: pfad }, 200, KOPF);
+}
+
 bediene("datei", async (req) => {
   const schein = await fahrscheinPruefen(new URL(req.url).searchParams.get("schein"));
   if (!schein) throw new Abweisung("Diese Adresse gilt nicht mehr. Lade die Seite neu.", 403);
   if (schein.art === "lesen" && (req.method === "GET" || req.method === "HEAD")) return await holen(schein, req);
   if (schein.art === "schreiben" && req.method === "PUT") return await annehmen(schein, req);
+  if (schein.art === "band" && req.method === "PUT") return await inDenBand(schein, req);
   throw new Abweisung("Das geht mit dieser Adresse nicht.", 405);
 }, { kopf: KOPF, oeffentlich: true });
