@@ -193,6 +193,25 @@ export async function ladeKontaktantworten(): Promise<Kontaktantwort[]> {
   return data;
 }
 
+/**
+ * Hakt eine Anfrage als erledigt ab oder legt sie zurück zu den wartenden.
+ *
+ * @param erledigtVon Wer abhakt; `null` öffnet die Anfrage wieder.
+ */
+export async function vermerkeErledigt(nachrichtId: string, erledigtVon: string | null): Promise<void> {
+  const { data, error } = await supabase.from("contact_messages")
+    .update({ done_at: erledigtVon && new Date().toISOString(), done_by: erledigtVon }).eq("id", nachrichtId).select("id");
+  if (error) throw error;
+  // Ohne das Recht dazu meldet die Datenbank keinen Fehler, sie ändert nur nichts.
+  if (!data.length) throw new Error("Dafür fehlt dir das Recht.");
+}
+
+/** Anfragen, um die sich noch niemand gekümmert hat: weder hier beantwortet noch abgehakt. */
+export function wartendeAnfragen<T extends Pick<Kontaktnachricht, "id" | "done_at">>(nachrichten: T[], antworten: Pick<Kontaktantwort, "contact_message_id">[]): T[] {
+  const beantwortet = new Set(antworten.map((a) => a.contact_message_id));
+  return nachrichten.filter((n) => !n.done_at && !beantwortet.has(n.id));
+}
+
 export async function loescheKontaktnachricht(nachrichtId: string): Promise<void> {
   const { error } = await supabase.from("contact_messages").delete().eq("id", nachrichtId);
   if (error) throw error;

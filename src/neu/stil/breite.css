@@ -4,8 +4,9 @@
 
 @container inhalt (min-width:980px){
   /* Veranstaltungen: Liste neben dem Kalender. */
-  .seite .nebeneinander{display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:0 clamp(40px,5cqi,72px);align-items:start}
-  .seite .nebeneinander .monat{margin:0 0 16px;min-height:48px}
+  .seite .nebeneinander{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:24px}
+  /* Aufgeklappt wird die Liste lang, der Kalender soll dann nicht mitwachsen. */
+  .seite .nebeneinander:has(.termin-zeile.auf){align-items:start}
 
   /* Forum: zwei Rubriken je Reihe, der Name über seinen Themen. */
   .seite .rubriken{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 clamp(40px,5cqi,72px)}

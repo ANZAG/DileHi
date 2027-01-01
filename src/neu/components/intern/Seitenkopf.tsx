@@ -17,8 +17,10 @@ export interface SeitenkopfProps {
   untertitel?: React.ReactNode;
   /** Die eine Hauptaktion der Seite, meist ein Knopf oder ein Dialog mit Knopf. */
   aktion?: React.ReactNode;
-  /** Seltenere Handlungen; sie stehen gesammelt hinter „Mehr“. */
+  /** Seltenere Handlungen, als Symbole neben der Hauptaktion. */
   weitere?: Seitenaktion[];
+  /** Legt die selteneren Handlungen mit Namen hinter „Mehr“, wo Symbole allein zu viel oder unklar wären. */
+  gesammelt?: boolean;
   /** Bereich der Einführung; zeigt das Fragezeichen hinter dem Titel. */
   tour?: string;
   /**
@@ -45,11 +47,11 @@ const SYMBOLE = 3;
  * oder stumm umgeleitet zu lassen.
  */
 export function Seitenkopf({
-  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, className = "",
+  krumen = [], titel, untertitel, aktion, weitere = [], gesammelt, tour, fehlendesRecht, gast, className = "",
 }: SeitenkopfProps) {
   const { eltern } = pfadZu(krumen, titel, gast);
   const oben = eltern?.to === "/intern";
-  const offen = weitere.length > SYMBOLE ? weitere.slice(0, SYMBOLE - 1) : weitere;
+  const offen = gesammelt ? [] : weitere.length > SYMBOLE ? weitere.slice(0, SYMBOLE - 1) : weitere;
   const rest = weitere.slice(offen.length);
 
   return (

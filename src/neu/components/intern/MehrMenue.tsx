@@ -14,7 +14,7 @@ export interface Seitenaktion {
   /** … oder etwas, das beim Antippen geschieht. */
   onSelect?: () => void;
   disabled?: boolean;
-  /** Ziel der Einführung. */
+  /** Ziel der Einführung; im Menü zeigt sie auf die drei Punkte, weil die Einträge erst nach dem Öffnen da sind. */
   tour?: string;
 }
 
@@ -28,7 +28,7 @@ export function MehrMenue({ aktionen, name = "Mehr" }: { aktionen: Seitenaktion[
   return (
     <Popover open={offen} onOpenChange={setOffen}>
       <PopoverTrigger asChild>
-        <button type="button" className="rund mehr" data-name="Mehr" aria-label={name}><MoreHorizontal aria-hidden strokeWidth={1.7} /></button>
+        <button type="button" className="rund mehr" data-name="Mehr" aria-label={name} data-tour={aktionen.find((a) => a.tour)?.tour}><MoreHorizontal aria-hidden strokeWidth={1.7} /></button>
       </PopoverTrigger>
       <PopoverContent align="end" className="mehr-menue w-64 p-2">
         <ul>
@@ -36,6 +36,8 @@ export function MehrMenue({ aktionen, name = "Mehr" }: { aktionen: Seitenaktion[
             <li key={a.label}>
               {a.to && !a.disabled ? (
                 <Link to={a.to} onClick={() => setOffen(false)}>{a.icon && <a.icon aria-hidden strokeWidth={1.7} />} {a.label}</Link>
+              ) : a.datei ? (
+                <a href={a.datei.href} download={a.datei.name} onClick={() => setOffen(false)}>{a.icon && <a.icon aria-hidden strokeWidth={1.7} />} {a.label}</a>
               ) : (
                 <button type="button" disabled={a.disabled} onClick={() => { setOffen(false); a.onSelect?.(); }}>{a.icon && <a.icon aria-hidden strokeWidth={1.7} />} {a.label}</button>
               )}

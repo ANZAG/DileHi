@@ -107,6 +107,7 @@ const EventsPage = () => {
         <Seitenkopf
           titel="Veranstaltungen"
           tour="veranstaltungen"
+          gesammelt
           weitere={[
             { label: "Kalender abonnieren", icon: LinkIcon, tour: "knopf-kalender", onSelect: () => ev.setShowCalendarSync(true) },
             { label: "Kalenderdatei laden", icon: Download, datei: { href: ev.icalDownloadUrl, name: "veranstaltungen.ics" } },
@@ -124,8 +125,8 @@ const EventsPage = () => {
             als Nächstes an –, der Kalender füllt sonst den ganzen ersten
             Bildschirm. */}
         <div className="nebeneinander">
-          <div>
-            <div className="mb-4">
+          <div className="blatt">
+            <div className="blattkopf">
               <Sichtbarkeitsfilter wert={ev.visibilityFilter} setWert={ev.setVisibilityFilter} />
             </div>
             <UpcomingEvents
@@ -137,7 +138,7 @@ const EventsPage = () => {
               setExpandedId={setExpandedId}
             />
           </div>
-          <section aria-label="Kalender">
+          <section aria-label="Kalender" className="blatt">
             <EventCalendar
               currentMonth={ev.currentMonth}
               setCurrentMonth={ev.setCurrentMonth}

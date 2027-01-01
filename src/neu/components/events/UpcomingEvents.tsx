@@ -1,11 +1,12 @@
 import { useEffect } from "react";
-import { ChevronDown, Users, Check, Globe, Plus } from "lucide-react";
+import { ChevronDown, Check, Globe, Plus } from "lucide-react";
 import { useAnstehendes } from "@/neu/hooks/useBereiche";
 import { Button } from "@/components/ui/button";
 import type { TerminAktionen } from "@/components/events/types";
 import EventBody from "@/neu/components/events/EventBody";
 import { istNochAktuell } from "@/lib/nochAktuell";
 import { nachMuster } from "@/lib/datumsmuster";
+import { ortDerAdresse } from "@/neu/components/karte/orte";
 import type { Event } from "@/lib/termine";
 
 interface Props extends TerminAktionen {
@@ -28,7 +29,8 @@ export default function UpcomingEvents({
   const { offeneTermine } = useAnstehendes();
   const now = new Date();
   const upcoming = filteredEvents.filter((e) => istNochAktuell(e, now));
-  const showInitial = 5;
+  // Ein einzelner Termin mehr braucht nicht mehr Platz als der Knopf, der ihn verbirgt.
+  const showInitial = upcoming.length === 6 ? 6 : 5;
 
   // Die Einführung zeigt auf die Knopfleiste eines Termins, die es nur
   // aufgeklappt gibt. Sie sagt vorher an, worauf sie zielt, und hier wird der
@@ -83,11 +85,12 @@ export default function UpcomingEvents({
                     <time dateTime={ev.start_date}><b>{nachMuster(ev.start_date, "d")}</b>{nachMuster(ev.start_date, "MMM")}</time>
                     <span className="was">
                       <b>{ev.title}{ev.is_public && !offen && <><Globe aria-hidden strokeWidth={1.7} /><span className="sr-only">, öffentlich</span></>}</b>
-                      {/* Ein Link in der Schaltfläche wäre nicht bedienbar; der Ort ist erst aufgeklappt einer. */}
-                      {ev.location && !offen && <small>{ev.location}</small>}
+                      {/* Ein Link in der Schaltfläche wäre nicht bedienbar; die Anschrift steht erst aufgeklappt. */}
+                      {!offen && (ev.location || att.length > 0) && (
+                        <small>{[ev.location && ortDerAdresse(ev.location), att.length > 0 && (att.length === 1 ? "1\u00a0Zusage" : `${att.length}\u00a0Zusagen`)].filter(Boolean).join(" · ")}</small>
+                      )}
                     </span>
                     {offeneTermine.has(ev.id) ? <em className="marke">Antwort fehlt</em> : attending ? <em className="marke da"><Check aria-hidden strokeWidth={2} />Dabei</em> : hasDeclined(ev.id) ? <em className="marke da">Abgesagt</em> : null}
-                    <span className="zahl"><Users aria-hidden strokeWidth={1.7} />{att.length}<span className="sr-only"> Zusagen</span></span>
                     <Plus aria-hidden strokeWidth={1.7} className="plus" />
                   </button>
 
@@ -115,7 +118,7 @@ export default function UpcomingEvents({
             })}
           </div>
 
-          {upcoming.length > displayed.length || showAllUpcoming ? (
+          {upcoming.length > displayed.length || (showAllUpcoming && upcoming.length > showInitial) ? (
             <Button
               variant="ghost"
               size="sm"

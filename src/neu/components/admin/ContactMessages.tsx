@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ladeNamen, wahlSchluessel } from "@/daten/wahlen";
-import { ladeKontaktantworten, ladeKontaktnachrichten, loescheKontaktnachricht, websiteSchluessel } from "@/daten/website";
+import { ladeKontaktantworten, ladeKontaktnachrichten, loescheKontaktnachricht, vermerkeErledigt, wartendeAnfragen, websiteSchluessel } from "@/daten/website";
 import { invokeFunction } from "@/lib/functionError";
 import { useAuth } from "@/hooks/useAuth";
 import { useWoerter } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
-import { Minus, Plus, Trash2 } from "lucide-react";
+import { Check, Minus, Plus, Trash2 } from "lucide-react";
 import ForumEditor from "@/components/forum/ForumEditor";
 import { sanitizePostHtml } from "@/components/forum/sanitize";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
@@ -28,11 +28,11 @@ function felderAus(nachricht: string): { name: string; wert: string }[] {
 }
 
 /**
- * Anfragen von der Website: was noch auf Antwort wartet zuerst, Beantwortetes
- * eingeklappt. Eine Nachricht öffnet sich in der Liste mit Verlauf und Antwortfeld.
+ * Anfragen von der Website: was noch wartet zuerst, Beantwortetes und
+ * Abgehaktes eingeklappt. Eine Nachricht öffnet sich in der Liste mit Verlauf und Antwortfeld.
  */
 export default function ContactMessages() {
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
   const woerter = useWoerter();
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -45,12 +45,22 @@ export default function ContactMessages() {
   const { data: nachrichten = [], isLoading } = useQuery({ queryKey: websiteSchluessel.nachrichten(), queryFn: ladeKontaktnachrichten });
   const { data: antworten = [] } = useQuery({ queryKey: websiteSchluessel.antworten(), queryFn: ladeKontaktantworten });
   const { data: namen = [] } = useQuery({ queryKey: wahlSchluessel.namen(), queryFn: ladeNamen });
+  const nameVon = (id: string | null) => namen.find((p) => p.id === id)?.display_name ?? "Unbekannt";
   const zu = (n: Nachricht) => antworten.filter((a) => a.contact_message_id === n.id);
 
   const loesche = useMutation({
     mutationFn: loescheKontaktnachricht,
     onSuccess: (_, id) => wegklappen(id, () => Promise.all([websiteSchluessel.nachrichten(), websiteSchluessel.antworten()].map((queryKey) => qc.invalidateQueries({ queryKey })))),
     meta: { fehler: "Nicht gelöscht" },
+  });
+  const hakeAb = useMutation({
+    mutationFn: ({ id, erledigt }: { id: string; erledigt: boolean }) => vermerkeErledigt(id, erledigt ? user!.id : null),
+    onSuccess: async (_, { erledigt }) => {
+      setOffen(null);
+      await qc.invalidateQueries({ queryKey: websiteSchluessel.nachrichten() });
+      toast({ variant: "erfolg", title: erledigt ? "Als erledigt abgelegt" : "Wartet wieder" });
+    },
+    meta: { fehler: "Nicht gespeichert" },
   });
   const sende = useMutation({
     mutationFn: async (n: Nachricht) => {
@@ -67,6 +77,8 @@ export default function ContactMessages() {
 
   if (isLoading) return null;
   if (!nachrichten.length) return <p className="erklaert">Zurzeit gibt es keine Anfragen. Neue kommen über das Kontaktformular der Website.</p>;
+
+  const wartend = wartendeAnfragen(nachrichten, antworten), erledigt = nachrichten.filter((n) => !wartend.includes(n));
 
   const zeile = (n: Nachricht) => {
     const auf = offen === n.id, felder = felderAus(n.message), verlauf = zu(n);
@@ -85,10 +97,16 @@ export default function ContactMessages() {
                 : <div className="brief" dangerouslySetInnerHTML={{ __html: sanitizePostHtml(n.message) }} />}
               {verlauf.map((a) => (
                 <div key={a.id} className="brief antwort">
-                  <small>{namen.find((p) => p.id === a.replied_by)?.display_name ?? "Unbekannt"}, {wann(a.created_at)}</small>
+                  <small>{nameVon(a.replied_by)}, {wann(a.created_at)}</small>
                   <div dangerouslySetInnerHTML={{ __html: sanitizePostHtml(a.message) }} />
                 </div>
               ))}
+              {n.done_at && (
+                <div className="abhaken">
+                  <p>Erledigt am {nachMuster(n.done_at, "d. MMMM")} von {nameVon(n.done_by)}</p>
+                  {hasPermission("contacts.reply") && <button type="button" className="knopf hell" disabled={hakeAb.isPending} onClick={() => hakeAb.mutate({ id: n.id, erledigt: false })}>Zurücknehmen</button>}
+                </div>
+              )}
               {hasPermission("contacts.reply") && (
                 <div className="antwortfeld">
                   <ForumEditor value={text} onChange={setText} umfang="knapp" placeholder={`Antwort an ${n.name}`} beschriftung={`Antwort an ${n.name}`} />
@@ -97,6 +115,12 @@ export default function ContactMessages() {
                     <button type="button" className="knopf" disabled={sende.isPending || !nurText(text).trim()} onClick={() => sende.mutate(n)}>{sende.isPending ? "Wird gesendet" : "Antwort senden"}</button>
                     {hasPermission("contacts.delete") && !loeschen && <button type="button" className="still" onClick={() => setLoeschen(true)}><Trash2 size={18} aria-hidden />Anfrage löschen</button>}
                   </div>
+                  {wartend.includes(n) && (
+                    <div className="abhaken">
+                      <p>Schon per Mail oder Telefon geklärt?</p>
+                      <button type="button" className="knopf hell" disabled={hakeAb.isPending} onClick={() => hakeAb.mutate({ id: n.id, erledigt: true })}><Check size={18} aria-hidden />Erledigt</button>
+                    </div>
+                  )}
                 </div>
               )}
               {loeschen && (
@@ -110,16 +134,15 @@ export default function ContactMessages() {
     );
   };
 
-  const wartend = nachrichten.filter((n) => !zu(n).length), beantwortet = nachrichten.filter((n) => zu(n).length);
   return (
     <div className="anfragen">
-      {wartend.length > 0 ? <div className="anfragenliste">{wartend.map(zeile)}</div> : <p className="erklaert">Alle Anfragen sind beantwortet.</p>}
-      {beantwortet.length > 0 && (
+      {wartend.length > 0 ? <div className="anfragenliste">{wartend.map(zeile)}</div> : <p className="erklaert">Alle Anfragen sind erledigt.</p>}
+      {erledigt.length > 0 && (
         <section className={`aufklapper${archiv ? " offen" : ""}`}>
           <button type="button" aria-expanded={archiv} onClick={() => setArchiv(!archiv)}>
-            <b>Beantwortet</b>{!archiv && <small>{beantwortet.length === 1 ? "1 Anfrage" : `${beantwortet.length} Anfragen`}</small>}{archiv ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
+            <b>Erledigt</b>{!archiv && <small>{erledigt.length === 1 ? "1 Anfrage" : `${erledigt.length} Anfragen`}</small>}{archiv ? <Minus size={20} aria-hidden /> : <Plus size={20} aria-hidden />}
           </button>
-          {archiv && <div className="anfragenliste">{beantwortet.map(zeile)}</div>}
+          {archiv && <div className="anfragenliste">{erledigt.map(zeile)}</div>}
         </section>
       )}
     </div>

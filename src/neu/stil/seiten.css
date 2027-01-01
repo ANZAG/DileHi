@@ -93,6 +93,28 @@
 .seite .tage .-mt-6{margin-top:-35px;margin-bottom:9px}
 .seite .tage .min-h-\[80px\]{min-height:92px}
 
+/* Termine und Kalender liegen auf zwei Blättern; der Abstand trennt, Linien braucht es darauf nicht. */
+.seite .nebeneinander{display:grid;gap:20px}
+.seite .blatt{display:flex;flex-direction:column;min-width:0;padding:28px 32px 24px;border-radius:32px;background:#fff;box-shadow:0 12px 34px -14px rgba(70,50,10,.16)}
+.seite .blattkopf{display:flex;align-items:center;min-height:48px;margin:0 0 14px}
+.verw .blatt .umschalter{background:var(--sand);box-shadow:none}
+.seite .blatt .monat{min-height:48px;margin:0 0 14px}
+.verw.seite .flaeche .blatt .monat h2{font-size:36px!important}
+.seite .blatt .rund{box-shadow:none;background:var(--sand)}
+.seite .blatt .rund:hover{background:var(--ink);color:#fff}
+.seite .blatt .termine-liste,.seite .blatt .termin-zeile{border:0}
+.seite .blatt .termin-zeile>button{gap:16px;min-height:84px}
+.seite .blatt .termin-zeile.auf{margin:4px -20px;padding:0 20px}
+.seite .blatt .tage{flex:1;display:flex;flex-direction:column}
+.seite .blatt .tage>div+div{flex:1 0 auto}
+.seite .blatt .tage :is(.border-b,.border-r){border:0;background:none}
+.seite .blatt .tage .min-h-\[80px\]{min-height:74px}
+/* Sonst läge ein Termin über dem Feiertag. */
+.seite .blatt .tage .grid-cols-7:has([class*="bg-destructive/"]) .min-h-\[80px\]{min-height:92px}
+.seite .blatt .tage .absolute.inset-0{justify-content:center;border-radius:16px}
+.seite .blatt .tage .absolute.inset-0+div{padding-inline:1px;text-align:center}
+.seite .blatt .tage [class*="bg-destructive/"]{font-size:13px;letter-spacing:-.02em}
+
 /* Chatliste, die Rubrik steht als Klammer daneben. */
 .seite .rubriken>section{display:grid;grid-template-columns:210px minmax(0,1fr);gap:0 28px;padding:14px 0;border-top:1px solid var(--linie)}
 .seite .rubriken h2{margin:0}
@@ -250,7 +272,6 @@
   .seite .termin-zeile>button:not(:has(>.marke))>:is(time,.plus,.was){grid-row:1}
   .seite .termin-zeile .marke{grid-column:2;justify-self:start;padding:4px 11px;font-size:14px}
   .seite .termin-zeile .marke.da{padding:0}
-  .seite .termin-zeile .zahl{display:none}
   .seite .termin-zeile.auf{margin:0 -16px;padding:0 16px}
   .seite .termin-rumpf{padding-left:0}
   .verw .umschalter button{padding:0 14px;font-size:15px}
@@ -259,6 +280,9 @@
   .seite .register button{min-height:44px;padding:4px 8px;white-space:normal;line-height:1.15}
   .seite .werkzeug .umschalter button{padding:0 4px;letter-spacing:-.02em}
   .seite .monat{margin-top:44px}
+  .seite .blatt .tage [class*="bg-destructive/"]{font-size:12px}
+  .seite .blatt{padding:20px 16px 16px;border-radius:26px}
+  .seite .blatt .termin-zeile.auf{margin:4px -8px;padding:0 8px}
   .verw.seite .flaeche .monat h2{font-size:32px!important}
   .seite .tage [class*="text-[10px]"]{font-size:12px;letter-spacing:-.02em}
   .seite .tage button[class*="bg-primary/"]{padding:0 4px}
@@ -283,7 +307,7 @@
 .seite .tage .opacity-40 :is(span,div){color:#a5a199!important}
 .seite .tage .opacity-40 span.bg-primary{background:#c9c5bd!important;color:#fff!important}
 .seite .tage .opacity-40 [class*="bg-destructive/"]{display:none}
-.seite .tage .grid-cols-7>.text-center{text-align:left;padding-left:9px}
+.seite .tage .grid-cols-7>.text-center{padding-inline:0}
 
 /* Zusagen ist die eine wichtigste Handlung und sieht vom ersten Moment an so aus. */
 
@@ -1189,6 +1213,10 @@ button.angabe>svg{overflow:visible}
 .antwortfeld p:not(.ProseMirror p){margin:10px 0 0;font-size:15px;color:var(--leise)}
 .angabe-taten{flex-wrap:wrap;align-items:center}
 .verw .angabe-taten .still svg{flex:none}
+.abhaken{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 20px;padding:12px 12px 12px 22px;border-radius:28px;background:#fff3d1}
+.abhaken p,.antwortfeld .abhaken p:not(.ProseMirror p){margin:0;font-size:17px;color:#121212}
+.antwortfeld .abhaken{margin-top:24px}
+.verw .flaeche .abhaken .knopf.hell{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 24px;background:#fff;font-size:16px}.verw .flaeche .abhaken .knopf.hell:hover{background:#121212;color:#fff}
 .antwortfeld .ProseMirror{min-height:120px;font-size:17px}
 .antwortfeld .ProseMirror p{font-size:17px}
 .verw .angabe-taten .still{display:inline-flex;flex-direction:row;min-height:48px;font-size:16px;align-items:center;gap:8px;padding:0 14px;background:none;color:var(--leise);font-weight:500;box-shadow:none}
