@@ -9,6 +9,7 @@ import { belegeIn, belegnummern, useKurzbeleg } from "@/neu/hooks/useKapiteltext
 import { Ankleiden, type Figurziel } from "./Ankleiden";
 import { Auslage, Packliste, type Haken } from "./Auslage";
 import { Modellschau } from "./Modellschau";
+import { Spielbuch } from "./spiele/Spielbuch";
 import { Stellenbild } from "./Stellenbild";
 import { Handybilder, Textbild, useBildpfad } from "./Textbild";
 import { Wendebild } from "./Wendebild";
@@ -72,7 +73,7 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
   const haken = useHaken(kapitel.presentation_id);
   const [ziel, setZiel] = useState<Figurziel | null>(null);
   const figur = useRef<HTMLDivElement>(null);
-  const { figur: figurdaten, auslage, liste, modelle, blaetter, linien, handybilder = OHNE_HANDYBILDER } = kapitel.data;
+  const { figur: figurdaten, auslage, liste, modelle, blaetter, spiele, linien, handybilder = OHNE_HANDYBILDER } = kapitel.data;
   const zeigeAmModell = figurdaten && ((stueck: string) => {
     setZiel({ stueck });
     figur.current?.scrollIntoView({ behavior: gleitend() });
@@ -152,6 +153,11 @@ export function Kapiteltext({ kapitel, umBlock }: { kapitel: Kapitel; umBlock?: 
       case "blaetter":
         if (blaetter) setze(i, <div key={i} id={ankerId(BLAETTER_ANKER)}><Zeichenblaetter buch={blaetter} nummern={nummern} /></div>);
         break;
+      case "spiel": {
+        const gezeigt = (spiele ?? []).filter((s) => b.spiele.includes(s.id));
+        if (gezeigt.length) setze(i, <Spielbuch key={i} spiele={gezeigt} kapitel={kapitel.id} nummern={nummern} />);
+        break;
+      }
       case "stellen":
         setze(i, <Stellenbild key={i} block={b} nummern={nummern} />);
         break;

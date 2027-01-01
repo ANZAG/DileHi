@@ -5,7 +5,7 @@ import { useMerker } from "@/hooks/useMerker";
 import { fuerLesende, inReihenfolge, kapitelDer, themenBaum, type Bild, type Darstellung, type Tafel, type Thema } from "@/lib/bibliothek";
 
 const ID = "[A-Z][A-Z0-9]{1,9}";
-const IM_BAND = new RegExp(`^/intern/bibliothek/(?:(?:thema|karte|tafel)/)?(${ID})(?:[-/].*)?$`);
+const IM_BAND = new RegExp(`^/intern/bibliothek/(?:(?:thema|karte|tafel|spiel)/)?(${ID})(?:[-/].*)?$`);
 
 /** Die Kennung des Bandes, zu dem eine Adresse gehört; `null` im Regal und im Quellenregister. */
 export const bandAusPfad = (pfad: string): string | null => pfad.match(IM_BAND)?.[1] ?? null;

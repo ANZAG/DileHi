@@ -1,0 +1,199 @@
+/* Spiele der Bibliothek: Brett, Steine und Würfel, die Anleitung, das Mitspielen und die Blätter zum Drucken. */
+:is(.spielbuch,.druckbogen) .brett{display:block;width:100%;height:auto;overflow:visible;user-select:none;-webkit-user-select:none}
+:is(.spielbuch,.druckbogen) .holz{fill:#f1e4c9;stroke:#8d6b45;stroke-width:.8}
+:is(.spielbuch,.druckbogen) .grund line{stroke:#6a4a2d;stroke-width:1.1;stroke-linecap:round}
+:is(.spielbuch,.druckbogen) .punkt{fill:#6a4a2d}
+:is(.spielbuch,.druckbogen) .hellfeld{fill:#faf2df}
+:is(.spielbuch,.druckbogen) .dunkelfeld{fill:#b98c5d}
+:is(.spielbuch,.druckbogen) .dunkelfeld.rot{fill:#b4604a}
+:is(.spielbuch,.druckbogen) .steg{fill:#d9c39b}
+:is(.spielbuch,.druckbogen) .grund text{font:500 4.6px "Instrument Sans",sans-serif;fill:#6a4a2d;text-anchor:middle}
+:is(.spielbuch,.druckbogen) .stein .schatten{fill:#2a1a0e;opacity:.22}
+:is(.spielbuch,.druckbogen) .stein .scheibe{fill:#fffaf0;stroke:#7d6245;stroke-width:.6;stroke-linejoin:round}
+:is(.spielbuch,.druckbogen) .stein .rille{fill:none;stroke:#cdb48c;stroke-width:.6}
+:is(.spielbuch,.druckbogen) .stein.dunkel .scheibe{fill:#46301f;stroke:#22140a}
+:is(.spielbuch,.druckbogen) .stein.dunkel .rille{stroke:#7b5c41}
+:is(.spielbuch,.druckbogen) .figurbild line{stroke:#a3845b;stroke-width:.7}
+:is(.spielbuch,.druckbogen) .stein.dunkel .figurbild line{stroke:#a17d57}
+:is(.spielbuch,.druckbogen) .hase{fill:#8a6a45}
+:is(.spielbuch,.druckbogen) .marke{fill:#ffc124;stroke:#8a6100;stroke-width:.5}
+:is(.spielbuch,.druckbogen) .marke.ring{fill:none;stroke:#e0a000;stroke-width:1.6}
+:is(.spielbuch,.druckbogen) .nur-blass .marke{fill:#fff;stroke:#8a6100;stroke-width:1}
+
+.spielbuch{max-width:var(--bildbreite);margin:56px auto 60px}
+.spielbuch .stein{transition:transform .6s cubic-bezier(.3,.7,.2,1)}
+.spielbuch .stein.gewaehlt .scheibe{stroke:#e0a000;stroke-width:1.6}
+.spielbuch .marke,.spielbuch .stein{pointer-events:none}
+.spielbuch .tippfeld{fill:transparent;cursor:pointer;outline:none}
+.spielbuch .tippfeld:focus-visible{stroke:#121212;stroke-width:1.2}
+.spielbuch .tippfeld.hinaus{fill:#ffc12433;stroke:#8a6100;stroke-width:.6;stroke-dasharray:3 2}
+.spielbuch>.pillen{margin-bottom:22px}
+.spielbuch>.pillen.fassungen{margin:18px 0 0}
+.spielkopf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 56px;align-items:start;margin-bottom:22px}
+.buch .spielkopf .vorspann{font-size:22px;line-height:1.45}
+.buch .spielkopf .angaben{grid-template-columns:minmax(0,1fr);gap:5px;margin:4px 0 0!important}
+.buch .spielkopf .angaben>div{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px}
+.spielreiter{display:flex;align-items:flex-end;gap:24px;border-bottom:1px solid var(--linie)}
+.buch .spielreiter .wahlband{flex:1;border:0}
+.spielbuch .abspielen{display:inline-flex;align-items:center;gap:9px;min-height:44px;font-size:16px;font-weight:500}
+.spielbuch .abspielen:hover{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:2px;text-underline-offset:5px}
+.spielbuch .abspielen:disabled{opacity:.35;text-decoration:none}
+.spielbuch .abspielen svg,.spielbuch .knopf svg{flex:none;width:19px;height:19px}
+.spielfeld{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px 56px;align-items:start;margin-top:26px}
+.spielfeld.ohne-tisch{grid-template-columns:minmax(0,44em)}
+.buch .spielfeld .tischplatte .textbild{margin:0!important}
+.spielfeld .tischplatte{position:sticky;top:104px;padding:26px 26px 14px;border-radius:32px;background:radial-gradient(ellipse 75% 65% at 50% 42%,#fff,#ece8df)}
+.spielfeld .tischplatte .brett{max-height:min(66svh,600px)}
+.spielfeld .dazu{min-height:1.5em;margin:12px 0 0;font-size:17px;line-height:1.5;text-align:center;text-wrap:balance}
+.spielfeld .tischplatte>.wuerfel{justify-content:center;margin-top:16px}
+.spielbuch .wuerfel{display:flex;gap:12px}
+:is(.spielbuch,.druckbogen) .wuerfel svg{width:46px;height:46px;overflow:visible}
+:is(.spielbuch,.druckbogen) .wuerfel rect{fill:#fdf6e6;stroke:#7d6245;stroke-width:.7}
+:is(.spielbuch,.druckbogen) .wuerfel circle{fill:#2b1d12}
+.spielbuch .wuerfel .verbraucht{opacity:.3;transform:scale(.86);transition:opacity .3s,transform .3s}
+@keyframes rollt{from{transform:translate(-120px,-34px) rotate(-420deg);opacity:0}35%{opacity:1}70%{transform:translate(8px,0) rotate(20deg)}to{transform:none}}
+@media (prefers-reduced-motion:no-preference){.spielbuch .wuerfel svg{animation:rollt .7s cubic-bezier(.2,.7,.3,1) backwards;animation-delay:calc(var(--i)*70ms)}}
+@media (prefers-reduced-motion:reduce){.spielbuch .stein{transition:none}}
+.spielbuch .wurfplatz{display:grid;place-items:center;min-height:clamp(200px,34svh,320px)}
+.spielbuch .wurfplatz .wuerfel{gap:26px}
+.spielbuch .wurfplatz .wuerfel svg{width:clamp(64px,8vw,104px);height:clamp(64px,8vw,104px)}
+.spielbuch .wurfplatz p{color:var(--leise);font-size:17px}
+
+.spielfeld .wieweit{margin:0 0 6px;font-size:15px;color:var(--leise)}
+.verw.seite .flaeche .spielfeld h4{margin-bottom:12px;font-size:clamp(25px,2.3vw,31px)!important}
+.buch .spielfeld .spielschritt .prose{font-size:19px;line-height:1.5}
+.spielfeld .blaettern-schritte{display:flex;gap:10px;margin:18px 0 22px}
+.spielfeld .blaettern-schritte .knopf{gap:4px}
+.verw .flaeche .spielfeld .schrittpunkte{margin:0!important;padding:0;list-style:none;border-top:1px solid var(--linie)}
+.spielfeld .schrittpunkte button{display:flex;gap:14px;align-items:baseline;width:100%;min-height:44px;padding:10px 0;border-bottom:1px solid var(--linie);font-size:17px;text-align:left;color:var(--leise)}
+.spielfeld .schrittpunkte i{flex:none;width:1.4em;font-style:normal;color:var(--beleg);font-variant-numeric:tabular-nums}
+.spielfeld .schrittpunkte button:hover,.spielfeld .schrittpunkte [aria-current]{color:var(--ink)}
+.spielfeld .schrittpunkte [aria-current]{font-weight:600;box-shadow:inset 0 -3px var(--beleg)}
+
+.partie{display:grid;gap:20px;justify-items:start}
+.partie p{margin:0;font-size:18px;line-height:1.5}
+.partie .meldung{margin-bottom:10px;padding:8px 16px;border-radius:18px;background:#fff3d1;font-size:16px}
+.partie .partieknoepfe{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:12px;border-top:1px solid var(--linie);width:100%}
+.spielstand{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;margin:0!important}
+.spielstand>div{padding:12px 0 10px;border-top:3px solid var(--linie)}
+.spielstand .dran{border-color:var(--gold)}
+.spielstand .siegt{border-color:var(--ink)}
+.spielstand dt{font-size:16px;font-weight:600}
+.spielstand dd{margin:0;font:var(--serife);font-size:30px;font-feature-settings:"lnum","salt"}
+.spielstand dd small{font:400 15px "Instrument Sans",sans-serif;color:var(--leise)}
+.summen{margin:8px 0 12px!important}
+.summen ol{display:flex;align-items:flex-end;gap:3px;height:128px;margin:0!important;padding:0;list-style:none}
+.summen li{flex:1;display:grid;align-content:end;justify-items:center;height:100%;font-size:14px;font-variant-numeric:tabular-nums}
+.summen i{width:100%;height:calc(var(--hoch)*92px);min-height:3px;border-radius:4px 4px 0 0;background:#d5c7a8;transition:background .3s}
+.summen b{font-weight:500;line-height:1.7}
+.summen .chance i{background:var(--gold)}
+.summen .chance.zweiter i{background:#8a6100}
+.summen .gefallen b{padding:0 5px;border-radius:99px;background:#121212;color:#fff}
+.summen figcaption{margin-top:6px;font-size:15px;color:var(--leise);text-align:center}
+
+.figurenschule{display:grid;gap:18px;justify-items:start}
+.figurenwahl{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;width:100%}
+.figurenwahl button{display:grid;justify-items:center;gap:2px;padding:10px 4px 8px;border-radius:20px;font-size:16px}
+.figurenwahl button[aria-pressed=true]{background:#fff3d1;font-weight:600}
+.figurenwahl svg{width:54px;height:58px;overflow:visible}
+.verw.seite .flaeche .figurenschule h4{margin:0}
+.figurenschule .legende{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:0;font-size:15px;color:var(--leise)}
+.figurenschule .legende i{width:14px;height:14px;border-radius:50%;background:var(--gold);box-shadow:inset 0 0 0 1px #8a6100}
+.figurenschule .legende i.blass{margin-left:10px;background:#fff;box-shadow:inset 0 0 0 2px #8a6100}
+.aufgaben{margin-top:24px}
+.buch .aufgaben .aufgabentext{max-width:44em;margin-top:16px;font-size:19px}
+.aufgaben .hilfe{display:flex;flex-wrap:wrap;gap:4px 28px;align-items:center;margin-top:16px}
+.aufgaben .hilfe p{margin:0;font-size:18px}
+.spielziel{max-width:44em;margin:28px 0 0;font-size:19px;line-height:1.5}
+.spielmehr{margin-top:26px;border-top:1px solid var(--linie)}
+.spielmehr details{border-bottom:1px solid var(--linie)}
+.spielmehr summary{display:flex;align-items:center;min-height:56px;font-size:18px;font-weight:500;cursor:pointer}
+.spielmehr summary::after{content:"+";margin-left:auto;font-size:26px;font-weight:300;line-height:1}
+.spielmehr [open]>summary::after{content:"–"}
+.spielmehr dl{margin:0 0 22px!important}
+.spielmehr details>dl:not(.angaben)>div{display:grid;grid-template-columns:200px minmax(0,1fr);gap:4px 28px;padding:10px 0}
+.spielmehr dt{font-weight:600}
+.spielmehr dd{margin:0}
+
+@media (max-width:1000px){
+  .spielkopf{grid-template-columns:minmax(0,1fr)}
+  .spielfeld{grid-template-columns:minmax(0,1fr);gap:20px}
+  .spielfeld .tischplatte{position:static;padding:16px 12px 8px;margin-inline:-8px;border-radius:26px}
+  .spielmehr details>dl:not(.angaben)>div{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:760px){
+  .spielbuch{margin-block:36px 44px}
+  .buch .spielkopf .vorspann{font-size:20px}
+  .spielreiter{flex-direction:column-reverse;align-items:stretch;gap:0}
+  .spielfeld .blaettern-schritte .knopf{flex:1;justify-content:center}
+  .spielfeld .schrittpunkte{display:none}
+  .partie>.knopf{width:100%;justify-content:center}
+  .figurenwahl svg{width:42px;height:46px}
+}
+
+/* Blätter zum Drucken, A4 mit 10 mm Rand. Am Bildschirm liegen sie verkleinert nebeneinander. */
+.druckseite .druckzeile{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;margin:8px 0 26px}
+.druckseite .blattwahl{display:flex;flex-wrap:wrap;gap:4px 26px;margin:0 0 30px;padding:0;border:0}
+.druckseite .blattwahl label{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-size:17px}
+.druckbogen{display:flex;flex-wrap:wrap;gap:28px;zoom:.45}
+.druckbogen .blatt-a4{position:relative;box-sizing:border-box;width:190mm;height:277mm;padding:0;box-shadow:0 0 0 10mm #fff,0 0 0 10.4mm #ddd8cc;margin:10mm;background:#fff;color:#121212;font:400 11.5pt/1.38 "Instrument Sans",Arial,sans-serif;overflow:hidden;display:flex;flex-direction:column;break-after:page}
+.druckbogen.druckbogen .blatt-a4 :is(h1,h2,h3){margin:0!important;font-family:Coelacanth,Georgia,serif!important;font-weight:400!important;font-feature-settings:"lnum","salt"!important;letter-spacing:-.015em;line-height:1.1!important}
+.druckbogen.druckbogen .blatt-a4 h1{font-size:31pt!important}
+.druckbogen.druckbogen .blatt-a4 h2{font-size:19pt!important}
+.druckbogen.druckbogen .blatt-a4 h3{font-size:15pt!important}
+.druckbogen .prose,.druckbogen .prose p{max-width:none;margin:0;font-size:inherit;line-height:inherit;color:inherit}
+.druckbogen header{display:grid;gap:2.4mm;padding-bottom:4mm;border-bottom:.5mm solid #ffc124}
+.druckbogen header .prose{font-size:12.5pt;line-height:1.35}
+.druckbogen header dl{display:flex;flex-wrap:wrap;gap:1mm 8mm;margin:0!important}
+.druckbogen header dl>div{display:flex;gap:1.6mm}
+.druckbogen dt{font-weight:600;white-space:nowrap}
+.druckbogen .grosse-schrift{font-size:13.5pt}
+.druckbogen dd{margin:0}
+.druckbogen .schrittbilder{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5mm 6mm;flex:1;align-content:start;margin:5mm 0 0!important;padding:0;list-style:none}
+.druckbogen .schrittbilder.zwei{grid-template-columns:repeat(2,minmax(0,1fr))}
+.druckbogen .schrittbilder li{display:grid;grid-template-rows:auto auto 1fr;gap:1.6mm;align-content:start}
+.druckbogen .schrittbilder .brett{width:auto;max-width:100%;height:50mm;margin:0 auto 0 0}
+.druckbogen .schrittbilder.nur-text{gap:4mm 9mm}
+.druckbogen .schrittbilder.nur-text li{grid-template-rows:auto 1fr}
+.druckbogen .druckbilder{display:flex;gap:6mm;margin-top:5mm;height:78mm}
+.druckbogen .druckbilder img{flex:1;min-width:0;height:100%;object-fit:contain;object-position:left top}
+.druckbogen .schrittbilder .brett.zabel{height:40mm}
+.druckbogen .schrittbilder .wuerfel{display:flex;gap:3mm;align-items:center;height:16mm}
+.druckbogen .schrittbilder .wuerfel svg{width:12mm;height:12mm}
+.druckbogen .schrittbilder h3{display:flex;gap:2mm}
+.druckbogen .schrittbilder h3 b{flex:none;font-weight:400;color:#8a6100}
+.druckbogen .pfeil{fill:none;stroke:#c47f00;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.druckbogen .ziel{margin:4mm 0 0;padding:3mm 5mm;border-radius:5mm;background:#fff3d1;font-size:12pt}
+.druckbogen footer{display:flex;justify-content:space-between;gap:6mm;margin-top:auto;padding-top:3mm;font-size:8pt;color:#62615e}
+.druckbogen .fuer-leitung{column-count:2;column-gap:9mm;margin-top:5mm;font-size:11pt;line-height:1.4}
+.druckbogen .fuer-leitung section{margin-bottom:4.5mm}
+.druckbogen .fuer-leitung h3{margin-bottom:1.6mm!important;break-after:avoid}
+.druckbogen .fuer-leitung dt{white-space:normal}
+.druckbogen .fuer-leitung dl,.druckbogen .fuer-leitung ul{margin:0!important;padding:0;list-style:none}
+.druckbogen .fuer-leitung :is(dl>div,li){margin-bottom:1.8mm;break-inside:avoid}
+.druckbogen .fuer-leitung li{padding-left:4mm;text-indent:-4mm}
+.druckbogen .fuer-leitung li::before{content:"–";display:inline-block;width:4mm;text-indent:0}
+.druckbogen .fuer-leitung li *{text-indent:0}
+.druckbogen .fuer-leitung li .prose{display:inline}
+.druckbogen .fuer-leitung li .prose p{display:inline}
+.druckbogen .spielplan{position:relative;flex:1}
+.druckbogen .spielplan svg{position:absolute;left:50%;top:50%;width:var(--b);height:var(--h);max-width:none;transform:translate(-50%,-50%);overflow:hidden}
+.druckbogen .spielplan.quer svg{transform:translate(-50%,-50%) rotate(90deg)}
+.druckbogen .ausschnitt{position:absolute;left:0;bottom:0;font-size:8pt;color:#62615e}
+.druckbogen .steinbogen{display:flex;flex-wrap:wrap;gap:3mm;margin:6mm 0 0;align-content:start}
+.druckbogen .steinbogen svg{width:var(--d);height:var(--d)}
+.druckbogen .steinbogen .schnitt{fill:none;stroke:#b6ae9c;stroke-width:.25;stroke-dasharray:1 1}
+.druckbogen.nur-druck{display:none}
+@media print{
+  @page{size:A4 portrait;margin:10mm}
+  html:has(.druckbogen.nur-druck),html:has(.druckbogen.nur-druck) body{margin:0;padding:0;background:#fff}
+  body:has(>.druckbogen.nur-druck)>*:not(.druckbogen){display:none!important}
+  .druckbogen.nur-druck{display:block;zoom:1;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  .druckbogen.nur-druck .blatt-a4{margin:0;box-shadow:none;height:276.5mm}
+  .druckbogen.nur-druck .blatt-a4:last-child{break-after:auto}
+}
+@media (max-width:760px){.druckbogen{zoom:.42;justify-content:center}}
+.druckbogen .loesungen{display:grid;gap:1.2mm;margin-top:3mm;padding-top:3mm;border-top:.3mm dashed #b6ae9c;font-size:8.8pt;line-height:1.35}
+.druckbogen .loesungen p{margin:0}
+.druckbogen .schrittbilder.zwei .brett{height:59mm}
+.druckbogen .weiter{margin:3mm 0 0;text-align:right;font-weight:600}

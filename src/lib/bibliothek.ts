@@ -282,6 +282,9 @@ export function belegeAlsFussnoten(text: string): string {
   );
 }
 
+/** Derselbe Text ohne Kartennummern und Tafeln in Klammern, etwa für den Druck. */
+export const ohneBelege = (text: string): string => text.replace(BELEGE_IN_KLAMMERN, "").replace(/ +([.,;:!?])/g, "$1");
+
 /** Das Kennzeichen eines Satzes ohne Karte, wie es im Lesetext für Pflegende steht. */
 export const EINORDNUNG_LINK = "#einordnung";
 
