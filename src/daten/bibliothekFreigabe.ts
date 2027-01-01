@@ -25,7 +25,7 @@ export interface Freigabe {
 
 /** Die Teile der Bibliothek, die ein Gast abrufen kann. */
 export type Freigabeteil =
-  | "presentations" | "pages" | "cards" | "topics" | "card" | "sources" | "plates" | "references" | "images" | "search";
+  | "presentations" | "pages" | "cards" | "topics" | "chapters" | "card" | "sources" | "plates" | "references" | "images" | "search";
 
 export const freigabeSchluessel = {
   links: () => ["bibliothek-freigabe", "links"] as const,

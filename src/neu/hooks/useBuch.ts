@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 import { useBilder, useDarstellungen, useTafeln, useThemen } from "@/hooks/useBibliothek";
 import { useMerker } from "@/hooks/useMerker";
 import { fuerLesende, inReihenfolge, kapitelDer, themenBaum, type Bild, type Darstellung, type Tafel, type Thema } from "@/lib/bibliothek";
@@ -93,3 +94,32 @@ export const erstesJahr = (zeitraum: string | null): number | null => {
 
 /** Eine offene Frage ohne Auszeichnung und Arbeitsvermerke. */
 export const alsFrage = (text: string) => fuerLesende(text).replace(/[*_`]/g, "");
+
+/** So lange hält die Seite nach einem Sprung ihr Ziel fest, während darüber noch Bilder laden. */
+const NACHHALTEN = 3000;
+
+/**
+ * Springt zu der Stelle hinter dem `#`, sobald die Seite ihre Daten hat. Wächst
+ * oder schrumpft danach etwas darüber, rückt sie nach, bis jemand selbst rollt.
+ */
+export function useSprungziel(bereit: boolean) {
+  // `key` ändert sich auch, wenn jemand denselben Weg noch einmal antippt.
+  const { hash, key } = useLocation();
+  useEffect(() => {
+    if (!hash || !bereit) return;
+    const springe = () => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "instant" });
+    const beobachter = new ResizeObserver(springe);
+    const ende = () => {
+      beobachter.disconnect();
+      clearTimeout(frist);
+      SELBST.forEach((art) => window.removeEventListener(art, ende));
+    };
+    const frist = setTimeout(ende, NACHHALTEN);
+    beobachter.observe(document.body);
+    SELBST.forEach((art) => window.addEventListener(art, ende, { passive: true }));
+    return ende;
+  }, [hash, key, bereit]);
+}
+
+/** Woran zu merken ist, dass jemand die Seite selbst bewegt. */
+const SELBST = ["wheel", "touchstart", "pointerdown", "keydown"] as const;

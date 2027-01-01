@@ -79,9 +79,11 @@ interface TextProps {
   inhalt: string | null | undefined;
   className?: string;
   lesetext?: boolean;
+  /** Zahl je Karte und Tafel: Fußnoten zeigen sie statt Belegstufe oder Bildzeichen. */
+  nummern?: ReadonlyMap<string, number>;
 }
 
-function Fliesstext({ inhalt, className = "", lesetext = false }: TextProps & { inhalt: string }) {
+function Fliesstext({ inhalt, className = "", lesetext = false, nummern }: TextProps & { inhalt: string }) {
   const [nummernZeigen] = useKartennummern();
   const { pflegen } = useBibliotheksrechte();
   const lesbar = lesetext ? fuerLesende(inhalt, { einordnungZeigen: pflegen }) : inhalt;
@@ -98,12 +100,12 @@ function Fliesstext({ inhalt, className = "", lesetext = false }: TextProps & { 
                 {children}
               </span>
             ) : href?.startsWith("/intern/bibliothek/tafel/") && title === "fussnote" ? (
-              <TafelFussnote id={href.split("/").pop()!} />
+              <TafelFussnote id={href.split("/").pop()!} nummer={nummern?.get(href.split("/").pop()!)} />
             ) : href?.startsWith("/intern/bibliothek/karte/") ? (
-              <KartenLink id={href.split("/").pop()!} fussnote={title === "fussnote"}>{children}</KartenLink>
-            ) : href?.startsWith("/intern/bibliothek/thema/") && lesetext ? (
+              <KartenLink id={href.split("/").pop()!} fussnote={title === "fussnote"} nummer={nummern?.get(href.split("/").pop()!)}>{children}</KartenLink>
+            ) : href?.startsWith("/intern/bibliothek/thema/") && lesetext && /^[A-Z][A-Z0-9]+-/.test(String(children)) ? (
               <ThemenVerweis id={href.split("/").pop()!}>{children}</ThemenVerweis>
-            ) : href?.startsWith("/") ? (
+            ) : href?.startsWith("/") || href?.startsWith("#") ? (
               <Link to={href} className={href.startsWith("/intern/bibliothek/") ? "whitespace-nowrap" : undefined}>{children}</Link>
             ) : (
               <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>
@@ -164,11 +166,13 @@ export function StufeAbzeichen({ stufe, gross = false, mitText = false }: {
  * ohne die Seite zu verlassen – wer liest, will meist nur kurz sehen, worauf
  * sich der Satz stützt.
  */
-export function KartenLink({ id, children, fussnote = false }: {
+export function KartenLink({ id, children, fussnote = false, nummer }: {
   id: string;
   children?: React.ReactNode;
   /** Als hochgestellte Belegstufe statt als Nummer – für den Lesetext. */
   fussnote?: boolean;
+  /** Steht in der Fußnote statt der Belegstufe. */
+  nummer?: number;
 }) {
   const [offen, setOffen] = useState(false);
   const { data: karten = [] } = useKarten();
@@ -193,9 +197,9 @@ export function KartenLink({ id, children, fussnote = false }: {
             aria-label={`Beleg ${id}: ${STUFE[karte.grade].label}`}
             title={`${id} – ${STUFE[karte.grade].label}`}
             onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
-            className={`ml-px cursor-pointer rounded-sm px-0.5 text-[0.6875rem] font-semibold no-underline hover:bg-muted ${STUFE[karte.grade].farbe}`}
+            className={`ml-px cursor-pointer rounded-sm px-0.5 text-[0.6875rem] font-semibold no-underline hover:bg-muted ${nummer ? "belegzahl" : STUFE[karte.grade].farbe}`}
           >
-            {STUFE[karte.grade].kurz}
+            {nummer ?? STUFE[karte.grade].kurz}
           </sup>
         ) : (
           <span
@@ -229,7 +233,7 @@ export function KartenLink({ id, children, fussnote = false }: {
  * Belegstufe, die eine Tafel nicht hat. Antippen zeigt Titel und Datierung,
  * ein zweiter Tipp öffnet die Tafel.
  */
-function TafelFussnote({ id }: { id: string }) {
+function TafelFussnote({ id, nummer }: { id: string; nummer?: number }) {
   const [offen, setOffen] = useState(false);
   const { data: tafeln = [] } = useTafeln();
   const tafel = tafeln.find((t) => t.id === id);
@@ -244,9 +248,9 @@ function TafelFussnote({ id }: { id: string }) {
           onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setOffen(true); } }}
           aria-label={`Bildtafel ${id}: ${tafel.title}`}
           title={`${id} – ${tafel.title}`}
-          className="ml-px inline-flex cursor-pointer rounded-sm px-0.5 align-super text-muted-foreground hover:bg-muted"
+          className={`ml-px cursor-pointer rounded-sm px-0.5 hover:bg-muted ${nummer ? "belegzahl text-[0.6875rem] font-semibold" : "inline-flex align-super text-muted-foreground"}`}
         >
-          <BildZeichen size={11} aria-hidden />
+          {nummer ?? <BildZeichen size={11} aria-hidden />}
         </sup>
       </PopoverTrigger>
       <PopoverContent className="w-[min(22rem,calc(100vw-2rem))] space-y-2 p-3 text-sm" align="start">

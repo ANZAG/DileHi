@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { BookMarked, BookOpenText, FileText, Image as ImageIcon, Loader2, Search } from "lucide-react";
 import { StufeAbzeichen } from "@/components/bibliothek/Bausteine";
+import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useKarten, useSuche } from "@/hooks/useBibliothek";
 import type { Treffer } from "@/lib/bibliothek";
 
@@ -117,5 +118,21 @@ export function Nachschlagen({ band }: { band: string }) {
       <Suchfeld wert={begriff} onBegriff={setBegriff} platzhalter="Stichwort, Wortlaut oder Kartennummer" laedt={isFetching} autoFocus />
       {sucht && <Trefferliste treffer={treffer} laedt={isFetching} />}
     </>
+  );
+}
+
+/** Das Nachschlagen in einem Fenster; `children` ist der Knopf, der es öffnet. */
+export function Nachschlagefenster({ band, children }: { band: string; children: ReactNode }) {
+  const { pathname, search } = useLocation();
+  const [offen, setOffen] = useState(false);
+  useEffect(() => setOffen(false), [pathname, search]);
+  return (
+    <Dialog open={offen} onOpenChange={setOffen}>
+      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogContent className="suchblatt" aria-describedby={undefined}>
+        <DialogTitle>Nachschlagen</DialogTitle>
+        <Nachschlagen band={band} />
+      </DialogContent>
+    </Dialog>
   );
 }

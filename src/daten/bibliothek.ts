@@ -4,6 +4,7 @@ import { gastSchluessel, liesFreigabe, type Freigabeteil } from "@/daten/bibliot
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
 import type { Art, Eintrag, Meldung } from "@/lib/bibliothekDateien";
 import { alsJson, ausJson } from "@/lib/json";
+import type { Kapiteltext } from "@/lib/bibliothekKapitel";
 import { listenspeicher } from "@/lib/listenspeicher";
 import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema, Treffer } from "@/lib/bibliothek";
 
@@ -29,6 +30,7 @@ export const bibliothekSchluessel = {
   seiten: () => ["bibliothek", "seiten"] as const,
   karten: () => ["bibliothek", "karten"] as const,
   themen: () => ["bibliothek", "themen"] as const,
+  kapitel: () => ["bibliothek", "kapitel"] as const,
   /** Eine Karte mit Text und Fundstellen. */
   karte: (id: string | undefined) => ["bibliothek", "karte", id] as const,
   quellen: () => ["bibliothek", "quellen"] as const,
@@ -165,6 +167,12 @@ export const ladeThemen = (nachreichen: Nachreichen<Thema[]>) =>
       .range(von, bis),
   ), nachreichen);
 
+/** Die ausgearbeiteten Kapitel. Entwürfe gibt die Datenbank nur Pflegenden. */
+export const ladeKapitel = (nachreichen: Nachreichen<Kapiteltext[]>) =>
+  liste("chapters", "*", () => alle<Kapiteltext>((von, bis) =>
+    supabase.from("library_chapters").select("*", { count: "exact" }).order("presentation_id").order("chapter").range(von, bis),
+  ), nachreichen);
+
 /** Eine Karte mit Text und Fundstellen. */
 export const ladeKarte = (id: string) =>
   lesen<{ karte: Karte | null; fundstellen: Fundstelle[] }>("card", async () => {
@@ -256,6 +264,7 @@ const LOESCHEN: Record<Art, (id: string) => PromiseLike<{ error: { message: stri
   bild: (id) => supabase.from("library_plates").delete().eq("id", id),
   thema: (id) => supabase.from("library_topics").delete().eq("id", id),
   karte: (id) => supabase.from("library_cards").delete().eq("id", id),
+  kapitel: (id) => supabase.from("library_chapters").delete().eq("id", id),
 };
 
 export async function loescheEintrag(art: Art, id: string): Promise<void> {

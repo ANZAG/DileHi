@@ -1,45 +1,51 @@
-import { useEffect, useMemo } from "react";
-import { Link, useLocation, useParams, useSearchParams } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { useMemo, useState } from "react";
+import { Link, useParams, useSearchParams } from "react-router-dom";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { ANSICHTEN, Belege, Bildtafeln, Offen, Quellen, useAnzahl } from "@/components/bibliothek/Ansichten";
-import { Rahmen, Text } from "@/components/bibliothek/Bausteine";
+import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { KapitelEinleitung, RollenWahl } from "@/components/bibliothek/Themen";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { Switch } from "@/components/ui/switch";
-import { useAdressenVoraus, useBibliotheksrechte, useBilder, useBildAdresse, useEntwuerfeZeigen, useGewaehlteRolle, useTafeln } from "@/hooks/useBibliothek";
 import {
-  KAPITEL_AUSRUESTUNG, KAPITEL_STATUS, darstellungsText, fuerRolle, nachGruppe, sichtbareEinleitung, themenBaum,
+  useAdressenVoraus, useBibliotheksrechte, useBilder, useBildAdresse, useEntwuerfeZeigen, useGewaehlteRolle, useKapitel, useKarten, useTafeln,
+} from "@/hooks/useBibliothek";
+import {
+  KAPITEL_AUSRUESTUNG, darstellungsText, fuerRolle, nachGruppe, sichtbareEinleitung, themenBaum,
   type Darstellung, type EinleitungsAbsatz, type Thema, type ThemaImBaum,
 } from "@/lib/bibliothek";
+import { kapitelbloecke, kapitelstellen, sichtbareKapitel, type Kapiteltext as Kapitel } from "@/lib/bibliothekKapitel";
 import { Abbildung } from "@/neu/components/bibliothek/Abbildung";
-import { aufmacher, bildstellen, useBuch, type Bildstelle, type Buchkapitel } from "@/neu/hooks/useBuch";
+import { Kapiteltext } from "@/neu/components/bibliothek/Kapiteltext";
+import { Nachschlagefenster } from "@/neu/components/bibliothek/Nachschlagen";
+import { useBreit } from "@/neu/hooks/useBereiche";
+import { aufmacher, bildstellen, useBuch, useSprungziel, type Bildstelle, type Buchkapitel } from "@/neu/hooks/useBuch";
 
 const REGAL = { label: "Wissensbibliothek", to: "/intern/bibliothek" };
 
+/** Unter dieser Nummer steht der Einstieg in den Band, vor dem ersten Kapitel. */
+const EINSTIEG = 0;
+
 /**
- * Ein Band als Buch: Titelseite, dann Kapitel für Kapitel mit seiner großen
- * Ziffer, einem Bild und den Themenseiten. Belege, Bildtafeln, Quellen und
- * Offenes sind eigene Ansichten und stehen mit ihrer Anzahl am Ende.
+ * Ein Band als Buch: Titelseite, Einstieg, Inhaltsverzeichnis, dann Kapitel für
+ * Kapitel. Wo ein Kapitel ausgearbeitet ist, steht sein Text; sonst stehen dort
+ * die kurze Einleitung und ein Bild. Belege, Bildtafeln, Quellen und Offenes
+ * sind eigene Ansichten und stehen mit ihrer Anzahl am Ende.
  *
  * Die Ansicht steht in der Adresse (`?reiter=`): „Zurück“ führt aus den
  * Belegen wieder ins Buch.
  */
 export default function BibliothekDarstellung() {
   const { darstellung: id } = useParams();
-  const { hash } = useLocation();
   const [params] = useSearchParams();
   const ansicht = ANSICHTEN.find((a) => a.id === params.get("reiter"));
   const { band, kapitel, bilder, laedt } = useBuch(id);
+  const { isLoading: texteLaden, failureCount } = useKapitel();
   const [rolle, waehlen] = useGewaehlteRolle(id);
+  const wartet = laedt || (texteLaden && failureCount === 0);
 
-  // Ein Sprung zu „#kapitel-8“ oder „#bereich-3“ kommt vor den Daten an.
-  useEffect(() => {
-    if (!hash || !band) return;
-    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
-    return () => clearTimeout(t);
-  }, [hash, band, ansicht]);
+  useSprungziel(!!band && !wartet);
 
-  if (laedt) return <Ladekreis />;
+  if (wartet) return <Ladekreis />;
   if (!band) {
     return (
       <Rahmen krumen={[REGAL]} titel="Darstellung nicht gefunden">
@@ -59,116 +65,193 @@ export default function BibliothekDarstellung() {
     );
   }
 
-  return (
-    <article>
-      <Titelseite band={band} />
-      <RollenWahl
-        darstellung={band}
-        rolle={rolle}
-        waehlen={waehlen}
-        zusatz={kapitel.some((k) => k.nr === KAPITEL_AUSRUESTUNG && k.themen.length > 0) && <a href={`#kapitel-${KAPITEL_AUSRUESTUNG}`}>Zum Kapitel</a>}
-      />
-      <Kapitelfolge band={band} kapitel={kapitel} bilder={bilder} rolle={rolle} />
-      <Weiterfuehrend id={band.id} themen={kapitel.flatMap((k) => k.themen)} />
-    </article>
-  );
+  return <Buch band={band} kapitel={kapitel} bilder={bilder} rolle={rolle} waehlen={waehlen} />;
 }
 
-function Titelseite({ band }: { band: Darstellung }) {
-  const adresse = useBildAdresse(band.image || null);
-  const { beschreibung } = useMemo(() => darstellungsText(band.body), [band.body]);
-  return (
-    <header className={`titelseite ${band.image ? "mit-bild" : ""}`}>
-      <div>
-        <h1>{band.title}</h1>
-        <p className="zeit">{[band.epoch, band.period].filter(Boolean).join(", ")}</p>
-        <Text inhalt={beschreibung} lesetext />
-      </div>
-      {band.image && (
-        // Bis das ganze Bild geladen ist, steht die Vorschau an seiner Stelle.
-        <div className="titelbild" style={adresse?.preview ? { backgroundImage: `url("${adresse.preview}")` } : undefined}>
-          {adresse && <img src={adresse.full} alt="" decoding="async" />}
-        </div>
-      )}
-    </header>
-  );
-}
-
-function Kapitelfolge({ band, kapitel, bilder, rolle }: {
-  band: Darstellung;
-  kapitel: Buchkapitel[];
-  bilder: Map<number, Bildstelle>;
+interface Rollenstand {
   rolle: string | null;
-}) {
+  waehlen: (rolle: string | null) => void;
+}
+
+function Buch({ band, kapitel, bilder, ...rollen }: Rollenstand & { band: Darstellung; kapitel: Buchkapitel[]; bilder: Map<number, Bildstelle> }) {
   const { pflegen } = useBibliotheksrechte();
+  const { data: alleTexte = [] } = useKapitel();
   const [entwuerfe, entwuerfeSetzen] = useEntwuerfeZeigen();
-  const { einleitungen } = useMemo(() => darstellungsText(band.body), [band.body]);
+  const { beschreibung, einleitungen } = useMemo(() => darstellungsText(band.body), [band.body]);
+  const texte = useMemo(() => sichtbareKapitel(alleTexte, band.id, entwuerfe), [alleTexte, band.id, entwuerfe]);
+  const einstieg = texte.get(EINSTIEG);
+  const [vorspann, ...mehr] = (beschreibung ?? "").trim().split(/\n\s*\n/);
   const { data: tafeln } = useTafeln();
   const { data: verzeichnis } = useBilder();
   useAdressenVoraus(useMemo(
     () => (tafeln && verzeichnis ? aufmacher(kapitel.flatMap((k) => k.themen), tafeln, verzeichnis) : []),
     [kapitel, tafeln, verzeichnis],
   ));
+  const mitEntwuerfen = pflegen && (einleitungen.size > 0 || alleTexte.some((k) => k.presentation_id === band.id && k.status === "draft"));
   return (
-    <>
-      {pflegen && einleitungen.size > 0 && (
+    <article className="aufgeschlagen">
+      <Titelseite band={band} vorspann={vorspann} anfang={einstieg || mehr.length ? "einstieg" : `kapitel-${kapitel[0]?.nr}`} />
+      {mitEntwuerfen && (
         <label className="entwuerfe">
           <Switch checked={entwuerfe} onCheckedChange={entwuerfeSetzen} />
-          Entwürfe zeigen: Einleitungen von Kapiteln, die noch nicht bereit sind
+          Entwürfe zeigen. Texte, die noch niemand freigegeben hat, sehen nur Pflegende.
         </label>
       )}
-      <ol className="kapitelfolge">
-        {kapitel.map((k) => (
-          <Kapitel
-            key={k.nr}
-            kapitel={k}
-            bild={bilder.get(k.nr)}
-            rolle={k.nr === KAPITEL_AUSRUESTUNG ? rolle : null}
-            einleitung={sichtbareEinleitung(einleitungen.get(k.nr), k.status, { entwuerfe, pflegen })}
-            mitStand={pflegen}
-          />
-        ))}
-      </ol>
-    </>
+      {(einstieg || mehr.length > 0) && (
+        <section id="einstieg" className="einstieg">
+          {einstieg && <><Entwurfsmarke text={einstieg} /><Kapiteltext kapitel={einstieg} /></>}
+          {mehr.length > 0 && <div className="absatz beschreibung"><Text inhalt={mehr.join("\n\n")} lesetext /></div>}
+        </section>
+      )}
+      <Verzeichnis kapitel={kapitel} texte={texte} />
+      {kapitel.map((k) => (
+        <Kapitelseite
+          key={k.nr}
+          band={band}
+          kapitel={k}
+          text={texte.get(k.nr)}
+          bild={bilder.get(k.nr)}
+          einleitung={sichtbareEinleitung(einleitungen.get(k.nr), k.status, { entwuerfe, pflegen })}
+          {...rollen}
+        />
+      ))}
+      <Weiterfuehrend id={band.id} themen={kapitel.flatMap((k) => k.themen)} />
+    </article>
   );
 }
 
-/**
- * Ein Kapitel: links die Ziffer, daneben Titel, Text und Themenseiten, rechts
- * ein Bild. Ohne Bild rücken die Themenseiten an dessen Stelle.
- */
-function Kapitel({ kapitel: k, bild, rolle, einleitung, mitStand }: {
-  kapitel: Buchkapitel;
-  bild: Bildstelle | undefined;
-  /** Die gewählte Rolle, wenn sie in diesem Kapitel zählt. */
-  rolle: string | null;
-  einleitung: EinleitungsAbsatz[];
-  /** Den Arbeitsstand zeigen, nur für Pflegende. */
-  mitStand: boolean;
-}) {
-  const baum = themenBaum(k.themen, k.nr);
-  const sichtbar = baum.filter((b) => fuerRolle(b.thema.roles, rolle));
-  const stand = mitStand && k.status ? KAPITEL_STATUS[k.status] : null;
+/** Ein Titel, der nicht mitten in „Pionier-Bataillon“ umbricht. Sehr lange Wörter dürfen es, sonst ragten sie am Handy hinaus. */
+const Titel = ({ text }: { text: string }) => (
+  <>{text.replace(/\b(Nr\.) /g, "$1\u00a0").split(/(\S+-\S+)/).map((teil, i) => (i % 2 && teil.length <= 18 ? <span key={i} className="ganz">{teil}</span> : teil))}</>
+);
+
+/** Titel, ein Satz dazu, zwei Wege hinein und das Bild des Bandes. */
+function Titelseite({ band, vorspann, anfang }: { band: Darstellung; vorspann: string; anfang: string }) {
+  const adresse = useBildAdresse(band.image || null);
+  const bild = adresse?.preview ?? adresse?.full;
+  const breit = useBreit();
   return (
-    <li id={`kapitel-${k.nr}`} className={`kapitel ${bild ? "mit-bild" : ""}`}>
-      <span className="ziffer" aria-hidden>{k.nr}</span>
-      <div className="kapiteltext">
-        <h2><span className="sr-only">Kapitel {k.nr}: </span>{k.titel}</h2>
-        {k.text && <p className="satz">{k.text}</p>}
-        {stand && <p className="stand">{stand}</p>}
-        {einleitung.length > 0 && <KapitelEinleitung absaetze={einleitung} />}
+    <header className={`titelseite ${band.image ? "mit-bild" : ""}`}>
+      <div>
+        <h1><Titel text={band.title} /></h1>
+        <p className="zeit">{[band.epoch, band.period].filter(Boolean).join(", ")}</p>
+        <Text inhalt={vorspann} lesetext />
+        <div className="tueren">
+          <Link to={{ hash: anfang }}><b>Ich fange neu an</b><small>Lesen, Bilder ansehen, Kapitel für Kapitel</small><ArrowRight aria-hidden strokeWidth={1.7} /></Link>
+          <Nachschlagefenster band={band.id}>
+            <button type="button"><b>Ich suche eine Quelle</b><small>Frage eingeben, Antwort mit Fundstelle</small><ArrowRight aria-hidden strokeWidth={1.7} /></button>
+          </Nachschlagefenster>
+        </div>
       </div>
-      {bild && <Abbildung stelle={bild} />}
-      <div className="themen">
-        {nachGruppe(sichtbar).map((g) => (
-          <div key={g.gruppe ?? ""}>
-            {g.gruppe && <h3>{g.gruppe}</h3>}
-            <Themenliste knoten={g.knoten} rolle={rolle} />
-          </div>
+      {band.image && (
+        <div className="titelbild">
+          {/* Die Vorschau ist sofort da; die große Fassung legt sich darüber, wo der Platz sie braucht. */}
+          {bild && <img src={bild} alt="" decoding="async" />}
+          {breit && adresse?.full && adresse.full !== bild && <img src={adresse.full} alt="" decoding="async" />}
+        </div>
+      )}
+    </header>
+  );
+}
+
+const Entwurfsmarke = ({ text }: { text: Kapitel }) =>
+  text.status === "draft" ? <p className="entwurfsmarke">Entwurf, nur für Pflegende sichtbar</p> : null;
+
+/** Die Überschriften eines ausgearbeiteten Kapitels als Sprungziele. */
+function Stellen({ text }: { text: Kapitel | undefined }) {
+  const stellen = useMemo(() => kapitelstellen(kapitelbloecke(text?.body)), [text]);
+  if (!text || !stellen.length) return null;
+  return (
+    <ul className="stellen">
+      {stellen.map((s) => <li key={s.anker}><Link to={{ hash: `kapitel-${text.chapter}-${s.anker}` }}>{s.titel}</Link></li>)}
+    </ul>
+  );
+}
+
+function Verzeichnis({ kapitel, texte }: { kapitel: Buchkapitel[]; texte: Map<number, Kapitel> }) {
+  return (
+    <nav className="verzeichnis" aria-labelledby="verzeichnis">
+      <h2 id="verzeichnis">Inhalt</h2>
+      <ol>
+        {kapitel.map((k) => (
+          <li key={k.nr}>
+            <Link to={{ hash: `kapitel-${k.nr}` }}><i>{k.nr}</i><b>{k.titel}</b>{k.text && <small>{k.text}</small>}</Link>
+            <Stellen text={texte.get(k.nr)} />
+          </li>
         ))}
-        {baum.length > 0 && !sichtbar.length && <p className="leise">Für diese Rolle keine Seite.</p>}
-      </div>
-    </li>
+      </ol>
+    </nav>
+  );
+}
+
+function Kapitelseite({ band, kapitel: k, text, bild, einleitung, rolle, waehlen }: Rollenstand & {
+  band: Darstellung;
+  kapitel: Buchkapitel;
+  text: Kapitel | undefined;
+  bild: Bildstelle | undefined;
+  /** Der kurze Text, solange das Kapitel nicht ausgearbeitet ist. */
+  einleitung: EinleitungsAbsatz[];
+}) {
+  const mitRolle = k.nr === KAPITEL_AUSRUESTUNG;
+  return (
+    <section id={`kapitel-${k.nr}`} className="kapitel">
+      <header className="anfang">
+        <b aria-hidden>{k.nr}</b>
+        <div>
+          <h2><span className="sr-only">Kapitel {k.nr}: </span>{k.titel}</h2>
+          {k.text && <p>{k.text}</p>}
+          {text && <Entwurfsmarke text={text} />}
+          <Stellen text={text} />
+        </div>
+      </header>
+      {text ? <Kapiteltext kapitel={text} /> : (einleitung.length > 0 || bild) && (
+        <div className={`kurzfassung ${bild ? "mit-bild" : ""}`}>
+          <div>{einleitung.length > 0 && <KapitelEinleitung absaetze={einleitung} />}</div>
+          {bild && <Abbildung stelle={bild} />}
+        </div>
+      )}
+      <footer className="nachlesen">
+        {mitRolle && k.themen.length > 0 && <RollenWahl darstellung={band} rolle={rolle} waehlen={waehlen} />}
+        <Themenseiten kapitel={k} rolle={mitRolle ? rolle : null} />
+        <Kapitelkarten band={band.id} themen={k.themen} />
+      </footer>
+    </section>
+  );
+}
+
+function Themenseiten({ kapitel, rolle }: { kapitel: Buchkapitel; rolle: string | null }) {
+  const baum = themenBaum(kapitel.themen, kapitel.nr);
+  const sichtbar = baum.filter((b) => fuerRolle(b.thema.roles, rolle));
+  if (!baum.length) return null;
+  return (
+    <div className="themen">
+      <h3>Themenseiten</h3>
+      {nachGruppe(sichtbar).map((g) => (
+        <div key={g.gruppe ?? ""}>
+          {g.gruppe && <h4>{g.gruppe}</h4>}
+          <Themenliste knoten={g.knoten} rolle={rolle} />
+        </div>
+      ))}
+      {!sichtbar.length && <p className="leise">Für diese Rolle keine Seite.</p>}
+    </div>
+  );
+}
+
+/** Alle Belege der Themenseiten eines Kapitels, zugeklappt. */
+function Kapitelkarten({ band, themen }: { band: string; themen: Thema[] }) {
+  const { data: karten = [] } = useKarten(band);
+  const [offen, setOffen] = useState(false);
+  const eigene = useMemo(() => {
+    const seiten = new Set(themen.map((t) => t.id));
+    const genannt = new Set(themen.flatMap((t) => t.cards));
+    return karten.filter((k) => genannt.has(k.id) || k.topics.some((t) => seiten.has(t)));
+  }, [karten, themen]);
+  if (!eigene.length) return null;
+  return (
+    <details className="nachweise" onToggle={(e) => setOffen(e.currentTarget.open)}>
+      <summary>{eigene.length === 1 ? "Die Karte zu diesem Kapitel" : `Alle ${eigene.length} Karten zu diesem Kapitel`}<ChevronDown aria-hidden strokeWidth={1.7} /></summary>
+      {offen && <ul className="kartenliste">{eigene.map((k) => <KartenZeile key={k.id} karte={k} />)}</ul>}
+    </details>
   );
 }
 
@@ -220,7 +303,7 @@ function Tafelwand({ band }: { band: Darstellung }) {
     <>
       <div className="tafelwand">{mitBild.map((b) => <Abbildung key={b.tafel.id} stelle={b} />)}</div>
       {bilder && ohne.length > 0 && (
-        <ul className="zeilen">
+        <ul className="tafelzeilen">
           {ohne.map((t) => <li key={t.id}><Link to={`/intern/bibliothek/tafel/${t.id}`}><span>{t.title}</span><small>{t.id}</small></Link></li>)}
         </ul>
       )}

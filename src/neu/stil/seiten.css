@@ -381,19 +381,19 @@
 .verw.seite .flaeche .mb-6:has(>div>h1){padding:0;border:0;box-shadow:none;background:none}
 .verw.seite .flaeche .mb-6:has(>div>h1)>div{padding:0 0 12px}
 .verw.seite .flaeche .mb-6>div>h1{font:400 clamp(34px,3.6vw,48px)/1.13 Coelacanth,serif!important;letter-spacing:-.02em;font-feature-settings:"lnum","salt"!important}
-.verw.seite .inhalt [role=tablist]:where(:not(.profil-register)){display:inline-grid;grid-auto-flow:column;max-width:100%;padding:4px;border:0;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink)}
-.verw.seite .inhalt [role=tablist]:where(:not(.profil-register))>*{margin:0;min-height:40px;padding:0 18px;border:0;border-radius:99px;font-size:16px;font-weight:500;color:var(--ink)}
-.verw.seite .inhalt [role=tablist]:where(:not(.profil-register))>[aria-selected=true]{background:var(--ink);color:#fff;font-weight:600}
-.verw.seite .inhalt [role=tablist]:where(:not(.profil-register))>[aria-selected=true] span{color:var(--ink)}
-.verw.seite .inhalt [role=tablist]:where(:not(.profil-register)) svg{display:none}
+.verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter)){display:inline-grid;grid-auto-flow:column;max-width:100%;padding:4px;border:0;border-radius:99px;box-shadow:inset 0 0 0 1.5px var(--ink)}
+.verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter))>*{margin:0;min-height:40px;padding:0 18px;border:0;border-radius:99px;font-size:16px;font-weight:500;color:var(--ink)}
+.verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter))>[aria-selected=true]{background:var(--ink);color:#fff;font-weight:600}
+.verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter))>[aria-selected=true] span{color:var(--ink)}
+.verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter)) svg{display:none}
 .verw .flaeche .text-2xl.tabular-nums{font:400 40px/1.1 Coelacanth,serif;font-feature-settings:"lnum","salt"}
 .verw .flaeche .text-2xl.tabular-nums span{font:400 16px/1 "Instrument Sans",sans-serif}
 [role=region] li[data-state].rounded-md.border{border:0;border-radius:24px;background:#fff;box-shadow:0 18px 50px -14px rgba(20,16,8,.35)}
 @media (max-width:619px){
   .seite .gespraech article>div>.h-7{padding:0 8px}
   .seite .gespraech article>div>.h-7 svg{display:none}
-  .verw.seite .inhalt [role=tablist]:where(:not(.profil-register)){display:grid;border-radius:30px}
-  .verw.seite .inhalt [role=tablist]:where(:not(.profil-register))>*{min-height:46px;padding:3px 4px;font-size:14px;line-height:1.15;letter-spacing:-.02em;white-space:normal;flex-wrap:wrap;justify-content:center;gap:0 4px;border-radius:26px}
+  .verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter)){display:grid;border-radius:30px}
+  .verw.seite .inhalt [role=tablist]:where(:not(.profil-register,.reiter))>*{min-height:46px;padding:3px 4px;font-size:14px;line-height:1.15;letter-spacing:-.02em;white-space:normal;flex-wrap:wrap;justify-content:center;gap:0 4px;border-radius:26px}
 }
 
 /* Die Bände laufen über die ganze Breite. Das Menü scrollt dort mit weg, oben bleibt nur die Leiste des Bandes. */

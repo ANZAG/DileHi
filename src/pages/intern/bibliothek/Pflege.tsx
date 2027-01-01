@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useWachBleiben } from "@/components/scan/useWachBleiben";
 import { Rahmen, StatusAbzeichen } from "@/components/bibliothek/Bausteine";
 import {
-  useBibliotheksrechte, useBilder, useDarstellungen, useKarten, useQuellen, useSeiten, useTafeln, useThemen,
+  useBibliotheksrechte, useBilder, useDarstellungen, useKapitel, useKarten, useQuellen, useSeiten, useTafeln, useThemen,
   useVerweise,
 } from "@/hooks/useBibliothek";
 import {
@@ -30,7 +30,7 @@ import { zeitpunktDe } from "@/lib/datum";
 
 const ART_LABEL: Record<Art, string> = {
   darstellung: "Darstellungen", seite: "Seiten", quelle: "Quellen", bild: "Bildtafeln", thema: "Themenseiten",
-  karte: "Karten",
+  karte: "Karten", kapitel: "Kapitel",
 };
 
 interface Ergebnis {
@@ -73,6 +73,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
   const { data: darstellungen = [] } = useDarstellungen();
   const { data: seiten = [] } = useSeiten();
   const { data: themen = [] } = useThemen();
+  const { data: kapitel = [] } = useKapitel();
   const { data: verweise = [] } = useVerweise();
   const { data: bilder = new Map<string, Bild>() } = useBilder();
   const { data: verlauf = [] } = useQuery({
@@ -156,6 +157,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
         bild: tafeln.map((t) => t.id),
         thema: themen.map((t) => t.id),
         karte: karten.map((k) => k.id),
+        kapitel: kapitel.map((k) => k.id),
       });
 
       setErgebnis({ gefunden, eingespielt, bilder: verzeichnet, bilderEntfernt: weg.length, fehler, hinweise, veraltet });

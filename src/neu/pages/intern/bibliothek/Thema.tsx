@@ -12,7 +12,7 @@ import {
 } from "@/lib/bibliothek";
 import { datumDe } from "@/lib/datum";
 import { Abbildung } from "@/neu/components/bibliothek/Abbildung";
-import { bildstellen, tafelnVon, useBuch, useLesezeichen } from "@/neu/hooks/useBuch";
+import { bildstellen, tafelnVon, useBuch, useLesezeichen, useSprungziel } from "@/neu/hooks/useBuch";
 
 const REGAL = { label: "Wissensbibliothek", to: "/intern/bibliothek" };
 
@@ -45,12 +45,7 @@ export default function BibliothekThema() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gelesen]);
 
-  // Ein Sprung zu „#offen“ (von der Startseite) kommt vor den Daten an.
-  useEffect(() => {
-    if (!hash || !gelesen) return;
-    const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
-    return () => clearTimeout(t);
-  }, [hash, gelesen]);
+  useSprungziel(!!gelesen);
 
   const stufeVon = useMemo(() => {
     const stufen = new Map(karten.map((k) => [k.id, k.grade]));
@@ -208,7 +203,7 @@ function Nachweise({ genannt, zeigend, fehlend, tafeln, offen }: {
       {tafeln.length > 0 && (
         <>
           <h3>Bildtafeln</h3>
-          <ul className="zeilen">
+          <ul className="tafelzeilen">
             {tafeln.map((t) => (
               <li key={t.id}><Link to={`/intern/bibliothek/tafel/${t.id}`}><span>{t.title}</span><small>{[datierungText(t), t.id].filter(Boolean).join(", ")}</small></Link></li>
             ))}

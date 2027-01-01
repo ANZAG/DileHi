@@ -5,7 +5,19 @@ import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useBibliotheksrechte, useThemen } from "@/hooks/useBibliothek";
 import { useBuch, type Buchkapitel } from "@/neu/hooks/useBuch";
-import { Nachschlagen } from "./Nachschlagen";
+import { Nachschlagefenster } from "./Nachschlagen";
+
+/** Die festen Kapitel in einem Wort, damit alle zehn nebeneinander in die Leiste passen. */
+const KURZ: Record<string, string> = {
+  "Weg in die Rolle": "Weg",
+  "Rollen und Ränge": "Rollen",
+  "Kleidung und Ausrüstung": "Ausrüstung",
+  "Dienst und Alltag": "Dienst",
+};
+/** Länger darf ein Kapitelname in der Leiste nicht sein. */
+const LEISTENBREITE = 92;
+
+const kurzname = (titel: string) => KURZ[titel] ?? titel;
 
 /** Das Kapitel, das auf der Seite des Bandes gerade oben steht. */
 function useSichtbaresKapitel(kapitel: Buchkapitel[], an: boolean): number | null {
@@ -28,7 +40,7 @@ function useSichtbaresKapitel(kapitel: Buchkapitel[], an: boolean): number | nul
 
 /**
  * Die schwebende Leiste eines Bandes: zurück ins Regal, das
- * Inhaltsverzeichnis, die Kapitel als Zahlen und das Nachschlagen. Sie steht
+ * Inhaltsverzeichnis, die Kapitel und das Nachschlagen. Sie steht
  * auf jeder Seite des Bandes, auch bei Karten und Bildtafeln.
  */
 export function Buchleiste({ id }: { id: string }) {
@@ -39,13 +51,15 @@ export function Buchleiste({ id }: { id: string }) {
   const aufgeschlagen = pathname === `/intern/bibliothek/${id}` && !search.includes("reiter=");
   const gelesen = useSichtbaresKapitel(kapitel, aufgeschlagen);
   const [inhalt, setInhalt] = useState(false);
-  const [suche, setSuche] = useState(false);
 
-  useEffect(() => { setInhalt(false); setSuche(false); }, [pathname, search]);
+  useEffect(() => { setInhalt(false); }, [pathname, search]);
 
   if (!band) return null;
   const thema = pathname.includes("/thema/") ? themen.find((t) => t.id === pathname.split("/").pop()) : undefined;
   const aktiv = thema?.chapter ?? gelesen;
+  const offenesKapitel = kapitel.find((k) => k.nr === aktiv);
+  // Eigene Kapitelnamen eines Bandes können zu lang sein; dann tragen die Zahlen die Leiste.
+  const mitNamen = kapitel.reduce((n, k) => n + kurzname(k.titel).length, 0) <= LEISTENBREITE;
   const ziel = (nr: number) => `/intern/bibliothek/${id}#kapitel-${nr}`;
 
   return (
@@ -54,7 +68,9 @@ export function Buchleiste({ id }: { id: string }) {
       <Dialog open={inhalt} onOpenChange={setInhalt}>
         <DialogTrigger asChild>
           <button type="button" className="inhaltsknopf">
-            <Menu aria-hidden strokeWidth={1.7} /> Inhalt
+            <Menu aria-hidden strokeWidth={1.7} />
+            <span className="wort">Inhalt</span>
+            {offenesKapitel && <span className="hier"><i>{offenesKapitel.nr}</i> {kurzname(offenesKapitel.titel)}</span>}
           </button>
         </DialogTrigger>
         <DialogContent className="inhaltsblatt" aria-describedby={undefined}>
@@ -75,23 +91,17 @@ export function Buchleiste({ id }: { id: string }) {
           </ol>
         </DialogContent>
       </Dialog>
-      <nav aria-label="Kapitel">
+      <nav aria-label="Kapitel" className={mitNamen ? "namen" : ""}>
         {kapitel.map((k) => (
-          <Link key={k.nr} to={ziel(k.nr)} aria-label={`Kapitel ${k.nr}: ${k.titel}`} data-name={k.titel} aria-current={k.nr === aktiv ? "true" : undefined}>
-            {k.nr}{k.nr === aktiv && <span>{k.titel}</span>}
+          <Link key={k.nr} to={ziel(k.nr)} aria-label={`Kapitel ${k.nr}: ${k.titel}`} aria-current={k.nr === aktiv ? "true" : undefined}>
+            {mitNamen ? kurzname(k.titel) : k.nr}{!mitNamen && k.nr === aktiv && <span>{k.titel}</span>}
           </Link>
         ))}
       </nav>
       {pflegen && <TeilenKnopf darstellung={id} />}
-      <Dialog open={suche} onOpenChange={setSuche}>
-        <DialogTrigger asChild>
-          <button type="button" className="nachschlagen" aria-label="Nachschlagen"><Search aria-hidden strokeWidth={1.7} /><span>Nachschlagen</span></button>
-        </DialogTrigger>
-        <DialogContent className="suchblatt" aria-describedby={undefined}>
-          <DialogTitle>Nachschlagen</DialogTitle>
-          <Nachschlagen band={id} />
-        </DialogContent>
-      </Dialog>
+      <Nachschlagefenster band={id}>
+        <button type="button" className="nachschlagen" aria-label="Nachschlagen"><Search aria-hidden strokeWidth={1.7} /><span>Nachschlagen</span></button>
+      </Nachschlagefenster>
     </div>
   );
 }

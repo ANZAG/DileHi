@@ -1,5 +1,6 @@
 import { parse as yamlLesen } from "yaml";
 import { KERNSATZ_HINWEIS, abschnitt, abschnitte, darstellungsText, hintergrundOhneBeleg, kennungenImText } from "@/lib/bibliothek";
+import { genannteBilder, kapitelKennungen, kapitelMaengel, kapitelbloecke, type Kapiteltext } from "@/lib/bibliothekKapitel";
 import { rechnerAbtrennen } from "@/lib/laengenmasse";
 import { rechnerLesen } from "@/lib/laengenmasseLesen";
 
@@ -11,14 +12,14 @@ import { rechnerLesen } from "@/lib/laengenmasseLesen";
  * Abschnitt 3 und 4.
  */
 
-export type Art = "darstellung" | "seite" | "quelle" | "bild" | "thema" | "karte";
+export type Art = "darstellung" | "seite" | "quelle" | "bild" | "thema" | "karte" | "kapitel";
 
 /**
  * Reihenfolge beim Einspielen: Karten verweisen auf Quellen, Tafeln und
  * Darstellungen, Themenseiten auf die Darstellung. Gegenseitige Verweise von
  * Karten und Themenseiten prüft erst die Warnliste.
  */
-export const REIHENFOLGE: Art[] = ["darstellung", "seite", "quelle", "bild", "thema", "karte"];
+export const REIHENFOLGE: Art[] = ["darstellung", "seite", "quelle", "bild", "thema", "karte", "kapitel"];
 
 /** Ordner mit Entwürfen von Themenseiten; nur auf ausdrücklichen Wunsch eingelesen. */
 export const ENTWURFSORDNER = "_themen_entwurf";
@@ -53,10 +54,10 @@ export function artVon(pfad: string): Art | null {
   const teile = pfad.replace(/\\/g, "/").split("/").filter(Boolean);
   if (!teile.length || !/\.md$/i.test(teile[teile.length - 1])) return null;
   const ordner = teile.slice(0, -1);
-  const i = ordner.findIndex((o) => ["darstellungen", "seiten", "quellen", "karten", "bilder", "themen"].includes(o));
+  const i = ordner.findIndex((o) => ["darstellungen", "seiten", "quellen", "karten", "bilder", "themen", "kapitel"].includes(o));
   if (i < 0 || ordner.slice(i).some((o) => o.startsWith("_"))) return null;
   return ({
-    darstellungen: "darstellung", seiten: "seite", quellen: "quelle", karten: "karte", bilder: "bild", themen: "thema",
+    darstellungen: "darstellung", seiten: "seite", quellen: "quelle", karten: "karte", bilder: "bild", themen: "thema", kapitel: "kapitel",
   } as const)[ordner[i] as "darstellungen"];
 }
 
@@ -364,6 +365,18 @@ export function warnungen(eintraege: Eintrag[], bestand: Bestand): Meldung[] {
         genannteModelle.add(pfad);
         if (imOrdner && !imOrdner.has(pfad)) melden(e, `modelle: ${pfad} liegt nicht im Ordner bilder/.`);
       }
+    } else if (e.art === "kapitel") {
+      const data = e.daten as Kapiteltext["data"];
+      const bloecke = kapitelbloecke(e.text);
+      const genannt = genannteBilder(bloecke, data);
+      genannt.pfade.filter(istModell).forEach((pfad) => genannteModelle.add(pfad));
+      const weg = genannt.pfade.filter((p) => (istModell(p) ? imOrdner && !imOrdner.has(p) : bilder && !bilder.has(p)));
+      if (weg.length) melden(e, `${weg.join(", ")}: liegt nicht im Ordner bilder/.`);
+      kapitelMaengel(bloecke, data).forEach((m) => melden(e, m));
+      const funde = kapitelKennungen(e.text, { figur: data.figur, auslage: data.auslage, liste: data.liste });
+      fehlend("Karte", "Text", funde.karte, karten, e);
+      fehlend("Tafel", "Text", funde.tafel, tafeln, e);
+      fehlend("Themenseite", "Text", funde.thema, themen, e);
     }
   }
   // Ein Hinweis je Ordner: Ein neuer Band bringt schnell hundert Modelle mit,

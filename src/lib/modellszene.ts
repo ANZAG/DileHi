@@ -32,7 +32,7 @@ const KAMERALICHT = 1.3;
  * Ein Modell muss alles in seiner Datei tragen. Verweist es auf eine Adresse,
  * wird sie nicht geladen: Sonst erführe ein fremder Server, wer hier liest.
  */
-function nurEingebettetes(): LoadingManager {
+export function nurEingebettetes(): LoadingManager {
   const lader = new LoadingManager();
   lader.setURLModifier((adresse) => {
     if (!/^(blob|data):/.test(adresse)) throw new Error(`Das Modell verweist auf eine fremde Datei: ${adresse}`);
@@ -41,7 +41,8 @@ function nurEingebettetes(): LoadingManager {
   return lader;
 }
 
-function freigeben(objekt: Object3D) {
+/** Gibt Formen, Texturen und Materialien eines Objekts und seiner Teile frei. */
+export function freigeben(objekt: Object3D) {
   objekt.traverse((teil) => {
     if (!(teil instanceof Mesh)) return;
     teil.geometry.dispose();
