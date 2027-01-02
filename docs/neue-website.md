@@ -22,7 +22,7 @@ Knopf, zurück ebenso.
 - **Zur bisherigen Website zurück** stellt den alten Stand wieder her, mit allen
   Texten und Übersetzungen.
 
-Freischalten und zurückschalten verlangt das Recht „Seiten gestalten“.
+Freischalten und zurückschalten verlangt das Recht „Seitenaufbau und Menü ändern“.
 
 ## Für alle, die eine Installation betreuen
 
