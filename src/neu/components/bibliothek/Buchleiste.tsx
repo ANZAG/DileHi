@@ -45,6 +45,9 @@ function useSichtbaresKapitel(kapitel: Buchkapitel[], an: boolean): number | nul
   return nr;
 }
 
+/** So fein rückt die Lesestandslinie vor; die Leiste ist auf dem Handy schmaler als so viele Bildpunkte. */
+const STRICHE = 400;
+
 /** Zieht auf der Seite des Bandes die Linie mit, die zeigt, wie viel davon schon gelesen ist. */
 function useFortschritt(kapitel: Buchkapitel[], an: boolean) {
   const leiste = useRef<HTMLDivElement>(null);
@@ -54,6 +57,7 @@ function useFortschritt(kapitel: Buchkapitel[], an: boolean) {
       return;
     }
     let geplant = 0;
+    let gezogen = "";
     const messen = () => {
       geplant = 0;
       const linie = innerHeight / 2;
@@ -61,7 +65,11 @@ function useFortschritt(kapitel: Buchkapitel[], an: boolean) {
       const n = oben.filter((y) => y < linie).length;
       const ende = oben[n] ?? document.querySelector(".aufgeschlagen")?.getBoundingClientRect().bottom ?? linie;
       const imKapitel = n ? Math.min(1, (linie - oben[n - 1]) / (ende - oben[n - 1])) : 0;
-      leiste.current?.style.setProperty("--fort", String(n ? (n - 1 + imKapitel) / kapitel.length : 0));
+      const fort = String(Math.round((n ? (n - 1 + imKapitel) / kapitel.length : 0) * STRICHE) / STRICHE);
+      // Jede Änderung lässt den Browser die Leiste samt Milchglas neu rechnen; beim feinen Rollen wäre das in jedem Bild.
+      if (fort === gezogen) return;
+      gezogen = fort;
+      leiste.current?.style.setProperty("--fort", fort);
     };
     const planen = () => { geplant ||= requestAnimationFrame(messen); };
     messen();

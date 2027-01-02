@@ -6,7 +6,7 @@ body:has(.oeffentlich){background:#fff}
   --schrift-ueberschrift:Coelacanth;--schrift-text:"Instrument Sans";
   --background:0 0% 100%;--foreground:0 0% 7%;--card:0 0% 100%;--card-foreground:0 0% 7%;
   --muted:45 17% 95%;--muted-foreground:40 2% 38%;--border:42 16% 88%;--input:42 16% 88%;--primary-text:0 0% 7%;
-  display:flex;flex-direction:column;min-height:100vh;background:#fff;color:#121212;color-scheme:light;
+  display:flex;flex-direction:column;min-height:100svh;background:#fff;color:#121212;color-scheme:light;
   font-family:"Instrument Sans",system-ui,sans-serif
 }
 .oeffentlich>main{flex:1;outline:none}

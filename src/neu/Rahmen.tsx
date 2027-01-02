@@ -41,7 +41,8 @@ export default function Rahmen({ children }: { children: ReactNode }) {
 
   return (
     <div
-      className="min-h-screen flex flex-col bg-background"
+      // Die kleinste Fensterhöhe: Mit `100vh` ließe sich auf dem iPhone auch eine fast leere Seite um die Höhe der Adressleiste rollen.
+      className="min-h-svh flex flex-col bg-background"
       data-bereich={bereich}
       // Der Hinweis auf die Testansicht steht über der schwebenden Leiste.
       style={impersonatingRole ? ({ "--menue-ab": "44px" } as CSSProperties) : undefined}

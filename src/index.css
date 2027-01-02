@@ -124,6 +124,18 @@
 }
 
 @layer base {
+  /*
+   * Safari ab Version 27 hält beim Scrollen ein Element als Anker fest und folgt
+   * ihm auch, wenn es nur animiert ist: Die Seite springt dann unter dem Finger.
+   * Andere Browser wählen den Anker richtig; die Abfrage trifft nur Safari und
+   * alle Browser auf dem iPhone.
+   */
+  @supports (font: -apple-system-body) {
+    html {
+      overflow-anchor: none;
+    }
+  }
+
   * {
     @apply border-border;
   }
