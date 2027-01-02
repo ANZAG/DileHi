@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactElement } from "react";
 import { Share2 } from "lucide-react";
 import KopierKnopf from "@/components/KopierKnopf";
 import LinkWithQr from "@/components/evaluation/LinkWithQr";
@@ -37,13 +37,14 @@ const gueltigkeit = (link: Freigabelink) =>
  * Knopf und Fenster zum Teilen der Bibliothek mit Leuten ohne Konto.
  *
  * @param darstellung Die Darstellung, auf deren Seite der Knopf steht; sie ist vorausgewählt.
+ * @param ausloeser   Eigener Knopf, der das Fenster öffnet; ohne Angabe ein umrandeter mit Wort.
  */
-export function TeilenKnopf({ darstellung }: { darstellung?: string }) {
+export function TeilenKnopf({ darstellung, ausloeser }: { darstellung?: string; ausloeser?: ReactElement }) {
   const [offen, setOffen] = useState(false);
   return (
     <Dialog open={offen} onOpenChange={setOffen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline"><Share2 size={15} className="mr-1" aria-hidden /> Teilen</Button>
+        {ausloeser ?? <Button size="sm" variant="outline"><Share2 size={15} className="mr-1" aria-hidden /> Teilen</Button>}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>

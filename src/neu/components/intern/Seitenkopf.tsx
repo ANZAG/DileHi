@@ -3,6 +3,7 @@ import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import { TourKnopf } from "@/components/onboarding/NeuHier";
 import { FehlendesRecht } from "@/components/intern/FehlendesRecht";
 import { MehrMenue, type Seitenaktion } from "@/neu/components/intern/MehrMenue";
+import { Rundknopf } from "@/neu/components/intern/Rundknopf";
 import { pfadZu, type Krume } from "@/lib/seitenpfad";
 
 export type { Krume, Seitenaktion };
@@ -83,5 +84,5 @@ function Symbolknopf({ label, icon: Bild = MoreHorizontal, to, datei, onSelect, 
   const bild = <Bild aria-hidden strokeWidth={1.7} />;
   if (datei) return <a href={datei.href} download={datei.name} {...teil}>{bild}</a>;
   if (to && !disabled) return <Link to={to} {...teil}>{bild}</Link>;
-  return <button type="button" disabled={disabled} onClick={onSelect} {...teil}>{bild}</button>;
+  return <Rundknopf name={label} icon={Bild} data-tour={tour} disabled={disabled} onClick={onSelect} />;
 }

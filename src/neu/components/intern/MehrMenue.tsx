@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { MoreHorizontal, type LucideIcon } from "lucide-react";
+import { Rundknopf } from "@/neu/components/intern/Rundknopf";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 /** Eine Handlung im „Mehr“-Menü des Seitenkopfs. */
@@ -28,7 +29,7 @@ export function MehrMenue({ aktionen, name = "Mehr" }: { aktionen: Seitenaktion[
   return (
     <Popover open={offen} onOpenChange={setOffen}>
       <PopoverTrigger asChild>
-        <button type="button" className="rund mehr" data-name="Mehr" aria-label={name} data-tour={aktionen.find((a) => a.tour)?.tour}><MoreHorizontal aria-hidden strokeWidth={1.7} /></button>
+        <Rundknopf name="Mehr" icon={MoreHorizontal} className="mehr" aria-label={name} data-tour={aktionen.find((a) => a.tour)?.tour} />
       </PopoverTrigger>
       <PopoverContent align="end" className="mehr-menue w-64 p-2">
         <ul>

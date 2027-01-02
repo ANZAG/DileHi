@@ -1,6 +1,6 @@
 import { useCallback } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Plus, Settings2 } from "lucide-react";
+import { Plus, Settings2, Share2 } from "lucide-react";
 import { Rahmen, StufeAbzeichen } from "@/components/bibliothek/Bausteine";
 import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 import { useBibliotheksrechte, useSeiten, useSuche } from "@/hooks/useBibliothek";
@@ -8,6 +8,7 @@ import { STUFE, type Stufe } from "@/lib/bibliothek";
 import { WERKSTATT } from "@/lib/werkstatt";
 import { SUCHT_AB, Suchfeld, Trefferliste } from "@/neu/components/bibliothek/Nachschlagen";
 import { Quellenregal, Regal } from "@/neu/components/bibliothek/Regal";
+import { Rundknopf } from "@/neu/components/intern/Rundknopf";
 
 const ERKLAERUNG: Record<Stufe, string> = {
   Q: "Quelle oder Literatur mit Fundstelle.",
@@ -36,7 +37,7 @@ export default function BibliothekStart() {
       titel="Wissensbibliothek"
       aktion={!gast && (
         <>
-          {pflegen && <TeilenKnopf />}
+          {pflegen && <TeilenKnopf ausloeser={<Rundknopf name="Teilen" icon={Share2} />} />}
           <Link to={WERKSTATT} className="neuesbuch" aria-label="Neues Buch"><Plus aria-hidden strokeWidth={2} /><span>Neues Buch</span></Link>
         </>
       )}
