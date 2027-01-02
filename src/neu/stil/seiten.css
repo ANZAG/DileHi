@@ -486,7 +486,7 @@ body:has(.verw) :is([role=dialog],[role=alertdialog]) textarea{padding:14px 18px
 .fixed.inset-0.z-\[100\] .bg-card>button svg{width:20px;height:20px}
 .fixed.inset-0.z-\[100\] .bg-card>.p-5{padding:28px 28px 12px}
 .fixed.inset-0.z-\[100\] .w-10{display:none}
-.fixed.inset-0.z-\[100\] h3{margin-top:4px;font:400 28px/1.15 Coelacanth,serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt"}
+body .fixed.inset-0.z-\[100\] h3{margin-top:4px;font:400 28px/1.15 Coelacanth,serif!important;letter-spacing:-.02em!important;font-feature-settings:"lnum","salt"}
 .fixed.inset-0.z-\[100\] p{font-size:17px;line-height:1.5}
 .fixed.inset-0.z-\[100\] p.text-xs{font-size:15px}
 .fixed.inset-0.z-\[100\] p[class*="bg-primary"]{border-radius:16px;background:#fff2cf;color:#121212}

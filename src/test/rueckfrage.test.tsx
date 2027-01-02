@@ -1,6 +1,17 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Rueckfrage, RueckfrageMitGrund } from "@/components/ui/rueckfrage";
+
+/** jsdom kennt kein PointerEvent, deshalb trägt ein MouseEvent die gedrückte Taste. */
+const druck = () => new MouseEvent("pointerdown", { bubbles: true, button: 0 });
+
+/** Hält einen Knopf so lange gedrückt, bis er auslöst. */
+const halte = (knopf: HTMLElement) => {
+  vi.useFakeTimers();
+  fireEvent(knopf, druck());
+  act(() => { vi.advanceTimersByTime(1500); });
+  vi.useRealTimers();
+};
 
 /** Rückfragen in der Zeile statt confirm() und prompt() (components/ui/rueckfrage.tsx). */
 describe("Rueckfrage", () => {
@@ -10,11 +21,14 @@ describe("Rueckfrage", () => {
     expect(screen.getByRole("button", { name: "Abbrechen" })).toHaveFocus();
   });
 
-  it("führt erst nach Bestätigen aus", () => {
+  it("löscht erst, wenn der Knopf gehalten wird", () => {
     const ja = vi.fn();
     render(<Rueckfrage frage="Löschen?" onBestaetigen={ja} onAbbrechen={() => {}} />);
+    const knopf = screen.getByRole("button", { name: "Zum Löschen gedrückt halten" });
+    fireEvent(knopf, druck());
+    fireEvent.pointerUp(knopf);
     expect(ja).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: "Ja, löschen" }));
+    halte(knopf);
     expect(ja).toHaveBeenCalledOnce();
   });
 

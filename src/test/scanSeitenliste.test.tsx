@@ -38,7 +38,7 @@ describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
   ] as unknown as Aufnahme[];
   const leer = () => undefined;
 
-  it("tauscht nur bei Doppelseiten, dreht jede Aufnahme und zeigt „Server“", () => {
+  it("tauscht nur bei Doppelseiten, dreht jede Aufnahme und kündigt den Text an", () => {
     const tauschen = vi.fn();
     const umdrehen = vi.fn();
     render(
@@ -50,12 +50,14 @@ describe("Seitenliste: Knöpfe je Aufnahme und Lesestand", () => {
         onSeiteDrehen={leer} onNeuLesen={leer} onErsetzen={leer} onTauschen={tauschen} onUmdrehen={umdrehen}
       />
     );
-    expect(screen.getAllByLabelText("Seiten tauschen")).toHaveLength(1);
-    fireEvent.click(screen.getByLabelText("Seiten tauschen"));
+    fireEvent.click(screen.getByLabelText("Seite 1 bearbeiten"));
+    fireEvent.click(screen.getByText("Seiten tauschen"));
     expect(tauschen).toHaveBeenCalledWith("a1");
-    fireEvent.click(screen.getAllByLabelText("Aufnahme umdrehen")[1]);
+    fireEvent.click(screen.getByLabelText("Seite 3 bearbeiten"));
+    expect(screen.queryByText("Seiten tauschen")).toBeNull();
+    fireEvent.click(screen.getByText("Auf den Kopf drehen"));
     expect(umdrehen).toHaveBeenCalledWith("a2");
-    expect(screen.getAllByText("Text: Server")).toHaveLength(2);
+    expect(screen.getAllByText("Text folgt")).toHaveLength(2);
   });
 });
 
@@ -77,12 +79,12 @@ describe("Seitenliste: viele Seiten", () => {
       />
     );
     expect(screen.getByText("S. 1–18 sind ausgeblendet.")).toBeTruthy();
-    expect(screen.queryByText("S. 18")).toBeNull();
-    expect(screen.getByText("S. 19")).toBeTruthy();
-    expect(screen.getByText("S. 30")).toBeTruthy();
+    expect(screen.queryByText("Seite 18")).toBeNull();
+    expect(screen.getByText("Seite 19")).toBeTruthy();
+    expect(screen.getByText("Seite 30")).toBeTruthy();
     expect(noetig).toHaveBeenCalledWith(Array.from({ length: 12 }, (_, i) => `b${i + 18}`));
     fireEvent.click(screen.getByText("Alle zeigen"));
-    expect(screen.getByText("S. 1")).toBeTruthy();
+    expect(screen.getByText("Seite 1")).toBeTruthy();
     expect(screen.queryByText(/ausgeblendet/)).toBeNull();
   });
 });

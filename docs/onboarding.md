@@ -1,6 +1,9 @@
 # Erste Schritte
 
-Was jemand sieht, der zum ersten Mal im Mitgliederbereich steht.
+Was jemand sieht, der zum ersten Mal im Mitgliederbereich steht. Die Texte
+beschreiben die neue Ansicht (`src/neu`). In der bisherigen, zu der man im
+Kontomenü zurückwechseln kann, wird keine Einführung angeboten: Ihre Knöpfe
+liegen woanders, und die Erklärung zeigte ins Leere.
 
 | Datei / Tabelle                    | Inhalt                                             |
 | ---------------------------------- | -------------------------------------------------- |
@@ -15,8 +18,10 @@ Was jemand sieht, der zum ersten Mal im Mitgliederbereich steht.
 
 ## Zwei Ebenen
 
-**Der Rundgang** (`tour = 'start'`) geht einmal über die Startseite, in
-Lesereihenfolge, mit ein bis zwei Sätzen je Bereich. Er wechselt die Seite
+**Der Rundgang** (`tour = 'start'`) geht einmal über die Startseite, in der
+Reihenfolge der Leiste (`BEREICHE` in `useBereiche.ts`), mit ein bis drei Sätzen
+je Bereich. Danach kommen Verwaltung, Kontomenü und der eigene Beitrag, der nur
+im Kontomenü steht; die Führung öffnet es dafür. Er wechselt die Seite
 nicht — wer zwölfmal umgeleitet wird, hat danach keinen Überblick, sondern
 Kopfschmerzen. Der letzte Schritt springt ins Profil, weil das der erste
 sinnvolle Handgriff ist.
@@ -27,14 +32,15 @@ nur dort:
 | Tour              | Wo                        | Für wen                       |
 | ----------------- | ------------------------- | ----------------------------- |
 | `veranstaltungen` | Veranstaltungen           | alle                          |
-| `anmeldeformular` | Formularbauer             | `events.moderate`             |
-| `auswertung`      | Anmeldungen               | `events.moderate`             |
+| `versammlungen`   | Versammlungen, sobald eine angesetzt ist | alle           |
+| `anmeldeformular` | Formularbauer             | wer den Termin leitet         |
+| `auswertung`      | Planung einer Veranstaltung | alle, die sie sehen; zwei Schritte nur mit `events.moderate` |
 | `abstimmungen`    | Abstimmungen              | `elections.manage`            |
 | `verwaltung`      | Verwaltung                | `admin.access` und mehr       |
 | `seiten`          | Seiteneditor              | `site.content_edit`           |
 
-Was selbsterklärend ist — Forum, Versammlungen, Dokumente, Quellensammlung,
-Mitgliederkarte — wird im Rundgang genannt und bekommt keine eigene Tour.
+Was selbsterklärend ist, bekommt keine eigene Tour. Forum, Abstimmungen und
+Bibliothek nennt der Rundgang, Dokumente, Quellen und Mitgliederkarte nicht.
 
 Ihre Schritte haben **keine Route**. Eine Bereichstour läuft dort, wo sie
 gestartet wurde; mit einer Route hätte der Schritt über die Speicherleiste den
@@ -52,7 +58,7 @@ Beispieldaten statt seiner.
 Damit ein Anker sichtbar wird, der hinter einem Reiter oder in einem
 zugeklappten Eintrag liegt, sagt die Führung vorher an, worauf sie zielt (siehe
 unten). Die Terminliste hört zu und klappt den obersten Termin auf, die
-Verwaltung öffnet den passenden Reiter.
+Verwaltung öffnet die passende Gruppe, das Kontomenü geht auf.
 
 Die erste Fassung hatte beides in einer Kette: dreißig Schritte quer durch die
 Anwendung. Schritt 2 war eine Aufgabe im Profil, Schritt 3 eine
@@ -74,6 +80,10 @@ die Tour über das Fragezeichen im Kopf des Bereichs:
 ```tsx
 <TourKnopf tour="veranstaltungen" />
 ```
+
+Ändert sich ein Bereich so, dass auch Erfahrene einen Blick brauchen, bekommt
+der Streifen einen `anlass`. Dann erscheint er jedem einmal, auch wenn die Tour
+schon bekannt ist. So kündigt die Startseite die neue Ansicht an.
 
 Ein Streifen fragt, ein Overlay übernimmt. Wer gerade etwas vorhatte, soll
 weiterarbeiten können.
@@ -121,15 +131,15 @@ weil ein selten benutztes Feld fehlt, ist schlimmer als gar keine.
 nicht, steht die Karte in der Mitte — ein fehlender Anker ist ein
 Schönheitsfehler, kein Fehler.
 
-Liegt das Ziel hinter einem Reiter (die Kacheln der Verwaltung), muss dieser
-sich öffnen. Dafür sagt die Führung vorher an, worauf sie zielt:
+Liegt das Ziel hinter etwas Zugeklapptem (die Gruppen der Verwaltung am Handy),
+muss es sich öffnen. Dafür sagt die Führung vorher an, worauf sie zielt:
 
 ```ts
 window.dispatchEvent(new CustomEvent("tour-anker", { detail: { anker } }));
 ```
 
-Die Verwaltung hört zu und öffnet den passenden Reiter. Wer nichts damit
-anfangen kann, ignoriert es.
+Wer das Ziel zeigen kann, hört zu und öffnet es. Nach dem Schritt kommt dasselbe
+Ereignis mit `anker: null`; was nur dafür offen war, geht dann wieder zu.
 
 ## Hilfe am Feld
 

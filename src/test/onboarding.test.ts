@@ -2,7 +2,8 @@
 import { readFileSync, readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { ZEICHEN_NAMEN, zeichen } from "@/components/onboarding/icons";
-import { functionSource, seedRows } from "./hilfe/buehne";
+import { BEREICHE, tourVon } from "@/neu/hooks/useBereiche";
+import { functionSource, installation, seedRows } from "./hilfe/buehne";
 
 /**
  * Die Einführung: stimmt, was in der Datenbank steht, mit dem Programm überein?
@@ -144,8 +145,6 @@ describe("Inhalte sind pflegbar", () => {
  * niemand – und wenn sie springt, merkt es jeder sofort.
  */
 describe("Reihenfolge des Rundgangs", () => {
-  const dashboard = readFileSync("src/pages/intern/Dashboard.tsx", "utf-8");
-
   const rundgang = SCHRITTE.filter((s) => s.tour === "start").sort(
     (a, b) => Number(a.sort_order) - Number(b.sort_order)
   );
@@ -154,17 +153,14 @@ describe("Reihenfolge des Rundgangs", () => {
     expect(rundgang.length).toBeGreaterThan(8);
   });
 
-  it("hebt die Kacheln in der Reihenfolge hervor, in der sie stehen", () => {
+  it("hebt die Bereiche in der Reihenfolge hervor, in der sie stehen", () => {
     const inTour = rundgang
       .map((s) => s.anchor)
       .filter((a): a is string => !!a && a.startsWith("kachel-"));
-    const imMarkup = [...dashboard.matchAll(/module: "([a-z_]+)"/g)].map((m) => `kachel-${m[1]}`);
-
-    // Nur die Kacheln vergleichen, die der Rundgang anspricht: „Anmeldungen“
-    // taucht nur bei Organisatoren auf und bleibt aussen vor.
-    const erwartet = imMarkup.filter((k) => inTour.includes(k));
+    // Nicht jeder Bereich braucht einen Schritt, aber jeder Schritt einen Bereich.
+    const erwartet = BEREICHE.map(tourVon).filter((k) => inTour.includes(k));
     expect(erwartet.length).toBeGreaterThan(4);
-    expect(inTour.filter((a) => erwartet.includes(a))).toEqual(erwartet);
+    expect(inTour).toEqual(erwartet);
   });
 
   it("wechselt während des Rundgangs die Seite nicht", () => {
@@ -238,5 +234,36 @@ describe("Hilfe am Feld", () => {
 
   it("zeigt jeden Text auch irgendwo an", () => {
     expect(vorhanden.filter((k) => !benutzt.includes(k))).toEqual([]);
+  });
+});
+
+/**
+ * Die Umstellung auf die neuen Seiten ändert die mitgelieferten Texte. Was ein
+ * Verein selbst geschrieben hat, gehört ihm und bleibt stehen.
+ */
+describe("Neue Texte für die neuen Seiten", () => {
+  const schritt = (key: string) => SCHRITTE.find((s) => s.key === key);
+
+  it("erklärt den Beitrag dort, wo er liegt: im Kontomenü", () => {
+    expect(schritt("beitraege")?.anchor).toBe("menue-beitrag");
+  });
+
+  it("lässt geänderte Texte stehen und entfernt keinen davon", async () => {
+    const db = await installation();
+    const migration = readFileSync("supabase/migrations/20270102060000_einfuehrung_neue_ansicht.sql", "utf-8");
+    await db.exec(`
+      UPDATE onboarding_steps SET title = 'Unser Lager' WHERE key = 'forum';
+      INSERT INTO onboarding_steps (key, tour, sort_order, icon, title, text, defaults) VALUES
+        ('karte', 'start', 110, 'MapPin', 'Karte', 'Von uns geschrieben', '{"title":"Karte","text":"Alt"}'),
+        ('quellen', 'start', 100, 'BookOpen', 'Quellen', 'Alt', '{"title":"Quellen","text":"Alt"}');
+    `);
+    await db.exec(migration);
+    const { rows } = await db.query<{ key: string; title: string; vorgabe: string }>(
+      "SELECT key, title, defaults->>'title' AS vorgabe FROM onboarding_steps WHERE key IN ('forum', 'karte', 'quellen') ORDER BY key",
+    );
+    expect(rows).toEqual([
+      { key: "forum", title: "Unser Lager", vorgabe: "Forum" },
+      { key: "karte", title: "Karte", vorgabe: "Karte" },
+    ]);
   });
 });

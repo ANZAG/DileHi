@@ -44,24 +44,25 @@ describe("Seitenkopf", () => {
     expect(pfadZu([{ label: "Wissensbibliothek" }], "Wissensbibliothek", true).eltern).toBeUndefined();
   });
 
-  it("hat genau eine Überschrift erster Ordnung und markiert die aktuelle Seite", () => {
+  it("hat genau eine Überschrift erster Ordnung und darüber den Weg eine Ebene zurück", () => {
     zeige(<Seitenkopf krumen={[{ label: "Forum", to: "/intern/forum" }]} titel="Allgemeines" untertitel="Für alles" />);
     expect(screen.getAllByRole("heading", { level: 1 })).toHaveLength(1);
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Allgemeines");
-    expect(screen.getByText("Allgemeines", { selector: "[aria-current=page]" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Forum" })).toHaveAttribute("href", "/intern/forum");
     expect(screen.getByText("Für alles")).toBeInTheDocument();
   });
 
-  it("zeigt die Hauptaktion und sammelt die übrigen hinter „Mehr“", () => {
+  it("zeigt die Hauptaktion, zwei Symbole und sammelt den Rest hinter „Mehr“", () => {
     const ordner = vi.fn();
     zeige(
       <Seitenkopf
         titel="Quellensammlung"
         aktion={<button type="button">Quelle hinzufügen</button>}
-        weitere={[{ label: "Ordner anlegen", onSelect: ordner }, { label: "Buch scannen", to: "/intern/quellen/scannen" }]}
+        weitere={[{ label: "Aktualisieren" }, { label: "Herunterladen" }, { label: "Ordner anlegen", onSelect: ordner }, { label: "Buch scannen", to: "/intern/quellen/scannen" }]}
       />,
     );
     expect(screen.getByRole("button", { name: "Quelle hinzufügen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Aktualisieren" })).toBeInTheDocument();
     expect(screen.queryByText("Ordner anlegen")).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Mehr/ }));
     expect(screen.getByRole("link", { name: /Buch scannen/ })).toHaveAttribute("href", "/intern/quellen/scannen");

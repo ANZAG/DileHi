@@ -23,7 +23,8 @@ import { moduleOn } from "@/lib/module";
  *
  *   <key>              Diesen Schritt hat die Person gesehen.
  *   aufgabe:<key>      Diese Aufgabe betrifft sie nicht.
- *   streifen:<tour>    Das Angebot „Neu hier?“ in diesem Bereich ist weg.
+ *   streifen:<tour>    Das Angebot „Neu hier?“ in diesem Bereich ist weg,
+ *                      ebenso mit der Kennung eines Anlasses statt der Tour.
  */
 
 export interface Schritt {
@@ -107,15 +108,16 @@ export function useOnboarding() {
    * Bietet sich diese Tour gerade an?
    *
    * Nur, wenn es überhaupt etwas zu zeigen gibt, noch kein Schritt gesehen
-   * wurde und das Angebot nicht schon weggeklickt ist.
+   * wurde und das Angebot nicht schon weggeklickt ist. Mit einem Anlass zählt
+   * nur, ob dieses eine Angebot schon weg ist.
    */
   const streifenOffen = useCallback(
-    (tour: string) => {
+    (tour: string, anlass?: string) => {
       if (!bereit) return false;
-      if (merkzettel.has(`streifen:${tour}`)) return false;
+      if (merkzettel.has(`streifen:${anlass ?? tour}`)) return false;
       const schritte = schritteFuer(tour);
       if (schritte.length === 0) return false;
-      return !schritte.some((s) => merkzettel.has(s.key));
+      return !!anlass || !schritte.some((s) => merkzettel.has(s.key));
     },
     [bereit, merkzettel, schritteFuer]
   );

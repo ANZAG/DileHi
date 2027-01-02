@@ -12,6 +12,7 @@ import {
 import { ladeAlleZelte, mitgliedSchluessel, useMitgliederverzeichnis } from "@/daten/mitglieder";
 import { ladeAnmeldungenFuerPlanung, ladeKuechenausgaben, planungSchluessel } from "@/daten/planung";
 import { useVereinszelte } from "@/daten/vereinszelte";
+import { NeuHier } from "@/components/onboarding/NeuHier";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Zeltkachel } from "@/neu/components/anmeldung/Grundriss";
@@ -452,6 +453,7 @@ export default function EventFormEvaluation({ formular, start }: { formular?: Re
     return (
       <>
         <Seitenkopf krumen={[{ label: "Veranstaltungen", to: "/intern/veranstaltungen" }]} titel={event?.title ?? "Veranstaltung"} untertitel={event && zeitraum(event.start_date, event.end_date)} tour="auswertung" />
+        <NeuHier tour="auswertung" text="Zum ersten Mal hier? Kurz gezeigt, wie ihr die Veranstaltung zusammen plant." />
         <Planung
           punkte={punkte} einst={einst} leute={personen.length} zelte={zugang.leads ? summary.zeltzahl : undefined} anmeldungOffen={anmeldungOffen}
           beginn={event?.start_date} ende={event?.end_date} mitglieder={aktive} ich={user?.id}
@@ -471,6 +473,7 @@ export default function EventFormEvaluation({ formular, start }: { formular?: Re
         titel={punkt?.name ?? "Leute und Zelte"}
         tour={id === "formular" ? "anmeldeformular" : undefined}
       />
+      {id === "formular" && <NeuHier tour="anmeldeformular" text="Zum ersten Mal ein Formular gebaut? Zwei Minuten, dann weißt du, worauf es ankommt." />}
       <div className="planung plan-seite">
         {punkt && form && (waehltZustaendige || einst.plan_wer?.[id]) && (
           <div className="plan-leitung"><span>Zuständig</span>

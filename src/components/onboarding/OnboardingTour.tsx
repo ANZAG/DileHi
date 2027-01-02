@@ -167,6 +167,8 @@ export default function OnboardingTour({ ersterAufruf }: {
       beobachter?.disconnect();
       window.removeEventListener("resize", neuMessen);
       window.removeEventListener("scroll", neuMessen, true);
+      // Was für diesen Schritt aufgegangen ist, kann wieder zu.
+      window.dispatchEvent(new CustomEvent("tour-anker", { detail: { anker: null } }));
     };
   }, [aktuell, anker, location.pathname]);
 
