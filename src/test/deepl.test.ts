@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest";
-import { SCHLUESSEL_FEHLT, deeplAdresse, inAnfragen, uebersetzen, type Uebersetzbar } from "../../supabase/functions/_shared/deepl";
+import { SCHLUESSEL_FEHLT, deeplAdresse, inAnfragen, platzhalterRetten, uebersetzen, type Uebersetzbar } from "../../supabase/functions/_shared/deepl";
 // @ts-expect-error -- Skript ohne Typangaben
 import { exportBauen, importZeilen } from "../../scripts/seiten-uebersetzen.mjs";
 import { readFileSync } from "node:fs";
@@ -75,6 +75,13 @@ describe("DeepL", () => {
     await expect(uebersetzen(TEXTE, "fr", "k", attrappe(456).holen)).rejects.toThrow(/Zeichenkontingent/);
     await expect(uebersetzen(TEXTE, "fr", "k", attrappe(500).holen)).rejects.toThrow(/500/);
     await expect(uebersetzen(TEXTE, "es", "k", attrappe().holen)).rejects.toThrow(/Zielsprache/);
+  });
+
+  it("lässt Platzhalter stehen, auch wenn DeepL ihren Namen übersetzt", () => {
+    expect(platzhalterRetten("{{mitglieder}} Mitglieder", "{{members}} Members")).toBe("{{mitglieder}} Members");
+    expect(platzhalterRetten("{{beitrag}} bei {{mitglieder}} Mitgliedern", "with {{members}} members {{beitrag}}"))
+      .toBe("with {{mitglieder}} members {{beitrag}}");
+    expect(platzhalterRetten("ohne", "without")).toBe("without");
   });
 
   it("speichert nichts Halbes: fehlt eine Übersetzung, scheitert das Ganze", async () => {

@@ -409,7 +409,7 @@
 .website .tuer .foto:hover i { background-color: var(--gold); color: #161616; }
 .website .tuer.auf .foto i { opacity: 0; scale: .6; }
 .website .tuer h3 { font: inherit; }
-.website .tuer h3 button { font-weight: 500; font-size: clamp(16px,1.7cqw,22px); letter-spacing: -.03em; line-height: 1.2; text-align: left; white-space: nowrap; padding: 4px 0; }
+.website .tuer h3 button { font-weight: 500; font-size: clamp(16px,1.7cqw,22px); letter-spacing: -.03em; line-height: 1.2; text-align: left; padding: 4px 0; }
 .website .tuer.auf h3 button { cursor: default; }
 .website .tuer small { display: block; font-size: 16px; color: var(--leise); }
 .website .dazu { visibility: hidden; opacity: 0; transition: opacity .15s,visibility .15s; }
