@@ -3,9 +3,8 @@ import type { OeffentlicherTermin } from "@/daten/veranstaltungen";
 import { titelbild } from "@/lib/auffindbarkeit.mjs";
 import { gruppiere } from "@/neu/website/aufbau";
 import { NEUE_BAUSTEINE } from "@/neu/website/bausteine";
-import { alsZeitraum, teileTermine } from "@/neu/website/bausteine/termine";
+import { alsZeitraum, kommendeTermine } from "@/neu/website/bausteine/termine";
 import { bautMitNeuen, NEUE_NAMEN } from "@/neu/website/namen";
-import { zaehleUngelesen } from "@/neu/website/ungelesen";
 import { kuerze, zerlege } from "@/neu/website/weiterlesen";
 import { STATIONEN } from "@/neu/website/zeitreise/fahrplan";
 import { baueKamera, blickZu, jahrZu, platzZu } from "@/neu/website/zeitreise/rechnen";
@@ -27,11 +26,6 @@ describe("Bausteine der neuen Website", () => {
     expect(bautMitNeuen({ slug: "impressum" }, alt, true)).toBe(false);
     expect(bautMitNeuen({ slug: "nassau" }, neu, false)).toBe(true);
     expect(bautMitNeuen({ slug: "frisch" }, [], true)).toBe(true);
-  });
-
-  it("zählen ungelesene Texte auch in Listen", () => {
-    expect(zaehleUngelesen({ content: [{ props: { durchsehen: true, fragen: [{ durchsehen: true }, { durchsehen: false }] } }] })).toBe(2);
-    expect(zaehleUngelesen(null)).toBe(0);
   });
 });
 
@@ -64,11 +58,10 @@ describe("Weiterlesen", () => {
 describe("Termine auf der Startseite", () => {
   const termin = (start_date: string, end_date: string | null = null) => ({ id: start_date, title: start_date, start_date, end_date, all_day: true }) as unknown as OeffentlicherTermin;
 
-  it("zeigen den nächsten kommenden und den jüngsten vergangenen zuerst", () => {
-    const { kommende, vergangene } = teileTermine(
+  it("zeigen nur, was noch kommt, das nächste zuerst", () => {
+    const kommende = kommendeTermine(
       ["2026-05-01T10:00:00", "2027-09-01T10:00:00", "2027-03-01T10:00:00", "2026-10-01T10:00:00"].map((t) => termin(t)), new Date("2027-01-01T12:00:00"));
     expect(kommende.map((t) => t.start_date.slice(0, 7))).toEqual(["2027-03", "2027-09"]);
-    expect(vergangene.map((t) => t.start_date.slice(0, 7))).toEqual(["2026-10", "2026-05"]);
   });
 
   it("stehen als Zeitraum in der Sprache der Seite", () => {

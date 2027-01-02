@@ -5,7 +5,7 @@ import { useRahmentexte, useSprache } from "@/hooks/useSprache";
 import { useSiteImages } from "@/hooks/useSiteImage";
 import { betonung } from "@/lib/betonung";
 import { mitWerten } from "@/lib/texte";
-import { NeuerText, useKapitel } from "../aufbau";
+import { useKapitel } from "../aufbau";
 import { Absaetze, Bild, Pfeil, Verweis } from "../teile";
 import type {
   BegruendungAngaben, BilderstreifenAngaben, FragenAngaben, KopfbildAngaben, NachweiseAngaben, NaechsteSeiteAngaben,
@@ -47,10 +47,10 @@ export function Kopfbild({ ueberschrift, unterzeile, eckzeile, bildSchluessel, a
 }
 
 /** Ein ruhiger Absatz für sich, Überschrift links, Text rechts. */
-export function Begruendung({ ueberschrift, inhalt, durchsehen }: BegruendungAngaben) {
+export function Begruendung({ ueberschrift, inhalt }: BegruendungAngaben) {
   return (
     <section className="warum breit">
-      <h2>{ueberschrift}<NeuerText an={durchsehen} /></h2>
+      <h2>{ueberschrift}</h2>
       <Absaetze inhalt={inhalt} />
     </section>
   );
@@ -96,10 +96,10 @@ export function Bilderstreifen({ ueberschrift, bilder }: BilderstreifenAngaben) 
 }
 
 /** Fragen und Antworten, alle offen lesbar. */
-export function Fragen({ ueberschrift, fragen, durchsehen }: FragenAngaben) {
+export function Fragen({ ueberschrift, fragen }: FragenAngaben) {
   return (
     <section className="fragen breit">
-      <h2>{ueberschrift}<NeuerText an={durchsehen} /></h2>
+      <h2>{ueberschrift}</h2>
       <div className="reihen">
         {(fragen ?? []).map((f, i) => (
           <div key={i}><h3>{f.titel}</h3><div><Absaetze inhalt={f.inhalt} /></div></div>
@@ -110,7 +110,7 @@ export function Fragen({ ueberschrift, fragen, durchsehen }: FragenAngaben) {
 }
 
 /** Quellen und Bildnachweise zum Aufklappen. Die Quellen kommen aus der Quellenverwaltung. */
-export function Nachweise({ epoche, weitereQuellen = [], inhalt }: NachweiseAngaben) {
+export function Nachweise({ epoche, weitereQuellen = [], bildnachweise = [] }: NachweiseAngaben) {
   const { t } = useSprache();
   const uebersetzt = useRahmentexte();
   const { data: quellen = [] } = useQuery({
@@ -123,22 +123,28 @@ export function Nachweise({ epoche, weitereQuellen = [], inhalt }: NachweiseAnga
       {quellen.length + weitereQuellen.length > 0 && (
         <details>
           <summary>{t.quellenTitel}<span aria-hidden="true" /></summary>
-          <div>
-            <p>{t.quellenEinleitung}</p>
+          <div className="quellenliste">
+            <div className="leise"><p>{t.quellenEinleitung}</p><p>{t.quellenFragen}</p></div>
             <ul>
               {quellen.map((q) => (
                 <li key={q.id} dangerouslySetInnerHTML={{ __html: betonung(uebersetzt[`source:${q.id}`] ?? q.text) }} />
               ))}
               {weitereQuellen.map((q, i) => <li key={i} dangerouslySetInnerHTML={{ __html: betonung(q.quelle) }} />)}
             </ul>
-            <p>{t.quellenFragen}</p>
           </div>
         </details>
       )}
-      {inhalt && (
+      {bildnachweise.length > 0 && (
         <details>
           <summary>{t.bildnachweise}<span aria-hidden="true" /></summary>
-          <div><Absaetze inhalt={inhalt} /></div>
+          <dl className="bildliste">
+            {bildnachweise.map((b, i) => (
+              <div key={i}>
+                <dt>{b.bildSchluessel && <Bild schluessel={b.bildSchluessel} schmuck sizes="96px" />}{b.titel}</dt>
+                <dd><Absaetze inhalt={b.inhalt} /></dd>
+              </div>
+            ))}
+          </dl>
         </details>
       )}
     </section>

@@ -5715,6 +5715,7 @@ export type Database = {
         Returns: {
           contribution: number
           members: number
+          periods: number
         }[]
       }
       push_mark_failure: {

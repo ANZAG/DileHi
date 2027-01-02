@@ -32,10 +32,6 @@ const bild = {
   bildSchluessel: bildFeld as Field,
   ausschnitt: wort("Ausschnitt, z. B. 50% 30% (leer = Mitte)"),
 };
-const durchsehen: Field = {
-  type: "radio", label: "Text vom Verein gelesen?",
-  options: [{ label: "Ja", value: false }, { label: "Noch nicht", value: true }],
-};
 const bildunterschrift = wort("Bildunterschrift");
 
 const FLIESS = "<p>Hier steht dein Text.</p>";
@@ -52,11 +48,14 @@ interface Angaben {
 }
 
 const weitereQuellen = liste("Weitere Quellen", { quelle: wort("Quelle, *Titel* in Sternchen") }, "quelle");
+const bildnachweise = liste("Bildnachweise", {
+  titel: wort("Was das Bild zeigt"), inhalt, bildSchluessel: { ...bildFeld, label: "Kleines Bild daneben" } as Field,
+});
 
 const NACHWEIS_FELDER = async (): Promise<Felder> => ({
   epoche: wahl("Quellen aus", [["", "— keine —"], ...(await kategorieAuswahl()).map((k): [string, string] => [k.value, k.label])]),
   weitereQuellen,
-  inhalt,
+  bildnachweise,
 });
 
 const ANGABEN: Record<NeuerName, Angaben> = {
@@ -72,8 +71,8 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Wer wir sind",
     kurz: "Foto links, daneben ein kurzer Text über den Verein mit einigen Eckdaten.",
     skizze: [["bild", 6, 12, 56, 46], ["titel", 68, 12, 36, 7], ["text", 68, 25, 46, 20], ["wort", 68, 52, 10, 4], ["wort", 84, 52, 10, 4], ["wort", 100, 52, 10, 4]],
-    fields: { ueberschrift, inhalt, ...bild, eckdaten: liste("Eckdaten", { titel: wort("Stichwort"), wert: wort("Angabe") }), knopf, ziel, durchsehen },
-    defaultProps: { ueberschrift: "Wer wir sind", inhalt: FLIESS, ...OHNE_BILD, eckdaten: [], knopf: "", ziel: "", durchsehen: false },
+    fields: { ueberschrift, inhalt, ...bild, eckdaten: liste("Eckdaten", { titel: wort("Stichwort"), wert: wort("Angabe; {{mitglieder}} und {{zeiten}} zählen sich selbst") }), knopf, ziel },
+    defaultProps: { ueberschrift: "Wer wir sind", inhalt: FLIESS, ...OHNE_BILD, eckdaten: [], knopf: "", ziel: "" },
   },
   DreiZeiten: {
     label: "Unsere Zeiten",
@@ -92,19 +91,15 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Text mit rundem Bild, groß",
     kurz: "Ein kurzer Absatz mit großer Überschrift, rechts ein rundes Bild, das mit auf die Seite führt.",
     skizze: [["titel", 8, 14, 52, 8], ["text", 8, 28, 56, 16], ["wort", 8, 52, 30, 3], ["bild", 76, 14, 36, 42]],
-    fields: { ueberschrift, text: zeilen("Text"), knopf, ziel, ...bild, durchsehen },
-    defaultProps: { ueberschrift: "Überschrift", text: "Hier steht dein Text.", knopf: "", ziel: "", ...OHNE_BILD, durchsehen: false },
+    fields: { ueberschrift, text: zeilen("Text"), knopf, ziel, ...bild },
+    defaultProps: { ueberschrift: "Überschrift", text: "Hier steht dein Text.", knopf: "", ziel: "", ...OHNE_BILD },
   },
   Unterwegs: {
-    label: "Termine und Rückblick",
-    kurz: "Kommende öffentliche Termine aus dem Kalender. Steht nichts an, zeigt der Abschnitt, wo ihr zuletzt wart.",
+    label: "Kommende Termine",
+    kurz: "Kommende öffentliche Termine aus dem Kalender. Steht nichts an, fehlt der Abschnitt samt Überschrift.",
     skizze: [["titel", 8, 8, 46, 7], ...[0, 1, 2].flatMap((i): Skizze => [["linie", 8, 22 + i * 16, 104, 1], ["wort", 8, 27 + i * 16, 20, 5], ["titel", 42, 27 + i * 16, 44, 4]])],
-    fields: {
-      ueberschrift: wort("Überschrift mit kommenden Terminen"), text: wort("Satz daneben"),
-      titel: wort("Überschrift ohne kommende Termine"), hinweis: wort("Satz daneben"),
-      anzahl: { type: "number", label: "So viele vergangene zeigen", min: 1, max: 20 },
-    },
-    defaultProps: { ueberschrift: "Hier treffen Sie uns", text: "", titel: "Zuletzt unterwegs", hinweis: "", anzahl: 5 },
+    fields: { ueberschrift, text: wort("Satz daneben") },
+    defaultProps: { ueberschrift: "Hier treffen Sie uns", text: "" },
   },
   ZweiWege: {
     label: "Zwei Wege",
@@ -133,7 +128,7 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Seitenkopf mit Bild",
     kurz: "Große Überschrift, ein Satz dazu und ein breites Bild. Darunter steht von selbst, welche Kapitel es gibt.",
     skizze: [["titel", 8, 6, 70, 9], ["text", 8, 20, 50, 3], ["bild", 4, 28, 112, 30], ["karte", 4, 62, 34, 8], ["karte", 43, 62, 34, 8], ["karte", 82, 62, 34, 8]],
-    fields: { ueberschrift, unterzeile: zeilen("Satz darunter"), eckzeile: liste("Eckdaten in einer Zeile", { wert: wort("Angabe") }, "wert"), ...bild },
+    fields: { ueberschrift, unterzeile: zeilen("Satz darunter"), eckzeile: liste("Eckdaten in einer Zeile", { wert: wort("Angabe; {{mitglieder}} und {{zeiten}} zählen sich selbst") }, "wert"), ...bild },
     defaultProps: { ueberschrift: "Neue Seite", unterzeile: "", eckzeile: [], ...OHNE_BILD },
   },
   Kapitel: {
@@ -142,9 +137,9 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     skizze: [["wort", 8, 12, 24, 48], ["titel", 48, 22, 60, 9], ["text", 48, 38, 60, 16]],
     fields: {
       ueberschrift, beschriftung: wort("Kurzer Name für die Leiste oben (leer = Überschrift)"), inhalt,
-      anker: { type: "text", label: "Sprungziel in der Adresse, z. B. mitmachen" }, durchsehen,
+      anker: { type: "text", label: "Sprungziel in der Adresse, z. B. mitmachen" },
     },
-    defaultProps: { ueberschrift: "Neues Kapitel", beschriftung: "", inhalt: FLIESS, anker: "", durchsehen: false },
+    defaultProps: { ueberschrift: "Neues Kapitel", beschriftung: "", inhalt: FLIESS, anker: "" },
   },
   Abschnitt: {
     label: "Abschnitt",
@@ -156,23 +151,22 @@ const ANGABEN: Record<NeuerName, Angaben> = {
       ...bild, bildunterschrift,
       punkte: liste("Liste mit Stichworten", { titel: wort("Stichwort"), text: wort("Erklärung") }),
       stationen: liste("Liste mit Jahren", { name: wort("Was"), jahre: wort("Jahre") }, "name"),
-      durchsehen,
     },
-    defaultProps: { ueberschrift: "Überschrift", inhalt: FLIESS, bildart: "ohne", ...OHNE_BILD, bildunterschrift: "", punkte: [], stationen: [], durchsehen: false },
+    defaultProps: { ueberschrift: "Überschrift", inhalt: FLIESS, bildart: "ohne", ...OHNE_BILD, bildunterschrift: "", punkte: [], stationen: [] },
   },
   Textkarte: {
     label: "Text mit runder Karte",
     kurz: "Links der Text, rechts eine runde Karte oder ein rundes Bild mit Unterschrift.",
     skizze: [["titel", 8, 14, 40, 6], ["text", 8, 26, 54, 32], ["bild", 74, 12, 38, 42], ["text", 82, 58, 22, 3]],
-    fields: { ueberschrift, inhalt, ...bild, bildunterschrift, durchsehen },
-    defaultProps: { ueberschrift: "Überschrift", inhalt: FLIESS, ...OHNE_BILD, bildunterschrift: "", durchsehen: false },
+    fields: { ueberschrift, inhalt, ...bild, bildunterschrift },
+    defaultProps: { ueberschrift: "Überschrift", inhalt: FLIESS, ...OHNE_BILD, bildunterschrift: "" },
   },
   Thema: {
     label: "Bild mit drei Texten",
     kurz: "Ein breites Bild, darunter drei kurze Texte nebeneinander.",
     skizze: [["titel", 8, 4, 44, 5], ["bild", 8, 14, 104, 26], ["text", 8, 46, 30, 18], ["text", 45, 46, 30, 18], ["text", 82, 46, 30, 18]],
-    fields: { ueberschrift, einleitung: zeilen("Einleitung"), ...bild, spalten: liste("Texte", { titel: ueberschrift, inhalt }), durchsehen },
-    defaultProps: { ueberschrift: "Überschrift", einleitung: "", ...OHNE_BILD, spalten: [], durchsehen: false },
+    fields: { ueberschrift, einleitung: zeilen("Einleitung"), ...bild, spalten: liste("Texte", { titel: ueberschrift, inhalt }) },
+    defaultProps: { ueberschrift: "Überschrift", einleitung: "", ...OHNE_BILD, spalten: [] },
   },
   Bilderpaar: {
     label: "Bilderpaar",
@@ -216,8 +210,8 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Mitmachen",
     kurz: "Zwei Spalten Text und ein ruhiges Feld mit den Schritten bis zur Mitgliedschaft.",
     skizze: [["text", 8, 6, 46, 20], ["text", 64, 6, 46, 20], ["flaeche", 6, 32, 108, 36], ["titel", 14, 40, 30, 5], ["text", 54, 40, 52, 20], ["knopf", 14, 54, 26, 7]],
-    fields: { spalten: liste("Spalten", { titel: ueberschrift, inhalt }), ueberschrift: wort("Überschrift im Feld"), schritte: liste("Schritte", { titel: wort("Schritt"), inhalt }), knopf: wort("Knopf"), ziel, durchsehen },
-    defaultProps: { spalten: [], ueberschrift: "Wie es weitergeht", schritte: [], knopf: "Kontakt aufnehmen", ziel: "/kontakt", durchsehen: false },
+    fields: { spalten: liste("Spalten", { titel: ueberschrift, inhalt }), ueberschrift: wort("Überschrift im Feld"), schritte: liste("Schritte", { titel: wort("Schritt"), inhalt }), knopf: wort("Knopf"), ziel },
+    defaultProps: { spalten: [], ueberschrift: "Wie es weitergeht", schritte: [], knopf: "Kontakt aufnehmen", ziel: "/kontakt" },
   },
   Anfrage: {
     label: "Formular für Veranstalter",
@@ -230,8 +224,8 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Ruhiger Text",
     kurz: "Ein einzelner Text mit viel Raum, für das, was man nicht überlesen soll.",
     skizze: [["titel", 8, 20, 34, 7], ["text", 50, 18, 62, 34]],
-    fields: { ueberschrift, inhalt, durchsehen },
-    defaultProps: { ueberschrift: "Warum uns das wichtig ist", inhalt: FLIESS, durchsehen: false },
+    fields: { ueberschrift, inhalt },
+    defaultProps: { ueberschrift: "Warum uns das wichtig ist", inhalt: FLIESS },
   },
   Bilderstreifen: {
     label: "Galerie zum Wischen",
@@ -244,15 +238,15 @@ const ANGABEN: Record<NeuerName, Angaben> = {
     label: "Häufige Fragen",
     kurz: "Fragen und Antworten in Reihen, alle offen lesbar.",
     skizze: [["titel", 8, 6, 50, 7], ...[0, 1, 2].flatMap((i): Skizze => [["linie", 8, 20 + i * 17, 104, 1], ["titel", 8, 25 + i * 17, 34, 4], ["text", 52, 25 + i * 17, 60, 8]])],
-    fields: { ueberschrift, fragen: liste("Fragen", { titel: wort("Frage"), inhalt }), durchsehen },
-    defaultProps: { ueberschrift: "Häufige Fragen", fragen: [], durchsehen: false },
+    fields: { ueberschrift, fragen: liste("Fragen", { titel: wort("Frage"), inhalt }) },
+    defaultProps: { ueberschrift: "Häufige Fragen", fragen: [] },
   },
   Nachweise: {
     label: "Quellen und Bildnachweise",
     kurz: "Zum Aufklappen: die Quellen aus der Quellenverwaltung und woher die Bilder stammen.",
     skizze: [["titel", 8, 14, 44, 6], ["wort", 104, 14, 8, 6], ["linie", 8, 34, 104, 1], ["titel", 8, 46, 52, 6], ["wort", 104, 46, 8, 6]],
-    fields: { epoche: wahl("Quellen aus", [["", "— keine —"]]), weitereQuellen, inhalt },
-    defaultProps: { epoche: "", weitereQuellen: [], inhalt: "" },
+    fields: { epoche: wahl("Quellen aus", [["", "— keine —"]]), weitereQuellen, bildnachweise },
+    defaultProps: { epoche: "", weitereQuellen: [], bildnachweise: [] },
     resolveFields: NACHWEIS_FELDER,
   },
   NaechsteSeite: {

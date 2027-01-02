@@ -186,7 +186,7 @@ export default function UebersetzungsEditor() {
     >
       <div className="h-[calc(100vh-4rem)] flex flex-col">
         <div className="flex-1 min-h-0" lang={sprache}>
-          <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: false }}>
+          <AufbauGeber value={stand.content as Block[]}>
             <Puck
               key={lauf}
               config={configFuer(darfLayout, bautMitNeuen(page, page.content?.content ?? [], neueGilt))}

@@ -1,10 +1,10 @@
 /**
  * Zahlen des Vereins, die im Seitentext als Platzhalter stehen:
- * `{{mitglieder}}` und `{{beitrag}}`.
+ * `{{mitglieder}}`, `{{beitrag}}` und `{{zeiten}}`.
  *
  * Wer eine Seite schreibt, setzt den Platzhalter; beim Anzeigen steht dort der
  * aktuelle Wert aus dem Mitgliederbereich. So veraltet die Zahl auf der
- * Website nicht, wenn jemand eintritt oder der Beitrag sich ändert.
+ * Website nicht, wenn jemand eintritt, der Beitrag sich ändert oder eine Zeit dazukommt.
  *
  * Genutzt in der Anwendung und beim Bauen des Vorab-HTML (scripts/vorabzug.mjs),
  * damit beide dieselben Zahlen zeigen. Deshalb schlichtes JavaScript ohne
@@ -16,16 +16,16 @@ const GEBIET = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
 /**
  * Die Werte der Platzhalter, so geschrieben, wie man sie in der Sprache liest.
  *
- * @param zahlen  Antwort von `public_site_figures` (members, contribution).
+ * @param zahlen  Antwort von `public_site_figures` (members, contribution, periods).
  * @param sprache Sprache der Seite; ohne Angabe Deutsch.
  * @returns Nur die Platzhalter, für die es einen Wert gibt.
  */
 export function platzhalterWerte(zahlen, sprache = "de") {
   const gebiet = GEBIET[sprache] ?? GEBIET.de;
   const werte = {};
-  const mitglieder = Number(zahlen?.members);
-  if (Number.isFinite(mitglieder) && mitglieder > 0) {
-    werte.mitglieder = new Intl.NumberFormat(gebiet).format(mitglieder);
+  for (const [name, wert] of [["mitglieder", zahlen?.members], ["zeiten", zahlen?.periods]]) {
+    const anzahl = Number(wert);
+    if (Number.isFinite(anzahl) && anzahl > 0) werte[name] = new Intl.NumberFormat(gebiet).format(anzahl);
   }
   const beitrag = Number(zahlen?.contribution);
   // null heisst: kein fester Beitrag (Umlage oder gar keiner). Number(null)
