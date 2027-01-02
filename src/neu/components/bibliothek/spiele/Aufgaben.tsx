@@ -5,7 +5,7 @@ import { schachaufgabe } from "@/lib/spiele/schach";
 import { NAME, andere } from "@/lib/spiele/typen";
 import { Auswahl } from "../Modellschau";
 import { Abspieler } from "./Anleitung";
-import { Brett } from "./Brett";
+import { Spielbrett } from "./Spielbrett";
 import { Partie } from "./Partie";
 import { useAblauf, useImBlick } from "./useAblauf";
 
@@ -39,7 +39,7 @@ function Loesung({ aufgabe }: { aufgabe: Spielaufgabe }) {
   const ablauf = useAblauf(bilder, useImBlick(buehne));
   return (
     <div className="spielfeld">
-      <div className="tischplatte" ref={buehne}><Brett art="schach" steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage beschreibung={`Lösung: ${aufgabe.name}`} /></div>
+      <div className="tischplatte" ref={buehne}><Spielbrett art="schach" steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage beschreibung={`Lösung: ${aufgabe.name}`} /></div>
       <div className="spielschritt">
         <p className="wieweit">{ablauf.nummer ? `Halbzug ${ablauf.nummer} von ${bilder.length - 1}` : "Die Stellung"}</p>
         <h4>{ablauf.bild.text ?? "So steht es am Anfang"}</h4>

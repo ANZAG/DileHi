@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Text } from "@/components/bibliothek/Bausteine";
 import type { Spielanleitung } from "@/lib/spiele/anleitung";
-import { schachziele, type Schachzeit } from "@/lib/spiele/schach";
+import { schachziele, type Schachzeit } from "@/lib/spiele/gangarten";
 import type { Figurenart, Stein } from "@/lib/spiele/typen";
 import { Auswahl } from "../Modellschau";
-import { Brett, Figurbild } from "./Brett";
+import { Spielbrett } from "./Spielbrett";
+import { Figurbild } from "./Figuren";
 
-const HEUTE: Record<Figurenart, string> = { "König": "König", "Königin": "Dame", Alter: "Läufer", Ritter: "Springer", Roch: "Turm", Vende: "Bauer" };
+const HEUTE: Partial<Record<Figurenart, string>> = { "König": "König", "Königin": "Dame", Alter: "Läufer", Ritter: "Springer", Roch: "Turm", Vende: "Bauer" };
 
 /** Zeigt, wohin jede Schachfigur zieht, und stellt um 1300 und heute nebeneinander. */
 export function Figurenschule({ figuren, nummern }: { figuren: NonNullable<Spielanleitung["figuren"]>; nummern: ReadonlyMap<string, number> }) {
@@ -20,7 +21,7 @@ export function Figurenschule({ figuren, nummern }: { figuren: NonNullable<Spiel
   return (
     <div className="spielfeld">
       <div className="tischplatte">
-        <Brett art="schach" steine={[stein, ...gegner]} zeige={jetzt.map((z) => z.feld)} blass={sprung.map((z) => z.feld)} beschreibung={`${figur.art} ${zeit === "1300" ? "um 1300" : "heute"}: ${jetzt.length} Felder erreichbar${sprung.length ? `, beim ersten Zug ${sprung.length} weitere` : ""}`} />
+        <Spielbrett art="schach" steine={[stein, ...gegner]} zeige={jetzt.map((z) => z.feld)} blass={sprung.map((z) => z.feld)} beschreibung={`${figur.art} ${zeit === "1300" ? "um 1300" : "heute"}: ${jetzt.length} Felder erreichbar${sprung.length ? `, beim ersten Zug ${sprung.length} weitere` : ""}`} />
       </div>
       <div className="spielschritt figurenschule">
         <div className="figurenwahl" role="group" aria-label="Figur">

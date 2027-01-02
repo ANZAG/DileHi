@@ -1,12 +1,17 @@
 import { useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw } from "lucide-react";
 import { Text } from "@/components/bibliothek/Bausteine";
-import { bilderfolge, brettZu, type Spielanleitung, type Spielbild } from "@/lib/spiele/anleitung";
+import { bilderfolge, brettZu, type Spielanleitung } from "@/lib/spiele/anleitung";
 import { liegtDaneben } from "@/lib/spiele/lage";
 import { Textbild } from "../Textbild";
-import { Brett } from "./Brett";
+import { Spielbrett, Wurftisch } from "./Spielbrett";
 import { Wuerfel } from "./Wuerfel";
 import { useAblauf, useImBlick } from "./useAblauf";
+
+/** Mehr Bilder hat kein Schritt; so bekommt jeder Wurf einer Anleitung seine eigene Nummer. */
+const JE_SCHRITT = 100;
+/** Solange noch niemand geworfen hat, liegen die Würfel bereit. */
+const OHNE_WURF = [6, 5, 4];
 
 /** Die Anleitung eines Spiels: je Schritt ein kurzer Text, und das Brett macht ihn vor. */
 export function Anleitung({ spiel, nummern }: { spiel: Spielanleitung; nummern: ReadonlyMap<string, number> }) {
@@ -17,14 +22,16 @@ export function Anleitung({ spiel, nummern }: { spiel: Spielanleitung; nummern: 
   const buehne = useRef<HTMLDivElement>(null);
   const ablauf = useAblauf(folgen[nr], useImBlick(buehne));
   const schritt = spiel.schritte[nr];
+  // Ein Wurf bleibt liegen, bis der nächste fällt.
+  const wurf = nr * JE_SCHRITT + folgen[nr].findIndex((b) => b.wurf === ablauf.bild.wurf);
   const bild = schritt.bild ?? spiel.bild;
   const buehneNoetig = !!brett || !!bild || folgen.some((f) => f.some((b) => b.wurf));
   const letzter = nr === spiel.schritte.length - 1;
   return (
     <div className={`spielfeld ${buehneNoetig ? "" : "ohne-tisch"}`}>
       {buehneNoetig && <div className="tischplatte" ref={buehne}>
-        {bild ? <Textbild key={bild} bild={{ bild, text: "", quelle: "", alt: `${spiel.name}: ${schritt.titel}` }} nummern={nummern} /> : brett ? <Brett art={brett} regeln={spiel.regeln} boden={spiel.boden} steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage={ablage} beschreibung={`${spiel.name}, Schritt ${nr + 1}: ${schritt.titel}`} /> : <Wurfplatz bild={ablauf.bild} nummer={ablauf.nummer} />}
-        {brett && ablauf.bild.wurf && <Wuerfel augen={ablauf.bild.wurf} wurf={ablauf.nummer} />}
+        {bild ? <Textbild key={bild} bild={{ bild, text: "", quelle: "", alt: `${spiel.name}: ${schritt.titel}` }} nummern={nummern} /> : brett ? <Spielbrett art={brett} regeln={spiel.regeln} boden={spiel.boden} steine={ablauf.bild.steine} zeige={ablauf.bild.zeige} ablage={ablage} wuerfel={ablauf.bild.wurf} wurf={wurf} beschreibung={`${spiel.name}, Schritt ${nr + 1}: ${schritt.titel}`} /> : <Wurftisch augen={ablauf.bild.wurf ?? OHNE_WURF} wurf={wurf} />}
+        {brett && ablauf.bild.wurf && <Wuerfel augen={ablauf.bild.wurf} wurf={wurf} />}
         {!bild && <p className="dazu" aria-live="polite">{ablauf.bild.text}</p>}
       </div>}
       <div className="spielschritt">
@@ -50,9 +57,4 @@ export function Abspieler({ ablauf }: { ablauf: Pick<ReturnType<typeof useAblauf
   return ablauf.laeuft
     ? <button type="button" className="abspielen" onClick={ablauf.halte}><Pause aria-hidden /> Anhalten</button>
     : <button type="button" className="abspielen" onClick={ablauf.weiter}><Play aria-hidden /> Weiter zeigen</button>;
-}
-
-/** Der Tisch eines Würfelspiels: nur die Würfel, groß. */
-function Wurfplatz({ bild, nummer }: { bild: Spielbild; nummer: number }) {
-  return <div className="wurfplatz">{bild.wurf ? <Wuerfel augen={bild.wurf} wurf={nummer} /> : <Wuerfel augen={[6, 5, 4]} />}</div>;
 }

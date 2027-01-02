@@ -20,12 +20,37 @@
 :is(.spielbuch,.druckbogen) .steg{fill:#d9c39b}
 :is(.spielbuch,.druckbogen) .grund text{font:500 4.6px "Instrument Sans",sans-serif;fill:#6a4a2d;text-anchor:middle}
 :is(.spielbuch,.druckbogen) .stein .schatten{fill:#2a1a0e;opacity:.22}
-:is(.spielbuch,.druckbogen) .stein .scheibe{fill:#fffaf0;stroke:#7d6245;stroke-width:.6;stroke-linejoin:round}
-:is(.spielbuch,.druckbogen) .stein .rille{fill:none;stroke:#cdb48c;stroke-width:.6}
-:is(.spielbuch,.druckbogen) .stein.dunkel .scheibe{fill:#46301f;stroke:#22140a}
-:is(.spielbuch,.druckbogen) .stein.dunkel .rille{stroke:#7b5c41}
-:is(.spielbuch,.druckbogen) .figurbild line{stroke:#a3845b;stroke-width:.7}
-:is(.spielbuch,.druckbogen) .stein.dunkel .figurbild line{stroke:#a17d57}
+:is(.spielbuch,.druckbogen){--hell:#fffaf0;--dunkel:#46301f;--gruen:#5f8f4e;--rot:#b9402f;--schwarz:#2c2622;--weiss:#fff;--saturn:#2c2622;--jupiter:#5f8f4e;--mars:#b9402f;--sonne:#f5c542;--venus:#7c5aa6;--merkur:#e29ab0;--mond:#fff}
+:is(.spielbuch,.druckbogen) :is(.stein,.farbpunkt,.viertel,.seite){--kante:#7d6245;--nut:#cdb48c}
+:is(.spielbuch,.druckbogen) :is(.stein,.farbpunkt,.viertel,.seite):is(.dunkel,.gruen,.rot,.schwarz,.saturn,.jupiter,.mars,.venus){--kante:#22140a;--nut:#ffffff73}
+:is(.spielbuch,.druckbogen) .hell{--scheibe:var(--hell)}
+:is(.spielbuch,.druckbogen) .dunkel{--scheibe:var(--dunkel)}
+:is(.spielbuch,.druckbogen) .gruen{--scheibe:var(--gruen)}
+:is(.spielbuch,.druckbogen) .rot{--scheibe:var(--rot)}
+:is(.spielbuch,.druckbogen) .schwarz{--scheibe:var(--schwarz)}
+:is(.spielbuch,.druckbogen) .weiss{--scheibe:var(--weiss)}
+:is(.spielbuch,.druckbogen) .saturn{--scheibe:var(--saturn)}
+:is(.spielbuch,.druckbogen) .jupiter{--scheibe:var(--jupiter)}
+:is(.spielbuch,.druckbogen) .mars{--scheibe:var(--mars)}
+:is(.spielbuch,.druckbogen) .sonne{--scheibe:var(--sonne)}
+:is(.spielbuch,.druckbogen) .venus{--scheibe:var(--venus)}
+:is(.spielbuch,.druckbogen) .merkur{--scheibe:var(--merkur)}
+:is(.spielbuch,.druckbogen) .mond{--scheibe:var(--mond)}
+:is(.spielbuch,.druckbogen) .stein .scheibe{fill:var(--scheibe);stroke:var(--kante);stroke-width:.6;stroke-linejoin:round}
+:is(.spielbuch,.druckbogen) .stein .rille{fill:none;stroke:var(--nut);stroke-width:.6}
+:is(.spielbuch,.druckbogen) .figurbild line{stroke:var(--nut);stroke-width:.7}
+:is(.spielbuch,.druckbogen) .grund line.quer{stroke-width:1.6;stroke:#2c2622}
+:is(.spielbuch,.druckbogen) .grund line.quer.weiss{stroke:#fff}
+:is(.spielbuch,.druckbogen) .haus{fill:var(--scheibe);opacity:.62}
+:is(.spielbuch,.druckbogen) .haus.matt{opacity:.26}
+:is(.spielbuch,.druckbogen) .viertel .feld{fill:var(--scheibe);opacity:.8}
+:is(.spielbuch,.druckbogen) .siegel{fill:var(--scheibe);stroke:var(--kante);stroke-width:.5}
+:is(.spielbuch,.druckbogen) .zeichen{fill:#e3cfa6}
+:is(.spielbuch,.druckbogen) .zeichen.matt{fill:#faf2df}
+:is(.spielbuch,.druckbogen) .bahn{fill:none;stroke:#6a4a2d;stroke-width:.9}
+:is(.spielbuch,.druckbogen) .bahn.erde{fill:#8fb0b8}
+:is(.spielbuch,.druckbogen) .himmel line{stroke-width:.7}
+:is(.spielbuch,.druckbogen) .himmel line.fein{stroke-width:.3}
 :is(.spielbuch,.druckbogen) .hase{fill:#8a6a45}
 :is(.spielbuch,.druckbogen) .marke{fill:#ffc124;stroke:#8a6100;stroke-width:.5}
 :is(.spielbuch,.druckbogen) .marke.ring{fill:none;stroke:#e0a000;stroke-width:1.6}
@@ -39,7 +64,15 @@
 .spielbuch .tippfeld:focus-visible{stroke:#121212;stroke-width:1.2}
 .spielbuch .tippfeld.hinaus{fill:#ffc12433;stroke:#8a6100;stroke-width:.6;stroke-dasharray:3 2}
 .spielbuch>.pillen{margin-bottom:22px}
+.spielbuch>.pillen.darstellung{margin:16px 0 0}
 .spielbuch>.pillen.fassungen{margin:18px 0 0}
+.brett3d{position:relative;margin:0 -14px}
+.brett3d .leinwand{position:relative;inset:auto;aspect-ratio:var(--form);width:100%;max-height:min(66svh,600px)}
+.brett3d .leinwand canvas{display:block;width:100%;height:100%}
+.brett3d .vorlage{position:absolute;width:0;height:0;visibility:hidden}
+.brett3d .laedt{position:absolute;inset:0;display:grid;place-items:center;margin:0;color:var(--leise)}
+.brett3d .griffe{display:flex;flex-direction:row;justify-content:center;gap:8px;min-height:44px;margin-top:6px}
+.brett3d .griffe button{box-shadow:0 1px 8px rgba(20,16,8,.14)}
 .spielkopf{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px 56px;align-items:start;margin-bottom:22px}
 .buch .spielkopf .vorspann{font-size:22px;line-height:1.45}
 .buch .spielkopf .angaben{grid-template-columns:minmax(0,1fr);gap:5px;margin:4px 0 0!important}
@@ -85,6 +118,34 @@
 .partie p{margin:0;font-size:18px;line-height:1.5}
 .partie .meldung{margin-bottom:10px;padding:8px 16px;border-radius:18px;background:#fff3d1;font-size:16px}
 .partie .partieknoepfe{display:flex;flex-wrap:wrap;gap:4px 24px;padding-top:12px;border-top:1px solid var(--linie);width:100%}
+.partiewahl{display:grid;gap:10px}
+.muenztisch{display:grid;gap:14px;justify-items:start;width:100%;padding:16px 20px 12px;border-radius:26px;background:#faf7f0}
+.muenztisch .beutel{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px;width:100%}
+.partie .muenztisch .beutel p{display:grid;gap:3px;font-size:15px;line-height:1.3}
+.muenztisch .beutel .mitte{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--linie)}
+.muenztisch .beutel b{font-size:16px;font-weight:600}
+.muenztisch .beutel span{color:var(--leise)}
+.muenztisch .stapel{width:112px;height:33px}
+.muenztisch .stapel circle{fill:#d9d7cf;stroke:#6f6d66;stroke-width:.8}
+.muenztisch .stapel path{fill:none;stroke:#8d8b83;stroke-width:1}
+.muenztisch .antwort{display:flex;flex-wrap:wrap;gap:10px}
+.muenztisch .setzen{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.muenztisch .setzen>button:not(.knopf){display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px var(--linie)}
+.muenztisch .setzen>button:disabled{opacity:.35}
+.muenztisch .setzen svg{width:18px;height:18px}
+.muenztisch output{min-width:1.6em;font-size:20px;font-weight:600;text-align:center;font-variant-numeric:tabular-nums}
+.partie .muenztisch .klein{font-size:14px;color:var(--leise)}
+@keyframes legt-sich{from{transform:translateY(-16px);opacity:0}}
+@media (prefers-reduced-motion:no-preference){.muenztisch .mitte .stapel g{animation:legt-sich .35s cubic-bezier(.3,.7,.2,1) backwards;animation-delay:calc(var(--i)*45ms)}}
+.verw .flaeche .markenstand{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0 22px;width:100%;margin:0!important;padding:0;list-style:none}
+.markenstand li{display:flex;align-items:center;gap:9px;min-height:36px;font-size:16px;border-bottom:2px solid transparent}
+.markenstand li b{margin-left:auto;font-variant-numeric:tabular-nums}
+.markenstand li.dran{border-color:var(--gold);font-weight:600}
+.markenstand li.aus{opacity:.4;text-decoration:line-through}
+.markenstand i{flex:none;width:14px;height:14px;border-radius:50%}
+.markenstand .farbpunkt{background:var(--scheibe);box-shadow:inset 0 0 0 1px var(--kante)}
+.felderwahl{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:17px}
+.felderwahl button{width:44px;height:44px;border-radius:50%;background:#fff3d1;font-weight:600}
 .spielstand{display:grid;grid-template-columns:1fr 1fr;gap:18px;width:100%;margin:0!important}
 .spielstand>div{padding:12px 0 10px;border-top:3px solid var(--linie)}
 .spielstand .dran{border-color:var(--gold)}
@@ -133,6 +194,9 @@
   .spielmehr details>dl:not(.angaben)>div{grid-template-columns:minmax(0,1fr)}
 }
 @media (max-width:760px){
+  .spielbuch .wurfplatz{min-height:132px}
+  .summen ol{height:96px}
+  .summen i{height:calc(var(--hoch)*62px)}
   .spielbuch{margin-block:36px 44px}
   .buch .spielkopf .vorspann{font-size:20px}
   .spielreiter{flex-direction:column-reverse;align-items:stretch;gap:0}

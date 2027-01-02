@@ -442,12 +442,15 @@ Pfanne, Richtung). Jeder Mann trägt `mann: true`.
 Jede hat `id`, `name`, `text`, `schritte` und wahlweise
 
 - `regeln`: welches Spiel das Gerät kennt und mitspielt (Namen in
-  `src/lib/spiele/index.ts`). Ohne Angabe gibt es nur die Anleitung.
+  `src/lib/spiele/index.ts` und `wuerfelspiele.ts`), zu zweit, gegen das Gerät
+  oder zu viert und zu siebt. Ohne Angabe gibt es nur die Anleitung. Auch eine
+  Fassung unter `varianten` kann `regeln` haben, dann steht sie zur Wahl.
 - `brett`: nur ohne `regeln` nötig. `muehle-klein`, `muehle`, `alquerque`,
-  `zabel`, `schach`, dazu die freien Flächen `platz` (draußen) und `tisch`.
+  `zabel`, `zabel-28`, `schach`, `kurier`, `schach-12`, `schach-vier`, `welt`,
+  `sphaeren`, `planeten`, dazu die freien Flächen `platz` (draußen) und `tisch`.
   `boden` zeichnet darauf Linien, Ringe, Gruben, Beete und Wörter.
 - `bild`: eine Bildtafel statt eines gezeichneten Bretts, für das ganze Spiel
-  oder einen einzelnen Schritt.
+  oder einen einzelnen Schritt. Dort bewegt sich dann nichts.
 - `angaben` und `herkunft` (je `name`, `text`), `ziel`, `varianten`, `fragen`
   (`frage`, `antwort`), `leitung` (Sätze für die Spielleitung), `figuren`
   (Zugschule beim Schach) und `aufgaben` (Schachrätsel mit `stellung`, `zuege`,
@@ -469,10 +472,19 @@ schritte:
     ablauf: ["ball nach 86-60", "ben nach 100-40, ball nach 96-40"]
 ```
 
-Im `ablauf` gelten: `a1 nach a4`, `hell setzt b2`, `c3 weg`, `c3 wartet`,
+Farben sind `hell` und `dunkel`, zu viert `grün`, `rot`, `schwarz`, `weiß`, auf
+den Planetenbrettern `saturn` bis `mond`. Häuser heißen `1`, `2` und so weiter,
+Felder des Sphärenschachs `saturn-74`. Jeder Schritt bekommt einen `ablauf`:
+Ein Schritt ohne Bewegung wirkt, als fehle sie.
+
+Im `ablauf` gelten: `a1 nach a4`, `hell setzt b2`, `hell setzt 6 x5`, `c3 weg`, `c3 wartet`,
 `c3 hinaus`, `a8 wird Königin`, `wurf 3 5`, `zeige a1 b2`, `ziele d1`. Mehreres
 zugleich trennt ein Komma, hinter `|` steht ein kurzer Satz. Was sich nicht
 ausführen lässt, meldet das Einlesen mit Spiel und Schritt.
+
+Jedes Brett gibt es gezeichnet und in 3D, beides entsteht aus denselben Angaben.
+Zu zweit und gegen das Gerät lässt sich um Spielmünzen ohne Wert spielen, mit
+Mitgehen, Nachsetzen und Aufgeben; dafür braucht der Band keine Angaben.
 
 **Figur zum Ankleiden** (`figur`): `modell` (GLB) und `standbild` (gleiche
 Haltung, durchsichtiger Grund; das Modell lädt erst, wenn man in seine Nähe kommt), `koerper`

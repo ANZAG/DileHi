@@ -1,18 +1,19 @@
 import { describe, expect, it } from "vitest";
 import { BRETTSPIELE, type Brettspielart } from "@/lib/spiele";
 import { anleitungMaengel, bilderfolge, loesungsbilder, stellungLesen, type Spielanleitung } from "@/lib/spiele/anleitung";
-import { brettVon, punktname } from "@/lib/spiele/bretter";
+import { brettVon, istHausbrett, punktname } from "@/lib/spiele/bretter";
 import { rechnerzug } from "@/lib/spiele/rechner";
-import { schachaufgabe, schachziele } from "@/lib/spiele/schach";
+import { schachziele } from "@/lib/spiele/gangarten";
+import { schachaufgabe } from "@/lib/spiele/schach";
 import { HAND, WARTET, WEG, ZIEL, aufBrett, type Brettspiel, type Farbe, type Figurenart, type Lage, type Stein } from "@/lib/spiele/typen";
-import { WUERFELSPIELE, haeufigkeit, type Werfer, type Wuerfelspielart } from "@/lib/spiele/wuerfelspiele";
+import { WUERFELSPIELE, haeufigkeit, panquistErtrag, type Werfer, type Wuerfelspielart } from "@/lib/spiele/wuerfelspiele";
 
 /** Ein Zufall, der bei jedem Lauf dieselben Zahlen gibt. */
 function zufallAus(samen: number) {
   let s = samen;
   return () => ((s = (s * 1103515245 + 12345) % 2147483648) >>> 8) / 8388608;
 }
-const wurf = (zufall: () => number, n: number) => Array.from({ length: n }, () => 1 + Math.floor(zufall() * 6));
+const wurf = (zufall: () => number, n: number, flaechen = 6) => Array.from({ length: n }, () => 1 + Math.floor(zufall() * flaechen));
 
 /** Spielt aufs Geratewohl, höchstens `hoechstens` halbe Züge, und prüft unterwegs. */
 function spiele(spiel: Brettspiel, zufall: () => number, hoechstens: number, pruefe?: (lage: Lage) => void) {
@@ -22,7 +23,7 @@ function spiele(spiel: Brettspiel, zufall: () => number, hoechstens: number, pru
     const zuege = spiel.zuege(lage);
     if (!zuege.length) {
       expect(spiel.wuerfel, spiel.ansage(lage)).toBeGreaterThan(0);
-      lage = spiel.wirf!(lage, wurf(zufall, spiel.wuerfel!));
+      lage = spiel.wirf!(lage, wurf(zufall, spiel.wuerfel!, spiel.flaechen));
       wuerfe++;
     } else lage = spiel.ziehe(lage, zuege[Math.floor(zufall() * zuege.length)]);
     pruefe?.(lage);
@@ -48,22 +49,29 @@ describe("Bretter", () => {
   });
 });
 
+/** Lange Spiele brauchen mehr Züge bis zum Ende, große Bretter mehr Zeit je Zug. */
+const PROBE: Partial<Record<Brettspielart, { partien: number; zuege: number; endet?: false }>> = {
+  "langes-spiel": { partien: 3, zuege: 3000 }, kaiser: { partien: 3, zuege: 3000 }, "die-welt": { partien: 3, zuege: 3000 },
+  kurierspiel: { partien: 2, zuege: 250, endet: false }, "grosses-schach": { partien: 2, zuege: 120, endet: false },
+};
+
 describe("alle Brettspiele", () => {
   it.each(Object.keys(BRETTSPIELE) as Brettspielart[])("%s läuft durch, ohne dass zwei Steine auf einem Punkt stehen oder einer verschwindet", (art) => {
     const spiel: Brettspiel = BRETTSPIELE[art];
     const zufall = zufallAus(7);
     const anzahl = spiel.anfang().steine.length;
+    const { partien, zuege, endet = true } = PROBE[art] ?? { partien: 12, zuege: 500 };
     let beendet = 0;
-    for (let i = 0; i < 12; i++) {
-      const { ausgang } = spiele(spiel, zufall, 500, (lage) => {
+    for (let i = 0; i < partien; i++) {
+      const { ausgang } = spiele(spiel, zufall, zuege, (lage) => {
         expect(lage.steine).toHaveLength(anzahl);
-        if (spiel.brett === "zabel") return;
+        if (istHausbrett(spiel.brett)) return;
         const belegt = lage.steine.filter((s) => ![HAND, WEG, WARTET, ZIEL].includes(s.ort));
         expect(aufBrett(belegt).size).toBe(belegt.length);
       });
       if (ausgang) beendet++;
     }
-    expect(beendet).toBeGreaterThan(0);
+    if (endet) expect(beendet).toBeGreaterThan(0);
   });
 
   it("der Gegner am Gerät nimmt, was er sofort gewinnen kann", () => {
@@ -256,6 +264,24 @@ describe("Würfelspiele", () => {
     nahe(vorteil("triga", 20000), 56);
     nahe(vorteil("guirguiesca", 20000), 57);
     nahe(vorteil("eins-wie-zwei", 20000), 57);
+    nahe(vorteil("marlota", 20000), 50);
+    nahe(vorteil("halber-azar", 20000), 62);
+  });
+
+  it("Marlota und Panquist zählen nur 7 bis 14, und der Wurf sagt, wie viel er bringt", () => {
+    expect(ablauf("marlota", [6, 5, 5], [4, 3, 1], [4, 3, 1], [5, 4, 2], [6, 6, 1], [6, 4, 1])).toMatchObject({ sieger: "erster", chance: { erster: 11, zweiter: 8 } });
+    expect(ablauf("panquist", [4, 3, 2], [6, 4, 1])).toMatchObject({ dran: "zweiter" });
+    expect(ablauf("panquist", [4, 3, 2], [6, 4, 1], [5, 5, 1])).toMatchObject({ sieger: "erster", ertrag: 3 });
+    const wuerfe = [1, 2, 3, 4, 5, 6].flatMap((a) => [1, 2, 3, 4, 5, 6].flatMap((b) => [1, 2, 3, 4, 5, 6].map((c) => [a, b, c]))).filter((w) => { const n = w[0] + w[1] + w[2]; return n >= 7 && n <= 14; });
+    expect(wuerfe.every((w) => panquistErtrag(w) >= 1)).toBe(true);
+  });
+
+  it("Halber Azar: vier Punkte nach der fremden Zahl, und der Treffer bringt alles oder nimmt alles", () => {
+    const punkte = (...wuerfe: number[][]) => ablauf("halber-azar", ...wuerfe).punkte;
+    expect(punkte([6, 6, 3], [5, 3, 2], [2, 1, 1], [1, 1, 1], [4, 4, 3])).toEqual({ erster: 9, zweiter: 0 });
+    const zweiterDran = [[5, 3, 2], [4, 4, 3]];
+    expect(punkte(...zweiterDran, [5, 3, 2], [6, 3, 1], [6, 6, 5])).toEqual({ erster: 0, zweiter: 6 });
+    expect(punkte(...zweiterDran, [5, 3, 2], [6, 3, 1], [5, 4, 1])).toEqual({ erster: 3, zweiter: 0 });
   });
 
   it("zählt, wie oft jede Summe fällt", () => {
@@ -284,6 +310,8 @@ describe("Anleitung", () => {
 
   it("kommt ohne Brett aus, wenn nur gewürfelt wird", () => {
     expect(bilderfolge([{ ablauf: ["wurf 3 5 6"] }], undefined)[0][1].wurf).toEqual([3, 5, 6]);
+    const [[, gestellt]] = bilderfolge([{ stellung: "hell: hand x6", ablauf: ["hell setzt 6 x5"] }], "zabel");
+    expect(gestellt.steine.filter((s) => s.ort === "6")).toHaveLength(5);
   });
 
   it("meldet, was nicht geht, mit Namen und Grund", () => {

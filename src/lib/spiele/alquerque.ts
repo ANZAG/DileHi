@@ -1,5 +1,5 @@
 import { brettVon, punktname, spalteReihe } from "./bretter";
-import { NAME, WEG, andere, aufBrett, dreimal, gezaehlt, mit, type Ausgang, type Brettspiel, type Farbe, type Lage, type Stein, type Zug } from "./typen";
+import { NAME, WEG, andere, aufBrett, dreimal, gezaehlt, mit, type Ausgang, type Brettspiel, type Farbe, type Seite, type Lage, type Stein, type Zug } from "./typen";
 
 const RUHE_BIS_REMIS = 50;
 const JAEGER_VERLIEREN_MIT = 9;
@@ -8,7 +8,7 @@ const brett = brettVon("alquerque");
 const punkteIn = (spalten: number[], reihe: number) => spalten.map((s) => punktname(s, reihe));
 const ALLE = [0, 1, 2, 3, 4];
 
-const aufgestellt = (orte: Record<Farbe, string[]>): Lage => gezaehlt({
+const aufgestellt = (orte: Record<Seite, string[]>): Lage => gezaehlt({
   steine: (["hell", "dunkel"] as const).flatMap((farbe) => orte[farbe].map((ort, i): Stein => ({ id: `${farbe}${i + 1}`, farbe, ort }))),
   dran: "hell", gesehen: {}, ruhig: 0,
 });
@@ -38,7 +38,7 @@ const amBrett = (steine: readonly Stein[], farbe: Farbe) => steine.filter((s) =>
 const wechsel = (lage: Lage): Lage => gezaehlt({ ...lage, dran: andere(lage.dran), springt: undefined });
 
 interface Sprungregel {
-  aufstellung: Record<Farbe, string[]>;
+  aufstellung: Record<Seite, string[]>;
   /** Wer springen darf. */
   springt: readonly Farbe[];
   pflicht: boolean;

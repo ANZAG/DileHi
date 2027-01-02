@@ -5,11 +5,12 @@ import { useBranding } from "@/hooks/useBranding";
 import { ohneBelege } from "@/lib/bibliothek";
 import { BRETTSPIELE, istBrettspiel } from "@/lib/spiele";
 import { bilderfolge, brettZu, loesungsbilder, stellungLesen, type Spielanleitung, type Spielbild } from "@/lib/spiele/anleitung";
-import { brettVon, istFlaeche, type Brettart } from "@/lib/spiele/bretter";
+import { brettVon, istFlaeche, istSchachbrett, type Brettart } from "@/lib/spiele/bretter";
 import { liegtDaneben, steinlagen } from "@/lib/spiele/lage";
-import { NAME, type Stein } from "@/lib/spiele/typen";
+import { NAME, SEITEN, spielerVon, type Stein } from "@/lib/spiele/typen";
 import { useBildpfad } from "../Textbild";
-import { Brett, Brettgrund, Steinbild } from "./Brett";
+import { Brett, Steinbild, istHasenjagd } from "./Brett";
+import { Brettgrund } from "./Brettgrund";
 import { Wuerfel } from "./Wuerfel";
 
 /** Was sich zu einem Spiel drucken lässt. */
@@ -26,11 +27,21 @@ function spielbrettZu(spiel: Spielanleitung) {
   return brett && !istFlaeche(brett) ? brett : undefined;
 }
 
+/** Der bedruckte Teil eines Blatts, in Millimetern. */
+const BLATT = { schmal: 190, lang: 277 };
+/** Wie stark sich eine Zeichnung vergrößern lässt, bis das Blatt voll ist. */
+const vergroesserung = (breite: number, hoehe: number) => Math.min(BLATT.schmal / Math.min(breite, hoehe), BLATT.lang / Math.max(breite, hoehe));
+/** Passt das Brett in wahrer Größe auf ein Blatt? Nur dann passen auch die Steine zum Ausschneiden. */
+const passtAufEinBlatt = (art: Brettart) => { const { breite, hoehe } = brettVon(art); return vergroesserung(breite, hoehe) >= 1; };
+
 /** Welche Blätter es zu einem Spiel gibt. */
-export const blaetterZu = (spiel: Spielanleitung): Blattart[] => [
-  "anleitung", ...(spiel.figuren?.length ? ["figuren" as const] : []), ...(spiel.aufgaben?.length ? ["raetsel" as const] : []), "leitung",
-  ...(spielbrettZu(spiel) ? ["brett" as const, "gross" as const, "steine" as const] : []),
-];
+export function blaetterZu(spiel: Spielanleitung): Blattart[] {
+  const brett = spielbrettZu(spiel);
+  return [
+    "anleitung", ...(spiel.figuren?.length ? ["figuren" as const] : []), ...(spiel.aufgaben?.length ? ["raetsel" as const] : []), "leitung",
+    ...(brett ? [...(passtAufEinBlatt(brett) ? ["brett" as const] : []), "gross" as const, "steine" as const] : []),
+  ];
+}
 
 interface Bogenprops {
   spiel: Spielanleitung;
@@ -174,17 +185,18 @@ function Leitungsblatt({ spiel, fuss }: { spiel: Spielanleitung; fuss: React.Rea
 /**
  * Das leere Brett in Millimetern.
  *
- * @param teil Eines von vier Vierteln in doppelter Größe; ohne Angabe das ganze Brett.
+ * @param teil Eines von vier Vierteln, bis zu doppelt so groß; ohne Angabe das ganze Brett.
  */
 function Spielplan({ art, teil }: { art: Brettart; teil?: number }) {
   const { breite, hoehe } = brettVon(art);
   const quer = breite > hoehe;
   const viertel = teil !== undefined;
   const [b, h] = viertel ? [breite / 2, hoehe / 2] : [breite, hoehe];
+  const mal = Math.min(viertel ? 2 : 1, vergroesserung(b, h));
   const [x, y] = viertel ? [(teil % 2) * b, Math.floor(teil / 2) * h] : [0, 0];
   return (
     <div className={`spielplan ${quer ? "quer" : ""}`}>
-      <svg viewBox={`${x} ${y} ${b} ${h}`} style={{ "--b": `${breite}mm`, "--h": `${hoehe}mm` } as React.CSSProperties} role="img" aria-label="Spielbrett"><Brettgrund art={art} /></svg>
+      <svg viewBox={`${x} ${y} ${b} ${h}`} style={{ "--b": `${b * mal}mm`, "--h": `${h * mal}mm` } as React.CSSProperties} role="img" aria-label="Spielbrett"><Brettgrund art={art} /></svg>
       {viertel && <span className="ausschnitt">Teil {teil + 1} von 4: {["oben links", "oben rechts", "unten links", "unten rechts"][teil]}. Am Rand abschneiden und zusammenkleben.</span>}
     </div>
   );
@@ -194,22 +206,23 @@ function Spielplan({ art, teil }: { art: Brettart; teil?: number }) {
 const ERSATZ = 1;
 
 function Steinblatt({ spiel, brett, fuss }: { spiel: Spielanleitung; brett: Brettart; fuss: React.ReactNode }) {
-  const steine = istBrettspiel(spiel.regeln) ? BRETTSPIELE[spiel.regeln].anfang().steine : [];
+  const regeln = istBrettspiel(spiel.regeln) ? BRETTSPIELE[spiel.regeln] : undefined;
+  const steine = regeln?.anfang().steine ?? [];
   const r = brettVon(brett).stein;
   const seite = 2 * r + 2;
   return (
     <article className="blatt-a4">
-      <header><h1>Steine für {spiel.name}</h1><Druck text="Klebt das Blatt auf Pappe und schneidet an den gestrichelten Linien aus. Nüsse, Knöpfe oder Bohnen in zwei Farben gehen genauso." /></header>
-      {(["hell", "dunkel"] as const).map((farbe) => {
+      <header><h1>Steine für {spiel.name}</h1><Druck text="Klebt das Blatt auf Pappe und schneidet an den gestrichelten Linien aus. Nüsse, Knöpfe oder Bohnen in verschiedenen Farben gehen genauso." /></header>
+      {(regeln ? spielerVon(regeln) : SEITEN).map((farbe) => {
         const eigene = steine.filter((s) => s.farbe === farbe);
-        const ersatz = brett === "schach" || eigene.length < 2 ? [] : eigene.slice(0, ERSATZ).map((s) => ({ ...s, id: `${s.id}-ersatz` }));
+        const ersatz = istSchachbrett(brett) || eigene.length < 2 ? [] : eigene.slice(0, ERSATZ).map((s) => ({ ...s, id: `${s.id}-ersatz` }));
         return (
           <section key={farbe}>
             <div className="steinbogen" style={{ "--d": `${seite}mm` } as React.CSSProperties} aria-label={NAME[farbe]}>
               {[...eigene, ...ersatz].map((s) => (
                 <svg key={s.id} viewBox={`${-seite / 2} ${-seite / 2} ${seite} ${seite}`}>
                   <circle className="schnitt" r={seite / 2 - 0.3} />
-                  <g className={`stein ${farbe}`}><Steinbild stein={s} radius={r} hase={!!spiel.regeln?.startsWith("hasenjagd") && farbe === "hell"} /></g>
+                  <g className={`stein ${farbe}`}><Steinbild stein={s} radius={r} hase={istHasenjagd(spiel.regeln) && farbe === "hell"} /></g>
                 </svg>
               ))}
             </div>
