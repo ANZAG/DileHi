@@ -27,15 +27,15 @@ const lager: Event = {
 
 const aktionen: TerminAktionen = {
   eventAttendees: () => [],
+  eventDeclines: () => [],
   isAttending: () => false,
   hasDeclined: () => false,
   canEdit: () => false,
   formatTimeDisplay: () => "10:00",
   openEdit: () => {},
   deleteEvent: () => {},
-  toggleRSVP: () => {},
-  declineEvent: () => {},
-  toggleRSVPPending: false,
+  antworte: () => {},
+  antwortLaeuft: false,
   getFormForEvent: () => undefined as never,
   hasSubmittedForm: () => false,
 };

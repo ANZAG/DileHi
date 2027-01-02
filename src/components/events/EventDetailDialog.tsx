@@ -14,8 +14,8 @@ interface Props extends TerminAktionen {
  * Eintrag in der Liste.
  */
 export default function EventDetailDialog({
-  selectedEvent, onClose, eventAttendees, isAttending, hasDeclined, canEdit,
-  formatTimeDisplay, openEdit, deleteEvent, toggleRSVP, declineEvent, toggleRSVPPending,
+  selectedEvent, onClose, eventAttendees, eventDeclines, isAttending, hasDeclined, canEdit,
+  formatTimeDisplay, openEdit, deleteEvent, antworte, antwortLaeuft,
   getFormForEvent, getThreadForEvent, hasSubmittedForm,
 }: Props) {
   return (
@@ -35,6 +35,7 @@ export default function EventDetailDialog({
               variant="dialog"
               ev={selectedEvent}
               attendees={eventAttendees(selectedEvent.id)}
+              absagen={eventDeclines(selectedEvent.id)}
               attending={isAttending(selectedEvent.id)}
               declined={hasDeclined(selectedEvent.id)}
               canEdit={canEdit(selectedEvent)}
@@ -43,9 +44,8 @@ export default function EventDetailDialog({
               // muss vorher zu, sonst liegen zwei Fenster übereinander.
               openEdit={(ev) => { onClose(); openEdit(ev); }}
               deleteEvent={(id) => { onClose(); deleteEvent(id); }}
-              toggleRSVP={toggleRSVP}
-              declineEvent={declineEvent}
-              toggleRSVPPending={toggleRSVPPending}
+              antworte={antworte}
+              antwortLaeuft={antwortLaeuft}
               getFormForEvent={getFormForEvent}
               getThreadForEvent={getThreadForEvent}
               hasSubmittedForm={hasSubmittedForm}

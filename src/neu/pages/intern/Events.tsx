@@ -29,15 +29,15 @@ const EventsPage = () => {
   const ev = useEvents({ nachAnlegen: legeAbstimmungenBereit });
   const terminAktionen: TerminAktionen = {
     eventAttendees: ev.eventAttendees,
+    eventDeclines: ev.eventDeclines,
     isAttending: ev.isAttending,
     hasDeclined: ev.hasDeclined,
     canEdit: ev.canEdit,
     formatTimeDisplay: ev.formatTimeDisplay,
     openEdit: ev.openEdit,
     deleteEvent: (id) => ev.deleteEvent.mutate(id),
-    toggleRSVP: (id) => ev.toggleRSVP.mutate({ eventId: id }),
-    declineEvent: (id) => ev.toggleRSVP.mutate({ eventId: id, decline: true }),
-    toggleRSVPPending: ev.toggleRSVP.isPending,
+    antworte: (eventId, antwort) => ev.antworte.mutate({ eventId, antwort }),
+    antwortLaeuft: ev.antworte.isPending,
     getFormForEvent: ev.getFormForEvent,
     getThreadForEvent: ev.getThreadForEvent,
     hasSubmittedForm: ev.hasSubmittedForm,

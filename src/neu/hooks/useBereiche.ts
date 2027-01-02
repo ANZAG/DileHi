@@ -14,7 +14,8 @@ import { useAuth } from "@/hooks/useAuth";
 import { useMerker } from "@/hooks/useMerker";
 import { useModule } from "@/hooks/useModule";
 import { moduleOn, onlyActive } from "@/lib/module";
-import { naechsterTermin, offeneAbstimmungen, offeneBeitraege } from "@/lib/neuigkeiten";
+import { offeneAntworten } from "@/lib/antworten";
+import { offeneAbstimmungen, offeneBeitraege } from "@/lib/neuigkeiten";
 
 export type Bereich = { titel: string; icon: LucideIcon; pfad: string; module?: string; tour?: string };
 
@@ -65,18 +66,13 @@ export function useAnstehendes() {
   const { data: abstimmungen } = useQuery({ queryKey: wahlSchluessel.abstimmungen(), queryFn: ladeAbstimmungen, enabled: an("elections"), ...leise });
   const { data: stimmen } = useQuery({ queryKey: wahlSchluessel.meineStimmen(user?.id), queryFn: () => ladeMeineStimmen(user!.id), enabled: an("elections"), ...leise });
 
-  const termin = termine ? naechsterTermin(termine) : null;
-  const antwort = termin && teilnahmen?.find((t) => t.event_id === termin.id && t.user_id === user?.id)?.status;
-
-  // Je Termin zählt nur eins, auch wenn Antwort und Anmeldung beide fehlen.
-  const heute = new Date().toISOString();
-  const angemeldet = new Set(anmeldungen?.map((a) => a.form_id));
+  // Erst wenn alles da ist: Sonst stünde beim Laden kurz jeder Termin als offen da.
+  const mitFormularen = an("event_forms");
   const offeneTermine = new Set(
-    anmeldungen && termine
-      ? (formulare ?? []).filter((f) => f.is_open && !angemeldet.has(f.id) && termine.some((t) => t.id === f.event_id && t.start_date > heute)).map((f) => f.event_id)
+    termine && teilnahmen && (!mitFormularen || (formulare && anmeldungen))
+      ? offeneAntworten({ termine, teilnahmen, formulare: formulare ?? [], anmeldungen: anmeldungen ?? [], userId: user?.id }).map((o) => o.termin.id)
       : [],
   );
-  if (termin && teilnahmen && !antwort) offeneTermine.add(termin.id);
 
   /** Wie viel je Bereich auf dieses Mitglied wartet. */
   const wartet: Record<string, number | undefined> = {
@@ -85,7 +81,7 @@ export function useAnstehendes() {
     elections: abstimmungen && stimmen ? offeneAbstimmungen(abstimmungen, stimmen).length : 0,
   };
 
-  // Wie bei naechsterTermin: Ein Lager steht da, bis sein letzter Tag vorbei ist.
+  // Wie bei naechsterTermin in lib/neuigkeiten: Ein Lager steht da, bis sein letzter Tag vorbei ist.
   const frueh = new Date().setHours(0, 0, 0, 0);
   const demnaechst = (termine ?? [])
     .filter((t) => +new Date(t.end_date ?? t.start_date) >= frueh)

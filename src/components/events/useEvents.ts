@@ -1,6 +1,5 @@
 import { useState, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { readFormSettings } from "@/components/event-forms/formSettings";
 import type { TablesUpdate } from "@/integrations/supabase/types";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
@@ -23,6 +22,7 @@ import {
   schalteTeilnahme,
   veranstaltungSchluessel,
 } from "@/daten/veranstaltungen";
+import { offeneAntworten, type Antwort } from "@/lib/antworten";
 import { zeitangabe } from "./zeitangabe";
 import { KEIN_AUFTRITT, auftrittSpalten, type AuftrittAngaben, type Event, zeitraumSpalten } from "@/lib/termine";
 
@@ -67,7 +67,7 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
     queryFn: ladeVeranstaltungen,
   });
 
-  const { data: eventForms = [] } = useQuery({
+  const { data: eventForms = [], isSuccess: formulareDa } = useQuery({
     queryKey: veranstaltungSchluessel.formulare(),
     queryFn: ladeFormulare,
   });
@@ -83,7 +83,7 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
 
   const getThreadForEvent = (eventId: string) => eventThreads.find((t) => t.event_id === eventId);
 
-  const { data: myFormResponses = [] } = useQuery({
+  const { data: myFormResponses = [], isSuccess: anmeldungenDa } = useQuery({
     queryKey: veranstaltungSchluessel.meineAnmeldungenVon(user?.id),
     queryFn: () => ladeMeineAnmeldungen(user!.id),
     enabled: !!user,
@@ -91,7 +91,7 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
 
   const hasSubmittedForm = (formId: string) => myFormResponses.some((r) => r.form_id === formId);
 
-  const { data: attendees = [] } = useQuery({
+  const { data: attendees = [], isSuccess: teilnahmenDa } = useQuery({
     queryKey: veranstaltungSchluessel.teilnahmen(),
     queryFn: ladeTeilnahmen,
   });
@@ -178,13 +178,13 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
     },
   });
 
-  const toggleRSVP = useMutation({
-    mutationFn: async ({ eventId, decline }: { eventId: string; decline?: boolean }) => {
+  const antworte = useMutation({
+    mutationFn: async ({ eventId, antwort }: { eventId: string; antwort: Antwort | null }) => {
       const evForm = getFormForEvent(eventId);
       await schalteTeilnahme({
         eventId,
         userId: user!.id,
-        absagen: !!decline,
+        antwort,
         bisher: attendees.find(a => a.event_id === eventId && a.user_id === user!.id),
         // Wer absagt, ist auch über das Formular nicht mehr angemeldet.
         anmeldungId: evForm ? myFormResponses.find((r) => r.form_id === evForm.id)?.id : undefined,
@@ -316,29 +316,13 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
 
   const formatTimeDisplay = zeitangabe;
 
-  // Offene Formulare, die das Mitglied noch nicht ausgefüllt hat (für den Hinweis).
-  const openUnsubmittedForms = useMemo(() => {
-    const now = new Date();
-    return eventForms
-      .filter((f) => {
-        if (!f.is_open || !f.public_token) return false;
-        const settings = readFormSettings(f);
-        const opensAt = settings.opens_at ? new Date(settings.opens_at) : null;
-        const closesAt = settings.closes_at ? new Date(settings.closes_at) : null;
-        if (opensAt && now < opensAt) return false;
-        if (closesAt && now > closesAt) return false;
-        if (myFormResponses.some((r) => r.form_id === f.id)) return false;
-        // Nicht bei Terminen, denen das Mitglied abgesagt hat.
-        const eventId = f.event_id;
-        if (attendees.some(a => a.event_id === eventId && a.user_id === user?.id && a.status === 'declined')) return false;
-        return true;
-      })
-      .map((f) => {
-        const event = events.find((e) => e.id === f.event_id);
-        return { form: f, event };
-      })
-      .filter((item) => item.event != null);
-  }, [eventForms, events, myFormResponses, attendees, user?.id]);
+  // Erst wenn alles da ist: Sonst stünde beim Laden kurz jeder Termin als offen da.
+  const ohneAntwort = useMemo(
+    () => formulareDa && anmeldungenDa && teilnahmenDa
+      ? offeneAntworten({ termine: events, teilnahmen: attendees, formulare: eventForms, anmeldungen: myFormResponses, userId: user?.id })
+      : [],
+    [formulareDa, anmeldungenDa, teilnahmenDa, events, attendees, eventForms, myFormResponses, user?.id],
+  );
 
   return {
     user, canModerate, canSetPublic, toast,
@@ -362,12 +346,12 @@ export function useEvents({ nachAnlegen }: { nachAnlegen?: (eventId: string, tit
     events, filteredEvents, attendees,
     calendarDays, holidays, rowSpanSegments,
     personalIcalUrl, personalIcalDownloadUrl, icalUrl, icalDownloadUrl, calendarToken,
-    createEvent, updateEvent, deleteEvent, toggleRSVP,
+    createEvent, updateEvent, deleteEvent, antworte,
     openCreate, openEdit, resetForm,
     eventsForDay, isMultiDay, toDateOnly,
     eventAttendees, isAttending, hasDeclined, eventDeclines, canEdit,
     formatTimeDisplay,
     getFormForEvent, hasSubmittedForm, getThreadForEvent,
-    openUnsubmittedForms,
+    ohneAntwort,
   };
 }

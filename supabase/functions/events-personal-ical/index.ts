@@ -16,7 +16,8 @@ bediene("events-personal-ical", async (req) => {
   const { data: profil } = await admin.from("profiles").select("id").eq("calendar_token", token).maybeSingle();
   if (!profil) throw new Abweisung("Invalid token");
 
-  const { data: zusagen, error } = await admin.from("event_attendees").select("event_id").eq("user_id", profil.id);
+  const { data: zusagen, error } = await admin.from("event_attendees").select("event_id")
+    .eq("user_id", profil.id).eq("status", "attending");
   if (error) throw error;
   const { data: termine, error: terminFehler } = await admin
     .from("events").select(ICAL_SPALTEN).in("id", zusagen.map((z) => z.event_id)).order("start_date");
