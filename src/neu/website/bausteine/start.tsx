@@ -3,15 +3,14 @@ import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useBranding } from "@/hooks/useBranding";
 import { useSprache } from "@/hooks/useSprache";
-import { ladeOeffentlicheTermine, veranstaltungSchluessel, type OeffentlicherTermin } from "@/daten/veranstaltungen";
+import { ladeOeffentlicheTermine, veranstaltungSchluessel } from "@/daten/veranstaltungen";
 import { sicheresZiel } from "@/lib/linkziel";
 import { alsSkriptText, termineAlsDaten } from "@/lib/termineDaten";
-import { NeuerText } from "../aufbau";
 import { Absaetze, Aufruf, Bild, Verweis } from "../teile";
 import type {
   DreiZeitenAngaben, KlammerAngaben, UnterwegsAngaben, VorstellungAngaben, WappenstartAngaben, ZweiWegeAngaben,
 } from "../typen";
-import { alsZeitraum, teileTermine } from "./termine";
+import { alsZeitraum, kommendeTermine } from "./termine";
 
 /* Die Abschnitte der Startseite. */
 
@@ -33,13 +32,13 @@ export function Wappenstart({ ueberschrift, hervorgehoben, inhalt, knopf, ziel, 
 
 /** Foto und kurzer Text über den Verein, darunter einige Eckdaten. */
 export function Vorstellung({
-  bildSchluessel, ausschnitt, ueberschrift, inhalt, eckdaten, knopf, ziel, durchsehen,
+  bildSchluessel, ausschnitt, ueberschrift, inhalt, eckdaten, knopf, ziel,
 }: VorstellungAngaben) {
   return (
     <section className="wer breit mitfoto">
       <div className="foto"><Bild schluessel={bildSchluessel} ausschnitt={ausschnitt} /></div>
       <div>
-        <h2>{ueberschrift}<NeuerText an={durchsehen} /></h2>
+        <h2>{ueberschrift}</h2>
         <Absaetze inhalt={inhalt} />
         {eckdaten?.length > 0 && (
           <dl className="eckdaten">
@@ -121,11 +120,11 @@ export function DreiZeiten({ ueberschrift, zeiten }: DreiZeitenAngaben) {
 }
 
 /** Was die Zeiten verbindet: ein Absatz und daneben ein rundes Bild, etwa eine Karte. */
-export function Klammer({ ueberschrift, text, knopf, ziel, bildSchluessel, ausschnitt, durchsehen }: KlammerAngaben) {
+export function Klammer({ ueberschrift, text, knopf, ziel, bildSchluessel, ausschnitt }: KlammerAngaben) {
   return (
     <section className="region klammer breit">
       <div>
-        <h2>{ueberschrift}<NeuerText an={durchsehen} /></h2>
+        <h2>{ueberschrift}</h2>
         <p>{text}</p>
         <Aufruf text={knopf} ziel={ziel} />
       </div>
@@ -136,39 +135,28 @@ export function Klammer({ ueberschrift, text, knopf, ziel, bildSchluessel, aussc
   );
 }
 
-/** Hinter kommenden Terminen stehen nur noch so viele vergangene. */
-const RUECKBLICK = 3;
-/** So viele Jahre reicht der Rückblick, damit der Abschnitt auch nach einer langen Pause nicht verschwindet. */
-const JAHRE_ZURUECK = 5;
-
-/** Kommende öffentliche Termine aus dem Kalender; steht nichts an, die letzten. */
-export function Unterwegs({ ueberschrift, text, titel, hinweis, anzahl }: UnterwegsAngaben) {
+/** Kommende öffentliche Termine aus dem Kalender; steht nichts an, fehlt der ganze Abschnitt. */
+export function Unterwegs({ ueberschrift, text }: UnterwegsAngaben) {
   const { sprache } = useSprache();
   const verein = useBranding();
   const jahr = new Date().getFullYear();
   const { data: termine = [] } = useQuery({
-    queryKey: veranstaltungSchluessel.oeffentliche(jahr, JAHRE_ZURUECK),
-    queryFn: () => ladeOeffentlicheTermine(jahr, JAHRE_ZURUECK),
+    queryKey: veranstaltungSchluessel.oeffentliche(jahr, 0),
+    queryFn: () => ladeOeffentlicheTermine(jahr, 0),
   });
-  const { kommende, vergangene } = teileTermine(termine);
-  if (termine.length === 0) return null;
-
-  const stehtAn = kommende.length > 0;
-  const zeile = (t: OeffentlicherTermin, kommt: boolean) => (
-    <li key={t.id} className={kommt ? "kommt" : undefined}>
-      <span className="wann">{alsZeitraum(t, sprache)}</span><b>{t.title}</b><span>{t.location}</span>
-    </li>
-  );
-  const daten = stehtAn ? termineAlsDaten(kommende, verein, `${window.location.origin}${window.location.pathname}`) : null;
+  const kommende = kommendeTermine(termine);
+  if (kommende.length === 0) return null;
+  const daten = termineAlsDaten(kommende, verein, `${window.location.origin}${window.location.pathname}`);
   return (
     <section className="termine breit" id="termine">
       <div className="kopfzeile">
-        <h2>{stehtAn ? ueberschrift : titel}</h2>
-        <p>{stehtAn ? text : hinweis}</p>
+        <h2>{ueberschrift}</h2>
+        {text && <p>{text}</p>}
       </div>
       <ol className="liste">
-        {kommende.map((t) => zeile(t, true))}
-        {vergangene.slice(0, stehtAn ? RUECKBLICK : anzahl || 5).map((t) => zeile(t, false))}
+        {kommende.map((t) => (
+          <li key={t.id}><span className="wann">{alsZeitraum(t, sprache)}</span><b>{t.title}</b><span>{t.location}</span></li>
+        ))}
       </ol>
       {daten && <script type="application/ld+json">{alsSkriptText(daten)}</script>}
     </section>

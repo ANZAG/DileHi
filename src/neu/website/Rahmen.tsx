@@ -40,7 +40,7 @@ export default function Rahmen({ children, vorschau = false }: { children: React
   const hinweis = impersonatingRole
     ? { text: `Testansicht als „${roleLabels[impersonatingRole] ?? impersonatingRole}“`, knopf: "Zurück zur eigenen Ansicht", tun: stopImpersonation }
     : vorschau
-      ? { text: "Vorschau der neuen Website, noch nicht online", knopf: "Beenden", tun: () => schalteVorschau(false) }
+      ? { text: "Vorschau, noch nicht online", knopf: "Beenden", tun: () => schalteVorschau(false) }
       : null;
 
   return (

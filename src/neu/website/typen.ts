@@ -10,11 +10,6 @@ export interface BildAngabe {
   ausschnitt?: string;
 }
 
-/** Steht an jedem Baustein, dessen Text der Verein noch nicht gelesen hat. */
-export interface Durchsicht {
-  durchsehen?: boolean;
-}
-
 export interface WappenstartAngaben {
   ueberschrift: string;
   /** Zweite Hälfte der Überschrift; sie bricht nicht um. */
@@ -26,7 +21,7 @@ export interface WappenstartAngaben {
   wappen: BildAngabe[];
 }
 
-export interface VorstellungAngaben extends BildAngabe, Durchsicht {
+export interface VorstellungAngaben extends BildAngabe {
   ueberschrift: string;
   inhalt: Formatiert;
   eckdaten: { titel: string; wert: string }[];
@@ -47,7 +42,7 @@ export interface DreiZeitenAngaben {
   })[];
 }
 
-export interface KlammerAngaben extends BildAngabe, Durchsicht {
+export interface KlammerAngaben extends BildAngabe {
   ueberschrift: string;
   text: string;
   knopf?: string;
@@ -55,14 +50,8 @@ export interface KlammerAngaben extends BildAngabe, Durchsicht {
 }
 
 export interface UnterwegsAngaben {
-  /** Überschrift und Satz, solange Termine anstehen. */
   ueberschrift: string;
   text?: string;
-  /** Überschrift und Satz, wenn nur noch der Rückblick bleibt. */
-  titel: string;
-  hinweis?: string;
-  /** Wie viele vergangene Termine ohne kommende dastehen. */
-  anzahl: number;
 }
 
 export interface ZweiWegeAngaben {
@@ -75,7 +64,7 @@ export interface KopfbildAngaben extends BildAngabe {
   eckzeile: { wert: string }[];
 }
 
-export interface KapitelAngaben extends Durchsicht {
+export interface KapitelAngaben {
   ueberschrift: string;
   /** Kurzer Name für die Leiste unter dem Kopfbild; ohne ihn steht dort die Überschrift. */
   beschriftung?: string;
@@ -84,7 +73,7 @@ export interface KapitelAngaben extends Durchsicht {
   anker: string;
 }
 
-export interface AbschnittAngaben extends BildAngabe, Durchsicht {
+export interface AbschnittAngaben extends BildAngabe {
   ueberschrift: string;
   inhalt: Formatiert;
   bildart: "ohne" | "foto" | "siegel" | "wappen";
@@ -94,13 +83,13 @@ export interface AbschnittAngaben extends BildAngabe, Durchsicht {
   stationen: { name: string; jahre: string }[];
 }
 
-export interface TextkarteAngaben extends BildAngabe, Durchsicht {
+export interface TextkarteAngaben extends BildAngabe {
   ueberschrift: string;
   inhalt: Formatiert;
   bildunterschrift?: string;
 }
 
-export interface ThemaAngaben extends BildAngabe, Durchsicht {
+export interface ThemaAngaben extends BildAngabe {
   ueberschrift: string;
   einleitung?: string;
   spalten: { titel: string; inhalt: Formatiert }[];
@@ -131,7 +120,7 @@ export interface DarstellungslisteAngaben {
   eintraege: (BildAngabe & { titel: string; text: string; jahre?: string; ziel: string })[];
 }
 
-export interface MitmachWegAngaben extends Durchsicht {
+export interface MitmachWegAngaben {
   spalten: { titel: string; inhalt: Formatiert }[];
   ueberschrift: string;
   schritte: { titel: string; inhalt: Formatiert }[];
@@ -143,7 +132,7 @@ export interface AnfrageAngaben {
   ueberschrift: string;
 }
 
-export interface BegruendungAngaben extends Durchsicht {
+export interface BegruendungAngaben {
   ueberschrift: string;
   inhalt: Formatiert;
 }
@@ -157,7 +146,7 @@ export interface BilderstreifenAngaben {
   }[];
 }
 
-export interface FragenAngaben extends Durchsicht {
+export interface FragenAngaben {
   ueberschrift: string;
   fragen: { titel: string; inhalt: Formatiert }[];
 }
@@ -167,8 +156,13 @@ export interface NachweiseAngaben {
   epoche: string;
   /** Quellen, die nur auf der neuen Website stehen sollen. */
   weitereQuellen?: { quelle: string }[];
-  /** Bildnachweise, ein Absatz je Bild. */
-  inhalt: Formatiert;
+  bildnachweise?: {
+    /** Zeigt das Bild klein daneben; ohne Angabe bleibt der Platz leer. */
+    bildSchluessel?: string;
+    titel: string;
+    /** Urheber, Quelle und Lizenz. */
+    inhalt: Formatiert;
+  }[];
 }
 
 export interface NaechsteSeiteAngaben extends BildAngabe {

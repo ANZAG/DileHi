@@ -2,7 +2,7 @@ import { useRef } from "react";
 import VeranstalterFelder from "@/components/kontakt/VeranstalterFelder";
 import { useSprache } from "@/hooks/useSprache";
 import { mitWerten } from "@/lib/texte";
-import { NeuerText, useKapitel } from "../aufbau";
+import { useKapitel } from "../aufbau";
 import { Absaetze, Aufruf, Bild, GekuerzterText, Pfeil, Verweis } from "../teile";
 import type {
   AbschnittAngaben, AnfrageAngaben, AusruestungAngaben, BilderpaarAngaben, DarstellungslisteAngaben, KapitelAngaben,
@@ -12,14 +12,14 @@ import type {
 /* Ein Kapitel und was darin stehen kann. */
 
 /** Der Anfang eines Kapitels: große Ziffer, Überschrift, Vorspann. Die Nummer folgt aus der Reihenfolge. */
-export function Kapitel({ id, ueberschrift, inhalt, durchsehen }: KapitelAngaben & { id?: string }) {
+export function Kapitel({ id, ueberschrift, inhalt }: KapitelAngaben & { id?: string }) {
   const { t } = useSprache();
   const nr = useKapitel().findIndex((k) => k.id === id) + 1 || 1;
   return (
     <div className="breit auftakt">
       <b className="ziffer" aria-hidden="true">{nr}</b>
       <div>
-        <h2><span className="vorlesen">{mitWerten(t.kapitel, { nr: String(nr) })} </span>{ueberschrift}<NeuerText an={durchsehen} /></h2>
+        <h2><span className="vorlesen">{mitWerten(t.kapitel, { nr: String(nr) })} </span>{ueberschrift}</h2>
         <Absaetze inhalt={inhalt} />
       </div>
     </div>
@@ -40,7 +40,7 @@ function Punkte({ punkte }: { punkte: { titel: string; text: React.ReactNode }[]
  * Text können Stichworte oder eine Liste mit Jahren stehen.
  */
 export function Abschnitt({
-  ueberschrift, inhalt, bildart, bildSchluessel, ausschnitt, bildunterschrift, punkte, stationen, durchsehen,
+  ueberschrift, inhalt, bildart, bildSchluessel, ausschnitt, bildunterschrift, punkte, stationen,
 }: AbschnittAngaben) {
   const danach = (
     <>
@@ -50,7 +50,7 @@ export function Abschnitt({
       )}
     </>
   );
-  const titel = <h3>{ueberschrift}<NeuerText an={durchsehen} /></h3>;
+  const titel = <h3>{ueberschrift}</h3>;
   const mitBild = bildart && bildart !== "ohne";
   const text = <GekuerzterText klasse="text" inhalt={inhalt} davor={mitBild && titel} danach={danach} />;
 
@@ -68,10 +68,10 @@ export function Abschnitt({
 }
 
 /** Text links, rechts ein rundes Bild mit Unterschrift, meist eine Karte. */
-export function Textkarte({ ueberschrift, inhalt, bildSchluessel, ausschnitt, bildunterschrift, durchsehen }: TextkarteAngaben) {
+export function Textkarte({ ueberschrift, inhalt, bildSchluessel, ausschnitt, bildunterschrift }: TextkarteAngaben) {
   return (
     <div className="region breit">
-      <GekuerzterText inhalt={inhalt} davor={<h3>{ueberschrift}<NeuerText an={durchsehen} /></h3>} />
+      <GekuerzterText inhalt={inhalt} davor={<h3>{ueberschrift}</h3>} />
       <figure>
         <Bild schluessel={bildSchluessel} ausschnitt={ausschnitt} />
         {bildunterschrift && <figcaption>{bildunterschrift}</figcaption>}
@@ -81,11 +81,11 @@ export function Textkarte({ ueberschrift, inhalt, bildSchluessel, ausschnitt, bi
 }
 
 /** Ein größeres Thema im Kapitel: breites Foto, darunter drei kurze Texte. */
-export function Thema({ ueberschrift, einleitung, bildSchluessel, ausschnitt, spalten, durchsehen }: ThemaAngaben) {
+export function Thema({ ueberschrift, einleitung, bildSchluessel, ausschnitt, spalten }: ThemaAngaben) {
   return (
     <div className="breit bauen">
       <div className="kopfzeile">
-        <h3>{ueberschrift}<NeuerText an={durchsehen} /></h3>
+        <h3>{ueberschrift}</h3>
         {einleitung && <p>{einleitung}</p>}
       </div>
       <figure className="bild"><div className="foto"><Bild schluessel={bildSchluessel} ausschnitt={ausschnitt} /></div></figure>
@@ -187,14 +187,14 @@ export function Darstellungsliste({ ueberschrift, eintraege }: Darstellungsliste
 }
 
 /** Der Weg in den Verein: zwei Spalten Text, darunter die Schritte mit dem Knopf. */
-export function MitmachWeg({ spalten, ueberschrift, schritte, knopf, ziel, durchsehen }: MitmachWegAngaben) {
+export function MitmachWeg({ spalten, ueberschrift, schritte, knopf, ziel }: MitmachWegAngaben) {
   return (
     <div className="mitmachen breit">
       <div className="spalten">
         {(spalten ?? []).map((s, i) => <div key={i}><h3>{s.titel}</h3><Absaetze inhalt={s.inhalt} /></div>)}
       </div>
       <div className="weg">
-        <h3>{ueberschrift}<NeuerText an={durchsehen} /></h3>
+        <h3>{ueberschrift}</h3>
         <Punkte punkte={(schritte ?? []).map((s) => ({ titel: s.titel, text: <Absaetze inhalt={s.inhalt} /> }))} />
         <Aufruf text={knopf} ziel={ziel} art="knopf" />
       </div>

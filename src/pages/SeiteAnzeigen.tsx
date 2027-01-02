@@ -132,7 +132,7 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
         </p>
       )}
 
-      <SeitenRenderer daten={inhalt as unknown as SeitenDaten} mitMarken={vorschau} />
+      <SeitenRenderer daten={inhalt as unknown as SeitenDaten} />
     </>
   );
 }

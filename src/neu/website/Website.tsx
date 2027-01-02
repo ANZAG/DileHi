@@ -11,12 +11,9 @@ import "./website.css";
 /**
  * Eine Seite der neuen Website aus ihren gespeicherten Bausteinen. Jedes
  * Kapitel umschließt seine Abschnitte.
- *
- * @param mitMarken Kennzeichnet in der Vorschau Texte, die der Verein noch nicht gelesen hat.
  */
-export default function Website({ bausteine, mitMarken = false }: { bausteine: Block[]; mitMarken?: boolean }) {
+export default function Website({ bausteine }: { bausteine: Block[] }) {
   const wurzel = useRef<HTMLDivElement>(null);
-  const aufbau = useMemo(() => ({ bausteine, mitMarken }), [bausteine, mitMarken]);
   const gruppen = useMemo(() => gruppiere(bausteine), [bausteine]);
   const gegliedert = bausteine.some((b) => b.type === "Kopfbild");
   const klick = useEigeneVerweise();
@@ -28,7 +25,7 @@ export default function Website({ bausteine, mitMarken = false }: { bausteine: B
     return Baustein ? <Baustein key={b.props?.id ?? i} {...b.props} /> : null;
   };
   return (
-    <AufbauGeber value={aufbau}>
+    <AufbauGeber value={bausteine}>
       <div ref={wurzel} className="website" tabIndex={-1} onClick={klick}>
         <div className={`seite${gegliedert ? " gegliedert" : ""}`}>
           {gruppen.map((gruppe, i) => {

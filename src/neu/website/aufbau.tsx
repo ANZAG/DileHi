@@ -7,13 +7,7 @@ export interface Block {
   props?: Record<string, unknown> & { id?: string };
 }
 
-interface Aufbau {
-  bausteine: Block[];
-  /** Zeigt „neuer Text“ an Texten, die noch niemand aus dem Verein gelesen hat. */
-  mitMarken: boolean;
-}
-
-const AufbauKontext = createContext<Aufbau>({ bausteine: [], mitMarken: false });
+const AufbauKontext = createContext<Block[]>([]);
 
 /**
  * Sagt den Bausteinen, in welcher Seite sie stehen: Das Kopfbild braucht die
@@ -23,14 +17,9 @@ export const AufbauGeber = AufbauKontext.Provider;
 
 /** Die Kapitel der Seite in ihrer Reihenfolge. */
 export function useKapitel(): (KapitelAngaben & { id?: string })[] {
-  return useContext(AufbauKontext).bausteine
+  return useContext(AufbauKontext)
     .filter((b) => b.type === "Kapitel")
     .map((b) => (b.props ?? {}) as unknown as KapitelAngaben & { id?: string });
-}
-
-/** Kennzeichnet einen ungelesenen Text in der Vorschau; Besucher sehen davon nichts. */
-export function NeuerText({ an }: { an?: boolean }) {
-  return useContext(AufbauKontext).mitMarken && an ? <span className="neu">neuer Text</span> : null;
 }
 
 /** Bausteine, die zu dem Kapitel über ihnen gehören. */

@@ -41,9 +41,14 @@ export const PLATZ = [0, 0.1, 0.18, 0.28, 0.39, 0.46, 0.52, 0.59, 0.69, 0.79, 1]
 export const NASSAU = "#1d4f8c";
 /** Nebenlinien und verlorene Gebiete. */
 export const ZWEIG = "#6f9ed8";
-const NORD = "#a9bfd8";
+export const NORD = "#a9bfd8";
 /** Ab 1544 das Haus Oranien. */
-const ORANIEN = "#d9731a";
+export const ORANIEN = "#d9731a";
+/** Gebiet, das die Linien gemeinsam regierten. */
+export const GEMEINSAM = "#5d86b8";
+/** Die preußische Provinz Hessen-Nassau. */
+export const PROVINZ = "#2b2925";
+export const HESSEN = "#ffc124";
 
 /**
  * Nassauischer Besitz: Umriss, Farbe und Deckkraft an jeder Station. Blau sind
@@ -65,11 +70,11 @@ export const BESITZ: [string, string, number[]][] = [
   ["us18", ZWEIG, [0, 0, 0, 1]],
   ["us18", NASSAU, [0, 0, 0, 0, 1]],
   ["id18", NASSAU, [0, 0, 0, 1, 1]],
-  ["gem", "#5d86b8", [1, 1, 1, 1, 1]],
+  ["gem", GEMEINSAM, [1, 1, 1, 1, 1]],
   ["ge03", ZWEIG, [0, 0, 0, 0, 0, 1]],
   ["st03", NASSAU, [0, 0, 0, 0, 0, 1]],
   ["hz13", NASSAU, [0, 0, 0, 0, 0, 0, 1]],
-  ["n1916", "#2b2925", [0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.92]],
+  ["n1916", PROVINZ, [0, 0, 0, 0, 0, 0, 0, 0, 0.2, 0.92]],
   ["n1815", NASSAU, [0, 0, 0, 0, 0, 0, 0, 1, 0.95]],
 ];
 

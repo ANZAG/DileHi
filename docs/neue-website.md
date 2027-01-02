@@ -13,8 +13,11 @@ Knopf, zurück ebenso.
   vorab ansehen“ hat, zu Beginn der ganze Vorstand; oben steht ein Hinweis.
 - **Bearbeiten** führt je Seite in den gewohnten Editor. „Übernehmen“ sichert
   den Stand für die neue Website, veröffentlicht ihn aber nicht.
-- Texte mit der Marke **neuer Text** hat noch niemand durchgesehen. Die Marke
-  sehen nur Angemeldete, abschalten lässt sie sich am Baustein.
+- **Termine** erscheinen auf der Startseite nur, solange öffentliche Termine
+  anstehen. Sonst fehlt der Abschnitt samt Überschrift.
+- `{{mitglieder}}`, `{{beitrag}}` und `{{zeiten}}` im Text werden beim Anzeigen
+  zu aktuellen Werten: Mitglieder mit Rolle ohne Ausgetretene, Jahresbeitrag und
+  Zahl der Kategorien unter Verwaltung → Kategorien.
 - **Übersetzungen nachziehen** übersetzt nur, was sich im Deutschen seit der
   letzten Übersetzung geändert hat. Durchgesehene Sätze bleiben stehen.
 - **Für alle freischalten** muss gehalten werden. Danach baut der Server die

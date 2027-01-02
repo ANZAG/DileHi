@@ -1,4 +1,4 @@
-import { BESITZ, BOEGEN, HESSEN_HEUTE, NASSAU, SCHILDER, STATIONEN, VERLOREN, WIESBADEN, ZWEIG } from "./fahrplan";
+import { BESITZ, BOEGEN, HESSEN, HESSEN_HEUTE, NASSAU, SCHILDER, STATIONEN, VERLOREN, WIESBADEN, ZWEIG } from "./fahrplan";
 import { anteil, baueKamera, blickZu, deckkraft, mische, naechsterHalt, sanft, type Kamera } from "./rechnen";
 import { ladeUmrisse, type Umriss } from "./umrisse";
 
@@ -112,7 +112,7 @@ export class Karte {
     flaeche("de", REICH, heute);
     rand("de", RAND, 1.3, heute);
     flaeche("seen", WASSER);
-    flaeche("hessen", "#ffc124", mische(0.3, 0.75, heute));
+    flaeche("hessen", HESSEN, mische(0.3, 0.75, heute));
 
     for (const [name, farbe, je] of BESITZ) {
       const deckend = je.reduce((summe, k, i) => summe + k * e[i], 0);

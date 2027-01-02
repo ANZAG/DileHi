@@ -92,7 +92,7 @@ export async function ladeSeoOrganisation() {
   return data ?? [];
 }
 
-/** Mitgliederzahl und Jahresbeitrag für die Platzhalter im Seitentext (src/lib/vereinszahlen.mjs). */
+/** Mitgliederzahl, Jahresbeitrag und Zahl der Zeiten für die Platzhalter im Seitentext (src/lib/vereinszahlen.mjs). */
 export async function ladeVereinszahlen(): Promise<Vereinszahlen | null> {
   const { data, error } = await supabase.rpc("public_site_figures");
   if (error) throw error;

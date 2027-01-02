@@ -5,13 +5,9 @@ import type { Sprache } from "@/lib/sprachen.mjs";
 
 const GEBIET: Record<Sprache, string> = { de: "de-DE", en: "en-GB", fr: "fr-FR" };
 
-/** Trennt kommende Termine (nächster zuerst) von vergangenen (jüngster zuerst); ein laufender zählt als kommend. */
-export function teileTermine(termine: OeffentlicherTermin[], jetzt = new Date()) {
-  const nachBeginn = [...termine].sort((a, b) => a.start_date.localeCompare(b.start_date));
-  return {
-    kommende: nachBeginn.filter((t) => istNochAktuell(t, jetzt)),
-    vergangene: nachBeginn.filter((t) => !istNochAktuell(t, jetzt)).reverse(),
-  };
+/** Was noch kommt oder gerade läuft, das nächste zuerst. */
+export function kommendeTermine(termine: OeffentlicherTermin[], jetzt = new Date()): OeffentlicherTermin[] {
+  return termine.filter((t) => istNochAktuell(t, jetzt)).sort((a, b) => a.start_date.localeCompare(b.start_date));
 }
 
 /** Der Zeitraum eines Termins in der Schreibweise der Sprache, z. B. „24.–27. September 2026“. */

@@ -145,7 +145,7 @@ export default function SeitenEditor() {
         )}
       </div>
       <div className="flex-1 min-h-0">
-      <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: true }}>
+      <AufbauGeber value={stand.content as Block[]}>
       <Puck
         key={puckSchluessel}
         config={configFuer(darfLayout, bautMitNeuen(page, stand.content, neueGilt))}

@@ -77,12 +77,10 @@ export interface SeitenDaten {
  * Pucks eigenes `Render` hängt am Bündel des Editors (rund 161 kB gepackt),
  * das sonst jeder Besucher laden müsste. Die Schleife genügt, solange die
  * Bausteine flach liegen; Bausteine mit Ablagezonen bräuchten sie rekursiv.
- *
- * @param mitMarken Kennzeichnet Texte, die der Verein noch nicht gelesen hat; nur für die Vorschau.
  */
-export default function SeitenRenderer({ daten, mitMarken }: { daten: SeitenDaten | null; mitMarken?: boolean }) {
+export default function SeitenRenderer({ daten }: { daten: SeitenDaten | null }) {
   const bloecke = daten?.content ?? [];
-  if (istNeueSeite(bloecke)) return <Suspense><Website bausteine={bloecke} mitMarken={mitMarken} /></Suspense>;
+  if (istNeueSeite(bloecke)) return <Suspense><Website bausteine={bloecke} /></Suspense>;
 
   return (
     <>

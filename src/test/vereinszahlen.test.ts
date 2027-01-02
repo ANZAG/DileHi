@@ -17,6 +17,10 @@ describe("platzhalterWerte", () => {
     expect(platzhalterWerte({ members: 18, contribution: 36.5 }).beitrag).toBe(`36,50${NB}€`);
   });
 
+  it("zählt die Zeiten, damit eine neue nicht von Hand nachzutragen ist", () => {
+    expect(platzhalterWerte({ members: 18, periods: 4 })).toEqual({ mitglieder: "18", zeiten: "4" });
+  });
+
   it("lässt einen Wert weg, den es nicht gibt – kein „0 €“ ohne festen Beitrag", () => {
     expect(platzhalterWerte({ members: 18, contribution: null })).toEqual({ mitglieder: "18" });
     expect(platzhalterWerte({ members: 0, contribution: 0 })).toEqual({});

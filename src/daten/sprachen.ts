@@ -139,7 +139,7 @@ export async function ladeSeiteInSprache(slug: string, sprache: Sprache, vorscha
 }
 
 /**
- * Die Seite mit den aktuellen Zahlen statt `{{mitglieder}}` und `{{beitrag}}`.
+ * Die Seite mit den aktuellen Zahlen statt `{{mitglieder}}`, `{{beitrag}}` und `{{zeiten}}`.
  *
  * Nur für die Anzeige: Der Editor liest die Seite über `daten/seiten.ts` und
  * behält die Platzhalter.

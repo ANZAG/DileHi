@@ -14,7 +14,6 @@ import { invokeFunction } from "@/lib/functionError";
 import { ZUSATZSPRACHEN } from "@/lib/sprachen.mjs";
 import { ohneVorsilbe, VORSILBE_NEU } from "@/lib/websiteUmstieg";
 import { schalteVorschau } from "@/lib/websiteVorschau";
-import { zaehleUngelesen } from "@/neu/website/ungelesen";
 import SprachfassungenZeile from "./SprachfassungenZeile";
 
 /**
@@ -40,7 +39,6 @@ export default function NeueWebsiteAdmin() {
   const ersetzt = new Set(seiten.map((s) => ohneVorsilbe(s.slug)));
   const bleiben = online ? [] : geltend.filter((s) => s.is_published && !ersetzt.has(s.slug));
   const bereit = seiten.some(istStart);
-  const ungelesen = seiten.reduce((n, s) => n + zaehleUngelesen(s.content), 0);
   const zuUebersetzen = seiten
     .map((s) => ({
       id: s.id,
@@ -108,7 +106,7 @@ export default function NeueWebsiteAdmin() {
             <p className="text-sm text-muted-foreground max-w-prose">
               {online
                 ? "Die neue verschwindet für Besucher und liegt wieder als Vorschau bereit. Es geht nichts verloren."
-                : `Besucher sehen sie dann sofort.${ungelesen > 0 ? ` ${ungelesen === 1 ? "Ein Text ist" : `${ungelesen} Texte sind`} noch als ungelesen markiert.` : ""} Du kannst jederzeit zur bisherigen zurück.`}
+                : "Besucher sehen sie dann sofort. Du kannst jederzeit zur bisherigen zurück."}
             </p>
             <div className="flex flex-wrap gap-2">
               <Button variant="ghost" onClick={() => setFragen(false)}>Abbrechen</Button>
@@ -129,14 +127,12 @@ export default function NeueWebsiteAdmin() {
       ) : (
         <ul className="divide-y rounded-lg border bg-card overflow-hidden">
           {seiten.map((s) => {
-            const offen = zaehleUngelesen(s.content);
             return (
               <li key={s.id} className="flex items-center gap-3 p-3">
                 <span className="min-w-0 flex-1">
                   <span className="block font-medium text-sm break-words">{s.title}</span>
                   <span className="block text-xs text-muted-foreground break-words">
                     /{ohneVorsilbe(s.slug).replace(/^startseite$/, "")}
-                    {offen > 0 && ` · ${offen === 1 ? "1 Text" : `${offen} Texte`} noch ungelesen`}
                   </span>
                   {darfBearbeiten && <SprachfassungenZeile seitenId={s.id} staende={staende} />}
                 </span>
