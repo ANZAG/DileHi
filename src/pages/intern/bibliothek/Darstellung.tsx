@@ -9,6 +9,7 @@ import { Kapiteluebersicht, RollenWahl } from "@/components/bibliothek/Themen";
 import {
   useBibliotheksrechte, useBildAdresse, useDarstellungen, useEntwuerfeZeigen, useGewaehlteRolle, useKarten, useThemen,
 } from "@/hooks/useBibliothek";
+import { useAnGemerkterStelle } from "@/hooks/useLesestelle";
 import {
   KAPITEL_AUSRUESTUNG, abschnitt, darstellungsText, fuerLesende, kapitelDer, kartenZahl, offeneFragen,
   sichtbareEinleitung, type Darstellung, type Thema,
@@ -29,6 +30,7 @@ import { TeilenKnopf } from "@/components/bibliothek/Teilen";
 export default function BibliothekDarstellung() {
   const { darstellung: id } = useParams();
   const { hash } = useLocation();
+  const anStelle = useAnGemerkterStelle();
   const [params] = useSearchParams();
   const ansicht = ANSICHTEN.find((a) => a.id === params.get("reiter"))?.id as Ansicht | undefined;
   const { data: darstellungen = [], isLoading } = useDarstellungen();
@@ -41,10 +43,10 @@ export default function BibliothekDarstellung() {
 
   // Ein Sprung zu „#kapitel-8“ oder „#bereich-3“ kommt vor den Daten an.
   useEffect(() => {
-    if (!hash || !d) return;
+    if (!hash || !d || anStelle) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
     return () => clearTimeout(t);
-  }, [hash, d, ansicht]);
+  }, [hash, d, ansicht, anStelle]);
 
   if (isLoading) return <Rahmen titel="Wissensbibliothek"><Loader2 className="animate-spin" /></Rahmen>;
   if (!d) {

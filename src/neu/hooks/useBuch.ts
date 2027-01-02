@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from "react";
 import { useLocation } from "react-router-dom";
 import { useBilder, useDarstellungen, useTafeln, useThemen } from "@/hooks/useBibliothek";
+import { useAnGemerkterStelle } from "@/hooks/useLesestelle";
 import { useMerker } from "@/hooks/useMerker";
 import { fuerLesende, inReihenfolge, kapitelDer, themenBaum, type Bild, type Darstellung, type Tafel, type Thema } from "@/lib/bibliothek";
 
@@ -126,12 +127,14 @@ const NACHHALTEN = 3000;
 /**
  * Springt zu der Stelle hinter dem `#`, sobald die Seite ihre Daten hat. Wächst
  * oder schrumpft danach etwas darüber, rückt sie nach, bis jemand selbst rollt.
+ * Wer zurückgeht, kommt stattdessen an seine Lesestelle.
  */
 export function useSprungziel(bereit: boolean) {
   // `key` ändert sich auch, wenn jemand denselben Weg noch einmal antippt.
   const { hash, key } = useLocation();
+  const anStelle = useAnGemerkterStelle();
   useEffect(() => {
-    if (!hash || !bereit) return;
+    if (!hash || !bereit || anStelle) return;
     const springe = () => document.getElementById(decodeURIComponent(hash.slice(1)))?.scrollIntoView({ behavior: "instant" });
     const beobachter = new ResizeObserver(springe);
     const ende = () => {
@@ -143,7 +146,7 @@ export function useSprungziel(bereit: boolean) {
     beobachter.observe(document.body);
     SELBST.forEach((art) => window.addEventListener(art, ende, { passive: true }));
     return ende;
-  }, [hash, key, bereit]);
+  }, [hash, key, bereit, anStelle]);
 }
 
 /** Woran zu merken ist, dass jemand die Seite selbst bewegt. */

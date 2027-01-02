@@ -12,6 +12,7 @@ import {
   EINORDNUNG_LINK, RECHTE, STATUS, STUFE, belegeAlsFussnoten, datierungText, fuerLesende, kartenVerlinken,
   type KartenStatus, type Rechte, type Stufe,
 } from "@/lib/bibliothek";
+import { useRueckweg } from "@/hooks/useLesestelle";
 import { rechnerAbtrennen } from "@/lib/laengenmasse";
 import { spaltenBenennen } from "@/lib/tabellenspalten";
 import {
@@ -33,6 +34,7 @@ export function Rahmen({
   children: React.ReactNode;
 }) {
   const { lesen, gast } = useBibliotheksrechte();
+  const rueckweg = useRueckweg();
 
   return (
     <div className={SEITE}>
@@ -44,6 +46,7 @@ export function Rahmen({
         weitere={weitere}
         fehlendesRecht={lesen ? undefined : "library.read"}
         gast={gast}
+        rueckweg={rueckweg}
       />
       {lesen && children}
     </div>

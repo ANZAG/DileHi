@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { ChevronLeft, MoreHorizontal } from "lucide-react";
 import { TourKnopf } from "@/components/onboarding/NeuHier";
 import { FehlendesRecht } from "@/components/intern/FehlendesRecht";
+import { ZurLesestelle } from "@/components/bibliothek/ZurLesestelle";
+import type { Rueckweg } from "@/lib/lesestelle";
 import { MehrMenue, type Seitenaktion } from "@/neu/components/intern/MehrMenue";
 import { Rundknopf } from "@/neu/components/intern/Rundknopf";
 import { pfadZu, type Krume } from "@/lib/seitenpfad";
@@ -32,6 +34,8 @@ export interface SeitenkopfProps {
   fehlendesRecht?: string | string[];
   /** Die Seite liest ein Gast ohne Konto: Zum Mitgliederbereich führt dann kein Weg zurück. */
   gast?: boolean;
+  /** Der Weg zurück an die Stelle im Buch, von der man kam; steht statt der Elternseite. */
+  rueckweg?: Rueckweg | null;
   className?: string;
 }
 
@@ -48,7 +52,7 @@ const SYMBOLE = 3;
  * oder stumm umgeleitet zu lassen.
  */
 export function Seitenkopf({
-  krumen = [], titel, untertitel, aktion, weitere = [], gesammelt, tour, fehlendesRecht, gast, className = "",
+  krumen = [], titel, untertitel, aktion, weitere = [], gesammelt, tour, fehlendesRecht, gast, rueckweg, className = "",
 }: SeitenkopfProps) {
   const { eltern } = pfadZu(krumen, titel, gast);
   const oben = eltern?.to === "/intern";
@@ -57,7 +61,7 @@ export function Seitenkopf({
 
   return (
     <header className={`kopf ${className}`}>
-      {eltern && <Link to={eltern.to!} className={`zurueck ${oben ? "nur-handy" : ""}`}><ChevronLeft aria-hidden strokeWidth={1.7} />{oben ? "Übersicht" : eltern.label}</Link>}
+      {rueckweg ? <ZurLesestelle weg={rueckweg} className="zurueck" /> : eltern && <Link to={eltern.to!} className={`zurueck ${oben ? "nur-handy" : ""}`}><ChevronLeft aria-hidden strokeWidth={1.7} />{oben ? "Übersicht" : eltern.label}</Link>}
       {fehlendesRecht ? (
         <FehlendesRecht recht={fehlendesRecht} titel={titel} />
       ) : (

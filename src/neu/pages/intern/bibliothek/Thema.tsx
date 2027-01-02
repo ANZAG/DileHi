@@ -3,9 +3,11 @@ import { Link, useLocation, useParams } from "react-router-dom";
 import { ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { KartenZeile, Rahmen, Text } from "@/components/bibliothek/Bausteine";
 import { Gliederungsbaum, RahmenTabelle, Zaehltabelle } from "@/components/bibliothek/Themen";
+import { ZurLesestelle } from "@/components/bibliothek/ZurLesestelle";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Ladekreis } from "@/components/ui/ladekreis";
 import { useAdressenVoraus, useBibliotheksrechte, useBilder, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen } from "@/hooks/useBibliothek";
+import { useRueckweg } from "@/hooks/useLesestelle";
 import {
   KAPITEL_AUSRUESTUNG, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, offeneFragen,
   type Abschnitt, type Karte, type Stufe, type Tafel, type Thema,
@@ -29,6 +31,7 @@ const BILDER_AM_RAND = 4;
 export default function BibliothekThema() {
   const { id } = useParams();
   const { hash } = useLocation();
+  const rueckweg = useRueckweg();
   const { data: themen = [], isLoading } = useThemen();
   const { data: karten = [] } = useKarten();
   const { data: tafeln = [] } = useTafeln();
@@ -92,7 +95,7 @@ export default function BibliothekThema() {
   return (
     <article className="themenseite">
       <p className="herkunft">
-        <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`}><ChevronLeft aria-hidden strokeWidth={1.7} /> {thema.chapter}. {kapitel?.titel}</Link>
+        {rueckweg ? <ZurLesestelle weg={rueckweg} /> : <Link to={`/intern/bibliothek/${thema.presentation_id}#kapitel-${thema.chapter}`}><ChevronLeft aria-hidden strokeWidth={1.7} /> {thema.chapter}. {kapitel?.titel}</Link>}
       </p>
       <Seitengruppe ueberblick={ueberblick} unterseiten={unterseiten} offen={thema.id} />
       <header className={aufmacher ? "mit-bild" : ""}>
