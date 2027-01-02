@@ -12,11 +12,13 @@
 // hier, weil Supabase beim Ausrollen einer Funktion nur dieses Verzeichnis
 // mitnimmt.
 
+import { istLiteraturangabe } from "./rahmentexte.mjs";
+
 /** Felder, deren Wert ein Besucher als Text liest. */
 export const TEXTFELDER = [
   "oberzeile", "ueberschrift", "unterzeile", "untertitel", "titel", "text", "inhalt",
   "einleitung", "abschluss", "hinweis", "beschriftung", "knopf", "knopf1", "knopf2",
-  "rolle", "wert", "jahre", "hervorgehoben", "bildunterschrift", "description", "source", "code",
+  "rolle", "wert", "jahre", "hervorgehoben", "bildunterschrift", "description", "source", "quelle", "code",
 ];
 
 /**
@@ -43,6 +45,8 @@ export function istHtml(text) {
  */
 function uebersetzbar(feld, wert) {
   if (typeof wert !== "string" || !/\p{L}/u.test(wert.replace(/<[^>]*>/g, " "))) return false;
+  // Wer ein Buch sucht, braucht dessen Originaltitel.
+  if (feld === "quelle" && istLiteraturangabe(wert)) return false;
   if (feld === "code" && /<(script|style)\b/i.test(wert)) return false;
   return true;
 }
@@ -182,4 +186,19 @@ export function seiteZusammensetzen(seite, uebersetzt, original) {
     eingesetzt,
     ausgelassen,
   };
+}
+
+/**
+ * Was eine Fassung schon übersetzt hat, nach deutschem Text – auch wenn der
+ * Baustein inzwischen an anderer Stelle steht.
+ *
+ * Gleichen sich die Schlüssel nicht, wurde die Fassung anders aufgebaut als
+ * ihr Original. Dann passt nichts verlässlich zusammen, und das Ergebnis ist leer.
+ */
+export function bekannteUebersetzungen(fassung, quelle) {
+  const uebersetzt = new Map(seiteZerlegen(fassung).map((t) => [t.schluessel, t.text]));
+  const schluessel = Object.keys(quelle ?? {}).filter((k) => !k.startsWith("@"));
+  const bausteine = [...uebersetzt.keys()].filter((k) => !k.startsWith("@"));
+  if (bausteine.length !== schluessel.length || !schluessel.every((k) => uebersetzt.has(k))) return new Map();
+  return new Map(Object.entries(quelle).filter(([k]) => uebersetzt.has(k)).map(([k, deutsch]) => [deutsch, uebersetzt.get(k)]));
 }

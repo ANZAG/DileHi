@@ -5,6 +5,8 @@ import { alsJson, ausJson } from "@/lib/json";
 import type { Rahmenart, Rahmenstand } from "@/lib/rahmentexte";
 import { ZUSATZSPRACHEN, type Sprache, type Zusatzsprache } from "@/lib/sprachen.mjs";
 import { ladeSeiteNachAdresse, type SitePage } from "@/daten/seiten";
+import { seiteZerlegen } from "@/lib/seitentexte";
+import { vorbereitet } from "@/lib/websiteUmstieg";
 import { ladeAlleBesucherpunkte, ladeAlleEpochenquellen } from "@/daten/epochen";
 import { ladeGalerie, ladeMenuezeilen, ladeSeitenbilder, ladeVereinszahlen } from "@/daten/website";
 import { platzhalterEinsetzen, platzhalterWerte, type Vereinszahlen } from "@/lib/vereinszahlen.mjs";
@@ -30,7 +32,7 @@ export const sprachSchluessel = {
   angeboten: () => ["sprachen", "angeboten"] as const,
   /** Präfix für die öffentliche Seite unter einer Adresse, in jeder Sprache. */
   seiten: () => ["sprachen", "seite"] as const,
-  seite: (slug: string, sprache: Sprache) => ["sprachen", "seite", slug, sprache] as const,
+  seite: (slug: string, sprache: Sprache, vorschau = false) => ["sprachen", "seite", slug, sprache, vorschau ? "vorschau" : "online"] as const,
   /** Präfix für die übersetzten Menüpunkte und Rahmentexte, wie Besucher sie sehen. */
   rahmentexte: () => ["sprachen", "rahmentexte"] as const,
   rahmentexteIn: (sprache: Sprache) => ["sprachen", "rahmentexte", sprache] as const,
@@ -53,6 +55,8 @@ export interface SeitenUebersetzung {
   content: Data | null;
   seo_title: string | null;
   seo_description: string | null;
+  /** Die deutschen Texte, aus denen die Fassung entstand (`seiteZerlegen`). */
+  source: unknown;
   /** Aus der Maschine und seither nicht von Hand gesichert. */
   is_machine: boolean;
   /** Das Deutsche wurde danach geändert (setzt die Datenbank). */
@@ -110,9 +114,12 @@ export function mitUebersetzung(page: SitePage, u: Pick<SeitenUebersetzung, "tit
  * nicht eingespielt ist), gibt es schlicht keine. Die Seite erscheint dann
  * deutsch, statt gar nicht – eine fehlende Übersetzung darf die öffentliche
  * Seite nicht mitreissen.
+ *
+ * @param vorschau Zuerst die vorbereitete Seite der neuen Website suchen; gibt
+ *                 es zu dieser Adresse keine, gilt die veröffentlichte.
  */
-export async function ladeSeiteInSprache(slug: string, sprache: Sprache): Promise<SeiteInSprache | null> {
-  const page = await ladeSeiteNachAdresse(slug);
+export async function ladeSeiteInSprache(slug: string, sprache: Sprache, vorschau = false): Promise<SeiteInSprache | null> {
+  const page = (vorschau && await ladeSeiteNachAdresse(vorbereitet(slug))) || await ladeSeiteNachAdresse(slug);
   if (!page) return null;
 
   const [vorhanden, eigene, zahlen] = await Promise.all([
@@ -170,12 +177,15 @@ export async function ladeUebersetzung(pageId: string, lang: Zusatzsprache): Pro
  * Damit ist sie nicht mehr „maschinell“ und nicht mehr „veraltet“: Wer
  * sichert, hat hineingesehen. „Geprüft“ ist eine eigene Aussage und wird nur
  * gesetzt, wenn sie ausdrücklich gemacht wird.
+ *
+ * @param deutsch Das Original, neben dem die Fassung bearbeitet wurde.
  */
 export async function sichereUebersetzung(
   pageId: string,
   lang: Zusatzsprache,
   werte: { title: string; content: Data; seo_title: string | null; seo_description: string | null },
   geprueft: boolean,
+  deutsch: SitePage,
 ) {
   const { data: konto } = await supabase.auth.getUser();
   const { error } = await supabase.from("site_page_translations").upsert({
@@ -185,6 +195,7 @@ export async function sichereUebersetzung(
     content: alsJson(werte.content),
     seo_title: werte.seo_title,
     seo_description: werte.seo_description,
+    source: Object.fromEntries(seiteZerlegen(deutsch).map((t) => [t.schluessel, t.text])),
     is_machine: false,
     is_stale: false,
     reviewed_at: geprueft ? new Date().toISOString() : null,

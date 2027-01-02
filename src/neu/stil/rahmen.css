@@ -1,6 +1,5 @@
+@import "./schriften.css";
 /* Kopfleiste und Fußzeile: Milchglas über Seite und Foto. */
-@font-face{font-family:Coelacanth;src:url(../schriften/coelacanth-400.woff2) format("woff2");font-weight:400;font-display:swap;size-adjust:112%}
-@font-face{font-family:"Instrument Sans";src:url(../schriften/instrument-sans.woff2) format("woff2");font-weight:400 700;font-display:swap}
 
 .menue,.schluss{--ink:#121212;--leise:#62615e;--gold:#ffc124;color:var(--ink);font-family:"Instrument Sans",system-ui,sans-serif;line-height:1.55}
 .glas{background:rgba(255,255,255,.72);backdrop-filter:blur(22px) saturate(1.5);box-shadow:0 12px 40px -12px rgba(20,16,8,.22),inset 0 0 0 1px rgba(255,255,255,.6)}
@@ -72,13 +71,4 @@ html:where(:has(#inhalt.neu)){scroll-padding-top:96px}
   .schluss>img+nav{padding:10px 20px 4px;border-radius:0 0 24px 24px}
   .schluss nav a{margin:0 18px 0 0}
   .schluss .claim{display:block;margin:0;padding:0;border:0}
-}
-
-/* Ab hier wächst die Seite mit dem Fenster. Die Kopfleiste nimmt dieselbe Breite, damit ihre Ränder über Leiste und Inhalt liegen. */
-@media (min-width:1400px){
-  :root{--seitenbreite:min(100vw - 128px,1560px)}
-  .menue{width:var(--seitenbreite);display:grid;grid-template-columns:1fr auto 1fr}
-  .menue .links{margin-left:0}
-  .menue .heim{justify-self:start}
-  .menue .konto{justify-self:end}
 }

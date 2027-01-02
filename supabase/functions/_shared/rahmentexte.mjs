@@ -9,7 +9,7 @@
 // Abhängigkeiten, wie seitentexte.mjs.
 
 /** Die öffentlichen Texte aus den Vereinsangaben (Check in der Migration). */
-export const RAHMENFELDER = ["org_tagline", "seo_description", "footer_navigation_label", "footer_legal_label"];
+export const RAHMENFELDER = ["org_tagline", "org_claim", "seo_description", "footer_navigation_label", "footer_legal_label"];
 
 /**
  * Die Arten, in der Reihenfolge der Verwaltung. `recht` ist das Recht, mit
@@ -81,6 +81,7 @@ export function rahmentexteSammeln({ menue, marke, bilder, galerie, besucher, qu
 
 const SETTINGS_ORT = {
   org_tagline: "Untertitel",
+  org_claim: "Claim",
   seo_description: "Beschreibung für Suchmaschinen",
   footer_navigation_label: "Fuss: Titel der Spalte Navigation",
   footer_legal_label: "Fuss: Titel der Spalte Rechtliches",

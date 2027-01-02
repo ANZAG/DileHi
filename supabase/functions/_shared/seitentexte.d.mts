@@ -46,3 +46,4 @@ export function seiteZusammensetzen(
   eingesetzt: string[];
   ausgelassen: string[];
 };
+export function bekannteUebersetzungen(fassung: SeiteZumUebersetzen, quelle: Record<string, string> | null | undefined): Map<string, string>;

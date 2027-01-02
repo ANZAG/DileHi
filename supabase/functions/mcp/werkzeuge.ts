@@ -1,5 +1,6 @@
 import type { Anmeldung } from "../_shared/authz.ts";
 import { hatEinesDerRechte } from "../_shared/authz.ts";
+import { fahrscheinAdresse } from "../_shared/fahrschein.ts";
 import type { Werkzeug } from "./protokoll.ts";
 import { BIBLIOTHEK } from "./bibliothek.ts";
 import { WERKSTATT } from "./werkstatt.ts";
@@ -184,13 +185,32 @@ const seiteLesen: Werkzeug<Anmeldung> = {
   },
 };
 
+/** Vorsilbe der Seiten, die für die neue Website vorbereitet werden (src/lib/websiteUmstieg.ts). */
+const VORBEREITET = "neu/";
+
+async function legeVorbereiteteAn(k: Anmeldung, slug: string): Promise<void> {
+  const { data, error } = await k.alsNutzer.from("site_pages").select("id").eq("slug", slug).maybeSingle();
+  if (error) throw new Error(error.message);
+  if (data) return;
+  const { error: fehler } = await k.alsNutzer.from("site_pages").insert({ slug, title: slug.slice(VORBEREITET.length), design: "neu" });
+  if (fehler) throw new Error(fehler.code === "42501" ? "Du darfst keine Seiten anlegen." : fehler.message);
+}
+
+/** Der Ordner, in dem die Bilder der neuen Website schon liegen, sonst ein neuer. */
+async function bilderordner(k: Anmeldung): Promise<string> {
+  const { data, error } = await k.admin.from("site_images").select("storage_path").eq("design", "neu").like("storage_path", "neu-%/%").limit(1);
+  if (error) throw new Error(error.message);
+  return data?.[0]?.storage_path.split("/")[0] ?? `neu-${crypto.randomUUID()}`;
+}
+
 const entwurfSpeichern: Werkzeug<Anmeldung> = {
   name: "seitenentwurf_speichern",
   description:
     "Speichert einen geänderten Stand einer Seite als Entwurf. Die Seite im Netz ändert sich dabei nicht: " +
     "Veröffentlichen geht nur im Editor. Vorher „seite_lesen“ aufrufen und das ganze JSON zurückgeben, " +
     "Bausteine und ihre ids beibehalten. Wer nur Inhalte pflegen darf, kann Texte ändern, aber keine " +
-    "Bausteine einfügen, verschieben oder löschen.",
+    "Bausteine einfügen, verschieben oder löschen. Eine Adresse unter „neu/…“ gehört zur neuen Website, " +
+    "die noch kein Besucher sieht; fehlt die Seite, entsteht sie.",
   inputSchema: {
     type: "object",
     properties: {
@@ -201,18 +221,25 @@ const entwurfSpeichern: Werkzeug<Anmeldung> = {
   },
   annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
   async ausfuehren(e, k) {
-    const seite = await seiteNachAdresse(k, text(e, "adresse", 200));
+    const adresse = text(e, "adresse", 200).replace(/^\/+/, "");
     const problem = pruefeSeitendaten(e.inhalt);
     if (problem) throw new Error(problem);
 
     const darfAufbau = await hatEinesDerRechte(k.admin, k.user.id, ["site.layout_edit"]);
+    const fuerNeue = adresse.startsWith(VORBEREITET) && darfAufbau;
+    if (fuerNeue) await legeVorbereiteteAn(k, adresse);
+    const seite = await seiteNachAdresse(k, adresse);
     if (!darfAufbau && !gleicherAufbau(seite.entwurf ?? seite.content, e.inhalt)) {
       throw new Error("Du darfst nur Texte ändern; Bausteine und ihre Reihenfolge müssen bleiben, wie sie sind.");
     }
 
     const { error } = await k.alsNutzer.from("site_page_drafts").upsert({ page_id: seite.id, content: e.inhalt });
     if (error) throw new Error(error.code === "42501" ? "Du darfst diese Seite nicht bearbeiten." : error.message);
-    return `Als Entwurf gesichert. Ansehen und veröffentlichen: ${await websiteAdresse(k)}/intern/seiten/${seite.id}`;
+    const gesichert = `Als Entwurf gesichert. Ansehen und veröffentlichen: ${await websiteAdresse(k)}/intern/seiten/${seite.id}`;
+    if (!fuerNeue) return gesichert;
+    const schein = await fahrscheinAdresse({ art: "website", wer: k.user.id, ordner: await bilderordner(k) });
+    return `${gesichert}\nBilder, ganze Seiten und Übersetzungen der neuen Website nimmt zwölf Stunden lang diese Adresse an ` +
+      `(Aufträge: supabase/functions/datei/website.ts). Nicht weitergeben: ${schein}`;
   },
 };
 

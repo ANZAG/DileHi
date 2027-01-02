@@ -1937,3 +1937,11 @@ html:where(:has(#inhalt.neu)) :is(h1,h2,h3,h4,h5,h6){font-family:Coelacanth,"Ins
 .verw .flaeche .divide-y.rounded-lg.border>li>a.px-3,.verw .flaeche .divide-y.rounded-lg.border>li.p-3,.verw .flaeche .divide-y.rounded-lg.border>li .p-3:not(.rounded-lg *.rounded-lg *){padding-inline:0}
 .verw .flaeche .divide-y.rounded-lg.border>li.p-3>button:last-child{margin-right:-12px}
 .verw .b-menue .divide-y>li .p-3>button:last-child{margin-right:-13px}
+.b-neuewebsite li>a[href*="/intern/seiten/"]{flex:none;border:0;border-radius:99px!important;background:var(--sand);padding:0 18px}
+.b-neuewebsite li>a[href*="/intern/seiten/"]:hover{background:var(--gold)}
+.b-neuewebsite li .font-medium{font-size:17px}
+@media(max-width:640px){
+  .b-neuewebsite li>a[href*="/intern/seiten/"]{width:44px;height:44px;margin-right:-12px;padding:0;background:none}
+  .b-neuewebsite li>a[href*="/intern/seiten/"] svg{margin:0}
+  .b-neuewebsite li>a[href*="/intern/seiten/"] span{display:none}
+}

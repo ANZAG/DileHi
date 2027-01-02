@@ -59,6 +59,8 @@ export interface Branding {
   // Beschriftungen im Fussbereich, der auf jeder oeffentlichen Seite steht.
   footer_navigation_label: string;
   footer_legal_label: string;
+  /** Welche Gestaltung Besucher der Website sehen: "bisher" oder "neu". */
+  website_design?: string;
 }
 
 /**

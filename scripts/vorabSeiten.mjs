@@ -410,7 +410,8 @@ export function seitenDokument(vorlage, {
     typ: seite.seo_type === "organisation" ? "website" : "article",
     noindex: Boolean(seite.noindex),
     jsonLd: strukturierteDaten(seite, eigene, sprache, kopfbild?.src),
-    vorladen: kopfbild,
+    // Nach dem Einstieg mit Wappen steht das erste Foto unter dem Bildrand.
+    vorladen: seite.content?.content?.[0]?.type === "Wappenstart" ? undefined : kopfbild,
     teilbild: kopfbild?.src || vereinsbild,
     sprache,
     fassungen,

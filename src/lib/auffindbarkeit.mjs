@@ -46,7 +46,7 @@ const TEXTFELDER = [
   "oberzeile", "ueberschrift", "titel", "untertitel", "unterzeile",
   "einleitung", "inhalt", "text", "hinweis", "code",
   "name", "rolle", "wert", "jahre", "hervorgehoben",
-  "bildunterschrift", "description", "source", "license", "abschluss",
+  "bildunterschrift", "description", "source", "quelle", "license", "abschluss",
 ];
 
 /** Tags, die aus Fliesstext übernommen werden – ohne jedes Attribut ausser href. */
@@ -209,7 +209,8 @@ export function titelbild(daten, bilder) {
   for (const block of bloecke) {
     const schluessel = block?.props?.bildSchluessel;
     const bild = typeof schluessel === "string" ? bilder?.[schluessel] : undefined;
-    if (bild?.src) return bild;
+    // Ein Wappen als SVG zeigt kein Dienst als Vorschaubild.
+    if (bild?.src && !bild.src.endsWith(".svg")) return bild;
   }
   return undefined;
 }

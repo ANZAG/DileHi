@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Puck, type Data } from "@puckeditor/core";
 import { Eye, Languages, Trash2 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
+import { useBranding } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { configFuer, rechteFuer } from "@/components/sitebuilder/puckConfig";
 import { WOERTERBUCH } from "@/components/sitebuilder/woerterbuch";
@@ -19,9 +20,13 @@ import { KOPF_STATT_PUCK, KopfAngabenGeber, type Aufgabe } from "@/neu/component
 import { Nachfrage } from "@/neu/components/Nachfrage";
 import "@puckeditor/core/puck.css";
 import { NichtDa } from "@/components/NichtDa";
+import { istAbgelegt, ohneVorsilbe } from "@/lib/websiteUmstieg";
+import { AufbauGeber, type Block } from "@/neu/website/aufbau";
+import { bautMitNeuen } from "@/neu/website/namen";
 
 /** Zurück zur Seitenliste – dort steht der Stand aller Sprachen. */
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
+const ZURUECK_ABGELEGT = "/intern/verwaltung?reiter=neuewebsite";
 
 /**
  * Eine Seite in einer anderen Sprache bearbeiten, mit demselben Baukasten wie
@@ -35,6 +40,7 @@ export default function UebersetzungsEditor() {
   const { hasPermission } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const neueGilt = useBranding().website_design === "neu";
 
   const darfInhalt = hasPermission("site.content_edit");
   const darfLayout = hasPermission("site.layout_edit");
@@ -91,9 +97,9 @@ export default function UebersetzungsEditor() {
         content: daten,
         seo_title: suchtitel.trim() || null,
         seo_description: beschreibung.trim() || null,
-      }, geprueft),
+      }, geprueft, page!),
     onSuccess: (_nichts, { geprueft }) => {
-      toast({ title: geprueft ? "Gesichert und als geprüft vermerkt" : "Gesichert – die Fassung ist online" });
+      toast({ title: geprueft ? "Gesichert und als geprüft vermerkt" : istAbgelegt(page!.slug) ? "Gesichert" : "Gesichert – die Fassung ist online" });
       selbstGesichert.current = true;
       frisch();
     },
@@ -133,7 +139,7 @@ export default function UebersetzungsEditor() {
 
   const zustand = sprachstand(fassung);
   const name = SPRACHNAMEN[sprache];
-  const adresse = sprachPfad(pfadVon(page.slug), sprache);
+  const adresse = sprachPfad(pfadVon(ohneVorsilbe(page.slug)), sprache);
   const standWorte: Record<string, string> = {
     fehlt: "noch nicht übersetzt, hier steht das Deutsche",
     veraltet: "das Deutsche wurde seither geändert",
@@ -142,7 +148,7 @@ export default function UebersetzungsEditor() {
   };
 
   const aufgaben: Aufgabe[] = [
-    ...(fassung ? [{ name: "Ansehen", Zeichen: Eye, adresse }] : []),
+    ...(fassung && !istAbgelegt(page.slug) ? [{ name: "Ansehen", Zeichen: Eye, adresse }] : []),
     {
       name: maschine.isPending ? "Übersetzt …" : "Maschinell übersetzen",
       Zeichen: Languages,
@@ -162,7 +168,7 @@ export default function UebersetzungsEditor() {
   return (
     <KopfAngabenGeber
       value={{
-        zurueck: ZURUECK,
+        zurueck: istAbgelegt(page.slug) ? ZURUECK_ABGELEGT : ZURUECK,
         titel: titel || page.title,
         stand: `${name}, ${standWorte[zustand] ?? "geprüft"}`,
         felder: felder.map((f) => (
@@ -180,16 +186,18 @@ export default function UebersetzungsEditor() {
     >
       <div className="h-[calc(100vh-4rem)] flex flex-col">
         <div className="flex-1 min-h-0" lang={sprache}>
-          <Puck
-            key={lauf}
-            config={configFuer(darfLayout)}
-            data={stand}
-            dictionary={WOERTERBUCH}
-            overrides={KOPF_STATT_PUCK}
-            permissions={rechteFuer(darfLayout)}
-            onChange={setStand}
-            onPublish={(daten) => sichern.mutate({ daten, geprueft: false })}
-          />
+          <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: false }}>
+            <Puck
+              key={lauf}
+              config={configFuer(darfLayout, bautMitNeuen(page, page.content?.content ?? [], neueGilt))}
+              data={stand}
+              dictionary={WOERTERBUCH}
+              overrides={KOPF_STATT_PUCK}
+              permissions={rechteFuer(darfLayout)}
+              onChange={setStand}
+              onPublish={(daten) => sichern.mutate({ daten, geprueft: false })}
+            />
+          </AufbauGeber>
         </div>
       </div>
       {rueckfrage === "maschine" && (

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { useAuth } from "@/hooks/useAuth";
+import { useBranding } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { configFuer, rechteFuer } from "@/components/sitebuilder/puckConfig";
 import { WOERTERBUCH } from "@/components/sitebuilder/woerterbuch";
@@ -19,6 +20,9 @@ import {
 } from "@/daten/seiten";
 import "@puckeditor/core/puck.css";
 import { NichtDa } from "@/components/NichtDa";
+import { istAbgelegt } from "@/lib/websiteUmstieg";
+import { AufbauGeber, type Block } from "@/neu/website/aufbau";
+import { bautMitNeuen } from "@/neu/website/namen";
 
 // Zurück zur Seitenliste der Verwaltung, nicht zu den Mitgliedern.
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -37,6 +41,7 @@ export default function SeitenEditor() {
   const { hasPermission } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const neueGilt = useBranding().website_design === "neu";
 
   const darfInhalt = hasPermission("site.content_edit");
   const darfLayout = hasPermission("site.layout_edit");
@@ -46,6 +51,8 @@ export default function SeitenEditor() {
     queryFn: () => ladeSeite(pageId!),
     enabled: !!pageId,
   });
+
+  const abgelegt = istAbgelegt(page?.slug ?? "");
 
   // Puck arbeitet unkontrolliert; der Stand wird hier nur zum Speichern mitgehalten.
   const [stand, setStand] = useState<Data | null>(null);
@@ -79,14 +86,15 @@ export default function SeitenEditor() {
   });
 
   const veroeffentlichen = useMutation({
-    mutationFn: (daten: Data) => veroeffentlicheSeite(pageId!, daten),
+    mutationFn: (daten: Data) => veroeffentlicheSeite(pageId!, daten, abgelegt),
     onSuccess: () => {
-      toast({ variant: "erfolg", title: "Seite ist online" });
+      toast({ variant: "erfolg", title: abgelegt ? "Übernommen" : "Seite ist online" });
+      queryClient.invalidateQueries({ queryKey: websiteSchluessel.abgelegteSeiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seite(pageId) });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.fassungen(pageId!) });
     },
-    meta: { fehler: "Nicht veröffentlicht" },
+    meta: { fehler: abgelegt ? "Nicht übernommen" : "Nicht veröffentlicht" },
   });
 
   const zurueckziehen = useMutation({
@@ -137,9 +145,10 @@ export default function SeitenEditor() {
         )}
       </div>
       <div className="flex-1 min-h-0">
+      <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: true }}>
       <Puck
         key={puckSchluessel}
-        config={configFuer(darfLayout)}
+        config={configFuer(darfLayout, bautMitNeuen(page, stand.content, neueGilt))}
         data={stand}
         dictionary={WOERTERBUCH}
         overrides={UEBERSCHREIBUNGEN}
@@ -176,7 +185,7 @@ export default function SeitenEditor() {
               onClick={() => veroeffentlichen.mutate(state.data as Data)}
             >
               <Globe size={15} className="mr-1" />
-              {page.is_published ? "Änderungen veröffentlichen" : "Veröffentlichen"}
+              {abgelegt ? "Übernehmen" : page.is_published ? "Änderungen veröffentlichen" : "Veröffentlichen"}
             </Button>
 
             <Button
@@ -212,6 +221,7 @@ export default function SeitenEditor() {
           </div>
         )}
       />
+      </AufbauGeber>
       </div>
     </div>
   );

@@ -59,3 +59,11 @@
   .verw .flaeche:is(.b-module,.b-profilfelder) ul.divide-y.rounded-lg.border>li,.seite .kasse>div:not(.raster)>.beitrag{border:0;border-top:1px solid var(--linie)}
   .seite .kasse>div:not(.raster)>.beitrag:has([aria-expanded=true]){grid-column:1/-1}
 }
+/* Ab hier wächst die Seite mit dem Fenster. Die Kopfleiste nimmt dieselbe Breite, damit ihre Ränder über Leiste und Inhalt liegen. */
+@media (min-width:1400px){
+  :root{--seitenbreite:min(100vw - 128px,1560px)}
+  .menue{width:var(--seitenbreite);display:grid;grid-template-columns:1fr auto 1fr}
+  .menue .links{margin-left:0}
+  .menue .heim{justify-self:start}
+  .menue .konto{justify-self:end}
+}

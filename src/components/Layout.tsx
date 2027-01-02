@@ -3,6 +3,7 @@ import { Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import { ChevronDown, Menu, X } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
 import { useGastzugang } from "@/hooks/useBibliothekFreigabe";
+import { useWebsiteGestaltung } from "@/hooks/useWebsiteGestaltung";
 import { useEscape } from "@/hooks/useEscape";
 import TourBeiBedarf from "@/components/onboarding/TourBeiBedarf";
 import NotificationBell from "@/components/NotificationBell";
@@ -18,18 +19,25 @@ import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { zielFenster } from "@/lib/zielFenster";
 
 const NeuerRahmen = lazyPage(() => import("@/neu/Rahmen"));
+const WebsiteRahmen = lazyPage(() => import("@/neu/website/Rahmen"));
 
 /**
  * Kopf und Fuß um jede Seite. Der Mitgliederbereich bekommt in der neuen
- * Ansicht seinen eigenen Rahmen, auch für Gäste der Bibliothek.
+ * Ansicht seinen eigenen Rahmen, auch für Gäste der Bibliothek, die neue
+ * Website ebenso.
  */
 const Layout = ({ children }: { children: React.ReactNode }) => {
   const intern = /^\/intern(\/|$)/.test(useLocation().pathname);
   const { user, loading } = useAuth();
   const { freigabe } = useGastzugang();
-  return NEUE_ANSICHT && intern && (user || loading || freigabe)
-    ? <Suspense fallback={<Ladekreis className="min-h-screen" />}><NeuerRahmen>{children}</NeuerRahmen></Suspense>
-    : <BisherigerRahmen>{children}</BisherigerRahmen>;
+  const { neu, vorschau } = useWebsiteGestaltung();
+  if (intern && NEUE_ANSICHT && (user || loading || freigabe)) {
+    return <Suspense fallback={<Ladekreis className="min-h-screen" />}><NeuerRahmen>{children}</NeuerRahmen></Suspense>;
+  }
+  if (!intern && neu) {
+    return <Suspense fallback={<div className="min-h-screen" />}><WebsiteRahmen vorschau={vorschau}>{children}</WebsiteRahmen></Suspense>;
+  }
+  return <BisherigerRahmen>{children}</BisherigerRahmen>;
 };
 
 const BisherigerRahmen = ({ children }: { children: React.ReactNode }) => {

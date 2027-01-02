@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import {
-  EIGENNAMEN, TEXTFELDER, ZIELFELDER, seiteZerlegen, seiteZusammensetzen, texteEinsetzen, texteSammeln,
+  EIGENNAMEN, TEXTFELDER, ZIELFELDER, bekannteUebersetzungen, seiteZerlegen, seiteZusammensetzen, texteEinsetzen, texteSammeln,
   zieleUmrechnen,
 } from "@/lib/seitentexte";
 import { sprachPfad } from "@/lib/sprachen.mjs";
@@ -150,9 +150,39 @@ describe("Die Liste der Textfelder", () => {
     expect([...felder].filter((f) => !bekannt.has(f))).toEqual([]);
   });
 
+  // `ausschnitt` (Bildausschnitt) und `anker` (Sprungziel) sind getippte
+  // Angaben, aber kein Text für Besucher.
+  it("deckt auch die Felder der neuen Website ab", async () => {
+    const { NEUE_KOMPONENTEN } = await import("@/neu/website/editor");
+    type Feldbaum = Record<string, { type: string; label?: string; arrayFields?: Feldbaum; objectFields?: Feldbaum }>;
+    const textfelder = (felder: Feldbaum): string[] => Object.entries(felder).flatMap(([name, f]) => [
+      ...(f.type === "text" || f.type === "textarea" || (f.type === "custom" && f.label === "Text") ? [name] : []),
+      ...textfelder(f.arrayFields ?? {}), ...textfelder(f.objectFields ?? {}),
+    ]);
+    const felder = new Set(Object.values(NEUE_KOMPONENTEN).flatMap((k) => textfelder(k.fields as Feldbaum)));
+    expect(felder.size).toBeGreaterThan(12);
+    const bekannt = new Set([...TEXTFELDER, ...EIGENNAMEN, ...ZIELFELDER, "ausschnitt", "anker"]);
+    expect([...felder].filter((f) => !bekannt.has(f))).toEqual([]);
+  });
+
   it("zählt kein Feld doppelt", () => {
     const alle = [...TEXTFELDER, ...EIGENNAMEN, ...ZIELFELDER];
     expect(new Set(alle).size).toBe(alle.length);
+  });
+});
+
+describe("Neu übersetzen nach einer Änderung", () => {
+  const seite = (...texte: string[]) => ({ title: "Titel", content: { content: texte.map((text, i) => ({ type: "Text", props: { id: `${i}`, text } })), root: {} } });
+  const quelle = Object.fromEntries(seiteZerlegen(seite("Eins", "Zwei")).map((t) => [t.schluessel, t.text]));
+
+  it("kennt die Übersetzung eines Textes, auch wenn er gewandert ist", () => {
+    const bekannt = bekannteUebersetzungen({ ...seite("One", "Two"), title: "Title" }, quelle);
+    expect(Object.fromEntries(bekannt)).toEqual({ Titel: "Title", Eins: "One", Zwei: "Two" });
+  });
+
+  it("verlässt sich auf nichts, wenn die Fassung anders aufgebaut ist oder ihre Herkunft fehlt", () => {
+    expect(bekannteUebersetzungen(seite("Two"), quelle).size).toBe(0);
+    expect(bekannteUebersetzungen(seite("One", "Two"), null).size).toBe(0);
   });
 });
 

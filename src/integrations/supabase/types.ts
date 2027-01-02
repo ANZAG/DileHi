@@ -240,6 +240,7 @@ export type Database = {
           updated_by: string | null
           vat_id: string | null
           volunteer_allowance: number
+          website_design: string
           website_url: string | null
           wordmark_path: string | null
         }
@@ -310,6 +311,7 @@ export type Database = {
           updated_by?: string | null
           vat_id?: string | null
           volunteer_allowance?: number
+          website_design?: string
           website_url?: string | null
           wordmark_path?: string | null
         }
@@ -380,6 +382,7 @@ export type Database = {
           updated_by?: string | null
           vat_id?: string | null
           volunteer_allowance?: number
+          website_design?: string
           website_url?: string | null
           wordmark_path?: string | null
         }
@@ -4504,6 +4507,7 @@ export type Database = {
         Row: {
           alt_text: string
           breite: number | null
+          design: string | null
           fassungen: number[]
           hoehe: number | null
           id: string
@@ -4517,6 +4521,7 @@ export type Database = {
         Insert: {
           alt_text?: string
           breite?: number | null
+          design?: string | null
           fassungen?: number[]
           hoehe?: number | null
           id?: string
@@ -4530,6 +4535,7 @@ export type Database = {
         Update: {
           alt_text?: string
           breite?: number | null
+          design?: string | null
           fassungen?: number[]
           hoehe?: number | null
           id?: string
@@ -4630,6 +4636,7 @@ export type Database = {
           reviewed_by: string | null
           seo_description: string | null
           seo_title: string | null
+          source: Json | null
           title: string
           updated_at: string
           updated_by: string | null
@@ -4644,6 +4651,7 @@ export type Database = {
           reviewed_by?: string | null
           seo_description?: string | null
           seo_title?: string | null
+          source?: Json | null
           title: string
           updated_at?: string
           updated_by?: string | null
@@ -4658,6 +4666,7 @@ export type Database = {
           reviewed_by?: string | null
           seo_description?: string | null
           seo_title?: string | null
+          source?: Json | null
           title?: string
           updated_at?: string
           updated_by?: string | null
@@ -4712,6 +4721,7 @@ export type Database = {
         Row: {
           content: Json | null
           created_at: string
+          design: string | null
           id: string
           is_published: boolean
           is_system: boolean
@@ -4729,6 +4739,7 @@ export type Database = {
         Insert: {
           content?: Json | null
           created_at?: string
+          design?: string | null
           id?: string
           is_published?: boolean
           is_system?: boolean
@@ -4746,6 +4757,7 @@ export type Database = {
         Update: {
           content?: Json | null
           created_at?: string
+          design?: string | null
           id?: string
           is_published?: boolean
           is_system?: boolean
@@ -5686,6 +5698,7 @@ export type Database = {
           setup_done_at: string
           statutes_link: boolean
           vat_id: string
+          website_design: string
           website_url: string
           wordmark_path: string
         }[]
@@ -5833,6 +5846,7 @@ export type Database = {
         Args: { _group_id: string; _to?: string }
         Returns: undefined
       }
+      switch_website_design: { Args: { _design: string }; Returns: number }
       update_form_settings: {
         Args: { _form_id: string; _patch: Json }
         Returns: Json
@@ -5850,6 +5864,7 @@ export type Database = {
         Args: { _payment_id: string }
         Returns: undefined
       }
+      website_design: { Args: never; Returns: string }
     }
     Enums: {
       forum_category_status: "vorgeschlagen" | "aktiv" | "archiviert"

@@ -1,3 +1,6 @@
+import { Suspense } from "react";
+import { lazyPage } from "@/lib/nachladen";
+import { istNeueSeite, NEUE_NAMEN } from "@/neu/website/namen";
 import {
   Abstandhalter, Besucherhinweis, BildMitKasten, Bildnachweise, Darstellungen, EigenesHtml, FotoMitKarte,
   FotoNebenKopf, TextMitEinzug, Einzelbild, Galerie, Karten, Lagekarte, Kennzahlen, Knopf, Kontaktformular, Logos, Personenbilder,
@@ -7,6 +10,9 @@ import {
 import { Aktionskaesten, Eckdaten, Willkommen, Zeitstrahl } from "./bausteineStartseite";
 import { Hinweiskasten } from "./Hinweiskasten";
 import { Vereinsangaben } from "./Vereinsangaben";
+
+// Wer die bisherigen Seiten liest, lädt von der neuen Gestaltung nichts.
+const Website = lazyPage(() => import("@/neu/website/Website"));
 
 /**
  * Die Bausteine kennen ihre Eigenschaften genau; hier kommen sie als JSON
@@ -58,7 +64,7 @@ const BAUSTEINE: Record<string, BausteinKomponente> = {
  * Liste im Editor vergleicht. Ein Baustein, der hier fehlt, fiele auf der
  * Seite lautlos weg.
  */
-export const BAUSTEIN_NAMEN = Object.keys(BAUSTEINE);
+export const BAUSTEIN_NAMEN = [...Object.keys(BAUSTEINE), ...NEUE_NAMEN];
 
 export interface SeitenDaten {
   content?: { type: string; props?: Record<string, unknown> }[];
@@ -71,9 +77,12 @@ export interface SeitenDaten {
  * Pucks eigenes `Render` hängt am Bündel des Editors (rund 161 kB gepackt),
  * das sonst jeder Besucher laden müsste. Die Schleife genügt, solange die
  * Bausteine flach liegen; Bausteine mit Ablagezonen bräuchten sie rekursiv.
+ *
+ * @param mitMarken Kennzeichnet Texte, die der Verein noch nicht gelesen hat; nur für die Vorschau.
  */
-export default function SeitenRenderer({ daten }: { daten: SeitenDaten | null }) {
+export default function SeitenRenderer({ daten, mitMarken }: { daten: SeitenDaten | null; mitMarken?: boolean }) {
   const bloecke = daten?.content ?? [];
+  if (istNeueSeite(bloecke)) return <Suspense><Website bausteine={bloecke} mitMarken={mitMarken} /></Suspense>;
 
   return (
     <>

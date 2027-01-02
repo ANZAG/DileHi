@@ -22,7 +22,7 @@ const OHNE_ANMELDUNG = [
   "has_permission", "is_member", "library_share_open", "library_share_read", "module_enabled", "module_status",
   "public_branding", "public_contribution_settings", "public_site_figures",
   "seo_organization_pages", "setup_needed", "site_languages",
-  "submit_form_response", "update_response_by_edit_token",
+  "submit_form_response", "update_response_by_edit_token", "website_design",
 ].sort();
 
 let db: PGlite;

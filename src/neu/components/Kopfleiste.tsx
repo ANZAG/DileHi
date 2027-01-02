@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import Benutzermenue from "./Benutzermenue";
 import NotificationBell from "@/components/NotificationBell";
+import Sprachwahl from "@/components/Sprachwahl";
 import { useAuth } from "@/hooks/useAuth";
 import { useEscape } from "@/hooks/useEscape";
 import { useBranding } from "@/hooks/useBranding";
@@ -69,8 +70,10 @@ export default function Kopfleiste() {
           {t.intern}
         </Link>
         {eintraege.filter(fuerGaeste).map((e) => verweis(e, gast ? undefined : "nur-klein"))}
+        <Sprachwahl art="zeile" className="nur-klein sprachzeile" nachWahl={() => setOffen(false)} />
       </nav>
       <div className="konto">
+        <Sprachwahl className="sprachknopf" />
         {!gast && <NotificationBell />}
         <Benutzermenue />
       </div>

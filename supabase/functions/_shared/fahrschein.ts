@@ -42,7 +42,16 @@ export interface Bandfahrschein {
   antrag: string;
 }
 
-export type Fahrschein = Lesefahrschein | Schreibfahrschein | Bandfahrschein;
+/** Die neue Website füllen, solange Besucher sie noch nicht sehen (`datei/website.ts`). */
+export interface Websitefahrschein {
+  art: "website";
+  /** In wessen Namen. */
+  wer: string;
+  /** Ordner der Bilder in der Ablage „gallery“; sein Name ist nicht zu erraten. */
+  ordner: string;
+}
+
+export type Fahrschein = Lesefahrschein | Schreibfahrschein | Bandfahrschein | Websitefahrschein;
 
 const STUNDE = 60 * 60 * 1000;
 /**

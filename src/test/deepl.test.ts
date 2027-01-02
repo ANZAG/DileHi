@@ -92,7 +92,7 @@ describe("DeepL", () => {
     expect(quelle.indexOf("await angemeldet(req)")).toBeGreaterThan(0);
     expect(quelle.indexOf("await angemeldet(req)")).toBeLessThan(schluessel);
     expect(quelle.indexOf("await hatEinesDerRechte(")).toBeLessThan(schluessel);
-    expect(quelle).toContain("is_machine: true");
+    expect(readFileSync("supabase/functions/_shared/uebersetzung.ts", "utf-8")).toContain("is_machine: true");
   });
 });
 

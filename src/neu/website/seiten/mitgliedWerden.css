@@ -1,0 +1,67 @@
+/* Der Mitgliedsantrag der neuen Website: Überschrift links, Felder rechts, feine Linien statt Kästen. */
+.mw{width:min(1240px,100% - 2*clamp(20px,5vw,72px));margin:0 auto;padding:clamp(120px,18vh,190px) 0 clamp(70px,12vh,130px);font:400 17px/1.55 "Instrument Sans",sans-serif;color:#121212}
+.mw :is(h1,h2){font-family:Coelacanth,"Instrument Sans",serif!important;font-weight:400!important;letter-spacing:-.02em;font-feature-settings:"lnum","salt"}
+.mw h1{margin:0;font-size:clamp(46px,7vw,104px);line-height:1.02}
+.mw header{margin-bottom:clamp(44px,8vh,84px)}
+.mw header p{max-width:34em;margin:22px 0 0;font-size:clamp(18px,1.5vw,21px);color:#62615e}
+.mw section{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:24px clamp(24px,5vw,72px);padding:clamp(34px,6vh,58px) 0;border-top:1px solid #e4e1da}
+.mw h2{margin:0;font-size:clamp(28px,2.6vw,40px);line-height:1.13}
+.mw section p{margin:0 0 14px}
+.mw .mw-leise{margin-top:18px;font-size:15.5px;color:#62615e}
+.mw .mw-satz{font-size:20px;font-weight:500;line-height:1.4}
+.mw-felder{display:grid;grid-template-columns:1fr 1fr;gap:22px 20px}
+.mw-felder>div{min-width:0}
+.mw-felder>:is([data-spalte=birthdate],[data-spalte=street],[data-spalte=extra]){grid-column:1/-1}
+/* Die Anrede steht allein in ihrer Zeile, damit Vor- und Nachname nebeneinander liegen. */
+.mw-felder>[data-spalte=salutation]{grid-column:1/-1;max-width:calc(50% - 10px)}
+.mw-felder label{display:block;margin:0 0 7px;font-size:15.5px;font-weight:500;line-height:1.3}
+.mw-felder label span{color:#62615e!important}
+.mw-felder p{margin:0 0 10px!important;font-size:15.5px;line-height:1.5;color:#62615e}
+.mw-felder :is(input:not([type=checkbox]),textarea,button[role=combobox]){width:100%;height:54px;padding:0 18px;border:0;border-radius:18px;background:#f5f4f1;box-shadow:none;font:inherit;font-size:17px;color:inherit;transition:background .2s}
+.mw-felder textarea{height:auto;min-height:130px;padding:14px 18px;border-radius:22px}
+.mw-felder input[type=date]{max-width:calc(50% - 10px);min-height:54px}
+.mw-felder :is(input,textarea,button):hover{background:#efede8}
+.mw :is(input,textarea,button,a):focus-visible{outline:3px solid #ffc124;outline-offset:2px}
+.mw-wahl{margin:0 0 26px;padding:0;border:0}
+.mw-wahl legend{margin-bottom:12px;padding:0;font-size:15.5px;font-weight:500}
+.mw-wahl>div{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 20px}
+.mw-wahl label{position:relative;cursor:pointer}
+.mw-wahl input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.mw-wahl label>span{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:58px;padding:0 24px;border-radius:99px;background:#f5f4f1;transition:background .2s,color .2s}
+.mw-wahl b{font-weight:500}
+.mw-wahl small{font-size:15.5px;color:#62615e}
+.mw-wahl label:hover>span{background:#efede8}
+.mw-wahl input:checked+span{background:#121212;color:#fff}
+.mw-wahl input:checked+span small{color:#d9d6cf}
+.mw-wahl input:focus-visible+span{outline:3px solid #ffc124;outline-offset:2px}
+.mw .mw-ja{position:relative;display:flex;gap:16px;padding:16px 0;border-top:1px solid #e4e1da;cursor:pointer}
+.mw .mw-satz~.mw-ja{margin-top:0}
+.mw-ja input{position:absolute;width:30px;height:30px;opacity:0;cursor:pointer}
+.mw-ja i{flex:none;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;box-shadow:inset 0 0 0 1.5px #8d8a83;color:transparent;transition:background .2s,box-shadow .2s}
+.mw-ja:hover i{box-shadow:inset 0 0 0 2px #121212}
+.mw-ja input:checked+i{background:#ffc124;box-shadow:none;color:#121212}
+.mw-ja input:focus-visible+i{outline:3px solid #ffc124;outline-offset:2px}
+.mw-ja span{padding-top:2px}
+.mw-ja a,.mw-link{text-decoration:underline;text-decoration-color:#ffc124;text-decoration-thickness:2px;text-underline-offset:5px;font-weight:500}
+.mw-ablauf{counter-reset:schritt;margin:0;padding:0;list-style:none;max-width:680px}
+.mw-ablauf li{counter-increment:schritt;position:relative;display:grid;gap:2px;padding:0 0 24px 58px}
+.mw-ablauf li::before{content:counter(schritt);position:absolute;left:0;top:-3px;width:34px;height:34px;display:grid;place-items:center;border-radius:50%;background:#f4f3f0;font-weight:600}
+.mw-ablauf li:not(:last-child)::after{content:"";position:absolute;left:16.5px;top:37px;bottom:8px;width:1px;background:#dcd9d2}
+.mw-ablauf b{font-weight:600}
+.mw-ablauf span{color:#62615e}
+.mw .mw-fehlt{margin:6px 0 20px;padding:16px 22px;border-radius:20px;background:#fff3d6}
+.mw-senden{min-height:56px;margin-top:10px;padding:0 32px;border-radius:99px;background:#121212;color:#fff;font-weight:500;transition:background .2s,color .2s,transform .2s}
+.mw-senden:hover{background:#ffc124;color:#121212}
+.mw-senden:active{transform:scale(.97)}
+.mw-senden:disabled{opacity:.6}
+.mw-link{display:inline-block;margin-top:18px}
+@media (max-width:860px){
+  .mw{padding-top:120px}
+  .mw section{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:560px){
+  .mw-felder{grid-template-columns:minmax(0,1fr)}
+  .mw-felder>div,.mw-felder>[data-spalte=salutation]{grid-column:1;max-width:none}
+  .mw-felder input[type=date]{max-width:none}
+  .mw-senden{width:100%}
+}
