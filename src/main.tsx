@@ -4,6 +4,7 @@ import App from "./App.tsx";
 import { watchForReloadLoop, clearReloadWatch } from "./lib/recovery";
 import "./index.css";
 import { loadFonts } from "./lib/schriften";
+import { fensterhoeheFesthalten } from "./lib/fensterhoehe";
 
 // Die Vorgabeschriften sofort laden, nicht erst wenn die Vereinsdaten da
 // sind. Ein Verein mit anderer Schrift laedt seine zusaetzlich nach; das
@@ -14,6 +15,8 @@ loadFonts(["DM Serif Display", "Inter"]);
 // Service Worker und Zwischenspeicher weg und startet einmal sauber. Sonst
 // kommt man aus so einem Zustand nur ueber die Entwicklerwerkzeuge heraus.
 watchForReloadLoop();
+
+fensterhoeheFesthalten();
 
 createRoot(document.getElementById("root")!).render(
   <HelmetProvider>
