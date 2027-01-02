@@ -4,7 +4,9 @@ import { ArrowLeft, ChevronRight, MoreHorizontal, type LucideIcon } from "lucide
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { TourKnopf } from "@/components/onboarding/NeuHier";
+import { ZurLesestelle } from "@/components/bibliothek/ZurLesestelle";
 import { FehlendesRecht } from "./FehlendesRecht";
+import type { Rueckweg } from "@/lib/lesestelle";
 import { NEUE_ANSICHT } from "@/lib/neueAnsicht";
 import { pfadZu, type Krume } from "@/lib/seitenpfad";
 import { Seitenkopf as NeuerSeitenkopf } from "@/neu/components/intern/Seitenkopf";
@@ -44,6 +46,8 @@ export interface SeitenkopfProps {
   fehlendesRecht?: string | string[];
   /** Die Seite liest ein Gast ohne Konto: Der Pfad beginnt nicht beim Mitgliederbereich. */
   gast?: boolean;
+  /** Der Weg zurück an die Stelle im Buch, von der man kam. */
+  rueckweg?: Rueckweg | null;
   className?: string;
 }
 
@@ -62,12 +66,13 @@ export function Seitenkopf(props: SeitenkopfProps) {
 }
 
 function BisherigerSeitenkopf({
-  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, className = "",
+  krumen = [], titel, untertitel, aktion, weitere = [], tour, fehlendesRecht, gast, rueckweg, className = "",
 }: SeitenkopfProps) {
   const { pfad, eltern } = pfadZu(krumen, titel, gast);
 
   return (
     <header className={`mb-6 ${className}`}>
+      {rueckweg && <p className="mb-2 text-sm"><ZurLesestelle weg={rueckweg} className="inline-flex min-h-6 items-center gap-1 text-primary hover:underline" /></p>}
       {eltern && (
         <nav aria-label="Pfad" className="mb-4 text-sm text-muted-foreground">
           <Link to={eltern.to!} className="inline-flex min-h-6 items-center gap-1 hover:text-foreground sm:hidden">

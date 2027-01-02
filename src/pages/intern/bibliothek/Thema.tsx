@@ -6,6 +6,7 @@ import { Gliederungsbaum, RahmenTabelle, Unterseiten, Zaehltabelle } from "@/com
 import {
   useBibliotheksrechte, useBilder, useDarstellungen, useGewaehlteRolle, useKarten, useKartennummern, useTafeln, useThemen,
 } from "@/hooks/useBibliothek";
+import { useAnGemerkterStelle } from "@/hooks/useLesestelle";
 import {
   KAPITEL_AUSRUESTUNG, LAGE, STUFE, abschnitte, datierungText, fuerLesende, fuerRolle, kapitelDer, modelleVon,
   offeneFragen, themenBaum, type Abschnitt, type Bild, type Stufe, type ThemaImBaum, type Karte, type Thema,
@@ -79,15 +80,16 @@ export default function BibliothekThema() {
   const thema = themen.find((t) => t.id === id);
   const [rolle] = useGewaehlteRolle(thema?.presentation_id);
   const { hash } = useLocation();
+  const anStelle = useAnGemerkterStelle();
   const { pflegen } = useBibliotheksrechte();
   const [nummernZeigen, nummernSetzen] = useKartennummern();
 
   // Ein Sprung zu „#offen“ (von der Startseite) kommt vor den Daten an.
   useEffect(() => {
-    if (!hash || !thema) return;
+    if (!hash || !thema || anStelle) return;
     const t = setTimeout(() => document.getElementById(hash.slice(1))?.scrollIntoView(), 50);
     return () => clearTimeout(t);
-  }, [hash, thema]);
+  }, [hash, thema, anStelle]);
   const [stufenFilter, setStufenFilter] = useState<Stufe | null>(null);
   const stufeVon = useMemo(() => {
     const m = new Map(karten.map((k) => [k.id, k.grade]));

@@ -417,8 +417,8 @@ anderer Bände.
 **Übungen zum Ansehen** (`uebungen`): `titel`, `text`, `standbild`, `lagen`,
 `hinweise` (`name`, `text`) und `gruppen` mit `uebungen`. Eine Übung hat `id`,
 `name`, `modell` (GLB), `schritte` und wahlweise `animation` (Name der Bewegung
-im GLB, sonst die `id`), `leute`, `text`, `tafel`, `quelle` und `luecke` (was das
-Modell nicht zeigt). Ein Schritt ist ein Kommando:
+im GLB, sonst die `id`), `leute`, `text`, `tafel`, `quelle` (Fundstellen, gern mit
+Link auf die Seite im Digitalisat) und `luecke` (was das Modell nicht zeigt). Ein Schritt ist ein Kommando:
 
 ```yaml
 schritte:
