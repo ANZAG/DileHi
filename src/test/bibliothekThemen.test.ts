@@ -173,6 +173,21 @@ describe("Zuordnung Karte → Themenseiten", () => {
     expect(themenDerKarte({ id: "TST-0001", topics: ["TST-d"] }, themen).map((t) => t.id))
       .toEqual(["TST-a", "TST-b", "TST-c", "TST-d"]);
   });
+
+  // Die Pflege fragt für jede Karte jede Themenseite. Würde der Text bei jeder
+  // Frage neu durchsucht, stünde die Seite bei 1800 Karten sekundenlang still.
+  it("durchsucht den Text einer Themenseite nur einmal", () => {
+    let gelesen = 0;
+    const seite = {
+      ...thema("TST-f"),
+      get body() { gelesen += 1; return "… (TST-0002) …"; },
+    };
+    for (let i = 1; i <= 50; i += 1) {
+      themenDerKarte({ id: `TST-${String(i).padStart(4, "0")}`, topics: [] }, [seite]);
+    }
+    expect(gelesen).toBe(1);
+    expect(themenDerKarte({ id: "TST-0002", topics: [] }, [seite])).toEqual([seite]);
+  });
 });
 
 describe("Einlesen von Themenseiten", () => {

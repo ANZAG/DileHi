@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Minus, Plus, RotateCcw } from "lucide-react";
 import { aendereAntragstext, aendereMailvorlage, aufnahmeSchluessel, ladeAntragstextzeilen, ladeMailvorlagen } from "@/daten/aufnahme";
 import { useToast } from "@/hooks/use-toast";
-import ForumEditor from "@/components/forum/ForumEditor";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { PlatzhalterMenue, platzhalterDerMail } from "@/neu/components/vorlagen/Platzhalter";
 

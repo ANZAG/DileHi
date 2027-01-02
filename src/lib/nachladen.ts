@@ -11,7 +11,7 @@ const RETRY_KEY = "chunk-retry";
  * bliebe die Seite weiß.
  */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- wie React.lazy selbst: jede Komponente, ihre Eigenschaften bleiben erhalten
-export const lazyPage = <T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) =>
+export const lazyPage = <T extends React.ComponentType<any>>(load: () => Promise<{ default: T }>) => Object.assign(
   lazy<T>(() =>
     load()
       .then((mod) => {
@@ -34,4 +34,35 @@ export const lazyPage = <T extends React.ComponentType<any>>(load: () => Promise
         }
         throw err;
       })
-  );
+  ),
+  {
+    /**
+     * Holt den Programmteil, bevor jemand die Seite aufruft; der Klick darauf
+     * wartet dann nicht mehr aufs Netz. Scheitert es, lädt der Aufruf selbst.
+     */
+    vorladen: () => { void load().catch(() => undefined); },
+  },
+);
+
+/** Eine Seite, die sich vorab holen lässt. */
+export interface Vorladbar { vorladen: () => void }
+
+/** So lange hat die aufgerufene Seite das Netz für sich, bevor die nächsten geholt werden. */
+const VORSPRUNG_MS = 2500;
+/** Abstand zwischen zwei Seiten, damit ihre Abrufe nicht alle gleichzeitig laufen. */
+const ABSTAND_MS = 250;
+
+/**
+ * Holt Seiten nacheinander vorab, sobald die aufgerufene steht.
+ *
+ * Nicht bei gewünschter Datensparsamkeit und nicht im langsamen Netz: Dort
+ * nähme das Vorabholen der Seite, die jemand gerade braucht, die Leitung weg.
+ *
+ * @returns Bricht ab, was noch nicht geholt ist.
+ */
+export function ladeVoraus(seiten: Vorladbar[]): () => void {
+  const netz = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+  if (netz?.saveData || netz?.effectiveType?.endsWith("2g")) return () => undefined;
+  const uhren = seiten.map((s, i) => window.setTimeout(s.vorladen, VORSPRUNG_MS + i * ABSTAND_MS));
+  return () => uhren.forEach((u) => window.clearTimeout(u));
+}

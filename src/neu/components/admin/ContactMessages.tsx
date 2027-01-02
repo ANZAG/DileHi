@@ -7,7 +7,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useWoerter } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { Check, Minus, Plus, Trash2 } from "lucide-react";
-import ForumEditor from "@/components/forum/ForumEditor";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { sanitizePostHtml } from "@/components/forum/sanitize";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";

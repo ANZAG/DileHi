@@ -6,6 +6,8 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-route
 import { AuthProvider } from "@/hooks/useAuth";
 import Layout from "./components/Layout";
 import ScrollToTop from "./components/ScrollToTop";
+import Seitenwechsel from "./components/Seitenwechsel";
+import SeitenVoraus, { type VorabSeite } from "./components/SeitenVoraus";
 import ProtectedRoute from "./components/ProtectedRoute";
 import Bibliothekszugang from "./components/bibliothek/Bibliothekszugang";
 import ErrorBoundary from "./components/ErrorBoundary";
@@ -84,6 +86,17 @@ const Auswertungen         = lazyPage(() => (NEUE_ANSICHT ? import("./neu/pages/
 
 const queryClient = neuerAbfrageClient();
 
+/** Die Seiten, die fast jedes Mitglied bei einem Besuch öffnet, in der Reihenfolge der Leiste. */
+const HAUPTSEITEN: VorabSeite[] = [
+  { seite: Dashboard },
+  { seite: EventsPage, modul: "events" },
+  { seite: Announcements, modul: "announcements" },
+  { seite: Forum, modul: "forum" },
+  { seite: Elections, modul: "elections" },
+  { seite: BibliothekStart, modul: "library" },
+  { seite: Profile },
+];
+
 /**
  * Platzhalter, während eine Seite nachgeladen wird – gleiche Optik wie
  * ProtectedRoute.
@@ -149,6 +162,8 @@ const App = () => (
       <BrowserRouter>
         <AuthProvider>
           <ScrollToTop />
+          <Seitenwechsel />
+          <SeitenVoraus seiten={HAUPTSEITEN} />
           <SprachWeiche />
           <ErrorBoundary>
           <Layout>
