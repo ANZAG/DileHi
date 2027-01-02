@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useState } from "react";
+import { RECHTE_VORSCHAU } from "@/lib/websiteUmstieg";
 import { EINBLENDEN_SEITE } from "@/lib/einblenden";
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
@@ -124,7 +125,9 @@ const Admin = () => {
     { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Anfragen von der Website beantworten" , module: "contact"},
     ...(hasPermission("site.content_edit") || hasPermission("site.layout_edit") ? [
       { id: "sitepages" as const, gruppe: "website", label: "Seiten", icon: FileText, desc: "Öffentliche Seiten zusammenstellen" },
-      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Vorschau ansehen, freischalten, zurückschalten" },
+    ] : []),
+    ...(RECHTE_VORSCHAU.some(hasPermission) ? [
+      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Ansehen, bevor sie online geht" },
     ] : []),
     ...(hasPermission("site.layout_edit") ? [
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
@@ -298,7 +301,7 @@ const Admin = () => {
           {activeTab === "applications" && canMembers && <MemberApplicationsAdmin />}
           {activeTab === "messages" && <ContactMessages />}
           {activeTab === "sitepages" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <SitePagesAdmin />}
-          {activeTab === "neuewebsite" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <NeueWebsiteAdmin />}
+          {activeTab === "neuewebsite" && RECHTE_VORSCHAU.some(hasPermission) && <NeueWebsiteAdmin />}
           {activeTab === "menue" && hasPermission("site.layout_edit") && <MenueAdmin />}
           {activeTab === "kategorien" && (hasPermission("site.content_edit") || hasPermission("gallery.manage")) && <KategorienAdmin />}
           {activeTab === "einrichtung" && hasPermission("system.settings") && (

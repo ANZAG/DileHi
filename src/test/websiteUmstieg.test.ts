@@ -13,6 +13,8 @@ import { istAbgelegt, ohneVorsilbe, vorbereitet } from "@/lib/websiteUmstieg";
 let db: PGlite;
 const AUFBAU = "a7a7a7a7-0000-4000-8000-000000000001";
 const REDAKTION = "a7a7a7a7-0000-4000-8000-000000000002";
+const SCHATZMEISTER = "a7a7a7a7-0000-4000-8000-000000000003";
+const MITGLIED = "a7a7a7a7-0000-4000-8000-000000000004";
 
 async function als<T>(rolle: "anon" | "authenticated", wer: string, sql: string): Promise<T[]> {
   await db.query("select set_config('request.jwt.claim.sub', $1, false)", [wer]);
@@ -37,6 +39,11 @@ beforeAll(async () => {
   for (const [id, rolle, recht] of [[AUFBAU, "aufbau_umstieg", "site.layout_edit"], [REDAKTION, "redaktion_umstieg", "site.content_edit"]]) {
     await db.query("insert into public.role_catalog (key, label, sort_order) values ($1, $1, 97)", [rolle]);
     await db.query("insert into public.role_permissions (role, permission, granted) values ($1, $2, true)", [rolle, recht]);
+    await db.query("insert into auth.users (id, email) values ($1, $2)", [id, `${rolle}@example.org`]);
+    await db.query("insert into public.profiles (id, display_name, is_active) values ($1, $2, true) on conflict (id) do update set is_active = true", [id, rolle]);
+    await db.query("insert into public.user_roles (user_id, role) values ($1, $2)", [id, rolle]);
+  }
+  for (const [id, rolle] of [[SCHATZMEISTER, "schatzmeister"], [MITGLIED, "mitglied"]]) {
     await db.query("insert into auth.users (id, email) values ($1, $2)", [id, `${rolle}@example.org`]);
     await db.query("insert into public.profiles (id, display_name, is_active) values ($1, $2, true) on conflict (id) do update set is_active = true", [id, rolle]);
     await db.query("insert into public.user_roles (user_id, role) values ($1, $2)", [id, rolle]);
@@ -68,6 +75,24 @@ describe("Umstieg auf die neue Website", () => {
     expect(await online()).toEqual(VORHER);
     expect(await bild()).toHaveLength(0);
     expect(await aufbau("select 1 from public.site_images where slot = 'neu-umstieg'")).toHaveLength(1);
+  });
+
+  it("zeigt sie dem ganzen Vorstand vorab, ohne dass er sie ändern kann", async () => {
+    await db.exec("insert into public.site_page_translations (page_id, lang, title, content) select id, 'en', title, content from public.site_pages where slug in ('neu/umstieg', 'umstieg-entwurf')");
+    const sieht = (wer: string) => als<{ slug: string }>("authenticated", wer, "select slug from public.site_pages where not is_published and slug like any (array['%umstieg', '%umstieg-entwurf']) order by slug");
+    const uebersetzt = (wer: string) => als("authenticated", wer, "select 1 from public.site_page_translations t join public.site_pages p on p.id = t.page_id where p.slug like '%umstieg%'");
+    expect((await sieht(SCHATZMEISTER)).map((s) => s.slug)).toEqual(["neu/umstieg", "neu/umstieg-entwurf"]);
+    expect(await uebersetzt(SCHATZMEISTER)).toHaveLength(1);
+    expect(await als("authenticated", SCHATZMEISTER, "select 1 from public.site_images where slot = 'neu-umstieg'")).toHaveLength(1);
+    expect(await als("authenticated", SCHATZMEISTER, "update public.site_pages set title = 'x' where slug = 'neu/umstieg' returning 1")).toHaveLength(0);
+    await expect(als("authenticated", SCHATZMEISTER, "select public.switch_website_design('neu')")).rejects.toThrow(/Keine Berechtigung/);
+
+    expect(await sieht(MITGLIED)).toHaveLength(0);
+    expect(await uebersetzt(MITGLIED)).toHaveLength(0);
+    expect(await als("authenticated", MITGLIED, "select 1 from public.site_images where slot = 'neu-umstieg'")).toHaveLength(0);
+
+    const { rows } = await db.query<{ role: string }>("select role from public.role_permissions where permission = 'site.preview' and granted order by role");
+    expect(rows.map((r) => r.role)).toEqual(["herold", "officiatus_1", "officiatus_2", "schatzmeister"]);
   });
 
   it("lässt eine vorbereitete Seite nicht einzeln online gehen", async () => {

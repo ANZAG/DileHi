@@ -17,6 +17,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBranding, useWoerter } from "@/hooks/useBranding";
 import { useModule } from "@/hooks/useModule";
 import { useRechteschranke } from "@/hooks/useRechteschranke";
+import { RECHTE_VORSCHAU } from "@/lib/websiteUmstieg";
 import { tageBis } from "@/lib/datum";
 import { onlyActive } from "@/lib/module";
 import { lazyPage } from "@/lib/nachladen";
@@ -143,7 +144,9 @@ export default function Admin() {
     { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Anfragen von der Website beantworten" , module: "contact"},
     ...(hasPermission("site.content_edit") || hasPermission("site.layout_edit") ? [
       { id: "sitepages" as const, gruppe: "website", label: "Seiten", icon: FileText, desc: "Öffentliche Seiten zusammenstellen" },
-      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Vorschau ansehen, freischalten, zurückschalten" },
+    ] : []),
+    ...(RECHTE_VORSCHAU.some(hasPermission) ? [
+      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Ansehen, bevor sie online geht" },
     ] : []),
     ...(hasPermission("site.layout_edit") ? [
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
@@ -298,7 +301,7 @@ export default function Admin() {
                 {offen === "applications" && canMembers && <MemberApplicationsAdmin />}
                 {offen === "messages" && <ContactMessages />}
                 {offen === "sitepages" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <SitePagesAdmin />}
-                {offen === "neuewebsite" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <NeueWebsiteAdmin />}
+                {offen === "neuewebsite" && RECHTE_VORSCHAU.some(hasPermission) && <NeueWebsiteAdmin />}
                 {offen === "uebersetzungen" && RAHMENRECHTE.some(hasPermission) && <Uebersetzungen />}
                 {offen === "menue" && hasPermission("site.layout_edit") && <MenueAdmin />}
                 {offen === "kategorien" && (hasPermission("site.content_edit") || hasPermission("gallery.manage")) && <KategorienAdmin />}

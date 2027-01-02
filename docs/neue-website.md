@@ -9,7 +9,8 @@ Knopf, zurück ebenso.
 **Verwaltung → Öffentliche Website → Neue Website** zeigt, was vorbereitet ist.
 
 - **Vorschau ansehen** öffnet die neue Website im Ganzen. Sehen kann sie nur,
-  wer angemeldet ist und Seiten bearbeiten darf; oben steht ein Hinweis.
+  wer angemeldet ist und Seiten bearbeiten darf oder das Recht „Neue Website
+  vorab ansehen“ hat, zu Beginn der ganze Vorstand; oben steht ein Hinweis.
 - **Bearbeiten** führt je Seite in den gewohnten Editor. „Übernehmen“ sichert
   den Stand für die neue Website, veröffentlicht ihn aber nicht.
 - Texte mit der Marke **neuer Text** hat noch niemand durchgesehen. Die Marke

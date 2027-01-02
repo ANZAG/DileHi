@@ -20,7 +20,7 @@ const OHNE_WEGE = /^\/(fuer-veranstalter|kontakt|mitglied-werden|login|passwort-
  * Der Rahmen der neuen öffentlichen Website: schwebende Menüleiste, Inhalt,
  * Fußzeile mit Foto.
  *
- * @param vorschau Nur für Bearbeitende: Hinweis, dass Besucher noch die bisherige Website sehen.
+ * @param vorschau Hinweis, dass Besucher noch die bisherige Website sehen.
  */
 export default function Rahmen({ children, vorschau = false }: { children: ReactNode; vorschau?: boolean }) {
   const { impersonatingRole, stopImpersonation, roleLabels } = useAuth();
@@ -40,7 +40,7 @@ export default function Rahmen({ children, vorschau = false }: { children: React
   const hinweis = impersonatingRole
     ? { text: `Testansicht als „${roleLabels[impersonatingRole] ?? impersonatingRole}“`, knopf: "Zurück zur eigenen Ansicht", tun: stopImpersonation }
     : vorschau
-      ? { text: "Vorschau der neuen Website, nur für dich", knopf: "Beenden", tun: () => schalteVorschau(false) }
+      ? { text: "Vorschau der neuen Website, noch nicht online", knopf: "Beenden", tun: () => schalteVorschau(false) }
       : null;
 
   return (
