@@ -153,11 +153,15 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
 3. **Bilder übernehmen** nimmt fertige Seiten in dieselbe Reihe auf: Fotos
    aus der Kamera-App des Handys (volle Auflösung) oder die Seiten aus der
    Software eines Buchscanners (etwa CZUR), gern ein ganzes Buch auf einmal,
-   sortiert nach Dateinamen. Bei mehreren Bildern fragt die Seite zuerst, ob
+   sortiert nach Dateinamen. Bei mehreren Bildern fragt ein Fenster zuerst, ob
    *Eine Seite* oder ein *Aufgeschlagenes Buch* darauf ist; die Einstellung
-   der Kamera bleibt davon unberührt. Während der Übernahme stehen Stand,
-   Restzeit und *Anhalten* da, am Ende die unscharfen Seiten mit Vorschau und
-   die Bilder, die nicht zu lesen waren. Nach drei Fehlern in Folge hält sie
+   der Kamera bleibt davon unberührt. Ein Tipp neben das Fenster schließt es
+   nicht, sonst wäre die lange Auswahl verloren. Während der Übernahme stehen
+   Stand, Restzeit und *Anhalten* in einer Leiste fest am unteren Rand, und
+   Kamera- und Bilderknöpfe sind weg. Am Ende stehen oben die unscharfen Seiten
+   mit Vorschau und die Bilder, die nicht zu lesen waren. So lange meldet sich
+   auch keine neue Fassung der Website (`nichtStoeren.ts`), denn ihr Laden
+   bräche die Übernahme ab. Nach drei Fehlern in Folge hält sie
    an. Bricht etwas ab, wählt man dieselben Bilder noch einmal aus: Was schon
    im Buch ist (`dateien` an der Aufnahme, Name und Grösse), bleibt weg.
 
@@ -171,8 +175,8 @@ wie auf dem iPhone. Voraussetzung ist die Dateiablage in SharePoint
    an. Jeder weitere Tipp auf den Haken beginnt von vorn, und scheitert ein
    Bild, kommt keines an ([WebKit 325067](https://bugs.webkit.org/show_bug.cgi?id=325067)).
    Die Seite kann das nicht ändern. 242 Fotos auf einmal gingen am iPhone
-   durch, es dauerte nur Minuten. Sie rät dort deshalb zu Geduld und einem
-   einzigen Tipp und sagt Bescheid, wenn die Auswahl nach längerem Warten
+   durch, es dauerte nur Minuten. Sie rät dort deshalb in Rot zu Geduld und
+   einem einzigen Tipp (mehr unter *Mehr lesen*) und sagt Bescheid, wenn die Auswahl nach längerem Warten
    leer zurückkommt (`BilderWaehlen`).
 
    Wer die Bilder über *Quelle hinzufügen* auswählt, wird gefragt, ob es

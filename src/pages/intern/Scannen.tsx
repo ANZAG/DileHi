@@ -15,6 +15,7 @@ import { OrdnerBeobachten } from "@/components/scan/OrdnerBeobachten";
 import { BilderUebernahme } from "@/components/scan/BilderUebernahme";
 import { BilderWaehlen } from "@/components/scan/BilderWaehlen";
 import { useWachBleiben } from "@/components/scan/useWachBleiben";
+import { useNichtStoeren } from "@/lib/nichtStoeren";
 import { Seitenliste } from "@/components/scan/Seitenliste";
 import { BuchFortsetzen } from "@/components/scan/BuchFortsetzen";
 import { buchAbgeben, buchEintragen, offeneBuecher, type OffenesBuch } from "@/daten/scanBuecher";
@@ -395,6 +396,7 @@ const Scannen = () => {
 
   const uebernimmt = uebernahme?.zustand === "laeuft" || uebernahme?.zustand === "prueft";
   useWachBleiben(!!lauf || uebernimmt);
+  useNichtStoeren(!!lauf || uebernimmt);
 
   // Den Text liest der Server; hier nur die Seiten, aus denen sich Titel
   // und Autor ergeben.
@@ -1379,13 +1381,26 @@ const Scannen = () => {
             )}
           </div>
 
+          <BilderUebernahme
+            auswahl={auswahl}
+            onStarten={(doppelseite) => void uebernahmeStarten(doppelseite)}
+            onAbbrechen={() => setAuswahl(null)}
+            uebernahme={uebernahme}
+            onAnhalten={() => { uebernahmeAnhalten.current = true; }}
+            onSchliessen={() => setUebernahme(null)}
+            unscharf={unscharf.filter((x) => uebernahme?.aufnahmen.includes(x.aufnahmeId))}
+            bilder={bilder}
+            onBilderNoetig={bilderNachladen}
+            onZeigen={setMarkiert}
+          />
+
           {istHandy && !vollbild && ersetzen && (
             <div className={kleid("flex flex-wrap items-center gap-2 rounded-md border border-primary bg-primary/10 px-3 py-2 text-sm", "scanmeldung")}>
               {!NEUE_ANSICHT && <Camera size={16} className="text-primary" />} <span className="font-medium">Nächste Aufnahme ersetzt {ersetzen.text}</span>
               <button type="button" onClick={ersetzenBeenden} className="ml-auto text-muted-foreground hover:text-foreground underline">Abbrechen</button>
             </div>
           )}
-          {istHandy && !vollbild ? (
+          {istHandy && !vollbild ? !uebernimmt && (
             <button
               type="button"
               onClick={() => setVollbild(true)}
@@ -1421,7 +1436,8 @@ const Scannen = () => {
           />
           )}
 
-          <div className={kleid("flex flex-wrap items-center gap-2 text-sm", "scanwege")}>
+          {/* Nur versteckt: Der beobachtete Ordner muss weiterlaufen. */}
+          <div className={uebernimmt ? "hidden" : kleid("flex flex-wrap items-center gap-2 text-sm", "scanwege")}>
             <BilderWaehlen onBilder={bilderUebernehmen} disabled={uebernimmt} />
             <label className={kleid("inline-flex items-center gap-2 px-3 py-2 rounded-md border hover:bg-muted cursor-pointer sm:hidden focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2", "knopf hell nurhandy")}>
               <Smartphone size={16} /> Foto mit der Kamera-App
@@ -1430,22 +1446,6 @@ const Scannen = () => {
             {(!NEUE_ANSICHT || tausch) && schriftwahl}
             {NEUE_ANSICHT && <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />}
           </div>
-          <p className={kleid("text-xs text-muted-foreground -mt-4", "scanhinweis")}>
-            „Bilder übernehmen“ nimmt ein ganzes Buch auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
-          </p>
-
-          <BilderUebernahme
-            auswahl={auswahl}
-            onStarten={(doppelseite) => void uebernahmeStarten(doppelseite)}
-            onAbbrechen={() => setAuswahl(null)}
-            uebernahme={uebernahme}
-            onAnhalten={() => { uebernahmeAnhalten.current = true; }}
-            onSchliessen={() => setUebernahme(null)}
-            unscharf={unscharf.filter((x) => uebernahme?.aufnahmen.includes(x.aufnahmeId))}
-            bilder={bilder}
-            onBilderNoetig={bilderNachladen}
-            onZeigen={setMarkiert}
-          />
 
           {!NEUE_ANSICHT && <OrdnerBeobachten onBild={(d) => bildVonAussen(d, false)} />}
 
