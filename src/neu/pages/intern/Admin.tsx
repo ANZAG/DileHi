@@ -286,10 +286,10 @@ export default function Admin() {
           : <Leiste alle={alle} setAlle={setAlle} />)}
 
         <div className="inhalt">
+          {!mitLeiste && <Rueckweg imBereich={!!offen} />}
           {offen ? (
             <>
               <header>
-                {!mitLeiste && <Link to="/intern/verwaltung" className="zurueck"><ChevronLeft aria-hidden strokeWidth={1.7} />Verwaltung</Link>}
                 <h1>{offenerTitel}</h1>
               </header>
               <div ref={flaeche} className={`flaeche b-${offen} ${EIGENE_KARTEN.has(offen) ? "frei" : ""}`}>
@@ -338,6 +338,16 @@ export default function Admin() {
         </div>
       </div>
     </section>
+  );
+}
+
+/** Der Weg zurück in den Mitgliederbereich, wo die Leiste fehlt; in einem Bereich steht die Verwaltung dazwischen. */
+function Rueckweg({ imBereich }: { imBereich: boolean }) {
+  return (
+    <nav className="rueckweg" aria-label="Zurück">
+      <Link to="/intern" className="zurueck"><ChevronLeft aria-hidden strokeWidth={1.7} />Übersicht</Link>
+      {imBereich && <Link to="/intern/verwaltung" className="zurueck">Verwaltung</Link>}
+    </nav>
   );
 }
 

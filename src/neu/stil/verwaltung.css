@@ -61,6 +61,11 @@
 body:has(.verw) :is([role=dialog],[role=alertdialog]){border-radius:28px}
 
 .verw .zurueck{display:inline-flex;align-items:center;gap:6px;min-height:44px;margin-left:-6px;font-weight:500}
+.verw .rueckweg{display:flex;flex-wrap:wrap}
+/* So hoch wie auf den übrigen Seiten, damit der Weg zurück beim Wechsel an derselben Stelle steht. */
+@media (max-width:619px){.verw .rahmen:has(.rueckweg){padding-top:28px}}
+.verw .rueckweg .zurueck+.zurueck{margin-left:0}
+.verw .rueckweg .zurueck+.zurueck::before{content:"/" / "";margin:0 6px 0 12px;font-weight:400;color:var(--leise)}
 
 @media (max-width:1000px){
   .verw .inhalt>header{margin-bottom:24px}
