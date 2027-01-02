@@ -88,8 +88,8 @@ SharePoint führt dabei einen Versionsverlauf je Datei.
   gelten. Die ganze Datei lädt erst, wer ein Bild öffnet.
 - **Vorschaubilder** (800 px, WebP) sind Kopien in der nicht öffentlichen
   Ablage `library-previews` bei Supabase. Die GitHub-Action „Vorschaubilder der
-  Bibliothek“ legt sie stündlich zu neuen und geänderten Bildern an und löscht
-  überflüssige; bis dahin zeigt die Seite die Vorschau von SharePoint. Adressen
+  Bibliothek“ legt sie nach dem Einlesen zu neuen und geänderten Bildern an
+  (notfalls beim nächsten geplanten Lauf) und löscht überflüssige; bis dahin zeigt die Seite die Vorschau von SharePoint. Adressen
   stellt `library-files` nach derselben Prüfung der Rechte aus. Sie gelten
   höchstens einen Tag und werden so lange wiederverwendet, damit der Browser
   ein Bild nicht zweimal lädt. In der Sicherung fehlen die Kopien, sie

@@ -25,8 +25,8 @@ import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
 import {
-  bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintraegeEin, trageBilderAus,
-  verzeichneBilder,
+  bibliothekSchluessel, ladeAblage, ladeVerlauf, loescheEintrag, speichereAblage, spieleEintraegeEin,
+  stosseVorschaubilderAn, trageBilderAus, verzeichneBilder,
 } from "@/daten/bibliothek";
 import { zeitpunktDe } from "@/lib/datum";
 
@@ -139,6 +139,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
       setSchritt({ fertig: 1, gesamt: 1, was: "Bilder werden verzeichnet …" });
       const { verzeichnet, fehler: bildfehler } = await bilderVerzeichnen(zeilen, verzeichneBilder);
       fehler.push(...bildfehler);
+      void stosseVorschaubilderAn();
       const imOrdner = new Set(zeilen.map((z) => z.path));
       const weg = [...bilder.keys()].filter((p) => !imOrdner.has(p));
       // In Stücken: Die Pfade stehen in der Adresse der Anfrage.

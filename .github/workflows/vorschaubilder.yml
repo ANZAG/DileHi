@@ -9,7 +9,8 @@ name: Vorschaubilder der Bibliothek
 # (QUELLEN_TOKEN, bei GitHub und bei Supabase).
 
 on:
-  # Nicht zur vollen Stunde, da drängeln sich bei GitHub die geplanten Läufe.
+  # Nach dem Einlesen stösst library-files den Lauf an. Der Zeitplan ist der
+  # Rückhalt: GitHub lässt viele geplante Läufe aus, oft für Stunden.
   schedule:
     - cron: "41 * * * *"
   workflow_dispatch:
