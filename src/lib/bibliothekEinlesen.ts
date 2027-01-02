@@ -78,3 +78,31 @@ export async function eintraegeEinspielen(
   }
   return { eingespielt: eintraege.length - fehler.length, fehler };
 }
+
+/** Ein abgelehnter Eintrag und die Dateien, die allein seinetwegen fehlen. */
+export interface Ablehnung extends Meldung {
+  folgen: string[];
+}
+
+const ABGELEHNT = /^(?:Quelle|Bildtafel) ([^\s:]+):/;
+const VERMISST = /(?:Quelle|Bildtafel) „([^“]+)“ (?:steht nicht im Register|gibt es nicht)/;
+
+/**
+ * Ordnet abgelehnte Einträge nach ihrer Ursache. Wird eine Quelle abgelehnt,
+ * lehnt die Datenbank auch alle Karten ab, die sie zitieren; zu beheben ist
+ * aber nur die Quelle.
+ */
+export function nachUrsache(fehler: Meldung[]): Ablehnung[] {
+  const ursachen = new Map<string, Ablehnung>();
+  const eintraege = fehler.map((f) => ({ ...f, folgen: [] as string[] }));
+  for (const e of eintraege) {
+    const kennung = e.meldung.match(ABGELEHNT)?.[1];
+    if (kennung) ursachen.set(kennung, e);
+  }
+  return eintraege.filter((e) => {
+    const ursache = ursachen.get(e.meldung.match(VERMISST)?.[1] ?? "");
+    if (!ursache || ursache === e) return true;
+    ursache.folgen.push(e.datei);
+    return false;
+  }).sort((a, b) => b.folgen.length - a.folgen.length);
+}

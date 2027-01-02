@@ -20,7 +20,7 @@ import {
 import {
   REIHENFOLGE, bilderVerzeichnen, istModell, nichtMehrImOrdner, ordnerLesen, warnungen, type Art, type Meldung,
 } from "@/lib/bibliothekDateien";
-import { eintraegeEinspielen, ordnerHolen, type Scan } from "@/lib/bibliothekEinlesen";
+import { eintraegeEinspielen, nachUrsache, ordnerHolen, type Scan } from "@/lib/bibliothekEinlesen";
 import { kartenZahl, themenDerKarte, type Bild } from "@/lib/bibliothek";
 import { invokeFunction } from "@/lib/functionError";
 import { inStuecken } from "@/lib/alleZeilen";
@@ -163,6 +163,7 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
       });
 
       setErgebnis({ gefunden, eingespielt, bilder: verzeichnet, bilderEntfernt: weg.length, fehler, hinweise, veraltet });
+      if (fehler.length) toast({ title: nichtUebernommen(fehler.length), description: "Unter „Aus SharePoint einlesen“ steht, woran es liegt.", variant: "destructive" });
     } catch (e) {
       toast({ title: "Einlesen fehlgeschlagen", description: (e as Error).message, variant: "destructive" });
     } finally {
@@ -226,13 +227,13 @@ export default function BibliothekPflege({ eingebettet = false }: { eingebettet?
 
         {ergebnis && (
           <div className="rounded border p-3 space-y-2" role="status">
+            <FehlerListe fehler={ergebnis.fehler} />
             <p className="text-sm text-muted-foreground">Im Ordner: {ergebnis.gefunden}.</p>
             <p className="flex items-center gap-2 text-sm">
               {ergebnis.fehler.length ? <AlertTriangle size={16} className="text-amber-600" /> : <CheckCircle2 size={16} className="text-green-600" />}
               {ergebnis.eingespielt} Einträge eingelesen, {ergebnis.bilder} Bilder und 3D-Modelle verzeichnet
               {ergebnis.bilderEntfernt > 0 && `, ${ergebnis.bilderEntfernt} nicht mehr vorhandene ausgetragen`}.
             </p>
-            <FehlerListe fehler={ergebnis.fehler} titel="Nicht übernommen" />
             {ergebnis.hinweise.length > 0 && (
               <details className="rounded border border-amber-200 bg-amber-50 p-2 text-sm text-amber-900" open={ergebnis.hinweise.length <= 12}>
                 <summary className="font-medium cursor-pointer">Hinweise ({ergebnis.hinweise.length}) – eingelesen, aber bitte ansehen</summary>
@@ -385,14 +386,25 @@ function Ablage() {
   );
 }
 
-function FehlerListe({ fehler, titel }: { fehler: Meldung[]; titel: string }) {
+const nichtUebernommen = (anzahl: number) => (anzahl === 1 ? "1 Datei wurde nicht übernommen" : `${anzahl} Dateien wurden nicht übernommen`);
+
+/** Was nicht in die Bibliothek kam, nach Ursache: erst, was die meisten anderen mit aufhält. */
+function FehlerListe({ fehler }: { fehler: Meldung[] }) {
   if (!fehler.length) return null;
   return (
-    <div className="rounded border border-red-200 bg-red-50 p-2 text-sm text-red-900">
-      <p className="font-medium flex items-center gap-1.5"><XCircle size={14} /> {titel} ({fehler.length})</p>
-      <ul className="mt-1 space-y-1">
-        {fehler.map((f, i) => (
-          <li key={i}><span className="font-mono text-xs">{f.datei}</span>: {f.meldung}</li>
+    <div className="rounded border border-red-200 bg-red-50 p-3 text-red-900" role="alert">
+      <p className="font-semibold flex items-center gap-2"><XCircle size={20} className="shrink-0" /> {nichtUebernommen(fehler.length)}</p>
+      <ul className="mt-2 space-y-2 text-sm">
+        {nachUrsache(fehler).map((f, i) => (
+          <li key={i}>
+            <span className="font-mono text-xs">{f.datei}</span>: {f.meldung}
+            {f.folgen.length > 0 && (
+              <details>
+                <summary className="cursor-pointer">Deshalb {f.folgen.length === 1 ? "fehlt auch 1 Karte" : `fehlen auch ${f.folgen.length} Karten`}</summary>
+                <p className="font-mono text-xs">{f.folgen.join(", ")}</p>
+              </details>
+            )}
+          </li>
         ))}
       </ul>
     </div>
