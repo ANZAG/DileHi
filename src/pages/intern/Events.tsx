@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { FileText, Tent, X } from "lucide-react";
+import { Check, FileText, Tent, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { Seitenkopf } from "@/components/intern/Seitenkopf";
@@ -26,15 +26,15 @@ const EventsPage = () => {
   const { data: module } = useModule();
   const terminAktionen: TerminAktionen = {
     eventAttendees: ev.eventAttendees,
+    eventDeclines: ev.eventDeclines,
     isAttending: ev.isAttending,
     hasDeclined: ev.hasDeclined,
     canEdit: ev.canEdit,
     formatTimeDisplay: ev.formatTimeDisplay,
     openEdit: ev.openEdit,
     deleteEvent: (id) => ev.deleteEvent.mutate(id),
-    toggleRSVP: (id) => ev.toggleRSVP.mutate({ eventId: id }),
-    declineEvent: (id) => ev.toggleRSVP.mutate({ eventId: id, decline: true }),
-    toggleRSVPPending: ev.toggleRSVP.isPending,
+    antworte: (eventId, antwort) => ev.antworte.mutate({ eventId, antwort }),
+    antwortLaeuft: ev.antworte.isPending,
     getFormForEvent: ev.getFormForEvent,
     getThreadForEvent: ev.getThreadForEvent,
     hasSubmittedForm: ev.hasSubmittedForm,
@@ -129,29 +129,39 @@ const EventsPage = () => {
           }
         />
 
-        {/* Hinweis auf offene, noch nicht ausgefüllte Formulare */}
-        {ev.openUnsubmittedForms.length > 0 && (
+        {ev.ohneAntwort.length > 0 && (
           <div className="mb-6 p-4 rounded-lg border border-primary/30 bg-primary/5">
             <p className="font-semibold text-sm mb-2 flex items-center gap-2">
               <FileText size={16} className="text-primary" />
-              Offene Anmeldungen
+              Deine Antwort fehlt
             </p>
             <div className="space-y-2">
-              {ev.openUnsubmittedForms.map(({ form, event }) => (
-                <div key={form.id} className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm">{event!.title}</span>
+              {ev.ohneAntwort.map(({ termin: offen, form }) => (
+                <div key={offen.id} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm">{offen.title}</span>
                   <div className="flex gap-2">
-                    <Button size="sm" variant="outline" asChild>
-                      <Link to={`/intern/veranstaltungen/${event!.id}/anmeldung`}>
-                        Jetzt anmelden
-                      </Link>
-                    </Button>
+                    {form ? (
+                      <Button size="sm" variant="outline" asChild>
+                        <Link to={`/intern/veranstaltungen/${offen.id}/anmeldung`}>
+                          Jetzt anmelden
+                        </Link>
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => terminAktionen.antworte(offen.id, "attending")}
+                        disabled={terminAktionen.antwortLaeuft}
+                      >
+                        <Check size={14} className="mr-1" /> Zusagen
+                      </Button>
+                    )}
                     <Button
                       size="sm"
                       variant="ghost"
                       className="text-muted-foreground"
-                      onClick={() => ev.toggleRSVP.mutate({ eventId: event!.id, decline: true })}
-                      disabled={ev.toggleRSVP.isPending}
+                      onClick={() => terminAktionen.antworte(offen.id, "declined")}
+                      disabled={terminAktionen.antwortLaeuft}
                     >
                       <X size={14} className="mr-1" /> Absagen
                     </Button>

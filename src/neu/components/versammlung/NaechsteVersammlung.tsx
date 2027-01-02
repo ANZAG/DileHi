@@ -7,6 +7,7 @@ import { ladeFormulare, ladeMeineAnmeldungen, ladeTeilnahmen, schalteTeilnahme, 
 import { eroeffneVersammlung, setzeGeschlossen, setzeProtokollant, versammlungSchluessel } from "@/daten/versammlungen";
 import { ladeMeineStimmen, wahlSchluessel } from "@/daten/wahlen";
 import { useAuth } from "@/hooks/useAuth";
+import type { Antwort } from "@/lib/antworten";
 import { uhrzeitDe } from "@/lib/datum";
 import { nachMuster } from "@/lib/datumsmuster";
 import { offeneAbstimmungen } from "@/lib/neuigkeiten";
@@ -31,7 +32,7 @@ export function NaechsteVersammlung({ termin, einladung, antworten, children }: 
   const formular = formulare.find((f) => f.event_id === termin.id);
   const anmeldungId = formular && anmeldungen.find((a) => a.form_id === formular.id)?.id;
   const antwort = useMutation({
-    mutationFn: (absagen: boolean) => schalteTeilnahme({ eventId: termin.id, userId: user!.id, absagen, bisher: meine, anmeldungId }),
+    mutationFn: (neu: Antwort) => schalteTeilnahme({ eventId: termin.id, userId: user!.id, antwort: neu, bisher: meine, anmeldungId }),
     onSuccess: () => {
       void qc.invalidateQueries({ queryKey: veranstaltungSchluessel.teilnahmen() });
       void qc.invalidateQueries({ queryKey: veranstaltungSchluessel.meineAnmeldungenVon(user?.id) });
@@ -79,9 +80,9 @@ export function NaechsteVersammlung({ termin, einladung, antworten, children }: 
   );
   const schreiben = <Link to={zumProtokoll} className="schritt"><PenLine aria-hidden strokeWidth={1.7} /><span><b>Protokoll schreiben</b><small>Tagesordnung und Ergebnisse stehen schon drin</small></span><ChevronRight aria-hidden strokeWidth={1.7} /></Link>;
 
-  const wahl = (absagen: boolean, text: string) => {
-    const an = meine?.status === (absagen ? "declined" : "attending");
-    return <button type="button" aria-pressed={an} disabled={antwort.isPending} onClick={() => !an && antwort.mutate(absagen)}>{an && <Check aria-hidden strokeWidth={2} />}{text}</button>;
+  const wahl = (neu: Antwort, text: string) => {
+    const an = meine?.status === neu;
+    return <button type="button" aria-pressed={an} disabled={antwort.isPending} onClick={() => !an && antwort.mutate(neu)}>{an && <Check aria-hidden strokeWidth={2} />}{text}</button>;
   };
 
   return (
@@ -93,7 +94,7 @@ export function NaechsteVersammlung({ termin, einladung, antworten, children }: 
           <b>{termin.title}</b>
           {termin.location && <span>{termin.location}</span>}
         </div>
-        {zeitpunkt === "vorher" && <div role="group" data-tour="versammlung-antwort" aria-label="Deine Antwort">{wahl(false, "Ich komme")}{wahl(true, "Ich fehle")}</div>}
+        {zeitpunkt === "vorher" && <div role="group" data-tour="versammlung-antwort" aria-label="Deine Antwort">{wahl("attending", "Ich komme")}{wahl("declined", "Ich fehle")}</div>}
       </div>
 
       <ol data-tour="versammlung-ablauf">

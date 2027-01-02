@@ -73,15 +73,15 @@ describe("Zu- und Absagen", () => {
 
   it("legen ohne bisherige Rückmeldung eine an", async () => {
     const aufrufe = datenbank();
-    await schalteTeilnahme({ ...eingabe, absagen: false, bisher: undefined });
-    await schalteTeilnahme({ ...eingabe, absagen: true, bisher: undefined });
+    await schalteTeilnahme({ ...eingabe, anmeldungId: undefined, antwort: "attending", bisher: undefined });
+    await schalteTeilnahme({ ...eingabe, anmeldungId: undefined, antwort: "declined", bisher: undefined });
     expect(aufrufe.map((a) => a.was)).toEqual(["insert event_attendees", "insert event_attendees"]);
     expect(aufrufe.map((a) => (a.wert as { status: string }).status)).toEqual(["attending", "declined"]);
   });
 
   it("machen aus einer Zusage eine Absage und nehmen die Anmeldung mit", async () => {
     const aufrufe = datenbank();
-    await schalteTeilnahme({ ...eingabe, absagen: true, bisher: { id: "t", status: "attending" } });
+    await schalteTeilnahme({ ...eingabe, antwort: "declined", bisher: { id: "t", status: "attending" } });
     // Erst die Antworten, dann die Anmeldung, dann die Rückmeldung.
     expect(aufrufe.map((a) => a.was)).toEqual([
       "delete event_form_answers",
@@ -93,7 +93,7 @@ describe("Zu- und Absagen", () => {
 
   it("nehmen eine Zusage zurück – samt Anmeldung", async () => {
     const aufrufe = datenbank();
-    await schalteTeilnahme({ ...eingabe, absagen: false, bisher: { id: "t", status: "attending" } });
+    await schalteTeilnahme({ ...eingabe, antwort: null, bisher: { id: "t", status: "attending" } });
     expect(aufrufe.map((a) => a.was)).toEqual([
       "delete event_form_answers",
       "delete event_form_responses",
@@ -103,16 +103,33 @@ describe("Zu- und Absagen", () => {
 
   it("nehmen eine Absage zurück, ohne eine Anmeldung anzufassen", async () => {
     const aufrufe = datenbank();
-    await schalteTeilnahme({ ...eingabe, absagen: true, bisher: { id: "t", status: "declined" } });
+    await schalteTeilnahme({ ...eingabe, antwort: null, bisher: { id: "t", status: "declined" } });
     expect(aufrufe.map((a) => a.was)).toEqual(["delete event_attendees"]);
     expect(filterVon(aufrufe[0])).toEqual(['id eq "t"']);
+  });
+
+  it("machen aus einer Absage mit einem Schritt eine Zusage", async () => {
+    const aufrufe = datenbank();
+    await schalteTeilnahme({ ...eingabe, antwort: "attending", bisher: { id: "t", status: "declined" } });
+    expect(aufrufe.map((a) => a.was)).toEqual(["update event_attendees"]);
+    expect(aufrufe[0].wert).toEqual({ status: "attending" });
+  });
+
+  it("nehmen auch eine Anmeldung mit, zu der die Zusage fehlt", async () => {
+    const aufrufe = datenbank();
+    await schalteTeilnahme({ ...eingabe, antwort: "declined", bisher: undefined });
+    expect(aufrufe.map((a) => a.was)).toEqual([
+      "delete event_form_answers",
+      "delete event_form_responses",
+      "insert event_attendees",
+    ]);
   });
 
   it("lassen die Rückmeldung stehen, wenn die Anmeldung nicht gelöscht werden konnte", async () => {
     // Sonst stünde in der Auswertung jemand, der abgesagt hat.
     const aufrufe = datenbank({ "delete event_form_responses": { error: { message: "verboten" } } });
     await expect(
-      schalteTeilnahme({ ...eingabe, absagen: true, bisher: { id: "t", status: "attending" } }),
+      schalteTeilnahme({ ...eingabe, antwort: "declined", bisher: { id: "t", status: "attending" } }),
     ).rejects.toMatchObject({ message: "verboten" });
     expect(aufrufe.some((a) => a.was.endsWith("event_attendees"))).toBe(false);
   });

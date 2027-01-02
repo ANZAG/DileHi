@@ -5,6 +5,7 @@ import { alsJson } from "@/lib/json";
 import type { Json, Tables, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 import { alsFeld, type FormAnswer, type FormField, type FormResponse } from "@/lib/formularfelder";
 import type { AuftrittTermin } from "@/lib/auftritte.mjs";
+import type { Antwort } from "@/lib/antworten";
 import type { Attendee } from "@/lib/termine";
 
 /**
@@ -218,42 +219,32 @@ export async function loescheAnmeldungMitAntworten(responseId: string): Promise<
 }
 
 /**
- * Zusagen, absagen oder die Rückmeldung zurücknehmen.
- *
- * - Noch keine Rückmeldung: Es entsteht eine Zusage oder Absage.
- * - Aus einer Zusage wird eine Absage: Die Rückmeldung bleibt, als Absage.
- * - Sonst wird die Rückmeldung zurückgenommen.
+ * Zusagen, absagen oder die Antwort zurücknehmen.
  *
  * Wer absagt oder seine Zusage zurücknimmt, ist auch nicht mehr angemeldet:
  * `anmeldungId` ist seine Anmeldung über das Formular der Veranstaltung und
  * wird dann mit gelöscht.
+ *
+ * @param eingabe.antwort Die neue Antwort; `null` nimmt die bisherige zurück.
  */
 export async function schalteTeilnahme(eingabe: {
   eventId: string;
   userId: string;
-  absagen: boolean;
+  antwort: Antwort | null;
   bisher: Pick<Attendee, "id" | "status"> | undefined;
   anmeldungId: string | undefined;
 }): Promise<void> {
-  const { eventId, userId, absagen, bisher, anmeldungId } = eingabe;
+  const { eventId, userId, antwort, bisher, anmeldungId } = eingabe;
+  if ((bisher?.status ?? null) === antwort) return;
 
-  if (!bisher) {
-    const { error } = await supabase
-      .from("event_attendees")
-      .insert({ event_id: eventId, user_id: userId, status: absagen ? "declined" : "attending" });
-    if (error) throw error;
-    return;
-  }
+  if (anmeldungId && antwort !== "attending" && bisher?.status !== "declined") await loescheAnmeldungMitAntworten(anmeldungId);
 
-  if (absagen && bisher.status !== "declined") {
-    if (anmeldungId) await loescheAnmeldungMitAntworten(anmeldungId);
-    const { error } = await supabase.from("event_attendees").update({ status: "declined" }).eq("id", bisher.id);
-    if (error) throw error;
-    return;
-  }
-
-  if (anmeldungId && bisher.status === "attending") await loescheAnmeldungMitAntworten(anmeldungId);
-  const { error } = await supabase.from("event_attendees").delete().eq("id", bisher.id);
+  const teilnahmen = supabase.from("event_attendees");
+  const { error } = !bisher
+    ? await teilnahmen.insert({ event_id: eventId, user_id: userId, status: antwort! })
+    : antwort
+      ? await teilnahmen.update({ status: antwort }).eq("id", bisher.id)
+      : await teilnahmen.delete().eq("id", bisher.id);
   if (error) throw error;
 }
 

@@ -19,8 +19,8 @@ interface Props extends TerminAktionen {
 
 /** Die anstehenden Termine – und beim Aufklappen alles dazu. */
 export default function UpcomingEvents({
-  filteredEvents, eventAttendees, isAttending, hasDeclined, canEdit, formatTimeDisplay,
-  openEdit, deleteEvent, toggleRSVP, declineEvent, toggleRSVPPending,
+  filteredEvents, eventAttendees, eventDeclines, isAttending, hasDeclined, canEdit, formatTimeDisplay,
+  openEdit, deleteEvent, antworte, antwortLaeuft,
   getFormForEvent, getThreadForEvent, hasSubmittedForm,
   showAllUpcoming, setShowAllUpcoming,
   expandedId, setExpandedId,
@@ -129,15 +129,15 @@ export default function UpcomingEvents({
                       <EventBody
                         ev={ev}
                         attendees={att}
+                        absagen={eventDeclines(ev.id)}
                         attending={attending}
                         declined={hasDeclined(ev.id)}
                         canEdit={canEdit(ev)}
                         formatTimeDisplay={formatTimeDisplay}
                         openEdit={openEdit}
                         deleteEvent={deleteEvent}
-                        toggleRSVP={toggleRSVP}
-                        declineEvent={declineEvent}
-                        toggleRSVPPending={toggleRSVPPending}
+                        antworte={antworte}
+                        antwortLaeuft={antwortLaeuft}
                         getFormForEvent={getFormForEvent}
                         getThreadForEvent={getThreadForEvent}
                         hasSubmittedForm={hasSubmittedForm}

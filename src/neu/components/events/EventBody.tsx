@@ -1,25 +1,28 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ClipboardList, Calendar, Check, ChevronRight, FileText, Globe, MapPin, MessagesSquare, Pencil, Users, X, type LucideIcon } from "lucide-react";
+import { ClipboardList, Calendar, Check, ChevronRight, FileText, Globe, MapPin, MessagesSquare, Pencil, Users, UserX, X, type LucideIcon } from "lucide-react";
 import Linkify from "@/components/events/Linkify";
 import TeilnehmerNachweise from "@/components/nachweise/TeilnehmerNachweise";
 import InventarBeiVeranstaltung from "@/components/inventar/InventarBeiVeranstaltung";
 import TeilnehmerFuersorge from "@/components/einwilligungen/TeilnehmerFuersorge";
 import { istNochAktuell } from "@/lib/nochAktuell";
+import type { TerminAktionen } from "@/components/events/types";
 import type { useEvents } from "@/components/events/useEvents";
+import { anmeldungOffen, type Antwort } from "@/lib/antworten";
 import type { Event, Attendee } from "@/lib/termine";
 
 export interface EventBodyProps {
   ev: Event;
   attendees: Attendee[];
+  /** Wer abgesagt hat; zu sehen nur für die, die den Termin bearbeiten dürfen. */
+  absagen: Attendee[];
   attending: boolean;
   declined: boolean;
   canEdit: boolean;
   formatTimeDisplay: (ev: Event) => string;
   openEdit: (ev: Event) => void;
-  toggleRSVP: (id: string) => void;
-  declineEvent: (id: string) => void;
-  toggleRSVPPending: boolean;
+  antworte: TerminAktionen["antworte"];
+  antwortLaeuft: boolean;
   getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
   getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
   hasSubmittedForm: (formId: string) => boolean;
@@ -36,35 +39,32 @@ const Zeile = ({ zeichen: Zeichen, children }: { zeichen: LucideIcon; children: 
  * steht beim Bearbeiten, damit es nicht neben der eigenen Antwort liegt.
  */
 export default function EventBody({
-  ev, attendees, attending, declined, canEdit, formatTimeDisplay, openEdit, toggleRSVP, declineEvent, toggleRSVPPending,
+  ev, attendees, absagen, attending, declined, canEdit, formatTimeDisplay, openEdit, antworte, antwortLaeuft,
   getFormForEvent, getThreadForEvent, hasSubmittedForm, onNavigate,
 }: EventBodyProps) {
   const thread = getThreadForEvent?.(ev.id);
   const form = getFormForEvent(ev.id);
   const vorbei = !istNochAktuell(ev);
 
-  // Außerhalb seines Zeitfensters führt das Formular ins Leere, auch wenn es offen ist.
-  const settings = form?.settings as { opens_at?: string; closes_at?: string } | undefined;
-  const now = new Date();
-  const formOffen = !!form?.is_open && !!form?.public_token
-    && (!settings?.opens_at || now >= new Date(settings.opens_at))
-    && (!settings?.closes_at || now <= new Date(settings.closes_at));
+  const formOffen = anmeldungOffen(form);
 
-  const antwort = (text: string, Zeichen: LucideIcon, tun: () => void, haupt = false) => (
-    <button type="button" className={`knopf ${haupt ? "" : "hell"}`} disabled={toggleRSVPPending} onClick={tun}><Zeichen size={17} aria-hidden />{text}</button>
+  const knopf = (text: string, Zeichen: LucideIcon, antwort: Antwort | null, haupt = false) => (
+    <button type="button" className={`knopf ${haupt ? "" : "hell"}`} disabled={antwortLaeuft} onClick={() => antworte(ev.id, antwort)}><Zeichen size={17} aria-hidden />{text}</button>
   );
+  const absage = knopf("Absagen", X, "declined");
   const antworten = vorbei
-    ? !form && (attending ? antwort("Ich war nicht dabei", X, () => toggleRSVP(ev.id)) : antwort("Ich war dabei", Check, () => toggleRSVP(ev.id)))
-    : formOffen
-      ? declined
-        ? antwort("Absage zurücknehmen", Check, () => toggleRSVP(ev.id))
-        : <>
-            <Link className="knopf" to={`/intern/veranstaltungen/${ev.id}/anmeldung`} onClick={onNavigate}><FileText size={17} aria-hidden />{hasSubmittedForm(form.id) ? "Anmeldung ändern" : "Anmelden"}</Link>
-            {antwort("Absagen", X, () => declineEvent(ev.id))}
+    ? !form && (attending ? knopf("Ich war nicht dabei", X, null) : knopf("Ich war dabei", Check, "attending"))
+    : declined
+      // Ist die Anmeldung zu, führte das Zurücknehmen in eine Sackgasse: Neu anmelden ginge nicht mehr.
+      ? (formOffen || !form) && knopf("Absage zurücknehmen", Check, null)
+      : formOffen
+        ? <>
+            <Link className="knopf" to={`/intern/veranstaltungen/${ev.id}/anmeldung`} onClick={onNavigate}><FileText size={17} aria-hidden />{hasSubmittedForm(form!.id) ? "Anmeldung ändern" : "Anmelden"}</Link>
+            {absage}
           </>
-      : attending
-        ? antwort("Absagen", X, () => toggleRSVP(ev.id))
-        : !form && antwort("Zusagen", Check, () => toggleRSVP(ev.id), true);
+        : attending
+          ? absage
+          : !form && <>{knopf("Zusagen", Check, "attending", true)}{absage}</>;
 
   return (
     <div className="termin-inhalt">
@@ -85,6 +85,9 @@ export default function EventBody({
           )}
           <InventarBeiVeranstaltung eventId={ev.id} />
         </Zeile>
+        {canEdit && absagen.length > 0 && (
+          <Zeile zeichen={UserX}>Abgesagt: {absagen.map((a) => a.profiles?.display_name || "Mitglied").join(", ")}</Zeile>
+        )}
         {thread && (
           <Zeile zeichen={MessagesSquare}>
             <Link className="weiter" to={`/intern/forum/thema/${thread.id}`} onClick={onNavigate}>

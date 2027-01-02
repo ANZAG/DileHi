@@ -9,21 +9,24 @@ import Linkify from "./Linkify";
 import TeilnehmerNachweise from "@/components/nachweise/TeilnehmerNachweise";
 import InventarBeiVeranstaltung from "@/components/inventar/InventarBeiVeranstaltung";
 import TeilnehmerFuersorge from "@/components/einwilligungen/TeilnehmerFuersorge";
+import type { TerminAktionen } from "./types";
 import type { useEvents } from "./useEvents";
+import { anmeldungOffen } from "@/lib/antworten";
 import type { Event, Attendee } from "@/lib/termine";
 
 export interface EventBodyProps {
   ev: Event;
   attendees: Attendee[];
+  /** Wer abgesagt hat; zu sehen nur für die, die den Termin bearbeiten dürfen. */
+  absagen: Attendee[];
   attending: boolean;
   declined: boolean;
   canEdit: boolean;
   formatTimeDisplay: (ev: Event) => string;
   openEdit: (ev: Event) => void;
   deleteEvent: (id: string) => void;
-  toggleRSVP: (id: string) => void;
-  declineEvent: (id: string) => void;
-  toggleRSVPPending: boolean;
+  antworte: TerminAktionen["antworte"];
+  antwortLaeuft: boolean;
   getFormForEvent: ReturnType<typeof useEvents>["getFormForEvent"];
   getThreadForEvent?: (eventId: string) => { id: string; post_count: number } | undefined;
   hasSubmittedForm: (formId: string) => boolean;
@@ -38,8 +41,8 @@ export interface EventBodyProps {
  * gleich viel können.
  */
 export default function EventBody({
-  ev, attendees, attending, declined, canEdit, formatTimeDisplay,
-  openEdit, deleteEvent, toggleRSVP, declineEvent, toggleRSVPPending,
+  ev, attendees, absagen, attending, declined, canEdit, formatTimeDisplay,
+  openEdit, deleteEvent, antworte, antwortLaeuft,
   getFormForEvent, getThreadForEvent, hasSubmittedForm,
   variant = "inline",
   onNavigate,
@@ -47,17 +50,7 @@ export default function EventBody({
   const thread = getThreadForEvent?.(ev.id);
   const form = getFormForEvent(ev.id);
 
-  // Ein Formular zählt nur, wenn es offen ist UND innerhalb seines Zeitfensters
-  // liegt – sonst steht „Anmelden“ da und führt ins Leere.
-  const settings = form?.settings as { opens_at?: string; closes_at?: string } | undefined;
-  const now = new Date();
-  const opensAt = settings?.opens_at ? new Date(settings.opens_at) : null;
-  const closesAt = settings?.closes_at ? new Date(settings.closes_at) : null;
-  const formOffen =
-    !!form?.is_open &&
-    !!form?.public_token &&
-    (!opensAt || now >= opensAt) &&
-    (!closesAt || now <= closesAt);
+  const formOffen = anmeldungOffen(form);
 
   return (
     <div className="space-y-3">
@@ -98,6 +91,11 @@ export default function EventBody({
             ))
           )}
         </div>
+        {canEdit && absagen.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">
+            Abgesagt: {absagen.map((a) => a.profiles?.display_name || "Mitglied").join(", ")}
+          </p>
+        )}
         {attendees.length > 0 && (
           <TeilnehmerNachweise
             eventId={ev.id}
@@ -137,50 +135,39 @@ export default function EventBody({
           </Button>
         )}
 
-        {formOffen ? (
+        {declined ? (
+          // Ist die Anmeldung zu, führte das Zurücknehmen in eine Sackgasse: Neu anmelden ginge nicht mehr.
+          (formOffen || !form) && (
+            <Button size="sm" variant="outline" disabled={antwortLaeuft} onClick={() => antworte(ev.id, null)}>
+              Absage zurücknehmen
+            </Button>
+          )
+        ) : (
           <>
-            {!declined && (
+            {formOffen && (
               <Button size="sm" variant="outline" asChild>
                 <Link to={`/intern/veranstaltungen/${ev.id}/anmeldung`} onClick={onNavigate}>
                   <FileText size={14} className="mr-1" />
-                  {hasSubmittedForm(form.id) ? "Bearbeiten" : "Anmelden"}
+                  {hasSubmittedForm(form!.id) ? "Bearbeiten" : "Anmelden"}
                 </Link>
               </Button>
             )}
-            {declined ? (
-              <Button size="sm" variant="outline" disabled={toggleRSVPPending} onClick={() => toggleRSVP(ev.id)}>
-                Absage zurücknehmen
+            {!form && !attending && (
+              <Button size="sm" disabled={antwortLaeuft} onClick={() => antworte(ev.id, "attending")}>
+                <Check size={14} className="mr-1" /> Zusagen
               </Button>
-            ) : (
+            )}
+            {(formOffen || !form || attending) && (
               <Button
                 size="sm" variant="ghost" className="text-muted-foreground"
-                disabled={toggleRSVPPending}
-                onClick={() => declineEvent(ev.id)}
+                disabled={antwortLaeuft}
+                onClick={() => antworte(ev.id, "declined")}
               >
                 <X size={14} className="mr-1" /> Absagen
               </Button>
             )}
           </>
-        ) : !form ? (
-          <Button
-            size="sm"
-            variant={attending ? "secondary" : "default"}
-            disabled={toggleRSVPPending}
-            onClick={() => toggleRSVP(ev.id)}
-          >
-            {attending ? (
-              <><X size={14} className="mr-1" /> Absagen</>
-            ) : (
-              <><Check size={14} className="mr-1" /> Zusagen</>
-            )}
-          </Button>
-        ) : attending ? (
-          // Formular vorhanden, aber geschlossen: Zusagen geht dann nicht mehr,
-          // absagen muss aber möglich bleiben.
-          <Button size="sm" variant="secondary" disabled={toggleRSVPPending} onClick={() => toggleRSVP(ev.id)}>
-            <X size={14} className="mr-1" /> Absagen
-          </Button>
-        ) : null}
+        )}
       </div>
     </div>
   );
