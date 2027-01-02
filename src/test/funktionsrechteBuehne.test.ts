@@ -98,3 +98,17 @@ describe("Rechte an Tabellen", () => {
     expect(await tabellen("has_table_privilege('authenticated', c.oid, 'truncate')")).toEqual([]);
   });
 });
+
+/**
+ * Über die Schnittstelle weist die Datenbank jedes UPDATE und DELETE ohne WHERE
+ * ab (safeupdate), auch tief in einem Auslöser. Die Bühne lässt es durchgehen.
+ */
+it("keine Funktion ändert oder löscht ohne WHERE", async () => {
+  const funktionen = (await db.query<{ name: string; text: string }>(
+    "select proname as name, prosrc as text from pg_proc where pronamespace in (select oid from pg_namespace where nspname in ('public', 'intern'))")).rows;
+  const ohneWhere = funktionen.flatMap(({ name, text }) =>
+    text.replace(/--[^\n]*/g, "").split(";")
+      .filter((satz) => /\bupdate\s+[a-z_.]+\s+(?:as\s+)?(?:[a-z_]+\s+)?set\s|\bdelete\s+from\s/i.test(satz) && !/\bwhere\b/i.test(satz))
+      .map(() => name));
+  expect(ohneWhere).toEqual([]);
+});

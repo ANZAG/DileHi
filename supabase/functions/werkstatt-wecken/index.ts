@@ -5,7 +5,7 @@ import { anfrageErlaubt } from "../_shared/konto.ts";
 /**
  * Sagt der Bücherwerkstatt, dass ein Antrag auf sie wartet: neu gestellt,
  * freigegeben, mit Anmerkungen zurück oder mit beantworteter Rückfrage.
- * Dafür startet die geplante Aufgabe im Claude-Projekt „Bücherwerkstatt“.
+ * Dafür startet die geplante Aufgabe „Bücherwerkstatt“ in Claude.
  *
  * POST { id } → { geweckt: boolean, grund? }. Nur für Mitglieder, die den
  * Antrag sehen dürfen.

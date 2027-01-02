@@ -108,6 +108,12 @@ describe("Wer darf was", () => {
       .rejects.toThrow(/Nur für Mitglieder/);
   });
 
+  it("zeigt Nicht-Mitgliedern keine Fundstelle", async () => {
+    const treffer = await als("a7a7a7a7-0000-4000-8000-0000000000ff", "select * from public.source_text_search('Gehorsam')");
+    expect(treffer).toEqual([]);
+    expect(await suche("Gehorsam")).toHaveLength(1);
+  });
+
   it("räumt den Text ab, wenn die Quelle gelöscht wird", async () => {
     await db.query("delete from public.sources where drive_item_id = 'item-fraktur'");
     const [z] = await zeilen<{ n: number }>("select count(*)::int as n from public.source_pages where file_key = 'item-fraktur'");

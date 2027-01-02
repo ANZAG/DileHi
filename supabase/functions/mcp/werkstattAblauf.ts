@@ -1,7 +1,7 @@
 /** Jedes Feld der Dateien. Das Repository ist öffentlich, die Werkstatt braucht dafür keinen Zugang. */
 export const DATEIFORMAT = "https://raw.githubusercontent.com/ANZAG/DileHi/main/docs/wissensbibliothek-standard.md";
 
-/** Wie ein Lauf der Bücherwerkstatt arbeitet. Steht hier und nicht im Claude-Projekt, damit es nur eine Fassung gibt. */
+/** Wie ein Lauf der Bücherwerkstatt arbeitet. Steht hier und nicht im Auftrag der geplanten Aufgabe, damit es nur eine Fassung gibt. */
 export const ABLAUF = `# So arbeitet die Bücherwerkstatt
 
 Mitglieder des Vereins beantragen hier Bücher und 3D-Objekte für die Wissensbibliothek. Viele haben keine eigene KI und wollen sich mit Technik nicht befassen. Du recherchierst, schreibst und baust. Freigeben, gegenlesen und veröffentlichen tun Menschen auf der Website.
