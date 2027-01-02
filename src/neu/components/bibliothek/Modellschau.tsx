@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { RotateCw } from "lucide-react";
 import { Text } from "@/components/bibliothek/Bausteine";
 import { useBildAdresse, useModelldatei } from "@/hooks/useBibliothek";
-import type { Angabe, Modellblick, Modellschau as Schau, Modellteil, Schaustueck } from "@/lib/bibliothekKapitel";
+import { fassungenVon, zurWahl, type Angabe, type Modellblick, type Modellschau as Schau, type Modellteil, type Schaustueck, type Schauwahl } from "@/lib/bibliothekKapitel";
 import type { Schauszene } from "@/lib/schauszene";
 import { useNaehe } from "@/neu/hooks/useNaehe";
 import { Griffe } from "./Griffe";
@@ -13,6 +13,8 @@ type Nummern = ReadonlyMap<string, number>;
 
 /** So weit vor dem Fenster beginnt das erste Modell zu laden. */
 const VORLAUF = 700;
+
+const vonVorn = (stueck: Schaustueck): Schauwahl => ({ stueck, ansicht: stueck?.ansichten[0]?.name });
 
 /** Stichworte mit ihrem Text, nebeneinander, wo Platz ist. */
 export function Angaben({ angaben, nummern }: { angaben: Angabe[]; nummern: Nummern }) {
@@ -37,26 +39,26 @@ export function Auswahl<T>({ name, eintraege, gewaehlt, waehle, className }: {
 /**
  * Geräte oder Gewänder zum Aussuchen und Drehen. Das erste Modell lädt, wenn es
  * in die Nähe kommt, bis dahin steht dort ein Standbild; jedes weitere erst,
- * wenn es gewählt ist.
+ * wenn es gewählt ist. Gewänder einer Gruppe lassen sich durchschalten, ohne dass
+ * Ansicht und Länge verloren gehen; Geräte beginnen immer mit ihrer ersten Ansicht.
  *
  * @param gruppe Die Gruppe, auf die ein Verweis im Text gezeigt hat.
  */
 export function Modellschau({ schau, gruppe: gezeigteGruppe, nummern }: { schau: Schau; gruppe: { id: string } | null; nummern: Nummern }) {
   const [gruppe, setGruppe] = useState(schau.gruppen[0]);
-  const [stueck, setStueck] = useState(schau.gruppen[0]?.stuecke[0]);
-  const [ansicht, setAnsicht] = useState(0);
-  const [teil, setTeil] = useState<Modellteil | null>(null);
+  const [wahl, setWahl] = useState(() => vonVorn(schau.gruppen[0]?.stuecke[0]));
+  const [teilname, setTeilname] = useState<string | null>(null);
   const [verlangt, setVerlangt] = useState(false);
   const [steht, setSteht] = useState(false);
   const rahmen = useRef<HTMLDivElement>(null);
   const nah = useNaehe(rahmen, VORLAUF);
   const in3d = nah || verlangt;
+  const mehrereGruppen = schau.gruppen.length > 1;
 
   const waehleStueck = useCallback((neu: Schaustueck) => {
-    setStueck(neu);
-    setAnsicht(0);
-    setTeil(null);
-  }, []);
+    setWahl((vorher) => (mehrereGruppen ? vonVorn(neu) : { ...vorher, stueck: neu }));
+    setTeilname(null);
+  }, [mehrereGruppen]);
   const waehleGruppe = useCallback((neu: Schau["gruppen"][number]) => {
     setGruppe(neu);
     waehleStueck(neu.stuecke[0]);
@@ -66,16 +68,23 @@ export function Modellschau({ schau, gruppe: gezeigteGruppe, nummern }: { schau:
     if (neu) waehleGruppe(neu);
   }, [gezeigteGruppe, schau, waehleGruppe]);
 
+  const gezeigt = gruppe && wahl.stueck ? zurWahl(gruppe.stuecke, wahl) : null;
+  const stueck = gezeigt?.stueck;
+  const blick = gezeigt?.ansicht;
   const teile = useMemo(() => stueck?.teile ?? [], [stueck]);
-  const blick = stueck?.ansichten[ansicht];
   if (!gruppe || !stueck || !blick) return null;
-  const mehrereGruppen = schau.gruppen.length > 1;
-  const stuecke = gruppe.stuecke.map((s) => ({ wert: s, text: s.name }));
+  const teil = teile.find((t) => t.name === teilname) ?? null;
+  const reiter = (s: Schaustueck) => fassungenVon(gruppe.stuecke, s)[0];
+  const stuecke = gruppe.stuecke.filter((s) => reiter(s) === s).map((s) => ({ wert: s, text: s.name }));
+  const alleFassungen = fassungenVon(gruppe.stuecke, stueck);
+  const ansichten = [...new Set(alleFassungen.flatMap((s) => s.ansichten.map((a) => a.name)))];
+  const fassungen = alleFassungen.filter((s) => s.ansichten.some((a) => a.name === blick.name));
+  const waehle = (neu: Partial<Schauwahl>) => { setVerlangt(true); setWahl((vorher) => ({ ...vorher, ...neu })); };
   const oeffneStueck = (neu: Schaustueck) => { setVerlangt(true); waehleStueck(neu); };
   // Hier stehen nur die Teile mit Maßen zur Wahl; am Modell lässt sich auch anderes treffen.
   const tippe = (knoten: string | null) => {
     const neu = teile.find((t) => knoten && t.knoten.includes(knoten));
-    setTeil((vorher) => (neu && neu !== vorher ? neu : null));
+    setTeilname((vorher) => (neu && neu.name !== vorher ? neu.name : null));
   };
 
   return (
@@ -83,20 +92,23 @@ export function Modellschau({ schau, gruppe: gezeigteGruppe, nummern }: { schau:
       {schau.titel && <h3>{schau.titel}</h3>}
       <Text inhalt={schau.text} lesetext nummern={nummern} className="vorspann" />
       {mehrereGruppen && <Auswahl name="Auswahl" className="pillen" eintraege={schau.gruppen.map((g) => ({ wert: g, text: g.name }))} gewaehlt={gruppe} waehle={waehleGruppe} />}
-      {!mehrereGruppen && stuecke.length > 1 && <Auswahl name="Auswahl" className="wahlband" eintraege={stuecke} gewaehlt={stueck} waehle={oeffneStueck} />}
+      {!mehrereGruppen && stuecke.length > 1 && <Auswahl name="Auswahl" className="wahlband" eintraege={stuecke} gewaehlt={reiter(stueck)} waehle={oeffneStueck} />}
       <div className={`stand3d ${mehrereGruppen || teile.length ? "zu-zweit" : ""}`}>
         <div>
           <div className="buehne" ref={rahmen}>
             {!steht && <Standbild pfad={stueck === schau.gruppen[0].stuecke[0] ? schau.standbild : undefined} name={stueck.name} oeffne={verlangt ? undefined : () => setVerlangt(true)} />}
             {in3d && <Drehbar ansicht={blick} name={stueck.name} teile={teile} teil={teil} tippen={tippe} still={!verlangt} bereit={() => setSteht(true)} />}
           </div>
-          {stueck.ansichten.length > 1 && (
-            <Auswahl name="Ansicht" className="pillen ansichten" eintraege={stueck.ansichten.map((a, i) => ({ wert: i, text: a.name }))} gewaehlt={ansicht} waehle={(i) => { setVerlangt(true); setAnsicht(i); }} />
+          {ansichten.length > 1 && (
+            <Auswahl name="Ansicht" className="pillen ansichten" eintraege={ansichten.map((name) => ({ wert: name, text: name }))} gewaehlt={blick.name} waehle={(ansicht) => waehle({ ansicht })} />
+          )}
+          {fassungen.length > 1 && (
+            <Auswahl name={gruppe.fassungen ?? "Fassung"} className="pillen fassungen" eintraege={fassungen.map((s) => ({ wert: s.fassung, text: s.fassung }))} gewaehlt={stueck.fassung} waehle={(fassung) => waehle({ fassung })} />
           )}
         </div>
         {mehrereGruppen
-          ? <Auswahl name={gruppe.name} className="geraete" eintraege={stuecke} gewaehlt={stueck} waehle={oeffneStueck} />
-          : teile.length > 0 && <div><Text inhalt={stueck.text} lesetext nummern={nummern} /><Teileliste teile={teile} gewaehlt={teil} waehle={(t) => { setVerlangt(true); setTeil(t === teil ? null : t); }} /></div>}
+          ? <Auswahl name={gruppe.name} className="geraete" eintraege={stuecke} gewaehlt={reiter(stueck)} waehle={oeffneStueck} />
+          : teile.length > 0 && <div><Text inhalt={stueck.text} lesetext nummern={nummern} /><Teileliste teile={teile} gewaehlt={teil} waehle={(t) => { setVerlangt(true); setTeilname(t === teil ? null : t.name); }} /></div>}
       </div>
       <div className="unterschrift" aria-live="polite">
         {mehrereGruppen && <h4>{stueck.name}</h4>}

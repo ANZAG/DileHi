@@ -90,6 +90,8 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
   const ruhig = wenigBewegung();
   let steht: Aufgestellt | null = null;
   let ansicht: Modellblick | null = null;
+  /** Was wirklich dasteht; `ansicht` kann noch laden. */
+  let zuletzt: Modellblick | null = null;
   let auswahl: { gewaehlt: string[]; alle: string[] } = { gewaehlt: [], alle: [] };
   /** Wo die Teile in der Gestalt liegen, in der sie Schilder tragen. */
   let lagen = new Map<string, { mitte: Vector3; rechts: number }[]>();
@@ -200,6 +202,7 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
   const punkt = new Vector3();
   return {
     zeige: async (neu, datei) => {
+      const warGewand = !!steht?.bewegung?.gewand;
       ansicht = neu;
       const frisch = steht?.datei === datei ? null : await stelleAuf(datei);
       // Wer schnell weiterblättert, bekommt nur das zuletzt Gewählte zu sehen.
@@ -223,11 +226,17 @@ export function richteSchauEin(flaeche: HTMLElement, { tippen, nachBild }: { tip
       const rahmen = bewegung ? bewegung.amZiel(() => miss(gruppe)) : miss(gruppe);
       const blick = bewegung?.gewand || rahmen.hoch > rahmen.breit * 1.5 ? AUFRECHT : SCHRAEG;
       const fuellt = neu.fuellt ?? (bewegung?.gewand && !neu.vorn ? MENSCH_FUELLT : 1);
-      Object.assign(ziel, rahmen, neu.vorn ? VORN : neu.laengs ? LAENGS : blick, { nah: 1, fuellt });
-      raum.zentriere();
+      // Wer Gewänder durchschaltet, vergleicht sie und behält dabei Blickrichtung und Ausschnitt.
+      const gleicherBlick = warGewand && !!bewegung?.gewand && zuletzt?.gestalt === neu.gestalt;
+      zuletzt = neu;
+      Object.assign(ziel, rahmen, { fuellt });
+      if (!gleicherBlick) {
+        Object.assign(ziel, neu.vorn ? VORN : neu.laengs ? LAENGS : blick, { nah: 1 });
+        raum.zentriere();
+      }
       jetzt.dreh = Math.atan2(Math.sin(jetzt.dreh), Math.cos(jetzt.dreh));
       if (frisch) {
-        Object.assign(jetzt, ziel, { dreh: ziel.dreh - (ruhig ? 0 : 0.5) });
+        Object.assign(jetzt, ziel, { dreh: ziel.dreh - (ruhig || gleicherBlick ? 0 : 0.5) });
         bewegung?.springe();
       }
       raum.wecke();
