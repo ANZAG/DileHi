@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pencil, Plus } from "lucide-react";
-import ForumEditor from "@/components/forum/ForumEditor";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { sanitizePostHtml } from "@/components/forum/sanitize";
 import type { Ankuendigung } from "@/daten/ankuendigungen";
 import { ladeTeilnahmen, veranstaltungSchluessel, type Veranstaltung } from "@/daten/veranstaltungen";

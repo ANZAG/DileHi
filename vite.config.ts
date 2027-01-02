@@ -125,6 +125,11 @@ export default defineConfig(({ mode }) => {
       manifest: true,
       rollupOptions: {
         output: {
+          // Ohne Untergrenze entstehen über hundert Dateien unter 2 kB
+          // (einzelne Symbole, kleine Helfer), und eine Seite holt beim
+          // ersten Aufruf bis zu 80 davon. Jeder Abruf kostet im Mobilnetz
+          // eine Wartezeit, die mit der Grösse nichts zu tun hat.
+          experimentalMinChunkSize: 6000,
           // Die grossen Bibliotheken in eigene Dateien. Sie ändern sich nur
           // mit einer neuen Fassung der Bibliothek; steckten sie mit dem
           // eigenen Code in einer Datei (656 kB, 197 kB gepackt), bekam diese
@@ -134,6 +139,9 @@ export default defineConfig(({ mode }) => {
             react: ["react", "react-dom", "react-router-dom"],
             supabase: ["@supabase/supabase-js"],
             abfragen: ["@tanstack/react-query"],
+            // Alle Symbole zusammen (19 kB gepackt) statt eine Datei je
+            // Symbol: Fast jede Seite braucht ein Dutzend davon.
+            zeichen: ["lucide-react"],
           },
         },
       },

@@ -782,12 +782,23 @@ export function themenDerKarte(
   karte: { id: string; topics: string[] },
   themen: ThemaVerweise[]
 ): ThemaVerweise[] {
-  return themen.filter((t) =>
-    t.cards.includes(karte.id) ||
-    karte.topics.includes(t.id) ||
-    kennungenImText(t.body).karte.includes(karte.id) ||
-    baumBelege(t.tree).includes(karte.id)
-  );
+  return themen.filter((t) => karte.topics.includes(t.id) || kartenDerThemenseite(t).has(karte.id));
+}
+
+const genannteKarten = new WeakMap<ThemaVerweise, Set<string>>();
+
+/**
+ * Die Karten, die eine Themenseite nennt. Gemerkt je Seite: Die Pflege fragt
+ * für jede Karte jede Themenseite, und deren Text bei jeder Frage neu zu
+ * durchsuchen hält die Seite sekundenlang an.
+ */
+function kartenDerThemenseite(t: ThemaVerweise): Set<string> {
+  let karten = genannteKarten.get(t);
+  if (!karten) {
+    karten = new Set([...t.cards, ...kennungenImText(t.body).karte, ...baumBelege(t.tree)]);
+    genannteKarten.set(t, karten);
+  }
+  return karten;
 }
 
 /** „1 Karte“, „3 Karten“ – die Zahl steht meist als Beiwerk unter einem Titel. */

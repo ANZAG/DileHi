@@ -9,7 +9,7 @@ import {
   aendereAntragstext, aendereMailvorlage, aufnahmeSchluessel, ladeAntragstextzeilen, ladeMailvorlagen,
 } from "@/daten/aufnahme";
 import { useToast } from "@/hooks/use-toast";
-import ForumEditor from "@/components/forum/ForumEditor";
+import ForumEditor from "@/components/forum/ForumEditorNachgeladen";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 
 interface MailVorlage {

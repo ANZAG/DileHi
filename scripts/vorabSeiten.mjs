@@ -161,7 +161,9 @@ export const QUELLE_KONTAKT = "src/pages/Kontakt.tsx";
  * @returns Leer, wenn etwas nicht passt – lieber kein Hinweis als ein falscher.
  */
 export function vorladeModule(manifest, quelle) {
-  if (!manifest || typeof manifest !== "object" || !manifest[quelle]?.file) return [];
+  if (!manifest || typeof manifest !== "object") return [];
+  const start = schluesselDerQuelle(manifest, quelle);
+  if (!start) return [];
   const huelle = (schluessel, gesehen = new Set()) => {
     const eintrag = manifest[schluessel];
     if (!eintrag || gesehen.has(schluessel)) return gesehen;
@@ -173,11 +175,29 @@ export function vorladeModule(manifest, quelle) {
   if (einstiege.length === 0) return [];
   const schonDa = new Set();
   for (const e of einstiege) huelle(e, schonDa);
-  const dateien = [...huelle(quelle)]
+  const dateien = [...huelle(start)]
     .filter((k) => !schonDa.has(k))
     .map((k) => manifest[k].file)
     .filter((d) => typeof d === "string" && /^[\w./-]+\.js$/.test(d) && !d.includes(".."));
   return [...new Set(dateien)];
+}
+
+/**
+ * Der Eintrag der Liste für eine nachgeladene Datei.
+ *
+ * Legt der Bau einen kleinen Programmteil mit einem anderen zusammen, steht er
+ * nicht mehr unter seiner Quelldatei, sondern unter `_Name-Prüfsumme.js`. Dann
+ * gilt der eine nachgeladene Teil dieses Namens ohne Quellangabe; gibt es
+ * mehrere, ist nicht zu sagen, welcher gemeint ist.
+ */
+function schluesselDerQuelle(manifest, quelle) {
+  if (manifest[quelle]?.file) return quelle;
+  const name = quelle.split("/").pop()?.replace(/\.\w+$/, "");
+  const treffer = Object.keys(manifest).filter((k) => {
+    const e = manifest[k];
+    return e?.isDynamicEntry && !e.src && e.name === name && typeof e.file === "string";
+  });
+  return treffer.length === 1 ? treffer[0] : null;
 }
 
 /**

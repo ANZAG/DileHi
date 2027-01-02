@@ -310,6 +310,15 @@ describe("modulepreload für die Programmteile einer Seite", () => {
     expect(vorladeModule(manifest, QUELLE_KONTAKT)).toEqual(["assets/Kontakt-JJJJ.js", "assets/SEO-GGGG.js"]);
   });
 
+  it("findet eine Seite auch, wenn der Bau ihren Programmteil mit einem anderen zusammengelegt hat", () => {
+    const { "src/pages/Kontakt.tsx": kontakt, ...rest } = manifest;
+    const zusammengelegt = { ...rest, "_Kontakt-MMMM.js": { ...kontakt, file: "assets/Kontakt-MMMM.js", name: "Kontakt" } };
+    expect(vorladeModule(zusammengelegt, QUELLE_KONTAKT)).toEqual(["assets/Kontakt-MMMM.js", "assets/SEO-GGGG.js"]);
+    // Zwei Teile gleichen Namens: lieber kein Hinweis als der falsche.
+    const doppelt = { ...zusammengelegt, "_Kontakt-NNNN.js": { file: "assets/Kontakt-NNNN.js", name: "Kontakt", isDynamicEntry: true } };
+    expect(vorladeModule(doppelt, QUELLE_KONTAKT)).toEqual([]);
+  });
+
   it("lässt weg, was das Hauptprogramm schon lädt oder erst bei Bedarf kommt", () => {
     const dateien = vorladeModule(manifest, QUELLE_SEITE);
     // Hauptprogramm und seine Bibliotheken: Die Hinweise setzt Vite selbst.
