@@ -163,7 +163,7 @@ function Vormachen({ buch, uebung, standbild, verlangt, verlange, nummern }: {
       <div className="unterschrift">
         <Text inhalt={uebung.text} lesetext nummern={nummern} />
         {uebung.luecke && <p>{uebung.luecke}</p>}
-        {uebung.quelle && <p className="woher">{uebung.quelle}</p>}
+        <Text inhalt={uebung.quelle} className="woher" />
         {uebung.tafel && <Link className="bildquelle" to={`/intern/bibliothek/tafel/${uebung.tafel}`}>Zeichnung und Quellen</Link>}
       </div>
     </>
