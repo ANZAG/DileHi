@@ -96,7 +96,7 @@ body:has(#inhalt>.start){background:#fff}
 .start .termin>span{flex:1;min-width:0}
 .start .termin time{flex:none;display:grid;justify-items:center;width:62px;font-size:15px;line-height:1.2;color:var(--leise)}
 .start .termin time b{font:400 54px/.95 Coelacanth,serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt";color:var(--ink)}
-.start .termin span b{display:block;font-size:20px;line-height:1.25}
+.start .termin span b{display:block;font-size:20px;line-height:1.25;hyphens:auto;overflow-wrap:anywhere}
 .start .termin small:not(.flaeche small){margin-top:2px;font-size:16px}
 .start .termin .marke{flex:none;padding:6px 14px;border-radius:99px;background:var(--gold);font-size:15px;font-style:normal;font-weight:600}
 .start .termin .marke.da{display:flex;align-items:center;gap:6px;padding:0;background:none;font-weight:500;color:var(--leise)}
