@@ -3,6 +3,7 @@ import { Check, MessageSquarePlus, Paperclip, Trash2 } from "lucide-react";
 import type { Anmerkung, Antragsdatei } from "@/daten/werkstatt";
 import { useDateiOeffnen } from "@/hooks/useDateiOeffnen";
 import { DATEIARTEN, anriss, warumNicht } from "@/lib/werkstatt";
+import { Textfeld } from "./Textfeld";
 
 /** Das Feld für eine neue Anmerkung, auf Wunsch mit einer Datei. */
 export function Schreiben({ zurStelle, laeuft, onFertig, onAbbruch }: { zurStelle: boolean; laeuft: boolean; onFertig: (text: string, datei?: File) => void; onAbbruch: () => void }) {
@@ -22,7 +23,7 @@ export function Schreiben({ zurStelle, laeuft, onFertig, onAbbruch }: { zurStell
   };
   return (
     <div className="schreiben">
-      <textarea ref={feld} rows={3} maxLength={4000} value={text} aria-label={zurStelle ? "Anmerkung zu dieser Stelle" : "Anmerkung zum Kapitel"} placeholder="Was stimmt nicht, was fehlt?" onChange={(e) => setText(e.target.value)} />
+      <Textfeld ref={feld} value={text} aria-label={zurStelle ? "Anmerkung zu dieser Stelle" : "Anmerkung zum Kapitel"} placeholder="Was stimmt nicht, was fehlt?" onText={setText} />
       {fehler && <p className="fehler" role="alert">{fehler}</p>}
       <div>
         <button type="button" className="knopf" disabled={!text.trim() || laeuft} onClick={() => onFertig(text.trim(), datei)}>Anmerken</button>

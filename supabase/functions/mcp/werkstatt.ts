@@ -226,11 +226,11 @@ const antragLesen: Werkzeug<Anmeldung> = {
 
 const einschaetzen: Werkzeug<Anmeldung> = {
   name: "werkstatt_einschaetzen",
-  description: "Bücherwerkstatt: Schreibt zu einem Antrag die Einschätzung, die bei der Freigabe hilft: wie gut es sich belegen lässt, was fehlt, wie viele Kapitel. Drei Sätze genügen.",
-  inputSchema: { type: "object", properties: { ...ANTRAG, text: { type: "string", maxLength: 1000 } }, required: ["antrag", "text"] },
+  description: "Bücherwerkstatt: Schreibt zu einem Antrag die Einschätzung, die bei der Freigabe hilft: wie gut es sich belegen lässt, was fehlt, wie viele Kapitel, bei einem 3D-Wunsch welche Stücke. Drei Sätze genügen.",
+  inputSchema: { type: "object", properties: { ...ANTRAG, text: { type: "string", maxLength: 2000 } }, required: ["antrag", "text"] },
   annotations: schreibend,
   async ausfuehren(e, k) {
-    await rufe(k, "library_request_assess", { _id: text(e, "antrag", 36), _text: text(e, "text", 1000) });
+    await rufe(k, "library_request_assess", { _id: text(e, "antrag", 36), _text: text(e, "text", 2000) });
     return "Die Einschätzung steht beim Antrag.";
   },
 };
@@ -310,11 +310,14 @@ const beginnen: Werkzeug<Anmeldung> = {
   name: "werkstatt_beginnen",
   description:
     "Bücherwerkstatt: Beginnt mit einem freigegebenen Antrag und legt seine Kennung fest: für ein Buch ein neues Kürzel " +
-    "aus Großbuchstaben und Ziffern („TISCH“), für ein 3D-Objekt die nächste freie Tafel eines Bandes („ZEB-T45“). Es ist immer nur einer in Arbeit.",
+    "aus Großbuchstaben und Ziffern („TISCH“), für einen 3D-Wunsch die nächste freie Tafel eines Bandes („ZEB-T45“), auch wenn er mehrere Stücke nennt. Es ist immer nur einer in Arbeit.",
   inputSchema: { type: "object", properties: { ...ANTRAG, kennung: { type: "string", maxLength: 20 } }, required: ["antrag", "kennung"] },
   annotations: schreibend,
   async ausfuehren(e, k) {
     const a = await antragVon(k, e);
+    // Antrag und Freigabe wecken je einen Lauf. Geschieht beides kurz nacheinander, wollen zwei zugleich beginnen.
+    const anderer = a.status === "building" && andererLauf(a);
+    if (anderer) return anderer;
     await rufe(k, "library_request_link", { _id: a.id, _target: text(e, "kennung", 20) });
     if (a.status === "waiting") await rufe(k, "library_request_move", { _id: a.id, _to: "building" });
     await lebenszeichen(k, a.id);

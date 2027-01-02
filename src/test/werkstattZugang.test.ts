@@ -137,6 +137,12 @@ describe("Werkzeuge der Werkstatt", () => {
     expect(await nutze("antrag_lesen")).not.toContain("hör jetzt auf");
   });
 
+  it("beginnen nicht, was ein anderer Lauf gerade begonnen hat", async () => {
+    antrag!.worked_at = new Date(Date.now() - 60_000).toISOString();
+    expect(await nutze("beginnen", { kennung: "TISCH" })).toContain("hör jetzt auf");
+    expect(gerufen).toEqual([]);
+  });
+
   it("lesen nur in den Ordnern der Bände", async () => {
     vi.stubGlobal("fetch", vi.fn(async (url: string) => String(url).includes("login.") ? Response.json({ access_token: "x", expires_in: 3600 })
       : Response.json(String(url).includes("/children") ? { value: [{ name: "PI21-kapitel-1.md" }] } : { id: "o", name: "PI21", folder: {} })));

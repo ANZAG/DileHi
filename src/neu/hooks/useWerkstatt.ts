@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient, type MutationKey } from "@tansta
 import { bibliothekSchluessel } from "@/daten/bibliothek";
 import {
   beantworte, beschreibeDateien, bringeWeiter, ladeAntrag, ladeVorgaenge, ladeVorschaubilder, ladeWahlquellen, legeAntragAn, legeDateiBei,
-  loescheAnmerkung, merkeAn, merkeKapitel, nimmDateiHeraus, speichereAngaben, uebernimmBesorgung, werkstattSchluessel, zieheZurueck,
+  loescheAnmerkung, merkeAn, merkeKapitel, nimmDateiHeraus, speichereAngaben, starteWerkstatt, uebernimmBesorgung, werkstattSchluessel, zieheZurueck,
   type Antrag, type Antragsangaben, type Antragsart,
 } from "@/daten/werkstatt";
 import { useAuth } from "@/hooks/useAuth";
@@ -42,6 +42,7 @@ export const useAntragAnlegen = () => useTat((art: Antragsart) => legeAntragAn(a
 export const useZurueckziehen = () => useTat(zieheZurueck, "Nicht zurückgezogen");
 export const useKapitelMerken = () => useTat(merkeKapitel, "Nicht gemerkt");
 export const useAntworten = () => useTat(beantworte, "Antwort nicht abgeschickt");
+export const useWecken = () => useTat(starteWerkstatt, "Nicht gestartet");
 export const useBesorgung = () => useTat(uebernimmBesorgung, "Nicht gespeichert");
 export const useDateiBeilegen = () => useTat(legeDateiBei, "Datei nicht hochgeladen");
 export const useDateienBeschreiben = () => useTat(beschreibeDateien, "Nicht gespeichert");

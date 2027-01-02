@@ -3,6 +3,7 @@ import type { Database, Tables } from "@/integrations/supabase/types";
 import { entferneDateien, ladeKurzadressen, legeDateiMitEintragAb } from "@/daten/ablage";
 import { alleZeilen } from "@/lib/alleZeilen";
 import { sichererName } from "@/lib/dateiname";
+import { invokeFunction } from "@/lib/functionError";
 import { ausJson } from "@/lib/json";
 import { ordnerMitWeg } from "@/daten/quellen";
 
@@ -130,13 +131,19 @@ export async function bringeWeiter({ id, zu, notiz, gegenleser }: { id: string; 
   if (WERKSTATT_IST_DRAN.includes(zu)) weckeWerkstatt(id);
 }
 
+/** Startet die Werkstatt für einen Antrag. */
+export async function starteWerkstatt(id: string): Promise<void> {
+  const { geweckt, grund } = await invokeFunction<{ geweckt: boolean; grund?: string }>("werkstatt-wecken", { body: { id } });
+  if (!geweckt) throw new Error(grund === "zu oft" ? "Das war in der letzten Stunde schon oft genug. Versuch es später noch einmal." : `Claude ließ sich nicht starten (${grund ?? "keine Antwort"}).`);
+}
+
 /**
  * Sagt der Werkstatt, dass etwas für sie bereitliegt. Ohne await und
  * Fehlerbehandlung: Der Stand steht schon in der Datenbank, und einmal am Tag
  * sieht sie auch von selbst nach.
  */
 function weckeWerkstatt(id: string): void {
-  void supabase.functions.invoke("werkstatt-wecken", { body: { id } }).catch(() => undefined);
+  void starteWerkstatt(id).catch(() => undefined);
 }
 
 export async function merkeKapitel({ id, kapitel, passt }: { id: string; kapitel: number; passt: boolean }): Promise<void> {

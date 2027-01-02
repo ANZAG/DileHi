@@ -68,8 +68,6 @@ describe("Aufrufe von Edge Functions", () => {
     //     rückgängig machen.
     //   quellen-anstossen – ebenso Beiwerk: Der Auftrag ist gespeichert, und
     //     der Zeitplan holt ihn ab, wenn das Anstossen nicht klappt.
-    //   werkstatt-wecken – ebenso Beiwerk: Der Stand des Antrags ist
-    //     gespeichert, und die Werkstatt sieht täglich von selbst nach.
     //   send-reset-email – sagt absichtlich nie, ob eine Adresse existiert.
     //   mail-test – zeigt die Meldung des Mailservers selbst an.
     // Dateien unter src/neu sind die neuen Fassungen derselben Seiten.
@@ -88,7 +86,6 @@ describe("Aufrufe von Edge Functions", () => {
       "src/components/kontakt/KontaktFelder.tsx: notify-contact",
       "src/components/kontakt/VeranstalterFelder.tsx: notify-contact",
       "src/daten/quellen.ts: quellen-anstossen",
-      "src/daten/werkstatt.ts: werkstatt-wecken",
       "src/neu/components/admin/erscheinungsbild/teile.tsx: mail-test",
       "src/neu/pages/EventRegistration.tsx: confirm-registration",
       "src/pages/EventRegistration.tsx: confirm-registration",

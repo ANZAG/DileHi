@@ -221,6 +221,13 @@ describe("vom Ja bis ins Regal", () => {
 });
 
 describe("3D-Objekt", () => {
+  it("nimmt zu mehreren Stücken lange Maße an", async () => {
+    const id = await beantrage(WINKLER, "Krüge und Löffel", "model");
+    const setze = (laenge: number) => db.query("update public.library_requests set measures = repeat('x', $2) where id = $1", [id, laenge]);
+    await setze(4000);
+    await expect(setze(4001)).rejects.toThrow(/measures/);
+  });
+
   it("prüft und veröffentlicht, wer es sich gewünscht hat; bis dahin fehlt nur diese Tafel", async () => {
     const id = await beantrage(WINKLER, "Trippe", "model");
     await geh(FREIGABE, id, "waiting");

@@ -1,7 +1,7 @@
 # Bücherwerkstatt
 
 Mitglieder ohne eigene KI beantragen hier ein Buch für die Wissensbibliothek
-oder ein einzelnes 3D-Objekt. Claude baut es, das Mitglied prüft und
+oder etwas in 3D, ein Stück oder mehrere. Claude baut es, das Mitglied prüft und
 veröffentlicht. Zu finden unter **Wissensbibliothek → Neues Buch**
 (`/intern/bibliothek/werkstatt`).
 
@@ -18,7 +18,13 @@ veröffentlicht. Zu finden unter **Wissensbibliothek → Neues Buch**
 | Gegenlesen | ein zweites Mitglied | wählt der Antragsteller aus |
 | Gegengelesen | Mitglied | veröffentlicht; erst dann sehen es alle |
 
-Ein 3D-Objekt braucht kein Gegenlesen.
+Ein 3D-Wunsch braucht kein Gegenlesen. Nennt er mehrere Stücke, liegen alle
+Modelle auf einer Tafel; aus einer ganzen Gruppe wählt Claude höchstens zwölf
+gut belegte aus.
+
+Bricht ein Lauf ab, geht es mit dem täglichen Lauf weiter. Wer freigeben darf,
+sieht nach 20 Minuten Stille auf der Seite des Antrags den Knopf „Jetzt daran
+arbeiten lassen“.
 
 **Freigeben** darf, wer das Recht „Bücherwünsche freigeben“
 (`library.requests`) hat. Claude kann weder freigeben noch gegenlesen noch

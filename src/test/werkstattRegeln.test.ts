@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import type { Vorgang, Wahlquelle } from "@/daten/werkstatt";
+import type { Antrag, Vorgang, Wahlquelle } from "@/daten/werkstatt";
 import { absatzweise, kapitelbloecke } from "@/lib/bibliothekKapitel";
-import { anteil, lage, liestGerade, mitProtokoll, passendeQuellen, pruefeAdresse, unveroeffentlicht, warumNicht, wortlaut } from "@/lib/werkstatt";
+import { anteil, kurztitel, lage, liegtStill, liestGerade, mitProtokoll, passendeQuellen, pruefeAdresse, unveroeffentlicht, warumNicht, wortlaut, zeichenhinweis } from "@/lib/werkstatt";
 
 /** Wer in der Bücherwerkstatt an der Reihe ist und was ein Antrag annimmt. */
 
@@ -75,4 +75,29 @@ describe("Stellen im Text", () => {
     const bloecke = absatzweise(kapitelbloecke(text));
     expect(bloecke.map(wortlaut)).toEqual(["Erster Absatz.", "Zweiter mit Umbruch.", "- a - b", "Zwischentitel", "Dritter."]);
   });
+});
+
+describe("Ein 3D-Wunsch in eigenen Worten", () => {
+  it("bekommt seine Überschrift aus der ersten Zeile, am Wortende gekürzt", () => {
+    expect(kurztitel("  Öllampe aus Ton\nmit Henkel")).toBe("Öllampe aus Ton");
+    const lang = kurztitel("Bitte alle bekannte Keramik und Löffel als 3D Modell erstellen, die wir für 1280 bis 1310 kennen");
+    expect(lang).toBe("Bitte alle bekannte Keramik und Löffel als 3D Modell …");
+    expect(kurztitel("x".repeat(200)).length).toBeLessThanOrEqual(90);
+    expect(kurztitel("  ")).toBe("");
+  });
+
+  it("sagt erst, wie viel noch passt, wenn es knapp wird", () => {
+    expect(zeichenhinweis(100, 4000)).toBeNull();
+    expect(zeichenhinweis(3800, 4000)).toBe("Noch 200 Zeichen");
+    expect(zeichenhinweis(90, 90)).toMatch(/voll/);
+  });
+});
+
+it("liegt still, wenn lange kein Lauf daran gearbeitet hat", () => {
+  const jetzt = Date.parse("2027-01-02T12:00:00Z");
+  const v = (status: Antrag["status"], seit: string, worked_at: string | null = null) => ({ status, worked_at, dates: { [status]: seit } });
+  expect(liegtStill(v("waiting", "2027-01-02T11:00:00Z"), jetzt)).toBe(true);
+  expect(liegtStill(v("waiting", "2027-01-02T11:55:00Z"), jetzt)).toBe(false);
+  expect(liegtStill(v("building", "2027-01-02T09:00:00Z", "2027-01-02T11:55:00Z"), jetzt)).toBe(false);
+  expect(liegtStill(v("review", "2027-01-02T09:00:00Z"), jetzt)).toBe(false);
 });

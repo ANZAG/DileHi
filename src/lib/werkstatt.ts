@@ -40,7 +40,7 @@ export function lage(v: Vorgang, ich: Betrachter): { satz: string; dran?: string
     case "postponed": return { satz: "Zurückgestellt" };
     case "declined": return { satz: "Nicht angenommen" };
     case "waiting": return frage(v, eigen) ?? { satz: "Freigegeben, kommt als Nächstes an die Reihe" };
-    case "building": return frage(v, eigen) ?? { satz: !buch ? "Das Modell entsteht gerade" : v.chapters_done ? `In Arbeit, ${v.chapters_done} von ${v.chapters_total} Kapiteln fertig` : "In Arbeit" };
+    case "building": return frage(v, eigen) ?? { satz: !buch ? "Wir bauen gerade daran" : v.chapters_done ? `In Arbeit, ${v.chapters_done} von ${v.chapters_total} Kapiteln fertig` : "In Arbeit" };
     case "review":
       return eigen
         ? { satz: buch ? `Fertig zum Prüfen, ${v.chapters_passed} von ${v.chapters_done} Kapiteln gelesen` : "Fertig zum Ansehen", dran: "Prüfen" }
@@ -86,6 +86,35 @@ export function passendeQuellen(quellen: Wahlquelle[], thema: string, zeit: stri
     .sort((a, b) => b.n - a.n)
     .slice(0, VORSCHLAEGE)
     .map(({ q }) => q);
+}
+
+/** So lang darf die Überschrift eines 3D-Wunsches werden, damit sie in Listen und Meldungen passt. */
+const KURZTITEL = 60;
+
+/** Die Überschrift zu einem frei beschriebenen Wunsch: seine erste Zeile, am Wortende gekürzt. */
+export function kurztitel(wunsch: string): string {
+  const zeile = wunsch.trim().split("\n")[0].trim();
+  if (zeile.length <= KURZTITEL) return zeile;
+  const stueck = zeile.slice(0, KURZTITEL + 1);
+  const ende = stueck.lastIndexOf(" ");
+  return `${stueck.slice(0, ende > 0 ? ende : KURZTITEL).replace(/[\s,;:.–-]+$/, "")} …`;
+}
+
+/** @returns Wie viel noch in ein Feld passt, sobald es knapp wird; vorher `null`. */
+export function zeichenhinweis(zeichen: number, hoechstens: number): string | null {
+  const frei = hoechstens - zeichen;
+  if (frei <= 0) return "Das Feld ist voll. Was darüber hinausgeht, fehlt hier.";
+  return frei <= Math.max(10, hoechstens * 0.1) ? `Noch ${frei} Zeichen` : null;
+}
+
+/** Hat die Werkstatt so lange nichts von sich hören lassen, ist der letzte Lauf zu Ende oder hängen geblieben. */
+const STILLE_MS = 20 * 60 * 1000;
+
+/** Ob ein Antrag auf die Werkstatt wartet und dort gerade niemand daran arbeitet. */
+export function liegtStill(v: Pick<Antrag, "status" | "worked_at" | "dates">, jetzt = Date.now()): boolean {
+  if (v.status !== "waiting" && v.status !== "building" && v.status !== "revising") return false;
+  const seit = (v.dates as Partial<Record<Stand, string>>)[v.status];
+  return [v.worked_at, seit].every((zeit) => !zeit || jetzt - Date.parse(zeit) > STILLE_MS);
 }
 
 /** @returns Die Meldung, wenn eine Eingabe keine Internetadresse ist. */
