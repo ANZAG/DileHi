@@ -95,9 +95,16 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
 .inhaltsblatt{max-width:720px!important}
 .inhaltsblatt h2{padding-right:52px}
 .inhaltsblatt :is(ol,ul){margin:0;padding:0;list-style:none}
+.inhaltsblatt>ol{margin-inline:-12px;padding:0 12px 40px;overflow-y:auto;overscroll-behavior:contain}
 .inhaltsblatt>ol>li{padding:10px 0;border-top:1px solid rgba(18,18,18,.1)}
 .inhaltsblatt a{display:flex;align-items:center;min-height:44px;padding:4px 14px 4px 46px;border-radius:22px;font-size:17px;line-height:1.3}
-.inhaltsblatt>ol>li>a{gap:0;padding-left:0}
+.inhaltsblatt>ol>li>div{display:flex;gap:4px}
+.inhaltsblatt>ol>li>div>a{flex:1;gap:0;min-width:0;padding-left:0}
+.inhaltsblatt>ol>li>div>button{display:grid;place-items:center;flex:none;width:48px;min-height:48px;border-radius:99px}
+.inhaltsblatt>ol>li>div>button:hover{background:#f6f4ef}
+.inhaltsblatt>ol>li>div svg{width:22px;height:22px;transition:transform .25s}
+.inhaltsblatt [aria-expanded=true] svg{transform:rotate(180deg)}
+.inhaltsblatt>ol ul{padding-bottom:10px}
 .inhaltsblatt i{flex:none;width:46px;font:400 30px/1 Coelacanth,serif;font-feature-settings:"lnum","salt";color:#d99a00}
 .inhaltsblatt b{font-size:18px;font-weight:600}
 .inhaltsblatt .tiefer a{padding-left:66px}
@@ -132,6 +139,12 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
 .tafelzeilen a{display:grid;gap:3px;padding:14px 0}
 .tafelzeilen span{font-size:17px;font-weight:500;line-height:1.4}
 .tafelzeilen small{font-size:15px;color:var(--leise)}
+.verw .flaeche .unterseiten{border-top:1px solid var(--linie)}
+.unterseiten li{border-bottom:1px solid var(--linie)}
+.unterseiten a{display:grid;gap:3px;max-width:66ch;padding:14px 0}
+.unterseiten b{font-size:18px;font-weight:600;line-height:1.35}
+.unterseiten span{font-size:16px;line-height:1.5;color:var(--leise)}
+.unterseiten a:hover b{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:5px}
 .tafelzeilen a:hover span{text-decoration:underline;text-decoration-color:var(--gold);text-decoration-thickness:3px;text-underline-offset:5px}
 .tafelwand{columns:3 280px;column-gap:28px}
 .tafelwand .abbildung{break-inside:avoid;padding-bottom:36px}
@@ -143,6 +156,10 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
 .herkunft a{display:inline-flex;align-items:center;gap:6px;min-height:40px}
 .herkunft a:hover{color:var(--ink)}
 .herkunft svg{width:18px;height:18px;margin-left:-4px}
+.seitengruppe{position:relative;display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 30px}
+.seitengruppe a{display:inline-flex;align-items:center;flex:none;min-height:44px;padding:0 17px;border-radius:99px;background:#f6f4ef;font-size:16px;font-weight:500;white-space:nowrap;transition:background .2s}
+.seitengruppe a:hover{background:#ece8df}
+.seitengruppe a[aria-current]{background:var(--gold);font-weight:600}
 .verw.seite .flaeche .themenseite h1{margin:0;font:400 clamp(36px,4.2vw,56px)/1.1 Coelacanth,"Instrument Sans",serif!important;letter-spacing:-.02em;font-feature-settings:"lnum","salt"!important;text-wrap:balance;overflow-wrap:anywhere;hyphens:auto}
 .verw .flaeche .themenseite .kurzantwort{max-width:56ch;margin-top:24px;font-size:21px;line-height:1.55}
 .themenseite>header .leise{margin-top:14px}
@@ -218,7 +235,10 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
   /* Auf dem Handy liegt die Leiste in Daumennähe am unteren Rand. */
   .buchleiste{position:fixed;top:auto;bottom:calc(12px + env(safe-area-inset-bottom));left:12px;right:12px;width:auto;margin:0;justify-content:space-between}
   .buchleiste nav{display:none}
-  .buchleiste>:is(a,button){flex:1 1 auto;flex-direction:column;gap:3px;height:auto;min-height:54px;padding:6px 4px;border-radius:22px;font-size:14px;line-height:1.2}
+  .buchleiste .hier{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+  .buchleiste>:is(a,button){flex:.85 1 0;flex-direction:column;gap:3px;min-width:0;height:auto;min-height:54px;padding:6px 2px;border-radius:22px;font-size:14px;line-height:1.2}
+  .buchleiste>.inhaltsknopf{flex-grow:1.6}
+  .buchleiste>.nachschlagen{flex-grow:1.65}
   .buchleiste svg{width:22px;height:22px;margin:0}
   .buchleiste.glas{border-radius:28px;background:rgba(255,255,255,.9)}
   .s-bibliothek .kopf .taten{flex-wrap:nowrap;gap:8px}
@@ -227,6 +247,16 @@ html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:92px}
   html:where(:has(#inhalt.neu .buchleiste)){scroll-padding-top:20px}
   .themenseite>header.mit-bild,.seitentext.mit-rand{grid-template-columns:minmax(0,1fr)}
   .seitentext{margin-top:40px}
+  .seitengruppe{flex-wrap:nowrap;margin:4px -16px 26px;padding-inline:16px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+  /* Was in einer Zeile steht, sagen schon die Reiter oben und die Seite selbst. */
+  .unterseiten span{display:none}
+  .buch .prose .viele-spalten,.buch .prose .viele-spalten :is(tbody,tr){display:block}
+  .buch .prose .viele-spalten thead{display:none}
+  .buch .prose .viele-spalten tr{padding:14px 0;border-bottom:1px solid var(--linie)}
+  .verw .flaeche.flaeche .prose .viele-spalten td{display:flow-root;padding:3px 0 3px 118px}
+  .buch .prose .viele-spalten td::before{content:attr(data-spalte);float:left;width:104px;margin-left:-118px;color:var(--leise)}
+  .verw .flaeche.flaeche .prose .viele-spalten td:first-child{padding-left:0;font-size:18px;font-weight:600}
+  .verw .flaeche.flaeche .prose .viele-spalten td:empty,.buch .prose .viele-spalten td:first-child::before{display:none}
   .seitentext aside{margin-top:44px}
   .spalte .unsere{margin-inline:-16px;padding:28px 16px 30px;border-radius:28px}
   .verw .flaeche .themenseite .kurzantwort{font-size:19px}

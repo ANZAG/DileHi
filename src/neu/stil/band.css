@@ -528,7 +528,7 @@ div.urteil .prose strong{color:var(--u)}
 .buchleiste .nachschlagen:hover{background:#ffc124;color:#121212}
 
 @media (max-width:1265px){.buchleiste nav.namen{display:none}.buchleiste .inhaltsknopf:has(.hier) .wort{display:none}.buchleiste .hier{display:inline}.buch .buchleiste::after{display:block}}
-.inhaltsblatt[role=dialog]{inset:0 auto 0 0!important;width:min(760px,100%)!important;max-width:none!important;height:100dvh;max-height:none!important;align-content:start;border:0;border-radius:0!important;box-shadow:0 0 60px rgba(20,16,8,.4);overscroll-behavior:contain;transform:none!important;animation:none}
+.inhaltsblatt[role=dialog]{inset:0 auto 0 0!important;width:min(760px,100%)!important;max-width:none!important;height:100dvh;max-height:none!important;grid-template-rows:auto minmax(0,1fr);padding-bottom:0;overflow:hidden;border:0;border-radius:0!important;box-shadow:0 0 60px rgba(20,16,8,.4);overscroll-behavior:contain;transform:none!important;animation:none}
 @media (prefers-reduced-motion:no-preference){.inhaltsblatt[data-state=open]{animation:herein .28s cubic-bezier(.2,.8,.2,1)!important}}
 @keyframes herein{from{opacity:0;transform:translateX(-40px)}}
 .buch .hier i{font:400 21px/1 Coelacanth,serif;font-feature-settings:"lnum","salt"}
