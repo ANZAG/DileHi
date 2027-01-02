@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { PGlite } from "@electric-sql/pglite";
-import { eintraegeEinspielen, ordnerHolen, type Scan } from "@/lib/bibliothekEinlesen";
+import { eintraegeEinspielen, nachUrsache, ordnerHolen, type Scan } from "@/lib/bibliothekEinlesen";
 import type { Eintrag, OrdnerDatei } from "@/lib/bibliothekDateien";
 import {
   texteEinsetzen, texteNachladen, type GemerkterText, type Textdatei, type Textspeicher,
@@ -99,6 +99,18 @@ describe("Einträge einspielen", () => {
     expect(fehler).toHaveLength(51);
     expect(fehler[0]).toEqual({ datei: "7.md", meldung: "abgelehnt" });
     expect(spieleEin).toHaveBeenCalledTimes(1 + 3 + 1);
+  });
+});
+
+describe("Abgelehntes nach Ursache", () => {
+  it("fasst Karten bei der Quelle oder Tafel zusammen, an der sie scheitern", () => {
+    const quelle = { datei: "quellen/alt.md", meldung: "Quelle alt: rechte_status fehlt oder ist unbekannt (frei, intern oder offen)." };
+    const einzeln = { datei: "karten/TST-3.md", meldung: "Karte TST-3: Quelle „neu“ steht nicht im Register." };
+    expect(nachUrsache([
+      einzeln, quelle,
+      { datei: "karten/TST-1.md", meldung: "Karte TST-1: Quelle „alt“ steht nicht im Register." },
+      { datei: "karten/TST-2.md", meldung: "Karte TST-2: Quelle „alt“ steht nicht im Register." },
+    ])).toEqual([{ ...quelle, folgen: ["karten/TST-1.md", "karten/TST-2.md"] }, { ...einzeln, folgen: [] }]);
   });
 });
 
