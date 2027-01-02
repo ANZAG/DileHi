@@ -28,6 +28,8 @@ vi.mock("../../supabase/functions/library-files/ordner.ts", () => ({
     };
   },
 }));
+const vorschauAnstossen = vi.hoisted(() => vi.fn());
+vi.mock("../../supabase/functions/_shared/vorschaubilder.ts", () => ({ vorschauAnstossen }));
 vi.mock("../../supabase/functions/mcp/bibliothek.ts", () => ({ bibliotheksordner: async () => ({ ziel: { driveId: "b!abc" }, ordner: "Bibliothek" }) }));
 
 // Als Variable: Diese Dateien laden ihre Pakete über Adressen, die nur Deno kennt; tsc soll ihnen nicht folgen.
@@ -175,6 +177,7 @@ describe("Werkzeuge der Werkstatt", () => {
     expect(eintraege).toEqual(["darstellungen/TISCH.md", "quellen/neu.md", "karten/TISCH/TISCH-0001.md"]);
     expect(bilder).toEqual([expect.objectContaining({ path: "TISCH/T1.jpg" }), expect.objectContaining({ path: "neu/s001.jpg" })]);
     expect(ordner.geleert.flat()).not.toContain("darstellungen/ZEB.md");
+    expect(vorschauAnstossen).toHaveBeenCalledOnce();
     expect(text).toContain("bereich fehlt");
     expect(text).toContain("TISCH-0007 gibt es nicht");
   });

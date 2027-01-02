@@ -2,7 +2,7 @@
 // direkt aus SharePoint holen, umrechnen, in die eigene Ablage legen. Was fehlt
 // oder veraltet ist, sagt die Edge Function vorschau-werkstatt.
 //
-// Aufruf: .github/workflows/vorschaubilder.yml (stündlich).
+// Aufruf: .github/workflows/vorschaubilder.yml (nach dem Einlesen und nach Zeitplan).
 
 import { appendFileSync } from "node:fs";
 

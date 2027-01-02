@@ -2,6 +2,7 @@
 // Datei: Ziehen sie auf einen anderen Server um, ändert sich nichts ausserhalb.
 
 import type { SupabaseClient } from "./datenbank.ts";
+import { type Anstoss, stosseAn } from "./githubAction.ts";
 
 /** Nicht öffentlich. Lässt sich aus SharePoint jederzeit neu füllen. */
 export const VORSCHAU_ABLAGE = "library-previews";
@@ -61,5 +62,23 @@ export async function vorschauLoeschen(admin: SupabaseClient, dateien: string[])
   for (let i = 0; i < dateien.length; i += 100) {
     const { error } = await admin.storage.from(VORSCHAU_ABLAGE).remove(dateien.slice(i, i + 100));
     if (error) throw error;
+  }
+}
+
+/**
+ * Lässt fehlende Vorschaubilder gleich nach dem Einlesen anlegen. Den Zeitplan
+ * in vorschaubilder.yml führt GitHub oft erst nach Stunden aus.
+ *
+ * Wirft nicht: Das Einlesen ist fertig, und der Zeitplan holt das Anlegen nach.
+ */
+export async function vorschauAnstossen(admin: SupabaseClient): Promise<Anstoss> {
+  try {
+    // Ohne fehlendes Bild kein Lauf: Sonst liesse er sich beliebig oft starten.
+    const { data, error } = await admin.rpc("library_previews_missing", { _limit: 1 });
+    if (error) throw error;
+    return data?.length ? await stosseAn("vorschaubilder.yml") : { angestossen: false, grund: "nichts zu tun" };
+  } catch (e) {
+    console.error("Vorschaubilder nicht angestossen:", e);
+    return { angestossen: false, grund: "Fehler" };
   }
 }

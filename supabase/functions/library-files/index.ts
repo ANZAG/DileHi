@@ -4,7 +4,7 @@ import {
   graph, graphReason, graphVorbereiten, inhaltsweg, missingSecrets, resolveTarget,
 } from "../_shared/sharepoint.ts";
 import { textAbrufen } from "../_shared/abruf.ts";
-import { vorschauAdressen } from "../_shared/vorschaubilder.ts";
+import { vorschauAdressen, vorschauAnstossen } from "../_shared/vorschaubilder.ts";
 import { Abweisung, bediene, corsHeaders, fehlertext, json } from "../_shared/http.ts";
 import { adressenHolen, type Item, mitLaufwerk, modellHolen } from "./adressen.ts";
 import { auflisten, MARKDOWN, MODELL, ordnerweg, textspeicher } from "./ordner.ts";
@@ -45,6 +45,8 @@ import { texteEinsetzen, texteNachladen } from "./texte.ts";
  *   modell  Die Datei eines 3D-Modells selbst, zu `path`. Rechte wie bei urls.
  *           Sie läuft durch die Funktion, weil der Browser sie nicht wie ein
  *           Bild einbinden, sondern nur per fetch lesen kann.
+ *   vorschaubilder  Nach dem Einlesen: fehlende Vorschaubilder gleich anlegen
+ *           lassen. Braucht library.manage.
  */
 
 /** So lange lädt `scan` Texte. Nach 150 Sekunden ohne Antwort bricht Supabase die Anfrage ab. */
@@ -182,6 +184,11 @@ bediene("library-files", async (req) => {
       if (!datei) throw new Abweisung("Dieses 3D-Modell gibt es hier nicht.", 404);
       // supabase-js liest nur diesen Typ als Binärdaten, `model/gltf-binary` als Text.
       return new Response(datei.body, { headers: { ...corsHeaders, "Content-Type": "application/octet-stream" } });
+    }
+
+    case "vorschaubilder": {
+      await pflege();
+      return json(await vorschauAnstossen(admin));
     }
 
     default:

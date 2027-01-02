@@ -4,6 +4,7 @@ import { gastSchluessel, liesFreigabe, type Freigabeteil } from "@/daten/bibliot
 import { alleZeilen, type Seitenabfrage } from "@/lib/alleZeilen";
 import type { Art, Eintrag, Meldung } from "@/lib/bibliothekDateien";
 import { alsJson, ausJson } from "@/lib/json";
+import { invokeFunction } from "@/lib/functionError";
 import type { Kapiteltext } from "@/lib/bibliothekKapitel";
 import { listenspeicher } from "@/lib/listenspeicher";
 import type { Bild, Darstellung, Fundstelle, Karte, Quelle, Seite, Tafel, Thema, Treffer } from "@/lib/bibliothek";
@@ -246,6 +247,14 @@ export async function spieleEintraegeEin(eintraege: Eintrag[]): Promise<Meldung[
 export async function verzeichneBilder(zeilen: TablesInsert<"library_images">[]): Promise<void> {
   const { error } = await supabase.from("library_images").upsert(zeilen);
   if (error) throw error;
+}
+
+/**
+ * Lässt zu neuen und geänderten Bildern gleich die Vorschaubilder anlegen.
+ * Klappt das nicht, holt es der Zeitplan nach; das Einlesen gilt trotzdem.
+ */
+export async function stosseVorschaubilderAn(): Promise<void> {
+  await invokeFunction("library-files", { body: { action: "vorschaubilder" } }).catch(() => undefined);
 }
 
 export async function trageBilderAus(pfade: string[]): Promise<void> {

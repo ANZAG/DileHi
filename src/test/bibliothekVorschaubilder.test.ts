@@ -8,8 +8,9 @@ import { abfragenAls, installation, kontoAnlegen } from "./hilfe/buehne";
 /** Die Vorschaubilder der Bibliothek: Sie passen zum Bild, und nur der Server kommt heran. */
 
 // So geladen prüft TypeScript das Modul nicht mit: Es holt supabase-js aus dem Netz, und das löst nur Deno auf.
-const [{ vorschauAdressen }] = Object.values(import.meta.glob<{
+const [{ vorschauAdressen, vorschauAnstossen }] = Object.values(import.meta.glob<{
   vorschauAdressen: (admin: unknown, pfade: string[]) => Promise<Map<string, string>>;
+  vorschauAnstossen: (admin: unknown) => Promise<{ angestossen: boolean; grund?: string }>;
 }>("../../supabase/functions/_shared/vorschaubilder.ts", { eager: true }));
 
 const MITGLIED = "5c4e11e0-0000-4000-8000-000000000011";
@@ -145,5 +146,36 @@ describe("Die Action", () => {
     expect(await verarbeiten(auftrag, rechnen)).toEqual({ ...bild, fehler: "Holen: HTTP 404" });
     vi.stubGlobal("fetch", async () => new Response("kaputt"));
     expect(await verarbeiten(auftrag, async () => { throw new Error("kein Bild"); })).toEqual({ ...bild, fehler: "kein Bild" });
+  });
+});
+
+describe("Nach dem Einlesen", () => {
+  const github = vi.fn(async (adresse: string) => (adresse.includes("/runs?") ? Response.json({ total_count: 0 }) : new Response(null, { status: 204 })));
+  const datenbank = (antwort: { data?: unknown[]; error?: Error }) => ({ rpc: async () => ({ data: null, error: null, ...antwort }) });
+  beforeEach(() => {
+    github.mockClear();
+    vi.stubGlobal("fetch", github);
+    vi.stubGlobal("Deno", { env: { get: (name: string) => ({ GITHUB_ACTIONS_TOKEN: "geheim", GITHUB_REPO: "verein/seite" })[name] } });
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it("beginnt das Anlegen sofort, wenn ein Vorschaubild fehlt", async () => {
+    expect(await vorschauAnstossen(datenbank({ data: [{ path: "buch/a.jpg" }] }))).toEqual({ angestossen: true });
+    expect(github.mock.calls.at(-1)![0]).toContain("/workflows/vorschaubilder.yml/dispatches");
+  });
+
+  it("startet ohne fehlendes Bild keinen Lauf", async () => {
+    expect(await vorschauAnstossen(datenbank({ data: [] }))).toMatchObject({ angestossen: false });
+    expect(github).not.toHaveBeenCalled();
+  });
+
+  it("lässt das Einlesen gelten, wenn Datenbank oder GitHub nicht antworten", async () => {
+    expect(await vorschauAnstossen(datenbank({ error: new Error("weg") }))).toMatchObject({ angestossen: false });
+    github.mockRejectedValueOnce(new Error("Zeit abgelaufen"));
+    expect(await vorschauAnstossen(datenbank({ data: [{ path: "buch/a.jpg" }] }))).toMatchObject({ angestossen: false });
   });
 });

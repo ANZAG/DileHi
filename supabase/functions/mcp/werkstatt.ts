@@ -3,6 +3,7 @@ import { textAbrufen } from "../_shared/abruf.ts";
 import { type Anmeldung, hatEinesDerRechte } from "../_shared/authz.ts";
 import { fahrscheinAdresse } from "../_shared/fahrschein.ts";
 import { graph, graphReason, inhaltsweg, resolveTarget } from "../_shared/sharepoint.ts";
+import { vorschauAnstossen } from "../_shared/vorschaubilder.ts";
 import { auflisten, textspeicher } from "../library-files/ordner.ts";
 import { texteEinsetzen, texteNachladen } from "../library-files/texte.ts";
 import { bibliotheksordner } from "./bibliothek.ts";
@@ -386,6 +387,7 @@ const einlesen: Werkzeug<Anmeldung> = {
       const { error: abgelehnt } = await k.alsNutzer.from("library_images").upsert(stueck);
       if (abgelehnt) fehler.push({ datei: "bilder/", meldung: abgelehnt.message });
     }
+    if (bilder.length) await vorschauAnstossen(k.admin);
     const liste = (titel: string, meldungen: Meldung[]) =>
       meldungen.length ? [`${titel}:`, ...meldungen.slice(0, 60).map((m) => `- ${m.datei}: ${m.meldung}`), ...(meldungen.length > 60 ? [`- und ${meldungen.length - 60} weitere`] : [])] : [];
     return [
