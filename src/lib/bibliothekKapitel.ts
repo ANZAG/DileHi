@@ -212,6 +212,8 @@ export interface Modellblick {
 export interface Schaustueck {
   id: string;
   name: string;
+  /** Was es von anderen Stücken gleichen Namens unterscheidet, etwa die Länge. Sie teilen sich einen Reiter. */
+  fassung?: string;
   text?: string;
   angaben?: Angabe[];
   /** Die Bildtafel mit den Quellen. */
@@ -231,8 +233,41 @@ export interface Modellschau {
     name: string;
     /** Das Standbild, wenn ein Block nur diese Gruppe zeigt. */
     standbild?: string;
+    /** Wonach sich die Fassungen unterscheiden, etwa „Länge der Tunika“. */
+    fassungen?: string;
     stuecke: Schaustueck[];
   }[];
+}
+
+/** Was zuletzt gewählt wurde. Es bleibt gemerkt, auch wenn ein Stück dazwischen es nicht hat. */
+export interface Schauwahl {
+  stueck: Schaustueck;
+  fassung?: string;
+  /** Name der Ansicht. */
+  ansicht?: string;
+}
+
+/** Alle Fassungen eines Stücks, ohne weitere nur es selbst. */
+export const fassungenVon = (stuecke: Schaustueck[], stueck: Schaustueck): Schaustueck[] =>
+  stueck.fassung ? stuecke.filter((s) => s.fassung && s.name === stueck.name) : [stueck];
+
+const hatAnsicht = (stueck: Schaustueck, name: string | undefined) => stueck.ansichten.some((a) => a.name === name);
+
+/**
+ * Sucht Fassung und Ansicht, die der Wahl am nächsten kommen.
+ *
+ * Fehlt die gewählte Ansicht, gilt die letzte davor: Eine Tunika ohne Kapuze
+ * steht „getragen“ da, wenn am Skapulier die Kapuze abgesetzt war.
+ */
+export function zurWahl(stuecke: Schaustueck[], wahl: Schauwahl): { stueck: Schaustueck; ansicht: Modellblick | undefined } {
+  const fassungen = fassungenVon(stuecke, wahl.stueck);
+  const gewuenscht = fassungen.filter((s) => s.fassung === wahl.fassung);
+  const mitAnsicht = (s: Schaustueck) => hatAnsicht(s, wahl.ansicht);
+  const stueck = gewuenscht.find(mitAnsicht) ?? fassungen.find(mitAnsicht) ?? gewuenscht[0] ?? wahl.stueck;
+  const reihe = stuecke.find(mitAnsicht)?.ansichten.map((a) => a.name) ?? [];
+  const davor = reihe.slice(0, reihe.indexOf(wahl.ansicht ?? "") + 1).reverse();
+  const name = davor.find((n) => hatAnsicht(stueck, n));
+  return { stueck, ansicht: stueck.ansichten.find((a) => a.name === name) ?? stueck.ansichten[0] };
 }
 
 /** Ein Blatt zum Nachzeichnen, Schritt für Schritt. */

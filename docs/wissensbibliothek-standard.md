@@ -399,7 +399,12 @@ Ansicht nennt `modell` (GLB) und wahlweise `gestalt`, `schilder`, `vorn`,
 `laengs` (fast von der Seite, für Langes wie ein Gewehr), `fuellt`, `auf`
 (`[0.2, 0.7, 0.5]`: welche Stelle in der Bildmitte steht, als Anteile der Länge,
 Höhe und Tiefe) und `verborgen`. Eine Gruppe kann ein eigenes `standbild`
-haben; es gilt, wenn ein Block nur sie zeigt. Ansichten mit derselben Datei gehen ineinander über.
+haben; es gilt, wenn ein Block nur sie zeigt. Stücke gleichen Namens mit
+`fassung` („Knöchellang“, „Dreiviertellang“) teilen sich einen Reiter, unter dem
+Modell stehen Knöpfe zum Wechseln; `fassungen` an der Gruppe sagt, worin sie sich
+unterscheiden („Länge der Tunika“). Hat ein Band nur eine Gruppe, bleiben Ansicht
+und Fassung beim Wechsel des Stücks gewählt; die Ansichten müssen dafür überall
+gleich heißen. Ansichten mit derselben Datei gehen ineinander über.
 Dafür trägt der oberste Knoten im GLB unter `extras` die `gestalten`
 (`{genaeht: {ablauf: 2}}`: bei welcher Zeit welcher Animation sie erreicht ist).
 Knoten mit `blende` (`{ablauf: [[0, 1], [2, 0]]}`) werden unterwegs durchsichtig.
