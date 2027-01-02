@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  ankerVon, formenFuer, genannteBilder, kapitelMaengel, kapitelbloecke, kapitelstellen, sichtbareKapitel, urteilFuer,
+  ankerVon, formenFuer, genannteBilder, kapitelMaengel, kapitelbloecke, kapitelstellen, schalterFuer, sichtbareKapitel, urteilFuer,
   type Ausfuehrung, type Figurdaten, type Figurzustand, type Kapiteltext,
 } from "@/lib/bibliothekKapitel";
 import { artVon, dateiLesen } from "@/lib/bibliothekDateien";
@@ -142,6 +142,14 @@ describe("Figur", () => {
     const art: Ausfuehrung = { form: "m", name: "M", urteil: { lager: { urteil: "passt", text: "ja" }, "*": { urteil: "passt nicht", text: "nein" } } };
     expect(urteilFuer(art, "lager").urteil).toBe("passt");
     expect(urteilFuer(art, "graben").urteil).toBe("passt nicht");
+  });
+
+  it("bietet einen Schalter nur bei den Anlässen an, für die er gilt", () => {
+    const band = { id: "band", name: "Band", an: "Mit", aus: "Ohne", bei: ["lager"] };
+    const art: Ausfuehrung = { form: "m", name: "M", urteil: {}, schalter: [band] };
+    expect(schalterFuer(art, "lager")).toEqual([band]);
+    expect(schalterFuer(art, "heimat")).toEqual([]);
+    expect(schalterFuer({ ...art, schalter: undefined }, "lager")).toEqual([]);
   });
 });
 
