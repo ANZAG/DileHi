@@ -236,8 +236,6 @@
 .seite .kopf .neuesbuch{display:inline-flex;align-items:center;gap:8px;border-radius:99px;background:var(--gold,#ffc124);font-weight:600;white-space:nowrap;color:#121212;text-decoration:none;transition:background .2s,color .2s}
 .seite .kopf .neuesbuch:hover{background:#121212;color:#fff}
 .seite .kopf .neuesbuch svg{width:20px;height:20px}
-.verw.seite .s-bibliothek .kopf .taten:has(.neuesbuch) button:has(.lucide-share2){width:48px;padding:0;gap:0;font-size:0}
-.verw.seite .s-bibliothek .kopf .taten:has(.neuesbuch) .lucide-share2{margin:0}
 .verw.seite .flaeche.s-bibliothek .kopf:has(.neuesbuch) h1{white-space:nowrap}
 @media (min-width:1200px){.verw.seite .flaeche.s-bibliothek .kopf:has(.neuesbuch) h1{font-size:min(4.4vw,64px)!important}}
 @media (max-width:759px){
