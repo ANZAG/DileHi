@@ -537,7 +537,8 @@ div.urteil .prose strong{color:var(--u)}
   .absatz{grid-template-columns:minmax(0,680px)}
   .buch .daneben{grid-template-columns:minmax(0,1fr);gap:26px}
   .buch .spalten{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .buch .daneben>figure{position:static}
+  /* Nicht static: Die gezeichneten Linien liegen absolut auf der Karte und rutschten sonst an den Seitenanfang. */
+  .buch .daneben>figure{position:relative;top:0}
   .buch .landkarte:is(.karte,.stueck,.schnitt){grid-template-columns:minmax(0,1fr);grid-template-rows:none;gap:0;margin-top:44px}
   .buch .landkarte :is(.group,.linienzug){grid-area:1/1}
   .buch .landkarte>div{grid-area:2/1;padding-top:22px}

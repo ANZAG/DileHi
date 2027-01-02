@@ -34,4 +34,12 @@ describe("Stil der Bibliotheksbände", () => {
       );
     expect([...new Set(treffer)]).toEqual([]);
   });
+
+  // Die gezeichneten Linien einer Karte liegen absolut in ihrer Abbildung. Steht
+  // die auf `static`, landet die Karte am Seitenanfang und verdeckt den Titel.
+  it("lässt Abbildungen neben dem Text auf jeder Breite Bezug für ihre Linien sein", () => {
+    const css = readFileSync("src/neu/stil/band.css", "utf8");
+    expect(css).toMatch(/\.daneben>figure\{position:/);
+    expect(css).not.toMatch(/\.daneben>figure\{[^}]*position:static/);
+  });
 });
