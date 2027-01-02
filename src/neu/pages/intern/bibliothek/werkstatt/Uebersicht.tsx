@@ -47,7 +47,7 @@ export default function Uebersicht() {
           <p>Nenn uns dein Thema und gib dazu, was du schon hast. Wir suchen weiter, schreiben das Buch, und du prüfst es.</p>
           <div>
             <button type="button" className="knopf" disabled={isLoading || anlegen.isPending} onClick={() => void faengtAn("book")}>Buch beantragen</button>
-            <button type="button" className="leise-knopf" disabled={isLoading || anlegen.isPending} onClick={() => void faengtAn("model")}>Nur ein 3D-Objekt wünschen</button>
+            <button type="button" className="leise-knopf" disabled={isLoading || anlegen.isPending} onClick={() => void faengtAn("model")}>Nur etwas in 3D wünschen</button>
           </div>
         </section>
         {isLoading && <Ladekreis />}

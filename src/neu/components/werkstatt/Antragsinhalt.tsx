@@ -29,7 +29,7 @@ export function Antragsinhalt({ v, onAendern }: { v: Antrag; onAendern?: (schrit
     ["In 3D", v.models.join(", "), 3],
     ["Sonst wichtig", v.note, 3],
   ] : [
-    ["Objekt", v.title, 0], ["Maße", v.measures, 0], ["Gehört zu", v.belongs_to, 0], ["Fotos", dateien, 0], ["Vorlagen", adressen, 0], ["Dazu", v.note, 0],
+    ["Wunsch", v.question || v.title, 0], ["Maße", v.measures, 0], ["Gehört zu", v.belongs_to, 0], ["Fotos", dateien, 0], ["Vorlagen", adressen, 0], ["Dazu", v.note, 0],
   ];
   return (
     <dl className="inhalt-antrag">

@@ -3,9 +3,10 @@ import { Check, ChevronDown, Search } from "lucide-react";
 import type { Antrag, Antragsangaben, Wahlquelle } from "@/daten/werkstatt";
 import { useDarstellungen } from "@/hooks/useBibliothek";
 import { useKategorien } from "@/hooks/useKategorien";
-import { ANDERE_ZEIT, mitProtokoll, passendeQuellen, pruefeAdresse, stichworte } from "@/lib/werkstatt";
+import { ANDERE_ZEIT, kurztitel, mitProtokoll, passendeQuellen, pruefeAdresse, stichworte } from "@/lib/werkstatt";
 import { useVorgaenge, useWahlquellen } from "@/neu/hooks/useWerkstatt";
 import { Dateien } from "./Dateien";
+import { Grenze, Textfeld } from "./Textfeld";
 import { Wahl } from "./Wahl";
 import { Zeilenliste } from "./Zeilenliste";
 
@@ -32,13 +33,14 @@ export function Thema({ v, setze, fehlt }: Schrittprops & { fehlt: boolean }) {
       <div className="feld">
         <label htmlFor="thema">Thema</label>
         <input id="thema" value={v.title} maxLength={90} placeholder="z. B. Brotbacken im Mittelalter" aria-invalid={fehlt || undefined} aria-describedby={fehlt ? "themaf" : undefined} onChange={(e) => setze({ title: e.target.value })} />
+        <Grenze wert={v.title} hoechstens={90} />
         {fehlt && <p className="fehler" id="themaf" role="alert">Schreib kurz auf, worum es gehen soll. Ein paar Wörter genügen.</p>}
         {schonDa && <p className="merkzettel">Dazu gibt es schon „{schonDa}“. Wenn dir darin etwas fehlt, schreib es unten dazu.</p>}
       </div>
       <Wahl frage="Welche Zeit?" werte={[...kategorien.map((k): [string, string] => [k.value, k.label]), [ANDERE_ZEIT, "Andere Zeit"]]} wert={v.period} onWahl={(period) => setze({ period })} />
       <div className="feld">
         <label htmlFor="frage">Was möchtest du darüber wissen?</label>
-        <textarea id="frage" rows={4} maxLength={4000} value={v.question} onChange={(e) => setze({ question: e.target.value })} placeholder="Ein paar Sätze oder Fragen, so wie sie dir einfallen" />
+        <Textfeld id="frage" rows={4} value={v.question} onText={(question) => setze({ question })} placeholder="Ein paar Sätze oder Fragen, so wie sie dir einfallen" />
       </div>
     </>
   );
@@ -140,39 +142,43 @@ export function Wuensche({ v, setze }: Schrittprops) {
       <p className="lead">3D geht gut bei festen Dingen wie Werkzeug, Gefäßen und Möbeln. Gib Maße dazu, wenn du sie kennst.</p>
       <div className="feld">
         <label htmlFor="notiz">Was ist dir sonst wichtig?</label>
-        <textarea id="notiz" rows={4} maxLength={4000} value={v.note} placeholder="z. B. wofür du das Buch brauchst und bis wann" onChange={(e) => setze({ note: e.target.value })} />
+        <Textfeld id="notiz" rows={4} value={v.note} placeholder="z. B. wofür du das Buch brauchst und bis wann" onText={(note) => setze({ note })} />
       </div>
     </>
   );
 }
 
-/** Ein 3D-Objekt zu wünschen passt auf eine Seite. */
+/** Ein Stück oder mehrere in 3D zu wünschen passt auf eine Seite. */
 export function Objektwunsch({ v, setze, fehlt }: Schrittprops & { fehlt: boolean }) {
   const titel = useTitel(v.id);
   return (
     <>
       <div className="feld">
         <label htmlFor="thema">Was sollen wir nachbauen?</label>
-        <input id="thema" value={v.title} maxLength={90} placeholder="z. B. Öllampe aus Ton" aria-invalid={fehlt || undefined} onChange={(e) => setze({ title: e.target.value })} />
-        {fehlt && <p className="fehler" role="alert">Schreib kurz auf, um welches Stück es geht.</p>}
+        <Textfeld
+          id="thema"
+          rows={4}
+          value={v.question || v.title}
+          placeholder="Ein Stück oder gleich mehrere, z. B. Krüge, Becher und Löffel, wie man sie um 1300 hatte"
+          aria-invalid={fehlt || undefined}
+          aria-describedby={fehlt ? "themaf" : undefined}
+          onText={(question) => setze({ question, title: kurztitel(question) })}
+        />
+        {fehlt && <p className="fehler" id="themaf" role="alert">Schreib kurz auf, was wir nachbauen sollen.</p>}
       </div>
       <Dateien antrag={v} nurBilder />
       <div className="feld">
         <label htmlFor="masse">Maße, soweit du sie kennst</label>
-        <input id="masse" value={v.measures} maxLength={300} placeholder="z. B. 12 cm hoch, 9 cm breit" onChange={(e) => setze({ measures: e.target.value })} />
+        <Textfeld id="masse" rows={1} value={v.measures} placeholder="z. B. Krug 24 cm hoch, Löffel 18 cm lang" onText={(measures) => setze({ measures })} />
       </div>
       <div className="feld">
-        <label htmlFor="band">Zu welchem Buch gehört es?</label>
+        <label htmlFor="band">Zu welchem Buch passt das?</label>
         <select id="band" value={v.belongs_to} onChange={(e) => setze({ belongs_to: e.target.value })}>
           <option value="">Weiß ich nicht</option>
           {[...new Set([...titel, ...(v.belongs_to ? [v.belongs_to] : [])])].map((t) => <option key={t}>{t}</option>)}
         </select>
       </div>
-      <Internetseiten v={v} setze={setze} label="Internetseite mit Bildern oder Maßen" />
-      <div className="feld">
-        <label htmlFor="notiz">Was ist dir wichtig?</label>
-        <textarea id="notiz" rows={3} maxLength={4000} value={v.note} onChange={(e) => setze({ note: e.target.value })} />
-      </div>
+      <Internetseiten v={v} setze={setze} label="Internetseiten mit Bildern oder Maßen" />
     </>
   );
 }

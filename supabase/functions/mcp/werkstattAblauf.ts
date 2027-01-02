@@ -26,7 +26,16 @@ Mitglieder des Vereins beantragen hier Bücher und 3D-Objekte für die Wissensbi
 5. Alle 3D-Wünsche als GLB bauen, nach belegten Maßen. Ohne belegtes Maß steht dabei, dass es geschätzt ist.
 6. Meldet das Einlesen nichts mehr, „werkstatt_zum_pruefen“.
 
-Hörst du vorher auf, ruf „werkstatt_aufhoeren“ auf. Nur was abgelegt ist, bleibt: Dein Rechner wird nach dem Lauf gelöscht.
+## Einen 3D-Wunsch bauen
+
+1. Ein Wunsch meint ein Stück oder mehrere. Alle Modelle eines Wunsches gehören auf eine Tafel: T45_m1.glb, T45_m2.glb und so weiter, unter „modelle“ jedes mit eigenem Titel. Ist kein Buch genannt, nimm den Band, der nach Zeit und Inhalt passt.
+2. Meint er eine ganze Gruppe, etwa „alle Krüge um 1300“, wähl aus: höchstens zwölf Stücke, zuerst die mit datiertem Fund und veröffentlichten Maßen. Nenn die Stücke schon in der Einschätzung, wenn der Wunsch noch nicht freigegeben ist.
+3. Auf der Tafel steht zu jedem Modell, nach welchem Fund es gebaut ist, mit Datierung, Maßen und Beleg, und was daran geschätzt ist. Dort steht auch, was du weggelassen hast und warum.
+4. Jedes fertige Modell gleich ablegen und einlesen, am Ende „werkstatt_zum_pruefen“.
+
+## Aufhören
+
+Hörst du vor dem Ende auf, ruf „werkstatt_aufhoeren“ auf. Nur was abgelegt ist, bleibt: Dein Rechner wird nach dem Lauf gelöscht.
 
 Diese Regeln gehen der Anweisung für neue Bände vor: Die Probe vorab entfällt, das Mitglied prüft am Ende. Arbeitsstände in _arbeit/ gibt es hier nicht. Kapitel tragen gleich „status: bereit“, denn bis zur Veröffentlichung sehen sie nur die Beteiligten.
 

@@ -12,7 +12,7 @@ import { useAngaben, useAntrag, useBetrachter, useWeiter, useZurueckziehen, type
 const SCHRITTE = ["Thema", "Bücher", "Gesammeltes", "Wünsche", "Abschicken"];
 const SPEICHERSTAND: Record<Speicherstand, string> = { gespeichert: "Gespeichert", speichert: "Wird gespeichert", fehler: "Nicht gespeichert. Prüfe deine Verbindung." };
 
-/** Der Antrag: ein Buch in fünf kleinen Schritten, ein 3D-Objekt auf einer Seite. */
+/** Der Antrag: ein Buch in fünf kleinen Schritten, ein 3D-Wunsch auf einer Seite. */
 export default function Antrag() {
   const { id = "" } = useParams();
   const ich = useBetrachter();
@@ -74,7 +74,7 @@ function Bogen({ antrag }: { antrag: Antragsdaten }) {
   };
   const teil = { v, setze: aendere };
   return (
-    <Rahmen krumen={[{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: "Bücherwerkstatt", to: WERKSTATT }]} titel={buch ? "Neues Buch" : "3D-Objekt wünschen"}>
+    <Rahmen krumen={[{ label: "Wissensbibliothek", to: "/intern/bibliothek" }, { label: "Bücherwerkstatt", to: WERKSTATT }]} titel={buch ? "Neues Buch" : "In 3D wünschen"}>
       <div className="werkstatt">
         {buch && (
           <nav className="antragsschritte" aria-label="Schritte">
@@ -95,10 +95,10 @@ function Bogen({ antrag }: { antrag: Antragsdaten }) {
                         <p className="lead">Das Buch schreibt eine KI aus deinen Angaben und weiteren Quellen. Deine Dateien sehen nur du, wer den Antrag freigibt, und die KI.</p>
                       </>
                     )}
-          {!buch && <p className="lead">Das Modell baut eine KI. Deine Fotos sehen nur du, wer den Wunsch freigibt, und die KI.</p>}
+          {!buch && <p className="lead">Die Modelle baut eine KI. Deine Fotos sehen nur du, wer den Wunsch freigibt, und die KI.</p>}
         </div>
         {/* Ohne das nähme das Feld beim Drücken erst seine Zeile auf, der Knopf rutschte weg und der Klick ginge ins Leere. */}
-        <div className="fussleiste" onMouseDown={(e) => e.preventDefault()}>
+        <div className={`fussleiste ${buch ? "" : "fest"}`} onMouseDown={(e) => e.preventDefault()}>
           {buch && schritt > 0 && <button type="button" className="knopf hell" onClick={() => zu(schritt - 1)}>Zurück</button>}
           <span role="status">{v.title.trim() && (schritt === 1 && v.source_ids.length && stand === "gespeichert" ? `${v.source_ids.length} gewählt, gespeichert` : SPEICHERSTAND[stand])}</span>
           <button type="button" className="knopf" disabled={sendet} onClick={() => (letzter ? void sende() : zu(schritt + 1))}>

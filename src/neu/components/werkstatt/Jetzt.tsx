@@ -1,9 +1,10 @@
 import { useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import type { Antrag, Stand, Vorgang } from "@/daten/werkstatt";
-import { WERKSTATT, istEigen, lage, offene, type Betrachter } from "@/lib/werkstatt";
-import { useAntworten, useWeiter } from "@/neu/hooks/useWerkstatt";
+import { WERKSTATT, istEigen, lage, liegtStill, offene, type Betrachter } from "@/lib/werkstatt";
+import { useAntworten, useWecken, useWeiter } from "@/neu/hooks/useWerkstatt";
 import { Objektmodell } from "./Objektmodell";
+import { Textfeld } from "./Textfeld";
 
 interface Props {
   vorgang: Vorgang;
@@ -31,6 +32,7 @@ function useInhalt({ vorgang: v, antrag, ich }: Props): ReactNode {
   const leser = v.reader_name ?? "Ein früheres Mitglied";
   const lesen = `${WERKSTATT}/${v.id}/lesen`;
   const frage = eigen ? antrag?.rueckfragen.find((f) => f.answer === null) : undefined;
+  const anstossen = ich.leitet && antrag && liegtStill(antrag) && <Anstossen id={v.id} />;
   const zu = (stand: Stand) => weiter.mutate({ id: v.id, zu: stand });
 
   switch (v.status) {
@@ -45,12 +47,13 @@ function useInhalt({ vorgang: v, antrag, ich }: Props): ReactNode {
     case "declined": return meldung("Nicht angenommen", antrag?.decision_note);
     case "waiting":
       if (frage) return <Antwort antrag={v.id} frage={frage} />;
-      return meldung("Freigegeben", buch ? `Wir bauen ein Buch nach dem anderen. Sobald ${eigen ? "deines" : "dieses"} an der Reihe ist, füllt sich der Einband.` : "Das Modell kommt als Nächstes an die Reihe.");
+      return meldung("Freigegeben", buch ? `Wir bauen ein Buch nach dem anderen. Sobald ${eigen ? "deines" : "dieses"} an der Reihe ist, füllt sich der Einband.` : "Das kommt als Nächstes an die Reihe.", anstossen);
     case "building":
       if (frage) return <Antwort antrag={v.id} frage={frage} />;
       return meldung(
-        !buch ? "Das Modell entsteht gerade" : v.chapters_done ? `${v.chapters_done} von ${v.chapters_total} Kapiteln sind fertig` : "Wir recherchieren und schreiben",
-        eigen && `${antrag?.rueckfragen.length ? "Danke für deine Antwort. " : ""}Wenn du ${buch ? "lesen" : "es ansehen"} kannst, meldet sich die Glocke.`,
+        !buch ? "Wir bauen gerade daran" : v.chapters_done ? `${v.chapters_done} von ${v.chapters_total} Kapiteln sind fertig` : "Wir recherchieren und schreiben",
+        eigen && `${antrag?.rueckfragen.length ? "Danke für deine Antwort. " : ""}Wenn du ${buch ? "lesen" : "etwas ansehen"} kannst, meldet sich die Glocke.`,
+        anstossen,
       );
     case "review": {
       if (!eigen || !antrag) return meldung(`${wer} prüft`, buch && "Danach liest eine zweite Person gegen.");
@@ -68,6 +71,7 @@ function useInhalt({ vorgang: v, antrag, ich }: Props): ReactNode {
       return meldung(
         "Anmerkungen sind abgeschickt",
         `${offen > 1 ? `${offen} Anmerkungen werden` : offen === 1 ? "Eine Anmerkung wird" : "Sie werden"} eingearbeitet.${eigen ? " Danach meldet sich die Glocke." : ""}`,
+        anstossen,
       );
     }
     case "second_reading":
@@ -89,6 +93,13 @@ function useInhalt({ vorgang: v, antrag, ich }: Props): ReactNode {
   }
 }
 
+/** Startet Claude noch einmal, wenn ein Lauf abgebrochen ist. Sonst ginge es erst mit dem täglichen Lauf weiter. */
+function Anstossen({ id }: { id: string }) {
+  const wecken = useWecken();
+  if (wecken.isSuccess) return <p>Claude ist gestartet.</p>;
+  return <button type="button" className="knopf" disabled={wecken.isPending} onClick={() => wecken.mutate(id)}>Jetzt daran arbeiten lassen</button>;
+}
+
 function Antwort({ antrag, frage }: { antrag: string; frage: Antrag["rueckfragen"][number] }) {
   const [text, setText] = useState("");
   const antworten = useAntworten();
@@ -96,22 +107,22 @@ function Antwort({ antrag, frage }: { antrag: string; frage: Antrag["rueckfragen
     <>
       <h2>Eine Frage an dich</h2>
       <p>{frage.question}</p>
-      <textarea aria-label="Deine Antwort" rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} placeholder="Deine Antwort" />
+      <Textfeld aria-label="Deine Antwort" value={text} onText={setText} placeholder="Deine Antwort" />
       <div><button type="button" className="knopf" disabled={!text.trim() || antworten.isPending} onClick={() => antworten.mutate({ id: antrag, frage: frage.id, antwort: text.trim() }, { onSuccess: () => setText("") })}>Antworten</button></div>
     </>
   );
 }
 
-/** Ein einzelnes Objekt prüft das Mitglied gleich hier; gegenlesen muss es niemand. */
+/** Was nur aus 3D-Modellen besteht, prüft das Mitglied gleich hier; gegenlesen muss es niemand. */
 function Modellpruefung({ v }: { v: Antrag }) {
   const [text, setText] = useState<string | null>(null);
   const weiter = useWeiter();
   return (
     <>
-      <h2>Dein Modell ist zum Ansehen da</h2>
-      <p>Dreh es mit dem Finger oder der Maus. Stimmen Form, Größe und Farbe?</p>
+      <h2>Fertig zum Ansehen</h2>
+      <p>Drehen geht mit dem Finger oder der Maus. Stimmen Form, Größe und Farbe?</p>
       {v.plate_id && <Objektmodell tafel={v.plate_id} />}
-      {text !== null && <textarea aria-label="Was stimmt nicht?" rows={3} maxLength={2000} autoFocus value={text} onChange={(e) => setText(e.target.value)} placeholder="Was stimmt nicht?" />}
+      {text !== null && <Textfeld aria-label="Was stimmt nicht?" hoechstens={2000} autoFocus value={text} onText={setText} placeholder="Was stimmt nicht?" />}
       <div>
         {text === null ? (
           <>
@@ -145,7 +156,7 @@ function Entscheidung({ v, wer }: { v: Antrag; wer: string }) {
   const zurueckgestellt = v.status === "postponed";
   return (
     <>
-      <h2>Soll {v.kind === "book" ? "dieses Buch" : "dieses Objekt"} gebaut werden?</h2>
+      <h2>Soll {v.kind === "book" ? "dieses Buch" : "dieser Wunsch"} gebaut werden?</h2>
       <dl>
         {v.assessment && <div><dt>Einschätzung</dt><dd>{v.assessment}</dd></div>}
         {zurueckgestellt && v.decision_note && <div><dt>Zurückgestellt</dt><dd>{v.decision_note}</dd></div>}
@@ -154,7 +165,7 @@ function Entscheidung({ v, wer }: { v: Antrag; wer: string }) {
       </dl>
       {nein ? (
         <>
-          <textarea aria-label={`Nachricht an ${wer}`} rows={3} maxLength={2000} autoFocus value={grund} onChange={(e) => setGrund(e.target.value)} placeholder={`Ein Satz an ${wer}, warum`} />
+          <Textfeld aria-label={`Nachricht an ${wer}`} hoechstens={2000} autoFocus value={grund} onText={setGrund} placeholder={`Ein Satz an ${wer}, warum`} />
           <div>
             <button type="button" className="knopf" disabled={!grund.trim() || weiter.isPending} onClick={() => weiter.mutate({ id: v.id, zu: nein, notiz: grund.trim() })}>{nein === "postponed" ? "Zurückstellen" : "Ablehnen"}</button>
             <button type="button" className="leise-knopf" onClick={() => setNein(null)}>Abbrechen</button>

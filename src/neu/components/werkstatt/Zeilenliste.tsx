@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link2, Plus, X } from "lucide-react";
 import { ohneProtokoll } from "@/lib/werkstatt";
+import { Grenze } from "./Textfeld";
 
 /**
  * Eine Liste, die man Zeile für Zeile füllt. Was noch im Feld steht, gilt auch
@@ -16,6 +17,7 @@ export function Zeilenliste({ werte, onWechsel, label, platzhalter, art = "text"
   pruefe?: (wert: string) => string | null;
 }) {
   const id = useId();
+  const hoechstens = art === "url" ? 2000 : 300;
   const [text, setText] = useState("");
   const [fehler, setFehler] = useState<string | null>(null);
   const nimm = () => {
@@ -54,7 +56,7 @@ export function Zeilenliste({ werte, onWechsel, label, platzhalter, art = "text"
           type={art}
           inputMode={art}
           value={text}
-          maxLength={art === "url" ? 2000 : 300}
+          maxLength={hoechstens}
           placeholder={platzhalter}
           aria-invalid={!!fehler || undefined}
           aria-describedby={fehler ? `${id}f` : undefined}
@@ -64,6 +66,7 @@ export function Zeilenliste({ werte, onWechsel, label, platzhalter, art = "text"
         />
         <button type="button" className="rund" aria-label="Hinzufügen" onClick={nimm}><Plus aria-hidden strokeWidth={1.7} /></button>
       </div>
+      <Grenze wert={text} hoechstens={hoechstens} />
       {fehler && <p className="fehler" id={`${id}f`} role="alert">{fehler}</p>}
     </div>
   );
