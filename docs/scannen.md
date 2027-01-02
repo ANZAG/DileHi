@@ -387,7 +387,8 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   zählt dafür nur der Text daneben: Siegelreihen oder Bildkanten sind keine
   Zeilen. Bleibt daneben kaum Text (unter 1 % Tinte) oder stehen seine
   Zeilen nicht deutlich, gilt die Schräglage der ganzen Seite, gedreht
-  um 90° wird dann nicht.
+  um 90° wird dann nicht. Eine leere Seite wird nicht gerade gedreht: Gemessen
+  würde nur eine Kante oder ein Schatten am Rand.
 - **Bildseiten** (Karten, Tafeln, Einbände, viel Farbe) bleiben farbig und
   werden nur sanft aufgehellt, mit Weissabgleich am Papier; keine Stelle
   wird stärker aufgehellt als das Papier. Zum Lesen
@@ -428,6 +429,22 @@ im Hintergrund, gut eine Drittelsekunde je Seite:
   Strichzeichnung (fast nur Papier und Linie) bleibt schwarzweiss. Das
   Rechteck wächst, solange daneben noch getöntes Bild mit Linien liegt, aber
   nicht ins Randband.
+- **Papierkanten neben der Seite** (`buchblock.ts`): In einem dicken Buch
+  liegt aussen neben der aufgeschlagenen Seite der Stapel der übrigen
+  Blätter, so hell wie die Seite selbst, und der Rahmen um das Buch
+  schliesst ihn ein (gemessen 8–10 % der Breite neben linken Seiten). Gesucht
+  wird vor dem Aufhellen am äusseren Viertel: Die Kanten sind Linien, die
+  dicht an dicht vom Bildrand her von oben nach unten laufen, mindestens
+  drei nebeneinander; die innerste, neben der innen leeres Papier liegt, ist
+  die Kante der Seite. Liegt nur ein Blatt darunter (Vorsatz), zählt eine
+  einzelne Linie über fast die ganze Höhe. Wo der Daumen auf dem Stapel
+  liegt oder eine Abbildung bis an den Rand reicht, gilt die Kante der
+  Zeilen darüber und darunter. Kein Stapel ist es, wenn aussen die dunkle
+  Unterlage liegt, wenn innen kein Papier folgt oder wenn die Linien auch
+  waagerechte Kanten haben (Schrift, Bild). Der Stapel bekommt die Farbe des
+  Papiers daneben, und der Rand wird bis zur Kante abgeschnitten. Gesucht
+  wird, bevor der Finger entfernt wird: An seinem Ansatz am Bildrand wird
+  er erkannt.
 - **Dunkle Ränder** (Scannerdeckel, Buchschnitt, Streifen der
   Nachbarseite, Ecken nach dem Geradedrehen) werden mit der Papierfarbe
   übermalt – nur, was den Rand berührt und ganz in einem schmalen Band
@@ -986,6 +1003,7 @@ Tests in `src/test/scanGeometrie.test.ts`, `src/test/scanPdf.test.ts`,
 `src/test/quelltext.test.ts`, `src/test/scanOrdner.test.ts`,
 `src/test/scanFinger.test.ts`, `src/test/scanRand.test.ts`,
 `src/test/scanDrehen.test.ts`, `src/test/scanLage.test.ts`, `src/test/scanErsetzen.test.ts`,
+`src/test/scanBuchblock.test.ts`,
 `src/test/scanAufbereitung.test.ts`, `src/test/scanText.test.ts`,
 `src/test/scanSicherung.test.ts`, `src/test/scanZusammenfuehren.test.ts`,
 `src/test/scanVerarbeitung.test.ts`, `src/test/lesefassung.test.ts`.

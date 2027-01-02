@@ -2,6 +2,7 @@ import {
   bundTeile, inPixel, kontrastStrecken, seiteAbtasten, seitenrahmen, streifen, viereckDrehen, type Drehung, type Gitter,
   type Pixel, type Viereck,
 } from "./geometrie";
+import { buchblockEntfernen, buchblockFinden } from "./buchblock";
 import { fingerEntfernen } from "./finger";
 import { farbigesBlatt } from "./papierfarbe";
 import { seiteAufbereiten, type Befund } from "./aufbereitung";
@@ -139,7 +140,7 @@ export function bundAusSpalten(baender: Float32Array | Float32Array[], vorgabe: 
  * Seiten sichtbar besser machen: Aufnahmen mit älterem Stand rechnet der
  * Scanner dann im Hintergrund aus ihrem Foto neu.
  */
-export const VERARBEITUNG_STAND = 10;
+export const VERARBEITUNG_STAND = 11;
 
 /**
  * Bänder übereinander (von, bis als Anteil der Höhe) für die Suche nach dem
@@ -250,8 +251,12 @@ export async function verarbeiten(
   const seiten: FertigeSeite[] = [];
   for (const [i, ungeputzt] of rohe.entries()) {
     const weiss = blatt?.seite === i ? blatt.weiss : undefined;
+    // Der Finger liegt auf dem Buchblock: gesucht wird, solange er zu sehen
+    // ist, weggenommen erst danach, denn an seinem Ansatz am Bildrand wird er erkannt.
+    const block = z.doppelseite && !weiss ? buchblockFinden(ungeputzt, i === 0 ? "links" : "rechts") : null;
     if (mitFinger) fingerEntfernen(ungeputzt, weiss);
-    const { bild: seite, befund } = seiteAufbereiten(ungeputzt, { farbig: z.farbig, farbigesBlatt: weiss });
+    const geputzt = block ? buchblockEntfernen(ungeputzt, block) : ungeputzt;
+    const { bild: seite, befund } = seiteAufbereiten(geputzt, { farbig: z.farbig, farbigesBlatt: weiss });
     // Einband: nicht aufhellen, nur den Kontrast strecken (farbig).
     if (befund.dunkel) kontrastStrecken(seite);
     const l = leinwand(seite.breite, seite.hoehe);
