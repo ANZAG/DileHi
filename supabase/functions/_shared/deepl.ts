@@ -72,6 +72,19 @@ function fehlermeldung(status: number): string {
 }
 
 /**
+ * Setzt Platzhalter wie `{{mitglieder}}` wieder ein, deren Namen DeepL mitübersetzt hat.
+ *
+ * Nur unbekannte Namen werden getauscht, der Reihe nach gegen die fehlenden:
+ * Was DeepL richtig stehen liess, bleibt auch bei anderer Wortfolge richtig.
+ */
+export function platzhalterRetten(deutsch: string, uebersetzt: string): string {
+  const muster = /\{\{[^{}]*\}\}/g;
+  const gemeint: string[] = deutsch.match(muster) ?? [];
+  const fehlend = gemeint.filter((p) => !uebersetzt.includes(p));
+  return uebersetzt.replace(muster, (p) => (gemeint.includes(p) ? p : fehlend.shift() ?? p));
+}
+
+/**
  * Übersetzt die Texte aus dem Deutschen und gibt sie nach Schlüssel zurück.
  *
  * Auszeichnung bleibt stehen (`tag_handling: html`); übersetzt wird nur, was
@@ -110,7 +123,7 @@ export async function uebersetzen(
     }
     anfrage.forEach((t, i) => {
       const text = zeilen[i]?.text;
-      if (typeof text === "string" && text.trim() !== "") ergebnis[t.schluessel] = text;
+      if (typeof text === "string" && text.trim() !== "") ergebnis[t.schluessel] = platzhalterRetten(t.text, text);
     });
   }
   return ergebnis;

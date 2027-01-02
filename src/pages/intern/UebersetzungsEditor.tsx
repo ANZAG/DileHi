@@ -22,7 +22,7 @@ import { SPRACHNAMEN, ZUSATZSPRACHEN, sprachPfad, type Zusatzsprache } from "@/l
 import { pfadVon } from "@/lib/auffindbarkeit.mjs";
 import "@puckeditor/core/puck.css";
 import { NichtDa } from "@/components/NichtDa";
-import { istAbgelegt, ohneVorsilbe } from "@/lib/websiteUmstieg";
+import { istAbgelegt } from "@/lib/websiteUmstieg";
 import { AufbauGeber, type Block } from "@/neu/website/aufbau";
 import { bautMitNeuen } from "@/neu/website/namen";
 
@@ -196,7 +196,7 @@ export default function UebersetzungsEditor() {
             dictionary={WOERTERBUCH}
             permissions={rechteFuer(darfLayout)}
             headerTitle={`${titel} (${sprache.toUpperCase()})`}
-            headerPath={sprachPfad(pfadVon(ohneVorsilbe(page.slug)), sprache)}
+            headerPath={sprachPfad(pfadVon(page.slug), sprache)}
             onChange={setStand}
             onPublish={(daten) => sichern.mutate({ daten, geprueft: false })}
             renderHeaderActions={({ state }) => (
@@ -235,9 +235,9 @@ export default function UebersetzungsEditor() {
                   <CheckCheck size={15} className="mr-1" /> Sichern und als geprüft vermerken
                 </Button>
 
-                {fassung && (
+                {fassung && !istAbgelegt(page.slug) && (
                   <Button variant="ghost" size="sm" asChild>
-                    <a href={sprachPfad(pfadVon(ohneVorsilbe(page.slug)), sprache)} target="_blank" rel="noreferrer">
+                    <a href={sprachPfad(pfadVon(page.slug), sprache)} target="_blank" rel="noreferrer">
                       <Eye size={15} className="mr-1" /> Ansehen
                     </a>
                   </Button>
