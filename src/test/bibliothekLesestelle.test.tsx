@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { createMemoryRouter, Link, Outlet, RouterProvider } from "react-router-dom";
+import { Link, MemoryRouter, Route, Routes, useLocation, useNavigate, type NavigateFunction } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ScrollToTop from "@/components/ScrollToTop";
 import { ZurLesestelle } from "@/components/bibliothek/ZurLesestelle";
@@ -14,20 +14,27 @@ const Nachschlagen = () => {
 };
 const Buch = () => <section id="kapitel-3"><p>Text</p><details><summary>Karten</summary></details><Link to={`${B}/karte/ABC-1`}>Karte</Link><Link to={`${B}/thema/ABC-t`}>Thema</Link></section>;
 
-const oeffne = (start: string) => {
-  const router = createMemoryRouter([{
-    element: <><ScrollToTop /><main><Outlet /></main></>,
-    children: [
-      { path: B, element: <Link to={`${B}/karte/ABC-1`}>Karte</Link> },
-      { path: `${B}/:band`, element: <Buch /> },
-      { path: `${B}/:art/:id`, element: <Nachschlagen /> },
-    ],
-  }], { initialEntries: [start] });
-  // Der Speicherverlauf des Tests schreibt nicht in den des Browsers.
-  router.subscribe((s) => window.history.replaceState({ key: s.location.key }, ""));
-  render(<RouterProvider router={router} />);
-  return router;
+const jetzt = { pathname: "", gehe: (() => {}) as NavigateFunction };
+/** Gibt dem Test den Verlauf in die Hand. Der des Speichers schreibt nicht in den des Browsers. */
+const Verlauf = () => {
+  const { key, pathname } = useLocation();
+  window.history.replaceState({ key }, "");
+  Object.assign(jetzt, { pathname, gehe: useNavigate() });
+  return null;
 };
+const oeffne = (start: string) => render(
+  <MemoryRouter initialEntries={[start]}>
+    <Verlauf />
+    <ScrollToTop />
+    <main>
+      <Routes>
+        <Route path={B} element={<Link to={`${B}/karte/ABC-1`}>Karte</Link>} />
+        <Route path={`${B}/:band`} element={<Buch />} />
+        <Route path={`${B}/:art/:id`} element={<Nachschlagen />} />
+      </Routes>
+    </main>
+  </MemoryRouter>,
+);
 const klick = (name: string) => act(async () => { fireEvent.click(screen.getByRole("link", { name })); });
 const rollen = (y: number) => { Object.defineProperty(window, "scrollY", { value: y, configurable: true }); };
 const ZURUECK = "Zurück zur Lesestelle";
@@ -44,36 +51,36 @@ describe("Lesestelle", () => {
   });
 
   it("bringt „Zurück“ im Browser an die Stelle und klappt Aufgeklapptes wieder auf", async () => {
-    const router = oeffne(`${B}/ABC`);
+    oeffne(`${B}/ABC`);
     rollen(4200);
     document.querySelector("details")!.open = true;
     await klick("Karte");
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: "instant" });
-    await act(async () => { await router.navigate(-1); });
+    await act(async () => { await jetzt.gehe(-1); });
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 4200, behavior: "instant" });
     expect(document.querySelector("details")!.open).toBe(true);
   });
 
   it("führt auch nach mehreren Karten und Quellen an dieselbe Stelle", async () => {
-    const router = oeffne(`${B}/ABC`);
+    oeffne(`${B}/ABC`);
     rollen(900);
     await klick("Karte");
     rollen(0);
     await klick("Quelle");
     await klick("Karte 2");
     await klick(ZURUECK);
-    expect(router.state.location.pathname).toBe(`${B}/ABC`);
+    expect(jetzt.pathname).toBe(`${B}/ABC`);
     expect(scrollTo).toHaveBeenLastCalledWith({ top: 900, behavior: "instant" });
   });
 
   it("geht von der Karte erst zur Themenseite und von dort ins Buch", async () => {
-    const router = oeffne(`${B}/ABC`);
+    oeffne(`${B}/ABC`);
     await klick("Thema");
     await klick("Karte 2");
     await klick(ZURUECK);
-    expect(router.state.location.pathname).toBe(`${B}/thema/ABC-t`);
+    expect(jetzt.pathname).toBe(`${B}/thema/ABC-t`);
     await klick(ZURUECK);
-    expect(router.state.location.pathname).toBe(`${B}/ABC`);
+    expect(jetzt.pathname).toBe(`${B}/ABC`);
   });
 
   it("bietet den Rückweg nicht an, wenn man nicht aus dem Buch kommt", async () => {
