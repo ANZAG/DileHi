@@ -4,7 +4,7 @@ import { RotateCw } from "lucide-react";
 import { BildAnsicht, Text } from "@/components/bibliothek/Bausteine";
 import { useBildAdresse, useModelldatei } from "@/hooks/useBibliothek";
 import {
-  URTEIL, anfangsformen, formenFuer, getrageneStuecke, urteilFuer, type Ausfuehrung, type Figurdaten, type Figurstueck, type Figurwahl,
+  URTEIL, anfangsformen, formenFuer, getrageneStuecke, schalterFuer, urteilFuer, type Ausfuehrung, type Figurdaten, type Figurstueck, type Figurwahl,
 } from "@/lib/bibliothekKapitel";
 import type { Figuransicht, Figurszene } from "@/lib/figurszene";
 import { gleitend, useNaehe } from "@/neu/hooks/useNaehe";
@@ -206,7 +206,7 @@ function Platz({ platz, anlass, gewaehlt, nummern, schalter, waehle, schalte }: 
       <div className="urteil" data-urteil={urteil(jetzt)}>
         <Text inhalt={`**${URTEIL[urteil(jetzt)]}.** ${jetzt.auch ? `Auch „${jetzt.auch}“ genannt. ` : ""}${urteilFuer(jetzt, anlass)?.text ?? ""}`} lesetext nummern={nummern} />
       </div>
-      {jetzt.schalter?.map((s) => (
+      {schalterFuer(jetzt, anlass).map((s) => (
         <div key={s.id} className="schalter" role="group" aria-label={s.name}>
           <span>{s.name}</span>
           <button type="button" aria-pressed={schalter[s.id]} onClick={() => schalte(s.id, true)}>{s.an}</button>

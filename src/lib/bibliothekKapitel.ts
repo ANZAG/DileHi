@@ -65,6 +65,16 @@ export interface Figurstueck {
   links?: { text: string; ziel: string }[];
 }
 
+/** Eine Kleinigkeit an einer Ausführung, die man an- und ausschalten kann. */
+export interface Schalter {
+  id: string;
+  name: string;
+  an: string;
+  aus: string;
+  /** Nur bei diesen Anlässen wählbar; sonst legt eine Regel fest, was gilt. */
+  bei?: string[];
+}
+
 /** Eine Ausführung, die statt der ersten am Platz sitzen kann. */
 export interface Ausfuehrung {
   form: string;
@@ -72,7 +82,7 @@ export interface Ausfuehrung {
   auch?: string;
   /** Je Anlass das Urteil; `*` gilt für alle übrigen. */
   urteil: Record<string, { urteil: Urteil; text: string }>;
-  schalter?: { id: string; name: string; an: string; aus: string }[];
+  schalter?: Schalter[];
   mehr?: string;
   /** Auf dem Schild des Stücks, solange diese Ausführung gewählt ist. */
   schild?: string;
@@ -506,6 +516,10 @@ export const getrageneStuecke = (figur: Figurdaten, zustand: Figurzustand): stri
 
 /** Das Urteil über eine Ausführung zu einem Anlass. */
 export const urteilFuer = (art: Ausfuehrung, anlass: string) => art.urteil[anlass] ?? art.urteil["*"];
+
+/** Die Schalter, die eine Ausführung zu einem Anlass anbietet. */
+export const schalterFuer = (art: Ausfuehrung, anlass: string): Schalter[] =>
+  (art.schalter ?? []).filter((s) => !s.bei || s.bei.includes(anlass));
 
 /** Die Bilder und das Modell, die ein Kapitel nennt: Pfade im Ordner `bilder/`, dazu Kennungen von Tafeln. */
 export function genannteBilder(bloecke: Kapitelblock[], data: Kapiteltext["data"]): { pfade: string[]; tafeln: string[] } {
