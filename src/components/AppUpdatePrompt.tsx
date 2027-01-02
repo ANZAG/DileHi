@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useArbeitLaeuft } from "@/lib/nichtStoeren";
 
 /**
  * Meldet eine neue Fassung und lädt sie auf Zuruf.
@@ -12,6 +13,7 @@ import { Button } from "@/components/ui/button";
  */
 export default function AppUpdatePrompt() {
   const [waiting, setWaiting] = useState<ServiceWorker | null>(null);
+  const arbeitLaeuft = useArbeitLaeuft();
 
   useEffect(() => {
     if (!("serviceWorker" in navigator) || import.meta.env.DEV) return;
@@ -64,7 +66,8 @@ export default function AppUpdatePrompt() {
     };
   }, []);
 
-  if (!waiting) return null;
+  // Während einer langen Arbeit wartet die Meldung: „Jetzt laden“ bräche sie ab.
+  if (!waiting || arbeitLaeuft) return null;
 
   return (
     <div className="fixed bottom-4 inset-x-4 sm:left-auto sm:right-4 sm:w-80 z-50 rounded-lg border bg-card shadow-lg p-4">

@@ -1742,8 +1742,7 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 .scannen :is(.termin-felder,.scanangaben,.kameraeinstellungen) :is(input,select):focus-visible{outline:2px solid #121212;outline-offset:0}
 .scanziel>.knopf{margin-top:28px}
 .scankarte{margin-bottom:22px;padding:22px;border-radius:24px;background:var(--sand);font-size:17px;line-height:1.45}.scankarte.jetzt{background:#fff3d1}
-.scankarte .jebild{display:grid;justify-items:center;gap:10px;padding:20px 12px;border-radius:20px;background:#fff;font-weight:600}.scankarte .jebild:hover{background:#ffc124}
-.scanhinweis{margin-top:8px!important;font-size:15px;line-height:1.45;color:var(--leise)}
+.jebild{display:grid;justify-items:center;gap:10px;padding:20px 12px;border-radius:20px;background:#fff;font-weight:600}.jebild:hover{background:#ffc124}[role=dialog] .jebild:not(:hover){background:var(--sand)}
 .scanseite{min-height:44px;padding:0 16px;border-radius:99px;background:#fff3d1;font-size:16px;font-weight:600}.scanseite:hover{background:#ffc124}
 .scanangaben .schriftwahl>span{display:block;margin-bottom:6px;font-size:16px}.scanwege .schriftwahl{display:flex;align-items:center;gap:12px;margin-left:auto}
 .scannen .knopf{gap:10px;cursor:pointer}.scannen .knopf:focus-within{outline:2px solid #121212;outline-offset:2px}.scannen .knopf.breit{width:100%;min-height:58px}
@@ -1765,6 +1764,8 @@ body:has(.verw) .ordnerwahl .ordnername{display:flex;gap:8px;padding:6px 0}.ordn
 .kameraeinstellungen{border-top:1px solid var(--linie)}.kameraeinstellungen .schalterzeile,.scanwege .schalterzeile{border-bottom:1px solid var(--linie);padding:6px 0}.kameraeinstellungen .schalterzeile small{display:block;font-size:15px;color:var(--leise)}.kameraeinstellungen select{width:auto!important}.kameraeinstellungen .leise{padding-top:12px}
 .scanwege{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:22px;border-top:1px solid var(--linie)}
 .scanwege p:not(.scanmeldung){flex:1 1 100%;margin:0;font-size:15px;line-height:1.45;color:var(--leise)}.scanwege p button{margin-left:8px;text-decoration:underline;color:var(--ink)}
+.scanwege p.dringend{font-size:16px;font-weight:500;color:#8c1d16}.scanwege p.dringend button{color:inherit}
+.ladeleiste{border:0;border-radius:24px;font-size:17px;line-height:1.4;box-shadow:0 6px 32px rgba(20,16,8,.2)}.ladeleiste p:last-child{font-size:15px}
 .scanwege .schalterzeile{flex-basis:100%;min-height:48px;border:0;padding:0;font-size:16px;justify-content:flex-start;gap:14px}.scanwege .schalterzeile [role=switch]{order:-1}
 .scanseiten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:22px 18px}.scanseiten .paar{grid-column:span 2}
 .scanseiten .bg-muted{border-radius:16px;box-shadow:0 0 0 1px #e2e0da}.scanseiten .neu .bg-muted{box-shadow:0 0 0 3px #ffc124}

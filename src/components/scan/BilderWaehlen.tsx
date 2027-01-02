@@ -11,8 +11,10 @@ interface Props {
 /** So lange war die Auswahl mindestens offen, wenn sie am Vorbereiten gescheitert ist; vorher hat jemand abgebrochen. */
 const VORBEREITET_MS = 20_000;
 
+const NACH_DEM_HAKEN = "Bei vielen Bildern dauert es nach dem blauen Haken einige Minuten, bis sich die Auswahl schließt. Tippe nur einmal und lass das Handy so lange an. Du kannst auch in mehreren Runden auswählen, die Bilder kommen von selbst an die richtige Stelle.";
+
 /**
- * Der Knopf „Bilder übernehmen“.
+ * Der Knopf „Bilder übernehmen“ mit seinem Hinweis.
  *
  * iPhone und iPad bereiten nach dem Haken erst alle Bilder vor und zeigen
  * dabei nichts an; scheitert eines, kommt gar keines an. Die Seite erfährt
@@ -24,6 +26,7 @@ export function BilderWaehlen({ onBilder, disabled }: Props) {
   const geoeffnet = useRef(0);
   const [iphone] = useState(amIphone);
   const [nichtsDa, setNichtsDa] = useState(false);
+  const [mehr, setMehr] = useState(false);
 
   // React reicht `cancel` bei Eingabefeldern nicht weiter.
   useEffect(() => {
@@ -50,8 +53,16 @@ export function BilderWaehlen({ onBilder, disabled }: Props) {
         />
       </label>
       {iphone && (
-        <p className="basis-full order-last text-xs text-muted-foreground">
-          Bei vielen Bildern dauert es nach dem blauen Haken einige Minuten, bis sich die Auswahl schliesst. Tippe nur einmal und lass das Handy so lange an. Du kannst auch in mehreren Runden auswählen, die Bilder kommen von selbst an die richtige Stelle.
+        <p className={kleid("basis-full text-sm font-medium text-zustand-fehler", "dringend")}>
+          {mehr ? NACH_DEM_HAKEN : "Nach dem blauen Haken: nur einmal tippen, warten und das Handy anlassen."}
+          <button type="button" aria-expanded={mehr} onClick={() => setMehr(!mehr)} className="ml-2 -my-2.5 py-2.5 underline underline-offset-4">
+            {mehr ? "Weniger" : "Mehr lesen"}
+          </button>
+        </p>
+      )}
+      {(!iphone || mehr) && (
+        <p className={`basis-full text-xs text-muted-foreground ${iphone ? "" : "order-last"}`}>
+          „Bilder übernehmen“ nimmt ein ganzes Buch auf, etwa Fotos aus der Kamera-App oder Seiten aus der Software eines Buchscanners.
         </p>
       )}
       {nichtsDa && (
