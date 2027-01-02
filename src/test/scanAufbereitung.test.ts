@@ -94,6 +94,18 @@ describe("Aufbereitung", () => {
     expect(b.leer).toBe(false);
   });
 
+  it("dreht eine leere Seite nicht nach einer einzelnen schrägen Kante am Rand", () => {
+    const leer = textseite(600, 800);
+    for (let i = 0; i < leer.daten.length; i += 4) { leer.daten[i] = 215; leer.daten[i + 1] = 210; leer.daten[i + 2] = 195; }
+    for (let y = 0; y < 800; y++) {
+      const x = Math.round(20 + y * 0.06);
+      for (const dx of [0, 1]) leer.daten.fill(60, (y * 600 + x + dx) * 4, (y * 600 + x + dx) * 4 + 3);
+    }
+    const { befund } = seiteAufbereiten(leer, { farbig: false });
+    expect(befund.schraeg).toBe(0);
+    expect(befund.leer).toBe(true);
+  });
+
   it("hält eine dunkle Tafel auf Papier nicht für einen Einband", () => {
     const tafel = (rand: number) => {
       const breite = 600, hoehe = 800, daten = new Uint8ClampedArray(breite * hoehe * 4);

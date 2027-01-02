@@ -1830,9 +1830,11 @@ function abbildungenEinsetzen(ziel: Pixel, foto: Pixel, rechtecke: Rechteck[]): 
 export const LEER_TINTE = 0.004;
 /** Ab dieser Zeilenstärke ist es eine Textseite (Karten < 1, Text > 4). */
 export const TEXTSEITE_ZEILEN = 2;
+/** So scharf ist das Profil nur an einer einzelnen Linie, nie an Schrift. */
+const KEINE_ZEILEN = 100;
 
 /** So viel der gedrehten Seite steht mindestens in Zeilen, damit sie gedreht bleibt … */
-const QUER_ZEILEN = 0.6;
+const QUER_ZEILEN = 0.7;
 /** … und so viel mehr als auf der ungedrehten. */
 const QUER_VORSPRUNG = 0.1;
 
@@ -1843,7 +1845,7 @@ const QUER_VORSPRUNG = 0.1;
  * gleichem Abstand wieder, solche Linien nicht.
  *
  * Gemessen: quer gedruckter Text gedreht 0,76–1, ungedreht 0,05–0,73;
- * Zeichnungen und Tabellen gedreht 0,03–0,54, meist weniger als ungedreht.
+ * Zeichnungen und Tabellen gedreht 0,03–0,63, meist weniger als ungedreht.
  */
 function stehtQuer(probe: Pixel, gedreht: Pixel): boolean {
   const { anteil, felder } = zeilenAnteil(gedreht);
@@ -1883,6 +1885,8 @@ export function seiteAufbereiten(eingang: Pixel, o: AufbereitenOptionen): { bild
   if (lage.quer && !querText) lage = { ...lage, quer: false, schraeg: 0 };
   // Ein Bild ohne weissen Rand hat keine Zeilen, die seine Lage verraten.
   if (o.farbigesBlatt) lage = { ...lage, quer: false, schraeg: 0 };
+  // Auf einer leeren Seite misst `textLage` nur den Schatten am Rand.
+  if (lage.tinte < LEER_TINTE && (lage.zeilen < TEXTSEITE_ZEILEN || lage.zeilen > KEINE_ZEILEN)) lage = { ...lage, schraeg: 0 };
   let fertig = probe;
   if (gedreht && querText && !o.farbigesBlatt) {
     bild = vierteldrehen(bild);
