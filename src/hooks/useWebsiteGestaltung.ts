@@ -1,5 +1,6 @@
 import { useAuth } from "@/hooks/useAuth";
 import { useBranding } from "@/hooks/useBranding";
+import { RECHTE_VORSCHAU } from "@/lib/websiteUmstieg";
 import { VORSCHAU_GEWUENSCHT } from "@/lib/websiteVorschau";
 
 /**
@@ -11,7 +12,7 @@ import { VORSCHAU_GEWUENSCHT } from "@/lib/websiteVorschau";
 export function useWebsiteGestaltung(): { neu: boolean; vorschau: boolean } {
   const online = useBranding().website_design === "neu";
   const { hasPermission } = useAuth();
-  const darf = hasPermission("site.content_edit") || hasPermission("site.layout_edit");
+  const darf = RECHTE_VORSCHAU.some(hasPermission);
   const vorschau = VORSCHAU_GEWUENSCHT && darf && !online;
   return { neu: online || vorschau, vorschau };
 }

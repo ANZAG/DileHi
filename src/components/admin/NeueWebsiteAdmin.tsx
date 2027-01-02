@@ -28,6 +28,7 @@ export default function NeueWebsiteAdmin() {
   const online = useBranding().website_design === "neu";
   const [fragen, setFragen] = useState(false);
   const darfUmschalten = hasPermission("site.layout_edit");
+  const darfBearbeiten = darfUmschalten || hasPermission("site.content_edit");
 
   const { data: abgelegt = [], isLoading } = useQuery({ queryKey: websiteSchluessel.abgelegteSeiten(), queryFn: ladeAbgelegteSeiten });
   const { data: geltend = [] } = useQuery({ queryKey: websiteSchluessel.seiten(), queryFn: ladeSeiten });
@@ -82,7 +83,7 @@ export default function NeueWebsiteAdmin() {
         <p className="max-w-prose">
           {online
             ? "Die neue Website ist für alle online. Die bisherige liegt unverändert bereit, falls du zurück möchtest."
-            : "Besucher sehen noch die bisherige Website. Die neue ist fertig vorbereitet; mit der Vorschau siehst nur du sie, auf diesem Gerät und bis du sie beendest."}
+            : "Besucher sehen noch die bisherige Website. Die neue ist fertig vorbereitet. Die Vorschau zeigt sie dir auf diesem Gerät, bis du sie beendest."}
         </p>
         <div className="flex flex-wrap gap-2">
           {!online && (
@@ -90,7 +91,7 @@ export default function NeueWebsiteAdmin() {
               <Eye size={16} className="mr-1.5" /> Vorschau ansehen
             </Button>
           )}
-          {zuUebersetzen.length > 0 && (
+          {darfBearbeiten && zuUebersetzen.length > 0 && (
             <Button variant="outline" disabled={uebersetzen.isPending} onClick={() => uebersetzen.mutate()}>
               <Languages size={16} className="mr-1.5" /> {uebersetzen.isPending ? "Übersetzt …" : "Übersetzungen nachziehen"}
             </Button>
@@ -137,13 +138,15 @@ export default function NeueWebsiteAdmin() {
                     /{ohneVorsilbe(s.slug).replace(/^startseite$/, "")}
                     {offen > 0 && ` · ${offen === 1 ? "1 Text" : `${offen} Texte`} noch ungelesen`}
                   </span>
-                  <SprachfassungenZeile seitenId={s.id} staende={staende} />
+                  {darfBearbeiten && <SprachfassungenZeile seitenId={s.id} staende={staende} />}
                 </span>
-                <Button variant="outline" size="sm" asChild>
-                  <Link to={`/intern/seiten/${s.id}`} aria-label={`„${s.title}“ bearbeiten`}>
-                    <Pencil size={14} className="mr-1" /> <span>Bearbeiten</span>
-                  </Link>
-                </Button>
+                {darfBearbeiten && (
+                  <Button variant="outline" size="sm" asChild>
+                    <Link to={`/intern/seiten/${s.id}`} aria-label={`„${s.title}“ bearbeiten`}>
+                      <Pencil size={14} className="mr-1" /> <span>Bearbeiten</span>
+                    </Link>
+                  </Button>
+                )}
               </li>
             );
           })}

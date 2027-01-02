@@ -7,6 +7,9 @@
 export const VORSILBE_NEU = "neu/";
 export const VORSILBE_BISHER = "bisher/";
 
+/** Eines dieser Rechte genügt, um die neue Website zu sehen, bevor sie online ist. */
+export const RECHTE_VORSCHAU = ["site.preview", "site.content_edit", "site.layout_edit"];
+
 /** Unter welcher Adresse die vorbereitete Seite zu einer öffentlichen liegt. */
 export const vorbereitet = (slug: string) => `${VORSILBE_NEU}${slug}`;
 

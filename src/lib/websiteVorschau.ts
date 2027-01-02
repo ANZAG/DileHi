@@ -6,7 +6,7 @@ const SCHLUESSEL = "website-vorschau";
  * Ob dieses Gerät die neue Website zeigen soll, bevor sie für Besucher gilt.
  *
  * Nur ein Wunsch: Die Seiten dazu gibt die Datenbank allein an Personen
- * heraus, die Seiten bearbeiten dürfen. Steht beim Laden fest, damit nie Teile
+ * heraus, die eines der `RECHTE_VORSCHAU` haben. Steht beim Laden fest, damit nie Teile
  * beider Fassungen nebeneinander erscheinen.
  */
 export const VORSCHAU_GEWUENSCHT = merker.lies(SCHLUESSEL) === "1";
