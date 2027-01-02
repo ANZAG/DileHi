@@ -7,6 +7,7 @@ import SeitenRenderer, { type SeitenDaten } from "@/components/sitebuilder/Seite
 import type { SitePage } from "@/daten/seiten";
 import { ladeSeiteInSprache, sprachSchluessel, type SeiteInSprache } from "@/daten/sprachen";
 import { useBranding } from "@/hooks/useBranding";
+import { useWebsiteGestaltung } from "@/hooks/useWebsiteGestaltung";
 import { useRahmentexte, useSprache } from "@/hooks/useSprache";
 import { useSiteImages } from "@/hooks/useSiteImage";
 import { pfadVon, seitenBeschreibung, seitenTitel, strukturierteDaten, titelbild } from "@/lib/auffindbarkeit.mjs";
@@ -50,14 +51,16 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
   // ohne das Kürzel, unter * mit allem.
   const slug = fest ?? pfadOhneSprache(`/${pfad ?? ""}`).replace(/^\/+|\/+$/g, "");
 
+  const { vorschau } = useWebsiteGestaltung();
+
   const { data, isLoading } = useQuery({
-    queryKey: sprachSchluessel.seite(slug, sprache),
-    queryFn: () => ladeSeiteInSprache(slug, sprache),
+    queryKey: sprachSchluessel.seite(slug, sprache, vorschau),
+    queryFn: () => ladeSeiteInSprache(slug, sprache, vorschau),
     enabled: slug !== "",
     // Im fertigen HTML einer Seite steht sie selbst schon (scripts/vorabzug.mjs).
     // Damit zeigt die Anwendung sie sofort, statt erst die Datenbank zu
     // fragen; die Abfrage läuft im Hintergrund trotzdem (Zeitpunkt 0).
-    initialData: () => ausVorabzug(slug, sprache),
+    initialData: () => (vorschau ? undefined : ausVorabzug(slug, sprache)),
     initialDataUpdatedAt: 0,
   });
 
@@ -116,7 +119,8 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
         sprachen={data?.sprachen}
       />
 
-      {!page.is_published && (
+      {/* Die Vorschau der neuen Website kündigt sich schon im Rahmen an. */}
+      {!page.is_published && !vorschau && (
         <div className="bg-amber-500 text-amber-950 text-center py-2 px-4 text-sm font-semibold">
           Vorschau: Diese Seite ist noch nicht veröffentlicht.
         </div>
@@ -128,7 +132,7 @@ export default function SeiteAnzeigen({ slug: fest }: { slug?: string } = {}) {
         </p>
       )}
 
-      <SeitenRenderer daten={inhalt as unknown as SeitenDaten} />
+      <SeitenRenderer daten={inhalt as unknown as SeitenDaten} mitMarken={vorschau} />
     </>
   );
 }

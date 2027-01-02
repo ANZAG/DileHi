@@ -1,31 +1,18 @@
+import type { Eintrag, Form, Skizze } from "./skizze";
+import { NEUER_KATALOG } from "@/neu/website/editor";
+
 /*
  * Zu jedem Baustein ein Satz, wofür er gut ist, und eine Skizze für die
  * Bausteinleiste. Skizze statt Abbildung, weil sie auch bei anderen Farben
  * und Bildern eines Vereins stimmt.
- *
- * Die Skizze ist eine Liste von Formen auf einer Fläche von 120 × 72:
- * `[art, x, y, breite, höhe]`.
  */
-
-export type Form =
-  | "bild"     // ein Foto
-  | "farbe"    // Fläche in der Vereinsfarbe
-  | "flaeche"  // gedämpfte Fläche
-  | "karte"    // helle Karte mit Rand
-  | "titel"    // grosse Schrift
-  | "text"     // Textzeilen, so viele wie hineinpassen
-  | "wort"     // Schlagwort in der Vereinsfarbe
-  | "linie"    // feine Linie
-  | "knopf";   // Knopf
-
-export type Skizze = [Form, number, number, number, number][];
-
-export type Eintrag = { kurz: string; skizze: Skizze };
 
 /** Drei gleiche Spalten, je mit Bild, Name und Zeile – für Raster. */
 const drei = (mit: (x: number) => Skizze): Skizze => [0, 40, 80].flatMap((x) => mit(x));
 
 export const BAUSTEIN_KATALOG: Record<string, Eintrag> = {
+  ...NEUER_KATALOG,
+
   // Seitenanfang
   Seitenkopf: {
     kurz: "Der Titel der Seite, mit Schlagwort darüber – wahlweise auf einem farbigen Band.",

@@ -1,40 +1,19 @@
-import { useEffect, useRef, useState } from "react";
+import { Suspense } from "react";
 import { EINBLENDEN_KARTE, EINBLENDEN_SEITE } from "@/lib/einblenden";
-import { ladeAktuellenBeitragssatz } from "@/daten/mitglieder";
-import { invokeFunction } from "@/lib/functionError";
-import { Loader2, ChevronRight, FileText } from "lucide-react";
+import { Loader2, ChevronRight } from "lucide-react";
 import { Haken } from "@/components/ui/haken";
 import { Button } from "@/components/ui/button";
 import { Gruppentitel } from "@/components/ui/label";
 import { Link } from "react-router-dom";
 import SEO from "@/components/SEO";
-import { useBranding } from "@/hooks/useBranding";
-import { useAntragstexte, fuelleText } from "@/hooks/useAntragstexte";
-import { useBeitragsmodell } from "@/hooks/useBeitragsmodell";
-import { useAntragsfelder, type Antragsfeld } from "@/hooks/useAntragsfelder";
-import FormFieldRenderer, { type Feldzweck } from "@/components/event-forms/FormFieldRenderer";
-import { fehlermeldung } from "@/lib/fehlermeldung";
-import { betragDe, euro } from "@/lib/geld";
-import { beitragsTextSchluessel } from "@/lib/beitragsstufen";
+import { MitSatzungslink } from "@/components/MitSatzungslink";
+import FormFieldRenderer from "@/components/event-forms/FormFieldRenderer";
+import { useMitgliedsantrag, ZWECK, type Mitgliedsantrag } from "@/hooks/useMitgliedsantrag";
+import { useWebsiteGestaltung } from "@/hooks/useWebsiteGestaltung";
+import { euro } from "@/lib/geld";
+import { lazyPage } from "@/lib/nachladen";
 
-/**
- * Was der Browser in ein Kernfeld selbst eintragen darf. Wer sein Adressbuch
- * im Browser hat, füllt den Antrag so mit einem Tipp; auf dem Handy erscheint
- * bei E-Mail und Telefon die passende Tastatur.
- */
-const ZWECK: Record<string, Feldzweck> = {
-  first_name: { autoComplete: "given-name" },
-  last_name: { autoComplete: "family-name" },
-  email: { autoComplete: "email", type: "email" },
-  phone: { autoComplete: "tel", type: "tel" },
-  birthdate: { autoComplete: "bday" },
-  street: { autoComplete: "street-address" },
-  zip: { autoComplete: "postal-code", inputMode: "numeric" },
-  city: { autoComplete: "address-level2" },
-};
-
-const SATZUNG_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-statutes-link`;
-const FALLBACK_RATE = 36;
+const NeuerAntrag = lazyPage(() => import("@/neu/website/seiten/MitgliedWerden"));
 
 type RadioOption = { value: string; label: string };
 
@@ -83,34 +62,6 @@ function RadioGroup({
   );
 }
 
-/**
- * Setzt {{satzung}} als Verweis auf die Satzung ein; im gedruckten Antrag
- * steht an derselben Stelle schlicht das Wort.
- */
-function MitSatzungslink({ text, verlinken }: { text: string; verlinken: boolean }) {
-  const marke = "{{satzung}}";
-  const teile = text.split(marke);
-  if (teile.length === 1) return <>{text}</>;
-  // Ohne Verweis bleibt das Wort stehen – der Satz ergibt weiterhin Sinn, und
-  // wer die Satzung sehen will, fragt danach.
-  if (!verlinken) return <>{teile.join("Satzung")}</>;
-  return (
-    <>
-      {teile[0]}
-      <a
-        href={SATZUNG_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="text-primary underline inline-flex items-center gap-1"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <FileText size={12} aria-hidden="true" /> Satzung<span className="sr-only"> (öffnet in neuem Fenster)</span>
-      </a>
-      {teile.slice(1).join(marke)}
-    </>
-  );
-}
-
 /** Eine Zustimmung, ohne die der Antrag nicht abgeht. */
 function Zustimmung({ feld, text, verlinken, gegeben, onWechsel }: {
   /** Name, unter dem die Prüfung das Feld findet und anspringt. */
@@ -137,166 +88,13 @@ function Zustimmung({ feld, text, verlinken, gegeben, onWechsel }: {
   );
 }
 
-const MembershipApplication = () => {
-  const [form, setForm] = useState({
-    salutation: "",
-    first_name: "",
-    last_name: "",
-    email: "",
-    phone: "",
-    birthdate: "",
-    street: "",
-    zip: "",
-    city: "",
-    membership_type: "aktiv",
-    contribution_interval: "jaehrlich",
-    statutes_accepted: false,
-    data_processing_accepted: false,
-  });
-
-  // Honeypot: für Menschen unsichtbar, Bots füllen es gern aus.
-  const [website, setWebsite] = useState("");
-  // Zeitpunkt der Anzeige; der Server erkennt daran zu schnell abgeschickte Bot-Anträge.
-  const renderedAtRef = useRef<number>(Date.now());
-
-  const set = <K extends keyof typeof form>(k: K, v: typeof form[K]) =>
-    setForm((p) => ({ ...p, [k]: v }));
-
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-  const [error, setError] = useState("");
-  // Erst nach dem ersten Versuch zeigen, was fehlt – vorher wäre es eine
-  // Liste von Vorwürfen an ein leeres Formular.
-  const [fehlendeZeigen, setFehlendeZeigen] = useState(false);
-  const [rate, setRate] = useState<number>(FALLBACK_RATE);
-  const { org_name, org_short_name, statutes_link } = useBranding();
-  const texte = useAntragstexte();
-  const { modell, arten } = useBeitragsmodell();
-  const { data: alleFelder = [] } = useAntragsfelder();
-  const felder = alleFelder.filter((f) => f.is_active !== false);
-
-  /** Antworten auf die Zusatzfelder – nach Feld-Kennung abgelegt. */
-  const [extra, setExtra] = useState<Record<string, unknown>>({});
-
-  // Tragende Felder haben ihre eigene Spalte, alles Weitere landet in `extra`.
-  const feldWert = (feld: Antragsfeld) =>
-    feld.column_name ? (form as Record<string, unknown>)[feld.column_name] : extra[feld.id];
-
-  const setzeFeld = (feld: Antragsfeld, wert: unknown) => {
-    if (feld.column_name) setForm((p) => ({ ...p, [feld.column_name!]: wert as string }));
-    else setExtra((p) => ({ ...p, [feld.id]: wert }));
-  };
-
-
-  // „aktiv“ ist die mitgelieferte Vorgabe. Benennt ein Verein seine
-  // Mitgliedsarten um oder schaltet sie ab, zeigt das Formular sonst eine
-  // Auswahl an, in der nichts markiert ist – und schickt einen Schlüssel mit,
-  // den es nicht mehr gibt.
-  useEffect(() => {
-    if (arten.length === 0) return;
-    if (!arten.some((a) => a.key === form.membership_type)) {
-      setForm((p) => ({ ...p, membership_type: arten[0].key }));
-    }
-  }, [arten, form.membership_type]);
-
-  useEffect(() => {
-    // Ohne Antwort bleibt der Satz aus der Vorgabe stehen.
-    ladeAktuellenBeitragssatz()
-      .then((n) => { if (n !== null) setRate(n); })
-      .catch(() => undefined);
-  }, []);
-
-  // Die Textbausteine des Antrags mit den aktuellen Werten. Sie stehen
-  // wortgleich auf dem PDF, das daraus entsteht. Fehlen sie, bleibt der
-  // Abschnitt leer statt kaputt.
-  // Der Betrag richtet sich nach der gewählten Mitgliedsart. Ohne eigenen Satz
-  // gilt der Rückfall aus der Datenbank – derselbe, der auch im PDF steht.
-  const gewaehlteArt = arten.find((a) => a.key === form.membership_type);
-  const betrag = gewaehlteArt?.amount ?? rate;
-  const werte = { verein: org_name, beitrag: betragDe(betrag) };
-  const zeilen = (key: string) =>
-    fuelleText(texte[key]?.body ?? "", werte)
-      .split("\n")
-      .map((z) => z.trim())
-      .filter(Boolean);
-  // Der Satz zum Beitrag haengt am Modell und steht deshalb in einer eigenen
-  // Vorlage: „Derzeit betraegt der jaehrliche Beitragssatz …“ ist falsch, wenn
-  // es gar keinen gibt.
-  const erklaerung = [...zeilen("erklaerung"), ...zeilen(beitragsTextSchluessel(modell))];
-  const zustimmungen = zeilen("zustimmungen");
-  const datenschutz = zeilen("datenschutz").join(" ");
-
-  // Pflichtfelder legt die Verwaltung fest, nicht eine feste Liste hier – sonst
-  // liefen Einstellung und Prüfung auseinander.
-  const fehlt = (feld: Antragsfeld) => {
-    if (!feld.required || feld.type === "section") return false;
-    const wert = feldWert(feld);
-    if (Array.isArray(wert)) return wert.length === 0;
-    if (typeof wert === "boolean") return !wert;
-    return !String(wert ?? "").trim();
-  };
-
-  const isValid =
-    felder.every((f) => !fehlt(f)) &&
-    form.statutes_accepted &&
-    form.data_processing_accepted;
-
-  const fehlende = [
-    ...felder.filter(fehlt).map((f) => ({ schluessel: f.id, label: f.label })),
-    ...(form.statutes_accepted ? [] : [{ schluessel: "satzung", label: "Zustimmung zur Satzung" }]),
-    ...(form.data_processing_accepted ? [] : [{ schluessel: "datenverarbeitung", label: "Einwilligung in die Datenverarbeitung" }]),
-  ];
-
-  const handleSubmit = async () => {
-    if (!isValid) {
-      setFehlendeZeigen(true);
-      const erstes = fehlende[0];
-      if (erstes) {
-        const ziel = document.querySelector<HTMLElement>(
-          `[data-feld="${erstes.schluessel}"] :is(input, textarea, button, [role="combobox"])`,
-        );
-        ziel?.focus();
-        ziel?.scrollIntoView({ block: "center", behavior: "smooth" });
-      }
-      return;
-    }
-    setSubmitting(true);
-    setError("");
-    try {
-      await invokeFunction("submit-application", {
-        body: {
-          website, // honeypot
-          rendered_at: renderedAtRef.current,
-          salutation: form.salutation || null,
-          first_name: form.first_name.trim(),
-          last_name: form.last_name.trim(),
-          email: form.email.trim().toLowerCase(),
-          phone: form.phone.trim() || null,
-          birthdate: form.birthdate || null,
-          street: form.street.trim(),
-          zip: form.zip.trim(),
-          city: form.city.trim(),
-          membership_type: form.membership_type,
-          contribution_interval: form.contribution_interval,
-          statutes_accepted: form.statutes_accepted,
-          data_processing_accepted: form.data_processing_accepted,
-          // Antworten auf die Zusatzfragen, mit Beschriftung – damit sie im
-          // Antrag lesbar sind, auch wenn ein Feld spaeter umbenannt wird.
-          extra: Object.fromEntries(
-            felder
-              .filter((f) => !f.column_name && f.type !== "section")
-              .map((f) => [f.id, { label: f.label, wert: extra[f.id] ?? null }])
-              .filter(([, e]) => (e as { wert: unknown }).wert !== null && (e as { wert: unknown }).wert !== "")
-          ),
-        },
-      });
-      setSubmitted(true);
-    } catch (e) {
-      setError(fehlermeldung(e, "Unbekannter Fehler. Bitte versuche es erneut."));
-    }
-    setSubmitting(false);
-  };
-
+/** Der Mitgliedsantrag in der bisherigen Gestaltung. */
+function BisherigerAntrag({ antrag }: { antrag: Mitgliedsantrag }) {
+  const {
+    form, set, felder, feldWert, setzeFeld, arten, modell, gewaehlteArt, betrag,
+    erklaerung, zustimmungen, datenschutz, statutes_link, website, setWebsite,
+    fehlende, handleSubmit, submitting, submitted, error, org_name, org_short_name,
+  } = antrag;
 
   if (submitted) {
     return (
@@ -506,7 +304,7 @@ const MembershipApplication = () => {
             )}
 
 
-            {fehlendeZeigen && fehlende.length > 0 && (
+            {fehlende.length > 0 && (
               <div role="alert" className="text-sm text-destructive bg-destructive/10 px-4 py-3 rounded-md">
                 <p className="font-medium">Damit der Antrag abgeschickt werden kann, fehlt noch:</p>
                 <ul className="mt-1 list-disc pl-5">
@@ -532,6 +330,13 @@ const MembershipApplication = () => {
       </div>
     </>
   );
-};
+}
 
-export default MembershipApplication;
+/** Mitglied werden: der Antrag in der Gestaltung, die für die Website gilt. */
+export default function MembershipApplication() {
+  const antrag = useMitgliedsantrag();
+  const { neu } = useWebsiteGestaltung();
+  return neu
+    ? <Suspense fallback={<div className="min-h-screen" />}><NeuerAntrag antrag={antrag} /></Suspense>
+    : <BisherigerAntrag antrag={antrag} />;
+}

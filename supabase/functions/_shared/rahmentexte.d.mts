@@ -3,7 +3,7 @@
 
 export type Rahmenart = "menu" | "settings" | "image" | "gallery" | "visitor" | "source";
 
-export const RAHMENFELDER: readonly ["org_tagline", "seo_description", "footer_navigation_label", "footer_legal_label"];
+export const RAHMENFELDER: readonly ["org_tagline", "org_claim", "seo_description", "footer_navigation_label", "footer_legal_label"];
 export const RAHMENARTEN: { art: Rahmenart; titel: string; recht: string | null }[];
 
 export function istLiteraturangabe(text: unknown): boolean;

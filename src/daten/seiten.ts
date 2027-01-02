@@ -1,8 +1,10 @@
 import type { Data } from "@puckeditor/core";
 import { supabase } from "@/integrations/supabase/client";
+import { invokeFunction } from "@/lib/functionError";
 import { alsJson, ausJson } from "@/lib/json";
 import type { Tables } from "@/integrations/supabase/types";
 import { kurzname } from "@/lib/kurzname";
+import { istAbgelegt, VORSILBE_BISHER, VORSILBE_NEU } from "@/lib/websiteUmstieg";
 
 /**
  * Datenzugriff für die Seiten des Baukastens.
@@ -29,6 +31,8 @@ export interface SitePage {
   noindex: boolean;
   is_published: boolean;
   is_system: boolean;
+  /** Zu welcher Fassung der Website die Seite gehört: „bisher“ oder „neu“; leer = zu beiden. */
+  design?: string | null;
   published_at: string | null;
   updated_at: string;
 }
@@ -48,11 +52,17 @@ const alsSeite = (z: Tables<"site_pages">): SitePage => ({
 /** Eine leere Seite – kein null, damit der Editor immer etwas zu zeigen hat. */
 export const LEERE_SEITE: Data = { content: [], root: {} };
 
-export async function ladeSeiten(): Promise<SitePage[]> {
+async function ladeAlleSeiten(): Promise<SitePage[]> {
   const { data, error } = await supabase.from("site_pages").select("*").order("title");
   if (error) throw error;
   return (data ?? []).map(alsSeite);
 }
+
+/** Die Seiten der geltenden Website, samt Entwürfen. */
+export const ladeSeiten = async () => (await ladeAlleSeiten()).filter((s) => !istAbgelegt(s.slug));
+
+/** Die Seiten der Website, die Besucher gerade nicht sehen: der vorbereiteten oder der bisherigen. */
+export const ladeAbgelegteSeiten = async () => (await ladeAlleSeiten()).filter((s) => istAbgelegt(s.slug));
 
 export async function ladeSeiteNachAdresse(slug: string): Promise<SitePage | null> {
   const { data, error } = await supabase.from("site_pages").select("*").eq("slug", slug).maybeSingle();
@@ -95,14 +105,16 @@ export async function sichereEntwurf(id: string, content: Data) {
   if (error) throw error;
 }
 
-export async function veroeffentlicheSeite(id: string, content: Data) {
+/**
+ * Macht einen Stand gültig und löscht den Entwurf.
+ *
+ * @param abgelegt Die Seite gehört zur Website, die Besucher gerade nicht
+ *                 sehen: Der Stand gilt dort, online geht dabei nichts.
+ */
+export async function veroeffentlicheSeite(id: string, content: Data, abgelegt = false) {
   const { error } = await supabase
     .from("site_pages")
-    .update({
-      content,
-      is_published: true,
-      published_at: new Date().toISOString(),
-    })
+    .update({ content, ...(!abgelegt && { is_published: true, published_at: new Date().toISOString() }) })
     .eq("id", id);
   if (error) throw error;
   // Sonst zeigte der Editor beim nächsten Öffnen wieder den überholten Entwurf.
@@ -210,7 +222,22 @@ function uebersetzeFehler(message: string): string {
 
 /** Adresse und Titel aller Seiten, nach Titel – für Verweise aus Knöpfen und Karten. */
 export async function ladeSeitenKurz(): Promise<Pick<Tables<"site_pages">, "slug" | "title">[]> {
-  const { data, error } = await supabase.from("site_pages").select("slug, title").order("title");
+  const { data, error } = await supabase.from("site_pages").select("slug, title")
+    .not("slug", "like", `${VORSILBE_NEU}%`).not("slug", "like", `${VORSILBE_BISHER}%`).order("title");
   if (error) throw error;
   return data ?? [];
+}
+
+/** Die beiden Fassungen der öffentlichen Website. */
+export type Websitefassung = "bisher" | "neu";
+
+/**
+ * Schaltet die öffentliche Website für alle um, samt Adressen der Seiten, und
+ * lässt das fertige HTML für Suchmaschinen neu bauen.
+ */
+export async function schalteWebsiteUm(fassung: Websitefassung): Promise<void> {
+  const { error } = await supabase.rpc("switch_website_design", { _design: fassung });
+  if (error) throw error;
+  // Umgeschaltet ist schon; klappt das Anstossen nicht, baut der nächtliche Lauf.
+  await invokeFunction("website-bauen").catch(() => undefined);
 }

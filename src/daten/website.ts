@@ -30,6 +30,8 @@ export const websiteSchluessel = {
   menueFertig: () => ["website", "menue", "fertig"] as const,
 
   seiten: () => ["website", "seiten"] as const,
+  /** Die Seiten der Website, die gerade nicht gilt. */
+  abgelegteSeiten: () => ["website", "abgelegte-seiten"] as const,
   seite: (seitenId: string | undefined) => ["website", "seite", seitenId] as const,
   /** Frühere Fassungen einer Seite. */
   fassungen: (seitenId: string) => ["website", "fassungen", seitenId] as const,

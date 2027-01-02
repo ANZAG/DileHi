@@ -7,7 +7,7 @@ import {
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
   Menu as MenuIcon, ScrollText, Code2, MessagesSquare, PackageOpen, Compass,
   UserCog2, Inbox, Coins, ShieldCheck, CalendarClock, ShieldQuestion, ClipboardCheck,
-  FolderOpen, HandCoins, Library, Settings, Languages } from "lucide-react";
+  FolderOpen, HandCoins, Library, Settings, Languages, Sparkles } from "lucide-react";
 import { NeuHier, TourKnopf } from "@/components/onboarding/NeuHier";
 import { aufnahmeSchluessel, ladeAntraege } from "@/daten/aufnahme";
 import { useDateiablageVerbindung } from "@/daten/einstellungen";
@@ -45,6 +45,7 @@ const EinwilligungenAdmin = lazyPage(() => import("@/components/admin/Einwilligu
 const ForumCategoriesAdmin = lazyPage(() => import("@/components/admin/ForumCategoriesAdmin"));
 const DokumentkategorienAdmin = lazyPage(() => import("@/components/admin/DokumentkategorienAdmin"));
 const SitePagesAdmin = lazyPage(() => import("@/components/admin/SitePagesAdmin"));
+const NeueWebsiteAdmin = lazyPage(() => import("@/components/admin/NeueWebsiteAdmin"));
 const ErscheinungsbildAdmin = lazyPage(() => import("@/neu/components/admin/ErscheinungsbildAdmin"));
 const VorlagenAdmin = lazyPage(() => import("@/neu/components/admin/VorlagenAdmin"));
 const AufnahmeantragAdmin = lazyPage(() => import("@/neu/components/admin/AufnahmeantragAdmin"));
@@ -67,7 +68,7 @@ const ReiterLaedt = () => (
   </div>
 );
 
-type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "uebersetzungen" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "kasse" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
+type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "neuewebsite" | "uebersetzungen" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "kasse" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
 
 type Gruppenschluessel = "personen" | "website" | "intern" | "verein" | "system" | "technik";
 type Gruppe = { schluessel: Gruppenschluessel; titel: string; icon: LucideIcon; tabs: { id: AdminTab; label: string; desc: string }[] };
@@ -82,7 +83,7 @@ const EIGENE_KARTEN = new Set<AdminTab>(["erscheinungsbild", "beitraege"]);
 /** Wörter, nach denen jemand sucht, die aber weder im Namen noch in der Beschreibung stehen. */
 const SUCHWORTE: Partial<Record<AdminTab, string>> = {
   members: "person einladung austritt eintritt liste adresse telefon passwort", applications: "aufnahme beitritt neu", messages: "nachricht post museum veranstalter",
-  sitepages: "text startseite homepage inhalt", uebersetzungen: "sprache englisch französisch translation", menue: "navigation", gallery: "foto bild", personas: "rolle darstellung", fristen: "termin steuer", einwilligungen: "foto datenschutz",
+  sitepages: "text startseite homepage inhalt", neuewebsite: "umstellen umschalten design vorschau online", uebersetzungen: "sprache englisch französisch translation", menue: "navigation", gallery: "foto bild", personas: "rolle darstellung", fristen: "termin steuer", einwilligungen: "foto datenschutz",
   erscheinungsbild: "wappen schrift gold", vorlagen: "mail text brief", beitraege: "geld konto iban beiträge", kasse: "geld zahlung überweisung beitrag offen", permissions: "rechte darf zugriff", rollen: "amt officiatus", formtemplate: "anmeldung fragen",
   module: "abschalten einschalten bereich", audit: "gelöscht", ablage: "dateien sharepoint", dokumentablagen: "ordner dateien", nachweise: "schein ausbildung", profilfelder: "felder angaben",
 };
@@ -142,6 +143,7 @@ export default function Admin() {
     { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Anfragen von der Website beantworten" , module: "contact"},
     ...(hasPermission("site.content_edit") || hasPermission("site.layout_edit") ? [
       { id: "sitepages" as const, gruppe: "website", label: "Seiten", icon: FileText, desc: "Öffentliche Seiten zusammenstellen" },
+      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Vorschau ansehen, freischalten, zurückschalten" },
     ] : []),
     ...(hasPermission("site.layout_edit") ? [
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
@@ -296,6 +298,7 @@ export default function Admin() {
                 {offen === "applications" && canMembers && <MemberApplicationsAdmin />}
                 {offen === "messages" && <ContactMessages />}
                 {offen === "sitepages" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <SitePagesAdmin />}
+                {offen === "neuewebsite" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <NeueWebsiteAdmin />}
                 {offen === "uebersetzungen" && RAHMENRECHTE.some(hasPermission) && <Uebersetzungen />}
                 {offen === "menue" && hasPermission("site.layout_edit") && <MenueAdmin />}
                 {offen === "kategorien" && (hasPermission("site.content_edit") || hasPermission("gallery.manage")) && <KategorienAdmin />}

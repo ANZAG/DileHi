@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Rueckfrage } from "@/components/ui/rueckfrage";
 import { useAuth } from "@/hooks/useAuth";
+import { useBranding } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { configFuer, rechteFuer } from "@/components/sitebuilder/puckConfig";
 import { WOERTERBUCH } from "@/components/sitebuilder/woerterbuch";
@@ -21,6 +22,9 @@ import { SPRACHNAMEN, ZUSATZSPRACHEN, sprachPfad, type Zusatzsprache } from "@/l
 import { pfadVon } from "@/lib/auffindbarkeit.mjs";
 import "@puckeditor/core/puck.css";
 import { NichtDa } from "@/components/NichtDa";
+import { istAbgelegt, ohneVorsilbe } from "@/lib/websiteUmstieg";
+import { AufbauGeber, type Block } from "@/neu/website/aufbau";
+import { bautMitNeuen } from "@/neu/website/namen";
 
 /** Zurück zur Seitenliste – dort steht der Stand aller Sprachen. */
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
@@ -37,6 +41,7 @@ export default function UebersetzungsEditor() {
   const { hasPermission } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const neueGilt = useBranding().website_design === "neu";
 
   const darfInhalt = hasPermission("site.content_edit");
   const darfLayout = hasPermission("site.layout_edit");
@@ -93,9 +98,9 @@ export default function UebersetzungsEditor() {
         content: daten,
         seo_title: suchtitel.trim() || null,
         seo_description: beschreibung.trim() || null,
-      }, geprueft),
+      }, geprueft, page!),
     onSuccess: (_nichts, { geprueft }) => {
-      toast({ title: geprueft ? "Gesichert und als geprüft vermerkt" : "Gesichert – die Fassung ist online" });
+      toast({ title: geprueft ? "Gesichert und als geprüft vermerkt" : istAbgelegt(page!.slug) ? "Gesichert" : "Gesichert – die Fassung ist online" });
       selbstGesichert.current = true;
       frisch();
     },
@@ -183,73 +188,75 @@ export default function UebersetzungsEditor() {
         )}
       </div>
       <div className="flex-1 min-h-0" lang={sprache}>
-        <Puck
-          key={lauf}
-          config={configFuer(darfLayout)}
-          data={stand}
-          dictionary={WOERTERBUCH}
-          permissions={rechteFuer(darfLayout)}
-          headerTitle={`${titel} (${sprache.toUpperCase()})`}
-          headerPath={sprachPfad(pfadVon(page.slug), sprache)}
-          onChange={setStand}
-          onPublish={(daten) => sichern.mutate({ daten, geprueft: false })}
-          renderHeaderActions={({ state }) => (
-            <div className="flex items-center gap-2">
-              <Button variant="ghost" size="sm" asChild>
-                <Link to={ZURUECK}><ArrowLeft size={15} className="mr-1" /> Zurück</Link>
-              </Button>
-
-              <Button
-                variant="outline" size="sm"
-                disabled={maschine.isPending}
-                aria-expanded={fassung ? rueckfrage === "maschine" : undefined}
-                onClick={() => {
-                  // Die Maschine überschreibt, was da ist – auch Geprüftes.
-                  if (fassung) setRueckfrage(rueckfrage === "maschine" ? null : "maschine");
-                  else maschine.mutate();
-                }}
-              >
-                <Languages size={15} className="mr-1" />
-                {maschine.isPending ? "Übersetzt …" : "Maschinell übersetzen"}
-              </Button>
-
-              <Button
-                variant="outline" size="sm"
-                disabled={sichern.isPending}
-                onClick={() => sichern.mutate({ daten: state.data as Data, geprueft: false })}
-              >
-                <Save size={15} className="mr-1" /> Sichern
-              </Button>
-
-              <Button
-                size="sm"
-                disabled={sichern.isPending}
-                onClick={() => sichern.mutate({ daten: state.data as Data, geprueft: true })}
-              >
-                <CheckCheck size={15} className="mr-1" /> Sichern und als geprüft vermerken
-              </Button>
-
-              {fassung && (
+        <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: false }}>
+          <Puck
+            key={lauf}
+            config={configFuer(darfLayout, bautMitNeuen(page, page.content?.content ?? [], neueGilt))}
+            data={stand}
+            dictionary={WOERTERBUCH}
+            permissions={rechteFuer(darfLayout)}
+            headerTitle={`${titel} (${sprache.toUpperCase()})`}
+            headerPath={sprachPfad(pfadVon(ohneVorsilbe(page.slug)), sprache)}
+            onChange={setStand}
+            onPublish={(daten) => sichern.mutate({ daten, geprueft: false })}
+            renderHeaderActions={({ state }) => (
+              <div className="flex items-center gap-2">
                 <Button variant="ghost" size="sm" asChild>
-                  <a href={sprachPfad(pfadVon(page.slug), sprache)} target="_blank" rel="noreferrer">
-                    <Eye size={15} className="mr-1" /> Ansehen
-                  </a>
+                  <Link to={ZURUECK}><ArrowLeft size={15} className="mr-1" /> Zurück</Link>
                 </Button>
-              )}
 
-              {fassung && (
                 <Button
-                  variant="ghost" size="sm" className="text-muted-foreground"
-                  disabled={entfernen.isPending}
-                  aria-expanded={rueckfrage === "loeschen"}
-                  onClick={() => setRueckfrage(rueckfrage === "loeschen" ? null : "loeschen")}
+                  variant="outline" size="sm"
+                  disabled={maschine.isPending}
+                  aria-expanded={fassung ? rueckfrage === "maschine" : undefined}
+                  onClick={() => {
+                    // Die Maschine überschreibt, was da ist – auch Geprüftes.
+                    if (fassung) setRueckfrage(rueckfrage === "maschine" ? null : "maschine");
+                    else maschine.mutate();
+                  }}
                 >
-                  <Trash2 size={15} className="mr-1" /> Löschen
+                  <Languages size={15} className="mr-1" />
+                  {maschine.isPending ? "Übersetzt …" : "Maschinell übersetzen"}
                 </Button>
-              )}
-            </div>
-          )}
-        />
+
+                <Button
+                  variant="outline" size="sm"
+                  disabled={sichern.isPending}
+                  onClick={() => sichern.mutate({ daten: state.data as Data, geprueft: false })}
+                >
+                  <Save size={15} className="mr-1" /> Sichern
+                </Button>
+
+                <Button
+                  size="sm"
+                  disabled={sichern.isPending}
+                  onClick={() => sichern.mutate({ daten: state.data as Data, geprueft: true })}
+                >
+                  <CheckCheck size={15} className="mr-1" /> Sichern und als geprüft vermerken
+                </Button>
+
+                {fassung && (
+                  <Button variant="ghost" size="sm" asChild>
+                    <a href={sprachPfad(pfadVon(ohneVorsilbe(page.slug)), sprache)} target="_blank" rel="noreferrer">
+                      <Eye size={15} className="mr-1" /> Ansehen
+                    </a>
+                  </Button>
+                )}
+
+                {fassung && (
+                  <Button
+                    variant="ghost" size="sm" className="text-muted-foreground"
+                    disabled={entfernen.isPending}
+                    aria-expanded={rueckfrage === "loeschen"}
+                    onClick={() => setRueckfrage(rueckfrage === "loeschen" ? null : "loeschen")}
+                  >
+                    <Trash2 size={15} className="mr-1" /> Löschen
+                  </Button>
+                )}
+              </div>
+            )}
+          />
+        </AufbauGeber>
       </div>
     </div>
   );

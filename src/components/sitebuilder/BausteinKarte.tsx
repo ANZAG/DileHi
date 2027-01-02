@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
-import { BAUSTEIN_KATALOG, type Skizze } from "./bausteinKatalog";
+import { BAUSTEIN_KATALOG } from "./bausteinKatalog";
+import type { Skizze } from "./skizze";
 
 /**
  * Ein Eintrag in der Bausteinleiste: Name, Skizze und ein Satz dazu.

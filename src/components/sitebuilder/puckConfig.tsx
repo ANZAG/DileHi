@@ -11,8 +11,9 @@ import { Aktionskaesten, Eckdaten, Willkommen, Zeitstrahl } from "./bausteineSta
 import { Hinweiskasten, KASTEN_STILE, KASTEN_SYMBOLE, type KastenSymbol } from "./Hinweiskasten";
 import { Vereinsangaben } from "./Vereinsangaben";
 import { DARSTELLUNGEN_EINLEITUNG } from "@/components/PublicPersonasSection";
-import BildFeld from "./BildFeld";
-import QuelltextFeld from "./QuelltextFeld";
+import { bildFeld, textFeld } from "./felder";
+import type { NeuerName } from "@/neu/website/namen";
+import { NEUE_GRUPPEN, NEUE_KOMPONENTEN } from "@/neu/website/editor";
 import { bildAuswahl, kategorieAuswahl, galerieAuswahl, mitBestehendem, seitenAuswahl } from "./auswahl";
 
 /**
@@ -27,27 +28,6 @@ import {
   ABSTAENDE, BREITEN, FLAECHEN, HINTERGRUENDE, TEXTFARBEN,
   type Abstand, type Breite, type Flaeche, type Hintergrund, type Textfarbe,
 } from "./gestaltung";
-
-/**
- * Das Bildfeld: Auswahl aus der Bilderverwaltung plus Hochladen – eine neue
- * Seite braucht auch neue Bilder.
- */
-const bildFeld = {
-  type: "custom" as const,
-  label: "Bild",
-  render: ({ value, onChange, readOnly }: {
-    value: string; onChange: (v: string) => void; readOnly?: boolean;
-  }) => <BildFeld value={value} onChange={onChange} readOnly={readOnly} seitentitel="Seiten" />,
-};
-
-/** Fliesstext mit Umschalter auf Quelltext. */
-const textFeld = {
-  type: "custom" as const,
-  label: "Text",
-  render: ({ value, onChange, readOnly }: {
-    value: unknown; onChange: (v: unknown) => void; readOnly?: boolean;
-  }) => <QuelltextFeld value={value} onChange={onChange} readOnly={readOnly} />,
-};
 
 const ausrichtungFeld = {
   type: "radio" as const, label: "Ausrichtung",
@@ -331,7 +311,7 @@ export type Bausteine = {
     ueberschrift?: string;
   } & typeof layoutVorgaben;
   EigenesHtml: { code: string } & typeof layoutVorgaben;
-};
+} & Record<NeuerName, Record<string, unknown>>;
 
 /**
  * Welche Bausteine es gibt und was sich an ihnen einstellen lässt; die
@@ -360,9 +340,12 @@ export const puckConfig: Config<{ components: Bausteine }> = {
       title: "Zwischenraum und Rechtliches",
       components: ["Abstandhalter", "Trennlinie", "Vereinsangaben", "EigenesHtml"],
     },
+    ...NEUE_GRUPPEN as Record<string, { components: (keyof Bausteine)[] }>,
   },
 
   components: {
+    ...NEUE_KOMPONENTEN as Pick<Config<{ components: Bausteine }>["components"], NeuerName>,
+
     Titelbild: {
       label: "Titelbild",
       fields: {
@@ -1394,19 +1377,23 @@ export function rechteFuer(darfLayout: boolean) {
 }
 
 /**
- * Die Baukasten-Einstellung passend zu den Rechten.
+ * Die Baukasten-Einstellung passend zu den Rechten und zur Seite: Eine Seite
+ * besteht entweder aus den bisherigen Bausteinen oder aus denen der neuen
+ * Website, beides gemischt passt nicht zusammen.
  *
  * Wer nur Inhalte pflegen darf, kann den HTML-Baustein auch nicht bearbeiten:
  * Ein Tippfehler darin zerlegt die Seite öffentlich. Rechte am einzelnen
  * Baustein schlagen die globalen.
  */
-export function configFuer(darfLayout: boolean): Config<{ components: Bausteine }> {
-  if (darfLayout) return puckConfig;
+export function configFuer(darfLayout: boolean, neueWebsite = false): Config<{ components: Bausteine }> {
+  const gruppen = Object.entries(puckConfig.categories ?? {})
+    .map(([name, gruppe]) => [name, { ...gruppe, visible: name in NEUE_GRUPPEN === neueWebsite }]);
   return {
     ...puckConfig,
+    categories: { ...Object.fromEntries(gruppen), other: { visible: false } },
     components: {
       ...puckConfig.components,
-      EigenesHtml: { ...puckConfig.components.EigenesHtml, permissions: { edit: false } },
+      EigenesHtml: { ...puckConfig.components.EigenesHtml, ...(!darfLayout && { permissions: { edit: false } }) },
     },
   };
 }

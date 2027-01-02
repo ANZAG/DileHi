@@ -8,6 +8,7 @@ import { Eye, EyeOff, History } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { NeuHier } from "@/components/onboarding/NeuHier";
 import { useAuth } from "@/hooks/useAuth";
+import { useBranding } from "@/hooks/useBranding";
 import { useToast } from "@/hooks/use-toast";
 import { configFuer, rechteFuer } from "@/components/sitebuilder/puckConfig";
 import { WOERTERBUCH } from "@/components/sitebuilder/woerterbuch";
@@ -20,13 +21,25 @@ import { KOPF_STATT_PUCK, KopfAngabenGeber, type Aufgabe } from "@/neu/component
 import { Nachfrage } from "@/neu/components/Nachfrage";
 import "@puckeditor/core/puck.css";
 import { NichtDa } from "@/components/NichtDa";
+import { schalteVorschau } from "@/lib/websiteVorschau";
+import { istAbgelegt, ohneVorsilbe, VORSILBE_NEU } from "@/lib/websiteUmstieg";
+import { AufbauGeber, type Block } from "@/neu/website/aufbau";
+import { bautMitNeuen } from "@/neu/website/namen";
 
 // Zurück zur Seitenliste der Verwaltung, nicht zu den Mitgliedern.
 const ZURUECK = "/intern/verwaltung?reiter=sitepages";
+const ZURUECK_ABGELEGT = "/intern/verwaltung?reiter=neuewebsite";
 
 // In der Bausteinleiste zu jedem Baustein eine Skizze und ein Satz. Als
 // Konstante, damit Puck die Leiste nicht bei jeder Eingabe neu aufbaut.
 const UEBERSCHREIBUNGEN = { ...KOPF_STATT_PUCK, drawerItem: BausteinKarte };
+
+function standWort(seite: SeiteMitEntwurf): string {
+  const entwurfOffen = seite.entwurf && JSON.stringify(seite.entwurf) !== JSON.stringify(seite.content);
+  if (istAbgelegt(seite.slug)) return entwurfOffen ? "Besucher sehen sie nicht, dein Entwurf ist noch nicht übernommen" : "Besucher sehen sie nicht";
+  if (!seite.is_published) return "Noch nicht online";
+  return entwurfOffen ? "Online, dein Entwurf noch nicht" : "Online";
+}
 
 /**
  * Der Seiteneditor für die öffentlichen Seiten. Wer nur Inhalte pflegen darf,
@@ -38,6 +51,7 @@ export default function SeitenEditor() {
   const { hasPermission } = useAuth();
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const neueGilt = useBranding().website_design === "neu";
 
   const darfInhalt = hasPermission("site.content_edit");
   const darfLayout = hasPermission("site.layout_edit");
@@ -47,6 +61,8 @@ export default function SeitenEditor() {
     queryFn: () => ladeSeite(pageId!),
     enabled: !!pageId,
   });
+
+  const abgelegt = istAbgelegt(page?.slug ?? "");
 
   // Puck arbeitet unkontrolliert; der Stand wird hier nur zum Speichern mitgehalten.
   const [stand, setStand] = useState<Data | null>(null);
@@ -83,14 +99,15 @@ export default function SeitenEditor() {
   });
 
   const veroeffentlichen = useMutation({
-    mutationFn: (daten: Data) => veroeffentlicheSeite(pageId!, daten),
+    mutationFn: (daten: Data) => veroeffentlicheSeite(pageId!, daten, abgelegt),
     onSuccess: () => {
-      toast({ variant: "erfolg", title: "Seite ist online" });
+      toast({ variant: "erfolg", title: abgelegt ? "Übernommen" : "Seite ist online" });
+      queryClient.invalidateQueries({ queryKey: websiteSchluessel.abgelegteSeiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seite(pageId) });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.seiten() });
       queryClient.invalidateQueries({ queryKey: websiteSchluessel.fassungen(pageId!) });
     },
-    meta: { fehler: "Nicht veröffentlicht" },
+    meta: { fehler: abgelegt ? "Nicht übernommen" : "Nicht veröffentlicht" },
   });
 
   const zurueckziehen = useMutation({
@@ -112,7 +129,9 @@ export default function SeitenEditor() {
     return <NichtDa text="Diese Seite gibt es nicht." zurueck={ZURUECK} ziel="Zur Verwaltung" />;
   }
 
+  const neueWebsite = bautMitNeuen(page, stand.content, neueGilt);
   const aufgaben: Aufgabe[] = [
+    ...(page.slug.startsWith(VORSILBE_NEU) ? [{ name: "In der Vorschau ansehen", Zeichen: Eye, tun: () => schalteVorschau(true, `/${ohneVorsilbe(page.slug)}`) }] : []),
     ...(page.is_published ? [{ name: "Ansehen", Zeichen: Eye, adresse: `/${page.slug}` }] : []),
     { name: "Frühere Fassungen", Zeichen: History, tun: () => setFassungenOffen(true) },
     ...(page.is_published && darfLayout
@@ -123,11 +142,11 @@ export default function SeitenEditor() {
   return (
     <KopfAngabenGeber
       value={{
-        zurueck: ZURUECK,
+        zurueck: abgelegt ? ZURUECK_ABGELEGT : ZURUECK,
         titel: page.title,
-        stand: !page.is_published ? "Noch nicht online" : page.entwurf && JSON.stringify(page.entwurf) !== JSON.stringify(page.content) ? "Online, dein Entwurf noch nicht" : "Online",
+        stand: standWort(page),
         sichern: { name: "Entwurf sichern", kurz: "Sichern", tour: "knopf-entwurf", gesperrt: entwurf.isPending, tun: (d) => entwurf.mutate(d) },
-        hauptknopf: { name: "Veröffentlichen", tour: "knopf-veroeffentlichen", gesperrt: veroeffentlichen.isPending, tun: (d) => veroeffentlichen.mutate(d) },
+        hauptknopf: { name: abgelegt ? "Übernehmen" : "Veröffentlichen", tour: "knopf-veroeffentlichen", gesperrt: veroeffentlichen.isPending, tun: (d) => veroeffentlichen.mutate(d) },
         aufgaben,
       }}
     >
@@ -136,16 +155,18 @@ export default function SeitenEditor() {
           <NeuHier tour="seiten" text="Zum ersten Mal im Baukasten? Kurz gezeigt, wie eine Seite entsteht." />
         </div>
         <div className="flex-1 min-h-0">
-          <Puck
-            key={puckSchluessel}
-            config={configFuer(darfLayout)}
-            data={stand}
-            dictionary={WOERTERBUCH}
-            overrides={UEBERSCHREIBUNGEN}
-            permissions={rechteFuer(darfLayout)}
-            onChange={setStand}
-            onPublish={(daten) => veroeffentlichen.mutate(daten)}
-          />
+          <AufbauGeber value={{ bausteine: stand.content as Block[], mitMarken: true }}>
+            <Puck
+              key={puckSchluessel}
+              config={configFuer(darfLayout, neueWebsite)}
+              data={stand}
+              dictionary={WOERTERBUCH}
+              overrides={UEBERSCHREIBUNGEN}
+              permissions={rechteFuer(darfLayout)}
+              onChange={setStand}
+              onPublish={(daten) => veroeffentlichen.mutate(daten)}
+            />
+          </AufbauGeber>
         </div>
       </div>
       {zurueckziehenFragen && (

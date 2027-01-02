@@ -9,8 +9,7 @@ import {
   Eye, Shield, FileText, FileSignature, History, ClipboardList, ListChecks,
   Menu as MenuIcon, ScrollText, Code2, MessagesSquare, PackageOpen, Compass,
   UserCog2, Inbox, Coins, ShieldCheck, CalendarClock, ShieldQuestion, ClipboardCheck,
-  FolderOpen, Library,
-} from "lucide-react";
+  FolderOpen, Library, Sparkles } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useRechteschranke } from "@/hooks/useRechteschranke";
 import { useModule } from "@/hooks/useModule";
@@ -42,6 +41,7 @@ const EinwilligungenAdmin = lazyPage(() => import("@/components/admin/Einwilligu
 const ForumCategoriesAdmin = lazyPage(() => import("@/components/admin/ForumCategoriesAdmin"));
 const DokumentkategorienAdmin = lazyPage(() => import("@/components/admin/DokumentkategorienAdmin"));
 const SitePagesAdmin = lazyPage(() => import("@/components/admin/SitePagesAdmin"));
+const NeueWebsiteAdmin = lazyPage(() => import("@/components/admin/NeueWebsiteAdmin"));
 const ErscheinungsbildAdmin = lazyPage(() => import("@/components/admin/ErscheinungsbildAdmin"));
 const VorlagenAdmin = lazyPage(() => import("@/components/admin/VorlagenAdmin"));
 const AufnahmeantragAdmin = lazyPage(() => import("@/components/admin/AufnahmeantragAdmin"));
@@ -64,7 +64,7 @@ const ReiterLaedt = () => (
   </div>
 );
 
-type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
+type AdminTab = "members" | "applications" | "gallery" | "sources" | "visitor" | "messages" | "permissions" | "audit" | "formtemplate" | "personas" | "embed" | "forum" | "sitepages" | "neuewebsite" | "menue" | "kategorien" | "erscheinungsbild" | "vorlagen" | "aufnahmeantrag" | "profilfelder" | "module" | "erstesschritte" | "rollen" | "ablage" | "beitraege" | "nachweise" | "fristen" | "einwilligungen" | "einrichtung" | "dokumentablagen" | "bibliothek";
 
 
 const Admin = () => {
@@ -124,6 +124,7 @@ const Admin = () => {
     { id: "messages" as const, gruppe: "personen", label: "Kontaktanfragen", icon: Mail, desc: "Anfragen von der Website beantworten" , module: "contact"},
     ...(hasPermission("site.content_edit") || hasPermission("site.layout_edit") ? [
       { id: "sitepages" as const, gruppe: "website", label: "Seiten", icon: FileText, desc: "Öffentliche Seiten zusammenstellen" },
+      { id: "neuewebsite" as const, gruppe: "website", label: "Neue Website", icon: Sparkles, desc: "Vorschau ansehen, freischalten, zurückschalten" },
     ] : []),
     ...(hasPermission("site.layout_edit") ? [
       { id: "menue" as const, gruppe: "website", label: "Menü", icon: MenuIcon, desc: "Punkte in der Kopfzeile" },
@@ -297,6 +298,7 @@ const Admin = () => {
           {activeTab === "applications" && canMembers && <MemberApplicationsAdmin />}
           {activeTab === "messages" && <ContactMessages />}
           {activeTab === "sitepages" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <SitePagesAdmin />}
+          {activeTab === "neuewebsite" && (hasPermission("site.content_edit") || hasPermission("site.layout_edit")) && <NeueWebsiteAdmin />}
           {activeTab === "menue" && hasPermission("site.layout_edit") && <MenueAdmin />}
           {activeTab === "kategorien" && (hasPermission("site.content_edit") || hasPermission("gallery.manage")) && <KategorienAdmin />}
           {activeTab === "einrichtung" && hasPermission("system.settings") && (

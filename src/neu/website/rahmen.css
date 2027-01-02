@@ -1,0 +1,53 @@
+/* Rahmen der öffentlichen Website: Grund, Fußzeile und die Seiten ohne eigene Gestaltung (Kontakt, Anmeldung, Rechtstexte). */
+
+body:has(.oeffentlich){background:#fff}
+/* Eine Website ist durchgehend hell, auch wenn jemand im Mitgliederbereich den dunklen Modus gewählt hat. */
+.oeffentlich{
+  --schrift-ueberschrift:Coelacanth;--schrift-text:"Instrument Sans";
+  --background:0 0% 100%;--foreground:0 0% 7%;--card:0 0% 100%;--card-foreground:0 0% 7%;
+  --muted:45 17% 95%;--muted-foreground:40 2% 38%;--border:42 16% 88%;--input:42 16% 88%;--primary-text:0 0% 7%;
+  display:flex;flex-direction:column;min-height:100vh;background:#fff;color:#121212;color-scheme:light;
+  font-family:"Instrument Sans",system-ui,sans-serif
+}
+.oeffentlich>main{flex:1;outline:none}
+html:has(.oeffentlich){scroll-padding-top:96px}
+
+.vorschauhinweis{position:sticky;top:0;z-index:51;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 18px;min-height:44px;padding:0 20px;background:#ffc124;color:#121212;font-size:15px;font-weight:500}
+.vorschauhinweis button{min-height:44px;text-decoration:underline;text-underline-offset:4px}
+
+/* Die Sprachwahl steht im Menü neben den Punkten, aufgeklappt als Zeile darunter. */
+.menue .konto>.sprachknopf{display:inline-flex;align-items:center;min-height:44px;padding:0 12px;border-radius:99px;color:var(--ink);font-size:15px;font-weight:400}
+.menue .konto>.sprachknopf:hover{background:rgba(18,18,18,.07)}
+.menue .links>.sprachzeile{display:none}
+@media (max-width:1000px){
+  .menue .konto>.sprachknopf{display:none}
+  .menue .links>.sprachzeile{display:flex;margin-top:6px;padding:8px 6px 0;border-top:1px solid rgba(18,18,18,.1)}
+  .menue .sprachzeile a{display:inline-flex;align-items:center;min-height:44px;padding:0 10px;border-radius:99px;color:var(--leise);font-size:16px}
+  .menue .sprachzeile a[aria-current]{color:var(--ink);font-weight:500}
+}
+
+.schluss.offen{width:min(100vw - 2*clamp(20px,4vw,56px),1248px)}
+.schluss .wege{display:grid;grid-template-columns:5fr 7fr;gap:28px clamp(30px,6vw,110px);margin-bottom:clamp(44px,7vh,84px);font-size:17px}
+.schluss:has(>.wege)>:is(img,nav){grid-area:2/1}
+.schluss h2{margin:0;font:400 clamp(30px,2.6vw,38px)/1.16 Coelacanth,"Instrument Sans",serif;letter-spacing:-.02em;font-feature-settings:"lnum","salt";text-wrap:balance}
+.schluss .knopf{display:inline-flex;align-items:center;min-height:52px;margin-top:22px;padding:0 26px;border-radius:99px;background:#121212;color:#fff;font-weight:500;transition:background .2s}
+.schluss .knopf:hover{background:#ffc124;color:#121212}
+.schluss .wege p{margin:0 0 6px;font-weight:500;font-size:20px;letter-spacing:-.02em}
+.schluss .wege div:last-child a{display:inline-flex;align-items:center;min-height:44px;text-decoration:underline;text-decoration-color:#ffc124;text-decoration-thickness:3px;text-underline-offset:6px}
+@media (max-width:760px){.schluss .wege{grid-template-columns:minmax(0,1fr)}}
+
+/* Seiten ohne eigene Gestaltung. Die Neuen bringen ihre Regeln selbst mit. */
+@media (max-width:760px){.oeffentlich>main:not(:has(.website,.mw)) :is(.container,section,.px-4){padding-inline:0}.oeffentlich>main:not(:has(.website,.mw)){padding-inline:20px}}
+/* Der Texteditor der Kontaktseite. */
+.oeffentlich>main:not(:has(.website,.mw)) form .bg-background.border{overflow:hidden;border-color:transparent;border-radius:18px;background:#f5f4f1}
+.oeffentlich>main:not(:has(.website,.mw)){padding-top:clamp(84px,11vh,120px)}
+.oeffentlich>main:not(:has(.website,.mw)) :is(h1,h2,h3){font-family:Coelacanth,"Instrument Sans",serif;font-weight:400;letter-spacing:-.02em;font-feature-settings:"lnum","salt"}
+.oeffentlich>main:not(:has(.website,.mw)) h1{font-size:clamp(34px,4.4vw,60px);line-height:1.06;color:#121212}
+.oeffentlich>main:not(:has(.website,.mw)) form{padding:0;border:0;background:none;box-shadow:none}
+.oeffentlich>main:not(:has(.website,.mw)) form>*+*{margin-top:20px}
+.oeffentlich>main:not(:has(.website,.mw)) form label{font-size:15.5px;font-weight:500}
+.oeffentlich>main:not(:has(.website,.mw)) form :is(input:not([type=checkbox],[type=radio],.hidden),select,textarea,button[role=combobox]){width:100%;height:auto;min-height:54px;max-height:none;padding:13px 18px;border:0;border-radius:18px;background:#f5f4f1;font-size:17px;transition:background .2s}
+.oeffentlich>main:not(:has(.website,.mw)) form :is(input,select,textarea,button[role=combobox]):hover{background:#efede8}
+.oeffentlich>main:not(:has(.website,.mw)) form button[type=submit]{width:auto;min-height:54px;height:auto;padding:0 30px;border-radius:99px;background:#121212;color:#fff;font-size:17px;font-weight:500;transition:background .2s,color .2s}
+.oeffentlich>main:not(:has(.website,.mw)) form button[type=submit]:hover{background:#ffc124;color:#121212;opacity:1}
+.oeffentlich>main:not(:has(.website,.mw)) form :focus-visible{outline:3px solid #ffc124;outline-offset:2px;box-shadow:none}

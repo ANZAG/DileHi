@@ -18,6 +18,8 @@ import { graph, graphReason, hochladenAmStueck, inhaltsweg, stueckHochladen, typ
  * PUT        Ein Stück einer Datei, mit `Content-Range` wie bei Microsoft. Für
  *            einen Band der Bücherwerkstatt die ganze Datei, ihr Weg im Ordner
  *            der Bibliothek steht in `pfad`.
+ *
+ * Mit einem Fahrschein für die neue Website gilt, was in `website.ts` steht.
  */
 
 /** Grenze je Stück, wie bei Microsoft; die Funktion hält es im Arbeitsspeicher. */
@@ -25,7 +27,7 @@ const MAX_STUECK = 60 * 1024 * 1024;
 
 const KOPF = {
   ...corsHeadersMit("range", "content-range"),
-  "Access-Control-Allow-Methods": "GET, HEAD, PUT, OPTIONS",
+  "Access-Control-Allow-Methods": "GET, HEAD, PUT, POST, OPTIONS",
   "Access-Control-Expose-Headers": "accept-ranges, content-length, content-range",
   "Access-Control-Max-Age": "86400",
 };
@@ -130,5 +132,7 @@ bediene("datei", async (req) => {
   if (schein.art === "lesen" && (req.method === "GET" || req.method === "HEAD")) return await holen(schein, req);
   if (schein.art === "schreiben" && req.method === "PUT") return await annehmen(schein, req);
   if (schein.art === "band" && req.method === "PUT") return await inDenBand(schein, req);
+  // Erst hier geladen, wie in inDenBand.
+  if (schein.art === "website") return json(await (await import("./website.ts")).websiteFuellen(schein, req), 200, KOPF);
   throw new Abweisung("Das geht mit dieser Adresse nicht.", 405);
 }, { kopf: KOPF, oeffentlich: true });
