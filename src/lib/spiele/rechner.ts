@@ -4,7 +4,8 @@ const GEWONNEN = 100_000;
 
 /** Kann mitten in einem Zug auch aufgehört werden, gehört das zu den Möglichkeiten. */
 const folgen = (spiel: Brettspiel, lage: Lage): { zug: Zug | null; lage: Lage }[] => [
-  ...spiel.zuege(lage).map((zug) => ({ zug, lage: spiel.ziehe(lage, zug) })),
+  // Wer zuerst ansieht, was schlägt, kann viel mehr Zweige früh abschneiden.
+  ...[...spiel.zuege(lage)].sort((a, b) => (b.schlaegt ? 1 : 0) - (a.schlaegt ? 1 : 0)).map((zug) => ({ zug, lage: spiel.ziehe(lage, zug) })),
   ...(lage.springt && spiel.aufhoeren ? [{ zug: null, lage: spiel.aufhoeren(lage) }] : []),
 ];
 
