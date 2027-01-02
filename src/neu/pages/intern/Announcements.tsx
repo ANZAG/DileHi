@@ -5,6 +5,7 @@ import { ChevronRight, FileText, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useWegklappen, Wegklappen } from "@/components/ui/wegklappen";
 import { ankuendigungSchluessel, ladeAnkuendigungen, ladeAntworten, ladeVerfasser, loescheAnkuendigung } from "@/daten/ankuendigungen";
+import { NeuHier } from "@/components/onboarding/NeuHier";
 import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { nachMuster } from "@/lib/datumsmuster";
@@ -63,8 +64,9 @@ export default function Announcements() {
   return (
     <div className={SEITE}>
       <div className={EINBLENDEN_SEITE}>
-        <Seitenkopf titel="Versammlungen"
+        <Seitenkopf titel="Versammlungen" tour={termin ? "versammlungen" : undefined}
           aktion={darfAnkuendigen && <Button size="sm" onClick={() => setSchreibt(true)}><Plus size={18} /> {moderiert ? "Ankündigen" : "Versammlung"}</Button>} />
+        {termin && <NeuHier tour="versammlungen" text="Neu hier? Kurz gezeigt, wie eine Versammlung abläuft." />}
 
         {schreibt && <NeueAnkuendigung offenerTermin={moderiert && !einladung ? termin : undefined} terminSteht={!!termin} darfSchreiben={moderiert} onFertig={() => setSchreibt(false)} />}
 

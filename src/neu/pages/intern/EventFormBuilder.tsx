@@ -163,7 +163,7 @@ export default function EventFormBuilder({ embedded = false, zusatz }: { embedde
 
           <NeuHier
             tour="anmeldeformular"
-            text="Zum ersten Mal ein Formular gebaut? Zwei Minuten, dann weisst du, worauf es ankommt."
+            text="Zum ersten Mal ein Formular gebaut? Zwei Minuten, dann weißt du, worauf es ankommt."
           />
 
           {children}

@@ -18,6 +18,9 @@ function wann(t: { start_date: string; end_date: string | null; all_day: boolean
   return tag(t.start_date) + (t.all_day ? "" : nachMuster(t.start_date, ", H:mm 'Uhr'"));
 }
 
+/** Seit diesem Tag ist die neue Ansicht die Vorgabe. Wer länger dabei ist, kennt noch die bisherige. */
+const UMSTELLUNG = "2027-01-02T12:00:00Z";
+
 /**
  * Startseite des Mitgliederbereichs: die Bereiche und die nächsten Termine, sonst nichts.
  *
@@ -52,7 +55,10 @@ export default function Dashboard() {
             <h1>Hallo{profil?.first_name ? ` ${profil.first_name}` : ""}</h1>
             <TourKnopf tour="start" titel="Rundgang" />
           </header>
-          <NeuHier tour="start" />
+          {user && Date.parse(user.created_at) < Date.parse(UMSTELLUNG) ? (
+            <NeuHier tour="start" anlass="neue-ansicht"
+              text="Der Mitgliederbereich sieht jetzt anders aus. Ich zeige dir in zwei Minuten, was wo liegt. Zurück zur bisherigen Ansicht kommst du oben im Kontomenü." />
+          ) : <NeuHier tour="start" />}
           <BirthdayBanner />
 
           {demnaechst.length > 0 && (

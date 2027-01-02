@@ -1,7 +1,10 @@
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { Link, MemoryRouter, Route, Routes } from "react-router-dom";
 import { VerlassenSchutz } from "@/components/ui/verlassenSchutz";
+
+/** jsdom kennt kein PointerEvent, deshalb trägt ein MouseEvent die gedrückte Taste. */
+const druck = () => new MouseEvent("pointerdown", { bubbles: true, button: 0 });
 
 /** Ungespeicherte Änderungen halten Links innerhalb der Anwendung an (components/ui/verlassenSchutz.tsx). */
 function Seite({ aktiv }: { aktiv: boolean }) {
@@ -32,7 +35,10 @@ describe("VerlassenSchutz", () => {
     expect(screen.queryByRole("group")).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByText("Weg"));
-    fireEvent.click(screen.getByRole("button", { name: "Verlassen" }));
+    vi.useFakeTimers();
+    fireEvent(screen.getByRole("button", { name: "Zum Verlassen gedrückt halten" }), druck());
+    act(() => { vi.advanceTimersByTime(1500); });
+    vi.useRealTimers();
     expect(screen.getByText("Angekommen")).toBeInTheDocument();
   });
 });
